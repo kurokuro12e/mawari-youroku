@@ -69,7 +69,7 @@ export class BattleView {
     $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); return d; }));
     for (const y of this.st.foes) this.st.scene.remove(y.obj);
     const n = b.foes.length;
-    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.15 + 0.62 : 0.25, 0, -1.7); y.size = n > 1 ? 1.7 : 2.0; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
+    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.2 + 0.55 : 0.35, 0, -1.7); y.size = n > 1 ? 1.95 : 2.55; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
     $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', 'foe'); d.append(el('b', '', f.name), el('i')); d.lastChild.append(el('u')); d.onclick = () => b.aim(i) && sfx('ok'); return d; }));
     const o = this.hero.obj; this.back = { parent: o.parent, p: o.position.clone(), r: o.rotation.y, s: o.scale.x }; this.st.scene.add(o); o.scale.setScalar(1.12); o.visible = true; o.position.set(-2.05, 0, -1.5); o.rotation.y = 2.2; this.call();
     for (const y of Object.values(this.st.allies)) y.obj.visible = false;
@@ -241,6 +241,6 @@ export class BattleView {
     const hp = b.foes.reduce((t, f) => t + f.hp, 0), mx = b.foes.reduce((t, f) => t + f.max, 0); $('tide').firstChild.style.height = (1 - hp / mx) * 100 + '%';
     $('bWaza').classList.toggle('glow', b.allies.some((a) => b.ready(a.i))); $('bHarai').classList.toggle('glow', b.allies.some((a) => a.curse) && b.cool.harai <= 0);
     st.kick = Math.max(0, st.kick - dt * 3); const k = st.kick * 0.09;
-    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, 3.15 + (Math.random() - 0.5) * k, 9.6); st.cam.lookAt(0, 1.12, 0);
+    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, 3.15 + (Math.random() - 0.5) * k, 9.6); st.cam.lookAt(0, 1.42, 0);
   }
 }
