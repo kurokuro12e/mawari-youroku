@@ -14,7 +14,7 @@ import { UNITS, ITEMS, KEYS, STARTERS } from './data.js';
 import { keySvg } from './keys.js';
 import * as R from './rules.js';
 import { Saver } from './save.js';
-import { startAudio, setVolume, sfx } from './audio.js';
+import { startAudio, setVolume, sfx, music, musicState, pauseAudio } from './audio.js';
 import * as ui from './ui.js';
 
 const { $ } = ui;
@@ -100,7 +100,7 @@ async function boot() {
   place(R.START); title();
   let last = performance.now();
   renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); mode === 'pick' ? renderer.render(stage.scene, pick.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
-  Object.assign(window, { game: { foes, train, view, stage, fight, get s() { return s; }, get mode() { return mode; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, ready: true } });
+  Object.assign(window, { game: { musicState, foes, train, view, stage, fight, get s() { return s; }, get mode() { return mode; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, ready: true } });
 }
 
 function place(p) {
@@ -195,6 +195,7 @@ async function fight(f, first) {
     save(true);
   }
   $('fade').className = 'on quick'; await wait(260);
+  if (!boss) music('battle');                                    // 通常戦闘の曲。章ボスの曲は、まだない
   const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, first }), fresh = !s.wins;
   mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1) }); $('fade').className = 'quick';
   if (fresh && !first) view.say('輪をまわして、鍵をえらぼう');
@@ -233,6 +234,7 @@ $('menu').onclick = async () => {
   ui.closeSheet(); input.enabled = true; mode = 'walk'; save();
 };
 addEventListener('keydown', (e) => { if (['Enter', 'Space'].includes(e.code) && !e.repeat && document.activeElement?.tagName !== 'BUTTON') { if (!ui.talkNext() && mode === 'walk' && near) speak(near); } });
+addEventListener('visibilitychange', () => pauseAudio(document.hidden)); addEventListener('pointerdown', () => pauseAudio(false), true);
 for (const t of ['visibilitychange', 'pagehide']) addEventListener(t, () => { if (mode === 'walk' && (document.hidden || t === 'pagehide')) save(); });
 
 // ---- カメラ: 後ろ斜め上から追う。上画面を横になぞると見回せる

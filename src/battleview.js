@@ -5,7 +5,7 @@ import { Youkai } from './youkai.js';
 import { FRONT } from './battle.js';
 import { BIGS, ITEMS, UNITS, KEYS, STARTERS } from './data.js';
 import { keySvg, Door } from './keys.js';
-import { sfx } from './audio.js';
+import { sfx, music } from './audio.js';
 import { $ } from './ui.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -193,7 +193,7 @@ export class BattleView {
     }
   }
   async finish(r) {
-    this.over = true; this.off = 0; $('warn').className = '';
+    this.over = true; this.off = 0; music(null); $('warn').className = '';
     if (r === 'win') { sfx('win'); this.b.allies.forEach((a) => a.down || this.act(a.i, 'cheer')); }
     else sfx(r === 'lose' ? 'lose' : 'back');
     this.say(r === 'win' ? 'しょうり！' : r === 'lose' ? 'みんな、たおれてしまった…' : 'うまく逃げきった！', r === 'lose'); await wait(r === 'win' ? 1500 : 1300); this.done(r);

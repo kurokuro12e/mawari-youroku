@@ -1,0 +1,29 @@
+// 戦闘曲を確かめる: 始まり・くり返しのつなぎ目・勝敗で止まる・音なし・画面を閉じた時。node tools/bgm-check.mjs [つなぎ目の音の出力.wav]
+import { createRequire } from 'node:module';
+import { writeFileSync } from 'node:fs';
+import { preview } from 'vite';
+const { chromium } = createRequire(import.meta.url)('playwright'), wav = process.argv[2];
+const srv = await preview({ preview: { port: 5661 }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=user-gesture-required'] });
+const p = await (await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+const G = (f, a) => p.evaluate(f, a), ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, st = () => G(() => { const { song, ...o } = game.musicState(); return o; });
+const fight = async (id) => { await G((k) => { game.fight(game.foes.list.find((f) => f.d.id === k), false); }, id); await p.waitForFunction(() => game.mode === 'battle'); }, out = async () => { await p.waitForFunction(() => { document.getElementById('talk').dispatchEvent(new Event('pointerdown', { bubbles: true })); return game.mode === 'walk'; }, null, { polling: 100 }); };
+await p.goto('http://localhost:5661/'); await p.waitForFunction('window.game?.ready');
+await p.getByRole('button', { name: '冒険をはじめる' }).tap(); await p.locator('.pick').first().tap(); await p.locator('.go').tap(); await p.getByRole('button', { name: 'いっしょに行く' }).tap(); await out();
+await p.waitForFunction(() => game.musicState().loaded.includes('battle')); ok(!(await st()).now, '里と野では鳴らない');
+await fight('k2'); await p.waitForTimeout(600); ok((await st()).playing === 'started', '通常戦闘で鳴る');
+// 本物の再生の部品と設定のまま、くり返しの前後を先取りして書き出し、元の曲の続き方とくらべる
+const r = await G(async () => {
+  const pl = game.musicState().song, buf = pl.buffer.get(), sr = buf.sampleRate, [a, b] = [pl.loopStart, pl.loopEnd], len = 8, c = new OfflineAudioContext(2, len * sr, sr), s = c.createBufferSource();
+  s.buffer = buf; s.loop = pl.loop; s.loopStart = a; s.loopEnd = b; s.connect(c.destination); s.start(0, b - 4); const o = await c.startRendering(), x = o.getChannelData(0), y = buf.getChannelData(0);
+  const step = (d, i, n) => { let m = 0; for (let k = i - n; k < i + n; k++) m = Math.max(m, Math.abs(d[k + 1] - d[k])); return m; }, rms = (d, i, n) => { let q = 0; for (let k = i; k < i + n; k++) q += d[k] * d[k]; return Math.sqrt(q / n); };
+  const seam = 4 * sr; let e = 0, w = 0; for (let k = -Math.round(sr * .1); k < sr * .5; k++) { const t = y[Math.round(b * sr) + k]; e += (x[seam + k] - t) ** 2; w += t * t; }
+  const f = Array.from({ length: x.length }, (_, k) => [x[k], o.getChannelData(1)[k]]).flat();
+  return { loop: b - a, dur: buf.duration, jump: step(x, seam, 60), usual: step(x, seam - sr, sr / 2), before: rms(x, seam - sr / 2, sr / 2), after: rms(x, seam, sr / 2), err: Math.sqrt(e / w), sr, f };
+});
+if (wav) { const d = Buffer.from(Int16Array.from(r.f, (v) => Math.max(-1, Math.min(1, v)) * 32767).buffer), h = Buffer.alloc(44); h.write('RIFF', 0); h.writeUInt32LE(36 + d.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(r.sr, 24); h.writeUInt32LE(r.sr * 4, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(d.length, 40); writeFileSync(wav, Buffer.concat([h, d])); }
+delete r.f; console.log(JSON.stringify(r)); ok(r.jump <= r.usual, 'つなぎ目にプチッという段差がない'); ok(r.err < 0.15, `つなぎ目のあとが、とぎれず続く演奏と同じ（ちがい ${(r.err * 100).toFixed(1)}%）`);
+await G(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); }); await p.waitForTimeout(300); const ctx = () => G(() => game.musicState().song.context.rawContext.state); ok(await ctx() === 'suspended', '画面を閉じている間は止まる');
+await G(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); }); await p.waitForTimeout(300); ok(await ctx() === 'running', '戻ると続きが鳴る');
+await G(() => game.view.b.end('flee')); await p.waitForTimeout(100); ok(!(await st()).now, '戦闘が終わると止まる'); await out();
+await fight('k2'); await p.waitForTimeout(300); ok((await st()).playing === 'started', '次の戦闘でも、また頭から鳴る'); await G(() => game.view.b.end('flee')); await out();
+ok(!errs.length, 'エラーなし ' + errs.slice(0, 3)); await br.close(); await srv.close();

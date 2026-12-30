@@ -7,7 +7,8 @@ const js = output.filter((o) => o.type === 'chunk'), css = output.filter((o) => 
 if (js.length !== 1 || css.length !== 1) throw new Error('1つにまとまっていない: ' + output.map((o) => o.fileName));
 const style = String(css[0].source).replace(/url\(\/fonts\/([\w-]+\.woff2)\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync('public/fonts/' + f, 'base64')})`);
 const glb = readdirSync('public/models').filter((f) => f.endsWith('.glb')).map((f) => `<script type="text/plain" id="glb-${f.slice(0, -4)}">${gzipSync(readFileSync('public/models/' + f), { level: 9 }).toString('base64')}</script>`).join('\n');
+const bgm = readdirSync('public/bgm').filter((f) => f.endsWith('.mp3')).map((f) => `<script type="text/plain" id="bgm-${f.slice(0, -4)}">${readFileSync('public/bgm/' + f, 'base64')}</script>`).join('\n');
 let html = String(output.find((o) => o.fileName === 'index.html').source).replace(/<script[^>]*src=[^>]*><\/script>/g, '').replace(/<link[^>]*rel="(stylesheet|modulepreload)"[^>]*>/g, '');
-html = html.replace('</head>', () => `<style>${style}</style>\n</head>`).replace('</body>', () => `${glb}\n<script type="module">${js[0].code.replace(/<\/script/gi, '<\\/script')}</script>\n</body>`);
+html = html.replace('</head>', () => `<style>${style}</style>\n</head>`).replace('</body>', () => `${glb}\n${bgm}\n<script type="module">${js[0].code.replace(/<\/script/gi, '<\\/script')}</script>\n</body>`);
 const left = html.match(/(?:src|href)="(?!data:|#)[^"]+"|url\(\/[^)]*\)/g); if (left) throw new Error('外の読み込みが残っている: ' + left);
 mkdirSync('play', { recursive: true }); writeFileSync('play/mawari-youroku.html', html); console.log('play/mawari-youroku.html', (html.length / 1048576).toFixed(1) + 'MB');
