@@ -36,7 +36,10 @@ const g = await new GLTFLoader().loadAsync(q.get('m') || 'models/hero.glb');
 const raw = q.has('raw');
 if (!raw) dressCharacter(g.scene);
 // 妖の一覧: &row=1 で横に並べる
-if (q.has('row')) g.scene.children.forEach((o, i) => o.position.set((i % 4 - 1.5) * 1.15, i < 4 ? 1.3 : 0, 0));
+if (q.has('row')) g.scene.children.filter((o) => !o.name.includes('@')).forEach((o, i) => o.position.set((i % 4 - 1.5) * 1.15, i < 4 ? 1.3 : 0, 0));
+// 1体だけ見る: &only=tomori
+if (q.has('only')) for (const o of [...g.scene.children]) if (o.name.split('@')[0] !== q.get('only') || o.name.endsWith(q.has('blink') ? '@eye' : '@shut')) g.scene.remove(o);
+if (q.has('only')) g.scene.traverse((o) => { o.receiveShadow = false; });       // ゲームと同じく、妖は影を受けない
 g.scene.rotation.y = q.has('yaw') ? Number(q.get('yaw')) : { front: 0, quarter: -0.6, side: -Math.PI / 2, back: Math.PI, backq: Math.PI + 0.6, face: -0.15 }[view] ?? 0;
 scene.add(g.scene);
 const mixer = new THREE.AnimationMixer(g.scene);

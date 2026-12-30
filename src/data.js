@@ -5,6 +5,7 @@ export const ITEMS = {
   kinoken: { name: 'いさみの鈴', kind: 'weapon', price: 45, atk: 4, text: '輪につけると、隊みんなのこうげき+4。' },
   tabifuku: { name: 'まもりの組ひも', kind: 'armor', price: 38, def: 3, text: '輪につけると、隊みんなのしゅび+3。' },
   udewa: { name: 'めぐりの腕輪', kind: 'charm', price: 0, atk: 1, def: 2, text: '隊みんなのこうげき+1 しゅび+2。六つ輪の光がやどる。' },
+  soyokaze: { name: 'そよかぜの羽根', kind: 'charm', price: 0, atk: 5, def: 3, text: '隊みんなのこうげき+5 しゅび+3。ヌシが残した、やさしい風。' },
 };
 export const SHOP = ['kizu', 'dango', 'kinoken', 'tabifuku'];
 export const SLOTS = { weapon: '鈴', armor: 'ひも', charm: 'かざり' };
@@ -20,6 +21,9 @@ export const QUEST = {
     { id: 'tou', x: 8.5, z: -84, where: '塔のふもと' },
   ],
 };
+
+// 第一章のしめくくり。報酬は一度きり
+export const NUSHI = { id: 'nushi', name: '大風のヌシ', reward: { gold: 300, exp: 40, item: 'soyokaze' }, x: 2, z: -83.6 };
 
 // anim は待っているときの動き
 export const NPCS = [
@@ -43,11 +47,16 @@ export function talk(id, s) {
       if (q.step === 1) return n < 3
         ? { lines: [`赤い玉は、あと${3 - n}つじゃ。`, `のこりは「${left[0]}」のあたりに落ちたはずじゃ。`] }
         : { lines: ['おお……三つともそろっておる！', 'さっそく六つ輪へもどすとしよう。'], done: 'claim' };
-      return { lines: ['見なさい、六つ輪がまわりはじめた。', '塔のほうから、よくない気配がする。つぎの旅のしたくをしておくのじゃぞ。'] };
+      if (s.quest.nushi.step === 0) return {
+        lines: ['見なさい、六つ輪がまわりはじめた。……じゃが、風がまだおさまらん。', '大風のもとは、北の塔のふもとにおる「大風のヌシ」。風をためこむ、大きなふくろの妖じゃ。', 'ヌシが風を吸いこみはじめたら、わざをぶつけて、ふくろをしぼませるのじゃ。'],
+        ask: { text: '大風のヌシをしずめに行きますか？', yes: 'nushi', yesLabel: '引き受ける', noLabel: 'したくする', no: ['うむ。鍵の順をととのえ、宿で休んでからでもよい。'] },
+      };
+      if (s.quest.nushi.step === 1) return { lines: ['ヌシは塔のふもとじゃ。道なりに、北へ北へと進むのじゃぞ。', '風を吸いこんだら、わざじゃ。わすれるでないぞ。'] };
+      return { lines: ['風が、やさしくなったのう。おぬしと、六つの鍵のおかげじゃ。', '塔の上の灯りが、ひとつともっておった。……つぎの道が、ひらくのかもしれん。'] };
     case 'mio':
       if (q.step === 0) return { lines: ['ねえねえ、腰の大きな輪っか、なあに？ 鍵がじゃらじゃら！', '長老さまが、あなたをさがしてたよ。むらさきの屋根のおうち！'] };
       if (q.step === 1) return { lines: [q.got.includes('hana') ? 'お花の丘の玉、見つけたんだね！ すごーい！' : 'あのね、赤いのがひゅーんって、東のお花の丘に落ちるの見たよ！'] };
-      return { lines: ['六つ輪、きらきらしてる！ ありがとう！'] };
+      return { lines: [s.quest.nushi.step === 2 ? 'そよ風、きもちいいね！ トモリの火も、ゆらゆらしてる！' : '六つ輪、きらきらしてる！ ありがとう！'] };
     case 'guard':
       if (q.step === 1) return { lines: ['玉さがしか、ごくろうさん。', q.got.includes('tou') ? '塔まで行って帰ってきたのか。たいした足だ。' : '道なりに橋をわたって、ずっと北へ行くと塔がある。ふもとで何か光っていたぞ。'] };
       return { lines: ['ここから先は「そよぎ野」だ。', '道にそって行けば、まよわない。つかれたら宿で休めよ。'] };
@@ -86,11 +95,13 @@ export const FOES = {
   kinoko: { name: 'ハラペコダケ', hp: 280, atk: 11, def: 2, spd: 0.62, exp: 5, gold: 9, drop: ['dango', 0.3], big: ['fog', 'lock'], curse: 0.3 },
   togemari: { name: 'トゲマリ', hp: 235, atk: 12, def: 3, spd: 0.75, exp: 6, gold: 11, drop: ['kizu', 0.25], big: ['slam', 'lock'], curse: 0 },
   fuwagumo: { name: 'フワグモ', hp: 185, atk: 10, def: 1, spd: 0.8, exp: 9, gold: 18, drop: ['kizu', 0.4], big: ['fog', 'slam'], curse: 0.45 },
+  kazenushi: { name: '大風のヌシ', boss: true, hp: 1150, atk: 15, def: 4, spd: 0.85, exp: 0, gold: 0, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15 },
 };
 // 予告つきの大技。避け方がそれぞれ違う
 export const BIGS = {
   lock: { name: 'ねらいうち', time: 4.2, hint: '印の仲間を、うしろへ回せ！' },
   slam: { name: 'ずどんおとし', time: 4.4, hint: '印の場所へ、たて役を回せ！' },
+  gale: { name: '大ぶくろ', time: 9, hint: 'わざで、しぼませろ！' },
   fog: { name: 'のろいの霧', time: 4.6, hint: '輪を3回まわして、吹きはらえ！' },
 };
 // move: roam うろうろ / chase 近づくと追う / flee 近づくと逃げる
@@ -102,4 +113,5 @@ export const SPAWNS = [
   { id: 't3', kind: 'togemari', x: -4, z: -76, move: 'chase', foes: ['togemari', 'togemari'] },
   { id: 'f1', kind: 'fuwagumo', x: -8, z: -40, move: 'flee', foes: ['fuwagumo'] },
   { id: 'f2', kind: 'fuwagumo', x: 17, z: -76, move: 'flee', foes: ['fuwagumo', 'fuwagumo'] },
+  { id: 'nushi', kind: 'kazenushi', x: NUSHI.x, z: NUSHI.z, move: 'stay', foes: ['kazenushi'], boss: true },
 ];

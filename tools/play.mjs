@@ -46,7 +46,7 @@ const g0 = await G(() => game.s.gold);
 await meet('elder'); await tap('はなす'); await idle(100); await talkThrough();
 for (let i = 0; i < 60 && await G(() => game.mode !== 'walk'); i++) { if (/もどった/.test(await p.locator('#line').textContent())) { await idle(900); await shot('game-clear'); } await p.locator('#talk').dispatchEvent('pointerdown').catch(() => {}); await idle(i < 14 ? 220 : 90); }
 ok(await G(() => game.s.gold) === g0 + 120, '報酬は120G');
-await meet('elder'); await tap('はなす'); await talkThrough(); await p.waitForFunction(() => game.mode === 'walk');
+await meet('elder'); await tap('はなす'); await talkThrough(); await p.locator('.choices').waitFor(); await tap('したくする'); await talkThrough(); await p.waitForFunction(() => game.mode === 'walk');
 ok(await G(() => game.s.gold) === g0 + 120, 'もう一度話しても二重にもらえない');
 // 橋以外では川を渡れない・建物に入れない
 ok(await G(() => { const q = { x: 12, z: -44 }; for (let i = 0; i < 200; i++) { q.z -= 0.08; game.world.resolve(q); } return q.z > -51; }), '川は橋でしか渡れない');

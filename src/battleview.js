@@ -69,7 +69,7 @@ export class BattleView {
     $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); return d; }));
     for (const y of this.st.foes) this.st.scene.remove(y.obj);
     const n = b.foes.length;
-    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.2 + 0.55 : 0.35, 0, -1.7); y.size = n > 1 ? 1.95 : 2.55; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
+    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.2 + 0.55 : 0.35, 0, -1.7); y.size = f.f.boss ? 2.65 : n > 1 ? 1.95 : 2.55; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
     $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', 'foe'); d.append(el('b', '', f.name), el('i')); d.lastChild.append(el('u')); d.onclick = () => b.aim(i) && sfx('ok'); return d; }));
     const o = this.hero.obj; this.back = { parent: o.parent, p: o.position.clone(), r: o.rotation.y, s: o.scale.x }; this.st.scene.add(o); o.scale.setScalar(1.12); o.visible = true; o.position.set(-2.05, 0, -1.5); o.rotation.y = 2.2; this.call();
     for (const y of Object.values(this.st.allies)) y.obj.visible = false;
@@ -175,7 +175,7 @@ export class BattleView {
       else if (e.type === 'cast') this.act(e.a, 'cheer');
       else if (e.type === 'hit') { st.foes[e.f].hurt(); this.float(this.fspot(e.f, 0.8), e.dmg, e.waza ? 'big' : ''); sfx(e.waza ? 'smash' : 'hit'); if (e.waza) st.kick = 0.5; }
       else if (e.type === 'bite') st.foes[e.f].attack();
-      else if (e.type === 'strike') { st.foes[e.f].attack(); st.kick = 1; sfx('smash'); }
+      else if (e.type === 'strike') { st.foes[e.f].attack(); st.kick = e.kind === 'gale' ? 1.8 : 1; sfx('smash'); }
       else if (e.type === 'hurt') { this.act(e.a, 'hurt'); if (fr) this.float(this.spot(e.a), e.dmg, 'red'); sfx('hurt'); cls(this.cards[e.a].e, 'jolt', true); setTimeout(() => this.cards[e.a]?.e.classList.remove('jolt'), 260); }
       else if (e.type === 'heal') { if (fr) this.float(this.spot(e.a), '+' + e.v, 'green'); sfx('heal'); }
       else if (e.type === 'wind') { sfx('warn'); st.foes[e.f].cheer(); }
@@ -230,10 +230,10 @@ export class BattleView {
     });
     if (!this.over && (this.calling -= dt) < 0) this.hero.play('idle');
     this.hero.update(dt);
-    st.foes.forEach((y, i) => { const f = b.foes[i]; y.update(dt); if (f.wind) y.body.position.x += Math.sin(this.time * 40) * 0.025; y.obj.scale.setScalar(y.size * (f.hp > 0 ? 1 : Math.max(0.001, 1 - (y.gone = (y.gone || 0) + dt * 1.3)))); });
+    st.foes.forEach((y, i) => { const f = b.foes[i]; y.update(dt); if (f.wind) y.body.position.x += Math.sin(this.time * 40) * 0.025; y.puff = (y.puff || 0) + ((f.wind?.kind === 'gale' ? 1 - f.wind.spun / f.wind.need * 0.7 : f.stun > 0 && f.f.boss ? -0.7 : 0) - (y.puff || 0)) * Math.min(1, dt * 5); y.body.scale.x *= 1 + y.puff * 0.2; y.body.scale.z *= 1 + y.puff * 0.2; y.body.scale.y *= 1 + y.puff * 0.1; y.obj.scale.setScalar(y.size * (f.hp > 0 ? 1 : Math.max(0.001, 1 - (y.gone = (y.gone || 0) + dt * 1.3)))); });
     st.mark.visible = w?.kind === 'slam'; if (st.mark.visible) { const t = ang(w.slot); st.mark.position.set(Math.cos(t) * 1.62, 0.03, 2.75 + Math.sin(t) * 1.55); st.mark.scale.setScalar(1.1 + 0.15 * Math.sin(this.time * 10)); }
     // 文字
-    const wn = $('warn'); if (w) { wn.className = 'on'; const n = `${wind.name}の${BIGS[w.kind].name}`; if (wn.dataset.n !== n) { wn.dataset.n = n; wn.children[0].textContent = n; } wn.children[1].textContent = w.kind === 'fog' ? `${BIGS.fog.hint}（あと${3 - w.spun}回）` : BIGS[w.kind].hint; wn.children[2].firstChild.style.width = w.t / w.max * 100 + '%'; } else wn.className = '';
+    const wn = $('warn'); if (w) { wn.className = 'on'; const n = `${wind.name}の${BIGS[w.kind].name}`; if (wn.dataset.n !== n) { wn.dataset.n = n; wn.children[0].textContent = n; } wn.children[1].textContent = w.kind === 'fog' ? `${BIGS.fog.hint}（あと${3 - w.spun}回）` : w.kind === 'gale' ? `${BIGS.gale.hint}（あと${Math.max(0, w.need - w.spun)}）` : BIGS[w.kind].hint; wn.children[2].firstChild.style.width = w.t / w.max * 100 + '%'; } else wn.className = '';
     const pt = $('point'); pt.hidden = w?.kind !== 'slam'; if (w?.kind === 'slam') { const t = ang(w.slot); pt.style.transform = `translate(${this.cx + Math.cos(t) * this.R}px,${this.cy + Math.sin(t) * this.R}px)`; }
     [...$('fronts').children].forEach((d, k) => { const a = b.at(k); if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.u.name; } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
     const r = this.hud.getBoundingClientRect(), v = new THREE.Vector3();

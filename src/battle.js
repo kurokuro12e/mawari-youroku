@@ -39,9 +39,10 @@ export class Battle {
   }
   hit(f, dmg, a, waza) {
     if (!f || f.hp <= 0) return;
-    dmg = Math.max(1, Math.round(dmg));
+    dmg = Math.max(1, Math.round(dmg * (f.stun > 0 && f.f.boss ? 1.5 : 1)));      // しぼんだヌシには、よく効く
     f.hp = Math.max(0, f.hp - dmg); this.push('hit', { f: f.i, dmg, a: a.i, waza });
     if (!f.hp) { f.wind = null; this.push('beat', { f: f.i }); if (this.foes.every((x) => x.hp <= 0)) this.end('win'); }
+    else if (f.wind?.kind === 'gale' && (f.wind.spun += dmg) >= f.wind.need) { this.push('dodge', { text: 'ふくろがしぼんだ！ いまだ！' }); this.cancel(f, true); f.stun = 6; }
   }
   heal(a, v) { if (a.down) return 0; const n = Math.min(a.max - a.hp, Math.max(1, Math.round(v))); a.hp += n; if (n) this.push('heal', { a: a.i, v: n }); return n; }
   end(r) { if (!this.result) { this.result = r; this.push('end', { result: r }); } }
@@ -57,7 +58,8 @@ export class Battle {
     this.push('attack', { a: a.i, f: this.foe.i });
     this.hit(this.foe, this.dmg(a.atk, this.foe.f.def, pw), a); a.gauge = clamp(a.gauge + 7, 0, 100);
   }
-  cancel(f, ok) { f.wind = null; f.big = 9 + this.rnd() * 4; f.act = 1.6; if (ok) for (const x of this.front) if (!x.down) x.gauge = clamp(x.gauge + 12, 0, 100); }
+  cancel(f, ok) { f.wind = null; f.big = (f.f.boss && f.hp < f.max * 0.4 ? 5 : 9) + this.rnd() * (f.f.boss ? 2 : 4);   // ヌシは弱ると、大技がふえる
+    f.act = 1.6; if (ok) for (const x of this.front) if (!x.down) x.gauge = clamp(x.gauge + 12, 0, 100); }
 
   windUp(f) {
     let kind = f.f.big[f.bigs++ % f.f.big.length]; const tank = this.allies.find((x) => x.u.role === 'guard' && !x.down);
@@ -65,6 +67,7 @@ export class Battle {
     const b = BIGS[kind], alive = this.front.filter((x) => !x.down);
     if (!alive.length) { f.big = 2; return; }
     f.wind = { kind, t: b.time, max: b.time, spun: 0 };
+    if (kind === 'gale') f.wind.need = Math.round(f.max * 0.12);
     if (kind === 'lock') f.wind.unit = alive[Math.floor(this.rnd() * alive.length)].i;
     if (kind === 'slam') { const k = this.slotOf(tank.i); const c = FRONT.filter((q) => q !== k); f.wind.slot = c[Math.floor(this.rnd() * c.length)]; }
     this.push('wind', { f: f.i, kind });
@@ -80,6 +83,9 @@ export class Battle {
       const a = this.at(w.slot);
       if (a.down) ok = true;
       else if (a.u.role === 'guard') { ok = true; this.push('dodge', { text: `${a.u.name}が受けとめた！` }); this.hurt(a, this.dmg(pw, a.def, 0.7)); } else this.hurt(a, this.dmg(pw, a.def, 2.9), true);
+    } else if (w.kind === 'gale') {                            // 前衛みんなが吹きとばされ、輪が半回転する
+      for (const a of this.front) this.hurt(a, this.dmg(pw, a.def, 1.7), true);
+      if (!this.result) { this.rotate(3); this.push('text', { text: '輪が吹きまわされた！' }); }
     } else for (const a of this.front) if (!a.down) { this.hurt(a, this.dmg(pw, a.def, 0.9), true); if (!a.down && !a.curse) { a.curse = true; this.push('curse', { a: a.i }); } }
     this.cancel(f, ok);
   }

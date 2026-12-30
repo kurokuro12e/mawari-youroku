@@ -11,6 +11,7 @@ from chara_build import bl_apply, bl_mesh, lin, vnormals  # noqa: E402
 from chara_parts import CREAM, GOLD, INK, NAVY, RED, TEAL, ball, hexc, part  # noqa: E402
 from geo import A, axis_loft, nrm, path, spline, sweep  # noqa: E402
 from glb import Writer  # noqa: E402
+from tomori_build import tomori  # noqa: E402
 
 WHITE = hexc("fffdf6")
 
@@ -53,15 +54,6 @@ def mouth(y, z, w=.07, up=.025, col=INK):
 
 def feet(x, y, col, r=.10):
     return [ball((s * x, y, r * .55), (r, r * 1.35, r * .62), "b", col, .9, 7, 12) for s in (1, -1)]
-
-
-def tomori():
-    """トモリ: ともし火の子。頭の炎が大きくゆれる"""
-    P = [body([(.10, .10), (.18, .24), (.34, .31), (.50, .28), (.64, .17), (.74, .04)], hexc("ff8a3c")), body([(.115, .09), (.18, .19), (.30, .245), (.42, .20), (.50, .03)], hexc("ffd879"), line=0)]
-    P[-1]["P"] = P[-1]["P"] + A([0, -.085, 0])
-    for p, w, c in (([(0, .02, .60), (.06, .04, .86), (-.05, .03, 1.18)], .17, hexc("ff6a3c")), ([(.12, .03, .56), (.26, .05, .74), (.24, .04, .98)], .10, hexc("ff8a3c")), ([(-.12, .03, .56), (-.27, .05, .70), (-.30, .04, .90)], .10, hexc("ff8a3c")), ([(0, -.06, .62), (.03, -.07, .76), (-.02, -.06, .94)], .09, hexc("ffd34d"))):
-        P.append(horn(p, w, c))
-    return P + eyes(.105, -.292, .42, .062, hexc("a8322c"), angry=1) + [mouth(-.335, .285)] + feet(.13, -.04, hexc("c9482e"), .09) + [horn([(s * .27, 0, .36), (s * .38, -.05, .30), (s * .44, -.10, .36)], .055, hexc("ff8a3c")) for s in (1, -1)]
 
 
 def dotema():
@@ -150,28 +142,66 @@ def fuwagumo():
     return P + [horn([(.10, 0, .86), (.12, 0, .96), (.24, -.02, 1.00)], .05, hexc("f4f1ff"), 1)]
 
 
-CAST = [tomori, dotema, tsuyuha, kazane, rinne, kinoko, togemari, fuwagumo]
+def kazenushi():
+    """大風のヌシ（第一章のボス・仮の姿）: 風をためこむ大きなふくろの妖"""
+    P = [body([(.05, .20), (.10, .36), (.28, .47), (.50, .46), (.70, .32), (.80, .20), (.84, .17)], hexc("5f7fc4"), m=26), body([(.80, .16), (.82, .235), (.87, .235), (.89, .16)], hexc("f2b638"), line=.9)]
+    for a, h, w in ((-.16, 1.10, .09), (0, 1.26, .11), (.17, 1.08, .09)):
+        P.append(horn([(a * .5, 0, .86), (a * 1.1, .02, (h + .86) / 2), (a * 1.6 + .10, .02, h)], w, hexc("dbe8ff"), .6))
+    P += eyes(.150, -.425, .600, .070, hexc("8a1f1f"), angry=1) + [ball((0, -.452, .365), (.175, .050, .105), "b", hexc("4a1f3a"), .9, 10, 24), ball((0, -.476, .320), (.105, .040, .050), "b", hexc("d8566a"), 0, 8, 18)]
+    for s in (1, -1):
+        P.append(horn([(s * .40, 0, .46), (s * .62, -.05, .56), (s * .70, -.10, .38), (s * .56, -.14, .30)], .095, hexc("7f9de0"), .8, n=12))
+        P += [horn([(s * .30, .10, .80), (s * .52, .14, .92), (s * .60, .12, 1.06)], .07, hexc("f2b638"), .5)]
+    return P + feet(.20, -.06, hexc("3f558f"), .13)
+
+
+CAST = [tomori, dotema, tsuyuha, kazane, rinne, kinoko, togemari, fuwagumo, kazenushi]
 
 
 def main(path_):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     w = Writer()
     mat = w.material("toon", pbrMetallicRoughness={"metallicFactor": 0, "roughnessFactor": 1})
-    for f in CAST:
+    def add(name, chunks):
         PP, NN, TT, CC, o = [], [], [], [], 0
-        for p in f():
-            P, T = p["P"], p["T"]
-            v = np.einsum("ij,ij->i", P[T[:, 0]] - P.mean(0), np.cross(P[T[:, 1]] - P.mean(0), P[T[:, 2]] - P.mean(0))).sum()
-            if v < 0:
-                T = T[:, ::-1]
-            if len(T) > 130 and p["line"] > .75:                       # 大きい部品だけ、丸みを残して間引く
-                P, T = bl_apply(bl_mesh(P, T), ("DECIMATE", {"ratio": .5}))
-            PP.append(P); NN.append(vnormals(P, T)); TT.append(T + o); CC.append(np.tile([*lin(p["col"]), p["line"]], (len(P), 1)))
+        for P, N, T, col, line in chunks:
+            if not len(T):
+                continue
+            PP.append(P); NN.append(N); TT.append(T + o); CC.append(np.tile([*lin(col), line], (len(P), 1)))
             o += len(P)
         P, N, T, C = map(np.vstack, (PP, NN, TT, CC))
-        w.j["meshes"].append({"name": f.__name__, "primitives": [w.prim(P, N, T, mat, C)]})
-        w.j["scenes"][0]["nodes"].append(w.node(name=f.__name__, mesh=len(w.j["meshes"]) - 1))
-        print(f.__name__, "三角形", len(T), "高さ", round(P[:, 2].max(), 2))
+        u, inv = np.unique(T, return_inverse=True)                      # 使っていない頂点を捨てる
+        w.j["meshes"].append({"name": name, "primitives": [w.prim(P[u], N[u], inv.reshape(-1, 3), mat, C[u])]})
+        w.j["scenes"][0]["nodes"].append(w.node(name=name, mesh=len(w.j["meshes"]) - 1))
+        print(name, "三角形", len(T), "高さ", round(P[u][:, 2].max(), 2))
+    for f in CAST:
+        got = f()
+        if isinstance(got, dict):                                        # 見本の作り方: 色ごとの面が、もとの丸みの陰影を分け合う
+            for name, ps in got.items():
+                full = {}
+                for P, T, *_ in ps:
+                    full.setdefault(id(P), (P, []))[1].append(T)
+                N = {}
+                for k, (P, t) in full.items():                               # 影の境目がなめらかになるよう、面の向きを周りとならす
+                    t = np.vstack(t)
+                    n = vnormals(P, t)
+                    for _ in range(10 if len(P) > 700 else 0):
+                        m = n.copy()
+                        for a, b in ((0, 1), (1, 2), (2, 0)):
+                            np.add.at(m, t[:, a], n[t[:, b]])
+                            np.add.at(m, t[:, b], n[t[:, a]])
+                        n = m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)
+                    N[k] = n
+                add(name, [(P, N[id(P)], T, col, line) for P, T, col, line in ps])
+            continue
+        out = []
+        for p in got:
+            P, T = p["P"], p["T"]
+            if len(T) > 130 and p["line"] > .75:                         # 大きい部品だけ、丸みを残して間引く
+                P, T = bl_apply(bl_mesh(P, T), ("DECIMATE", {"ratio": .5}))
+            if np.einsum("ij,ij->i", P[T[:, 0]] - P.mean(0), np.cross(P[T[:, 1]] - P.mean(0), P[T[:, 2]] - P.mean(0))).sum() < 0:
+                T = T[:, ::-1]
+            out.append((P, vnormals(P, T), T, p["col"], p["line"]))
+        add(f.__name__, out)
     w.save(path_)
 
 

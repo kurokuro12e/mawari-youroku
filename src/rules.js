@@ -1,5 +1,5 @@
 // 画面に関係しない決まりごと（お金・道具・クエスト）。すべて { ok, msg } を返す
-import { ITEMS, SHOP, INN_PRICE, QUEST, UNITS, FOES, KEYS } from './data.js';
+import { ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, UNITS, FOES, KEYS } from './data.js';
 
 export const START = { x: 0, z: 9.5, rot: Math.PI };
 
@@ -9,9 +9,9 @@ export const newParty = () => ({ order: [...FIRST], hp: Object.fromEntries(FIRST
 
 export function newState() {
   return {
-    v: 3, lv: 1, exp: 0, gold: 60,
+    v: 4, lv: 1, exp: 0, gold: 60,
     items: { kizu: 1 }, equip: { weapon: null, armor: null, charm: null },
-    quest: { orbs: { step: 0, got: [], claimed: false } },
+    quest: { orbs: { step: 0, got: [], claimed: false }, nushi: { step: 0, claimed: false } },
     party: newParty(), wins: 0,
     pos: { ...START }, sound: 0.8, time: 0,
   };
@@ -91,6 +91,20 @@ export function claim(s) {
   add(s, r.item);
   const up = gainExp(s, r.exp) > 0;
   return { ok: true, up, msg: `${r.gold}ゴールドと「${ITEMS[r.item].name}」をもらった！` };
+}
+
+// 第一章の章ボス。玉さがしのあとに引き受け、勝つと一度だけ報酬を渡す
+export function acceptNushi(s) {
+  if (s.quest.orbs.step !== 2 || s.quest.nushi.step !== 0) return { ok: false };
+  s.quest.nushi.step = 1;
+  return { ok: true, msg: `「${NUSHI.name}をしずめる」を引き受けた！` };
+}
+export function claimNushi(s) {
+  const q = s.quest.nushi, r = NUSHI.reward;
+  if (q.claimed || q.step !== 1) return { ok: false };
+  q.claimed = true; q.step = 2;
+  s.gold += r.gold; add(s, r.item);
+  return { ok: true, up: gainExp(s, r.exp), msg: `${r.gold}ゴールドと「${ITEMS[r.item].name}」を手に入れた！` };
 }
 
 // ---- 成長と戦闘のあと

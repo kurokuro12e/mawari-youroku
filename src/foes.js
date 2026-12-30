@@ -7,22 +7,24 @@ const ang = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export class Foes {
   constructor(scene, world) {
     this.world = world;
-    this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind); y.obj.scale.setScalar(1.15); scene.add(y.obj); return { d, y, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false }; });
+    this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind); y.obj.scale.setScalar(d.boss ? 2.1 : 1.15); scene.add(y.obj); return { d, y, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false }; });
   }
+  open(f) { return !f.d.boss || !!this.boss; }                 // ヌシは、引き受けている間だけ現れる
   beaten(f) { f.dead = 75; f.y.obj.visible = false; }
   calm(sec) { for (const f of this.list) f.calm = Math.max(f.calm, sec); }
   // 触れたら { foe, first } を返す
   update(dt, hero, active) {
     let hit = null;
     for (const f of this.list) {
+      if (!this.open(f)) { f.y.obj.visible = false; continue; }
       const dx = hero.x - f.p.x, dz = hero.z - f.p.z, d = Math.hypot(dx, dz);
       if (f.dead > 0) { f.dead -= dt; if (f.dead <= 0 && d < 16) f.dead = 3; if (f.dead > 0) continue; f.p = { x: f.d.x, z: f.d.z }; }   // 目の前では現れない
       f.calm = Math.max(0, f.calm - dt);
-      const seen = d < 34; f.y.obj.visible = seen; if (!seen) continue;
+      const seen = d < (f.d.boss ? 60 : 34); f.y.obj.visible = seen; if (!seen) continue;
       let sp = 0, to = null;
       const home = Math.hypot(f.p.x - f.d.x, f.p.z - f.d.z), front = Math.abs(ang(Math.atan2(dx, dz) - f.rot)) < 1.25;
       const was = f.alert;
-      if (active) {
+      if (f.d.boss) { if (d < 14) f.rot += ang(Math.atan2(dx, dz) - f.rot) * Math.min(1, dt * 3); if (active && d < 2.3 && !f.calm && !hit) hit = { foe: f, first: false }; } else if (active) {
         if (f.d.move !== 'roam' && !f.calm && d < (f.alert ? 9 : 6.2) && home < 11 && (f.alert || front || d < 2.2)) f.alert = true; else f.alert = false;
         if (f.alert && !was) f.y.cheer();
         if (f.alert) { const k = f.d.move === 'chase' ? 1 : -1; to = Math.atan2(dx * k, dz * k); sp = f.d.move === 'chase' ? 4.0 : 4.3; } else {

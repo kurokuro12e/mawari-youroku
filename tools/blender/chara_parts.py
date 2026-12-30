@@ -59,35 +59,37 @@ def sph(az, el, r=1.0):
     return HC + HR * r * A([np.sin(a) * np.cos(e), -np.cos(a) * np.cos(e), np.sin(e)])
 
 
-def tuft(root, tip, w, col, bulge=1.17, rr=.93, mid=None, thick=.56, n=10):
-    """房1つ。根元が太く、ふくらんでから鋭くとがる。真ん中に稜線を立ててセル影の面を割る"""
+def tuft(root, tip, w, col, bulge=1.17, rr=.93, mid=None, thick=.56, n=10, m=8):
+    """房1つ。根元が太く、ふくらんでから先へ細くなる。断面はまるく、先もわずかに丸めて、角ばって見えないようにする"""
     p0 = sph(*root, rr)
     p2 = sph(tip[0], tip[1], tip[2])
-    m = mid or ((root[0] * .55 + tip[0] * .45), (root[1] * .55 + tip[1] * .45))
-    q = path([p0, sph(*m, bulge), p2], n)
+    c = mid or ((root[0] * .55 + tip[0] * .45), (root[1] * .55 + tip[1] * .45))
+    q = path([p0, sph(*c, bulge), p2], n)
     t = np.linspace(0, 1, n)
-    prof = spline([0, .20, .42, .70, 1], [.72, .98, 1.0, .62, .012], t)
+    t = np.where(t > .6, .6 + .4 * np.sin(np.clip((t - .6) / .4, 0, 1) * np.pi / 2), t)          # 先のほうを細かく分ける
+    q = np.stack([np.interp(t, np.linspace(0, 1, 60), path([p0, sph(*c, bulge), p2], 60)[:, k]) for k in range(3)], 1)
+    prof = spline([0, .20, .42, .68, .88, .97, 1], [.72, .98, 1.0, .72, .36, .17, .015], t)
     out = nrm(q - HC)
 
     def sect(th):
         a, h = np.cos(th), np.sin(th)
-        return a, np.where(h > 0, h * (1 - .28 * np.abs(a)), h * .55)
-    g = sweep(q, out, w * prof, w * thick * prof, 8, sect)
+        return a, np.where(h > 0, h, h * .55)
+    g = sweep(q, out, w * prof, w * thick * prof, m, sect)
+    P = part(g, "hair", col, 1.25)
+    # 明るい面: 房の片側に、先のとがった木の葉の形で入れる（線で切り分けるので、ふちがなめらか）
+    d = np.asarray(g) - q[:, None]
+    side = np.cross(np.gradient(q, axis=0), out)
+    side = side / np.linalg.norm(side, axis=1, keepdims=True)
+    v = np.einsum("ijk,ik->ij", d, side) / (w * np.maximum(prof, .1))[:, None]
+    up = np.einsum("ijk,ik->ij", d, out)
+    f = np.where(up > -.002, ((t[:, None] - .52) / .27) ** 2 + ((v - .50) / .34) ** 2 - 1, 1.0)
+    P["split"] = (np.r_[f.reshape(-1), 1, 1], np.minimum(col * 1.20 + .05, 1))
+    P["round"] = (HC, .34)                                   # 陰影は頭全体の丸みに寄せて、房ごとの細かい面割れを消す
+    return P
 
-    lit = np.minimum(col * 1.20 + .05, 1)
 
-    def paint(P):                                            # 房ごとに、稜線の片側へ明るい面を入れる
-        i = np.argmin(np.linalg.norm(P[:, None] - q[None], axis=2), 1)
-        side = np.einsum("ij,ij->i", P - q[i], np.cross(np.gradient(q, axis=0), out)[i])
-        up = np.einsum("ij,ij->i", P - q[i], out[i])
-        s = i / (n - 1)
-        return np.where(((s > .30) & (s < .74) & (side > 0) & (up > 0))[:, None], lit, col)
-    return part(g, "hair", paint, 1.25)
-
-
-def cap(col, front=52, side=8, back=-34, grow=1.05):
+def cap(col, front=52, side=8, back=-34, grow=1.05, m=28, n=8):
     """地肌をおおう髪。正面は生え際の高さで切る"""
-    m, n = 28, 8
     az = np.linspace(0, 360, m, endpoint=False)
     f = np.abs((az + 180) % 360 - 180)
     lo = np.interp(f, [0, 45, 75, 100, 135, 180], [front, front - 6, side + 14, side - 12, back, back])
@@ -114,9 +116,11 @@ HAIR = {
 }
 
 
-def hair(kind, col):
+def hair(kind, col, fine=False):
+    """fine: 主人公など、顔を近くで見る人物は細かく作る"""
     h = HAIR[kind]
-    return [cap(col, h["front"]), *[tuft(r, t, w, col) for r, t, w in h["t"]]]
+    k = dict(n=14, m=12) if fine else {}
+    return [cap(col, h["front"], **(dict(m=44, n=12) if fine else {})), *[tuft(r, t, w, col, **k) for r, t, w in h["t"]]]
 
 
 # ---------------------------------------------------------------- 服
@@ -249,17 +253,22 @@ def hero_wear(c):
     g = np.roll(g, -k0, 1)[:, 3:26]
     g2 = np.concatenate([g, (g[:, ::-1] - [0, .008, 0]) * [.93, .90, 1] + [0, .008, 0]], 1)
     P.append(part(g2, "body", bands((.737, HOOD_D), (2, HOOD)), cap=False))
+    for j in (0, -1):                                          # 前の合わせ目のふち取り。布と布の境目をまっすぐ見せる
+        e = path(g[1:-3, j], 16)
+        P.append(part(sweep(e, [0, -1, 0], .0085, .0075, 8), "body", HOOD_D, .8))
     # 首の後ろにたまるフード
-    q = path([(.062, -.074, .985), (.090, -.022, 1.030), (.082, .052, 1.052), (0, .092, 1.050), (-.082, .052, 1.052), (-.090, -.022, 1.030), (-.062, -.074, .985)], 19)
-    t = np.linspace(-1, 1, 19)
-    w = .017 + .017 * np.cos(t * np.pi / 2) ** 1.0
-    P.append(part(sweep(q, nrm(q - A([0, .01, .96])), w, w * 1.0, 10), "chest", HOOD, 1))
+    q = path([(.057, -.082, .975), (.080, -.034, 1.027), (.080, .046, 1.052), (0, .090, 1.050), (-.080, .046, 1.052), (-.080, -.034, 1.027), (-.057, -.082, .975)], 33)
+    t = np.linspace(-1, 1, 33)
+    w = (.019 + .015 * np.cos(t * np.pi / 2)) * np.sqrt(np.clip((1.03 - np.abs(t)) / .16, .06, 1))          # はしは丸く閉じる
+    P.append(part(sweep(q, nrm(q - A([0, .01, .96])), w, w * 1.0, 16), "chest", HOOD, 1))
     hz = np.linspace(0, 1, 8)
     P.append(part(axis_loft([0, .098, .915], [0, -.10, 1], [1, 0, 0], hz * .135, .080 * spline([0, .35, .75, 1], [.10, .78, 1.02, .86], hz), .040 * spline([0, .35, .75, 1], [.12, .82, 1.0, .70], hz), 16), "chest", HOOD, 1))
     for s in (1, -1):                                          # フードのひも
         P.append(part(sweep(path([(.056 * s, -.092, .985), (.060 * s, -.112, .940), (.057 * s, -.112, .890)], 6), [0, -1, 0], .0055, .0055, 6), "chest", TEE, .5))
         P.append(ball((.057 * s, -.112, .884), .0095, "chest", SHOE, .5, 4, 8))
-    P.append(ring(1.046, .046, .042, .012, .010, "chest", TEE, 18, line=.7))
+    # Tシャツの肩から首まわり。肌との境目をおおう
+    P.append(part(axis_loft([0, .004, 0], [0, 0, 1], [1, 0, 0], [.930, .985, 1.010, 1.030, 1.044, 1.052], A([.050, .078, .073, .064, .056, .051]), A([.045, .072, .067, .059, .052, .047]), 28), "chest", TEE, .7))
+    P.append(ring(1.051, .050, .046, .010, .010, "chest", TEE, 28, line=.8))
     for s in (1, -1):
         P += [*sleeve(s, HOOD, .250, .051, .052, HOOD_D), arm(s, c["skin"])]
         # ひざ下までのゆったりしたズボンと、脇のポケット
@@ -278,7 +287,7 @@ def hero_wear(c):
 
 def make_parts(c):
     kind = c["outfit"]
-    P = hair(c["hair"], c["hair_col"])
+    P = hair(c["hair"], c["hair_col"], c.get("fine", False))
     m1, m2, m3 = c["cols"]                              # 主な布・差し色・ズボン
     if kind == "hero":
         P += hero_wear(c)
@@ -332,7 +341,7 @@ SKIN, SKIN_L = hexc("ffd2ab"), hexc("ffdcbb")
 _f = dict(iris=(122, 70, 34), brow=(74, 42, 30), skin_line=(196, 104, 78), skin_edge=(150, 80, 64))
 _h = dict(_f, iris=(150, 86, 40), brow=(58, 52, 88), brow_w=.080, tilt=.045, brow_z=.415, eye_h=.330, eye_w=1.12, eye_y=-.02)      # 大きな目の、のびのびした少年
 CAST = {
-    "hero": dict(outfit="hero", hair="hero", hair_col=hexc("4d4a6e"), skin=SKIN, cols=(HOOD, TEE, PANTS), face=dict(_h), anim=True, scale=.95),
+    "hero": dict(outfit="hero", hair="hero", hair_col=hexc("4d4a6e"), skin=SKIN, cols=(HOOD, TEE, PANTS), face=dict(_h), anim=True, fine=True, scale=.95),
     "hero_tpose": dict(outfit="hero", hair="hero", hair_col=hexc("4d4a6e"), skin=SKIN, cols=(HOOD, TEE, PANTS), face=dict(_h), plain=True, scale=.95),
     "inn": dict(outfit="apron", hair="inn", hair_col=hexc("d9803a"), skin=SKIN_L, cols=(hexc("3f9a8c"), CREAM, NAVY), scale=.99,
                 face=dict(_f, iris=(52, 128, 104), brow=(150, 78, 34), brow_w=.050, tilt=.02, brow_z=.37, soft=1, lash=True, blush=True)),

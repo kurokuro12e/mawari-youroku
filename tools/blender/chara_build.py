@@ -55,7 +55,11 @@ def load_base(path):
 
 def head_map(b, p):
     q = POS["Head"] + (p - b["bind"]["J_Bip_C_Head"]) * HEAD_K
-    q[..., 0] *= 1 + .11 * sm(1.150, 1.105, q[..., 2]) * sm(.0, -.05, q[..., 1])      # あご先だけ、わずかに丸く。顔の縦横比は変えない
+    x, y, z = q[..., 0].copy(), q[..., 1], q[..., 2].copy()
+    low = sm(1.160, 1.105, z) * sm(.0, -.05, y)
+    q[..., 0] = x * (1 + .15 * low + .035 * np.exp(-((z - 1.175) / .030) ** 2) * sm(.02, -.04, y))      # あご先とほおを丸く。顔の縦横比は変えない
+    q[..., 1] = y + .016 * sm(1.112, 1.084, z) * sm(-.03, -.07, y)                                      # 横から見たあご先も、角を落として丸く
+    q[..., 2] = z + .005 * low * np.exp(-(x / .026) ** 2)                                             # とがったあごの先端だけ引っこめる
     return q
 
 
@@ -106,12 +110,17 @@ def bl_apply(ob, *mods):
     return P.reshape(-1, 3), T.reshape(-1, 3)
 
 
-def base_skin(b, keep_neck=True):
+def base_skin(b, fine=False):
     """顔・頭・首・手。[(P, T, tag)]"""
     out = []
     P, T, *_ = b["face"]
     P, T, _ = weld(*compact(P, T))
-    P, T = bl_apply(bl_mesh(head_map(b, P), T), ("DECIMATE", {"ratio": .42, "use_symmetry": True, "symmetry_axis": "X"}))
+    P = head_map(b, P)
+    if fine:                                                       # 近くで見る顔は間引かず、ほお・あごの線を細かくしてならす
+        P, T = bl_apply(bl_mesh(P, T), ("SUBSURF", {"levels": 1, "render_levels": 1}), ("SMOOTH", {"factor": .5, "iterations": 3}))
+        P, T = bl_apply(bl_mesh(P, T), ("DECIMATE", {"ratio": min(1, 3400 / len(T)), "use_symmetry": True, "symmetry_axis": "X"}))
+    else:
+        P, T = bl_apply(bl_mesh(P, T), ("DECIMATE", {"ratio": .42, "use_symmetry": True, "symmetry_axis": "X"}))
     out.append((P, T, "face"))
     P, T, jn, wt, names = b["body"]
     c = P[T].mean(1)
@@ -151,6 +160,33 @@ def base_skin(b, keep_neck=True):
         Q, U = bl_apply(bl_mesh(Q, U), ("DECIMATE", {"ratio": .42}))
         out.append((Q, U, f"hand{s}"))
     return out
+
+
+def cut(P, N, T, v):
+    """v=0 の線で面を切り分け、色の境目をなめらかな線にする。(頂点, 法線, 内側の面, 外側の面)"""
+    v = np.where(np.abs(v) < 1e-5, 1e-5, v)
+    P, N, inn, out, memo = list(P), list(N), [], [], {}
+
+    def mid(a, b):
+        k = (min(a, b), max(a, b))
+        if k not in memo:
+            memo[k] = len(P)
+            t = v[a] / (v[a] - v[b])
+            P.append(P[a] * (1 - t) + P[b] * t)
+            N.append(nrm(N[a] * (1 - t) + N[b] * t))
+        return memo[k]
+    for t in T:
+        s = v[t] < 0
+        if s.all() or not s.any():
+            (inn if s.all() else out).append(t)
+            continue
+        i = int(np.argmax(s)) if s.sum() == 1 else int(np.argmin(s))      # ひとつだけ反対側にある頂点
+        a, b, c = t[i], t[(i + 1) % 3], t[(i + 2) % 3]
+        ab, ac = mid(a, b), mid(a, c)
+        one, two = (inn, out) if s.sum() == 1 else (out, inn)
+        one.append([a, ab, ac])
+        two += [[ab, b, c], [ab, c, ac]]
+    return A(P), A(N), A(inn).reshape(-1, 3).astype(int), A(out).reshape(-1, 3).astype(int)
 
 
 # ---------------------------------------------------------------- 骨への重み
@@ -302,15 +338,16 @@ def lin(c):
 def build(name, cfg, base, outdir):
     chunks = []                                                    # P, N, T, 色(rgb)+線, tag
     skin = cfg["skin"]
-    for P, T, tag in base_skin(base):
+    for P, T, tag in base_skin(base, cfg.get("fine", False)):
         N = vnormals(P, T)
         if tag == "face":                                          # 顔の影をきれいに見せるため、法線をなめらかな丸に寄せる
             c = A([0, .010, POS["Head"][2] + .12])
             k = (sm(-.02, -.075, P[:, 1]) * .82)[:, None]
-            lips = (np.abs(P[:, 0]) < .055) & (np.abs(P[:, 2] - 1.128) < .034) & (P[:, 1] < -.05)
+            k = k * (1 - sm(.62, .92, -N[:, 2:3]) * sm(1.125, 1.100, P[:, 2:3]))                    # あごの下は元の向きのまま。輪郭線がきれいに出る
+            lips = (np.abs(P[:, 0]) < .055) & (P[:, 2] > 1.108) & (P[:, 2] < 1.162) & (P[:, 1] < -.05)
             k[lips] = 1                                            # くちびるの凹みに影の線を出さない
             N = nrm(N * (1 - k) + nrm((P - c) * [.9, 1, .16]) * k)   # 口もとが影で黒ずまないよう、下向きを弱める
-        w = {"face": .75, "neck": .55}.get(tag, .72)
+        w = {"face": 1.15, "neck": .55}.get(tag, .72)
         lw = np.full(len(P), w)
         if tag == "face":                                          # 口の内側の線は出さない（口は絵で描く）
             lw[lips] = 0
@@ -322,7 +359,21 @@ def build(name, cfg, base, outdir):
         if part.get("sub"):
             P, T = bl_apply(bl_mesh(P, T), ("SUBSURF", {"levels": part["sub"], "render_levels": part["sub"]}))
         N = part.get("N") if part.get("N") is not None else vnormals(P, T)
+        if part.get("round"):                                      # 陰影だけ、大きな丸みに寄せる
+            c, k = part["round"]
+            m0 = P.mean(0)
+            if np.einsum("ij,ij->i", P[T[:, 0]] - m0, np.cross(P[T[:, 1]] - m0, P[T[:, 2]] - m0)).sum() < 0:
+                T, N = T[:, ::-1], -N
+            N = nrm(N * (1 - k) + nrm(P - c) * k)
         col = part["col"]
+        if part.get("split"):                                      # 色の境目で面を切り分ける
+            v, col2 = part["split"]
+            P, N, t1, t2 = cut(P, N, T, v)
+            T = np.vstack([t2, t1 + len(P)])
+            col = np.vstack([np.tile(col, (len(P), 1)), np.tile(col2, (len(P), 1))])
+            P, N = np.vstack([P, P]), np.vstack([N, N])
+            u, inv = np.unique(T, return_inverse=True)
+            P, N, col, T = P[u], N[u], col[u], inv.reshape(-1, 3)
         if callable(col):                                          # 色の境目をにじませない: 面ごとに塗り、頂点を分ける
             mid = P[T].mean(1)
             if not part.get("sub"):                                # 四角2枚の三角は同じ色にする

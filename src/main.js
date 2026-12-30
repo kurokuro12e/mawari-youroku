@@ -4,7 +4,7 @@ import { toonLights, toonMaterial, outlineUniforms } from './toon.js';
 import { dressCharacter } from './chara.js';
 import { World, heightAt, areaName } from './world.js';
 import { Input } from './input.js';
-import { NPCS, QUEST, talk } from './data.js';
+import { NPCS, QUEST, NUSHI, talk } from './data.js';
 import { setYoukai } from './youkai.js';
 import { Foes, Train } from './foes.js';
 import { Battle } from './battle.js';
@@ -121,7 +121,7 @@ async function title() {
   place(s.pos); foes.calm(3); world.setOrbs(s.quest.orbs, QUEST.orbs); refresh(); mode = 'walk'; areaNow = '';
 }
 
-const refresh = () => { ui.hud(s); train.set(s.party.order); };
+const refresh = () => { ui.hud(s); train.set(s.party.order); foes.boss = s.quest.nushi.step === 1; };
 let saveBad = false, autoT = 0;
 function save(backup, loud) {
   s.pos = { x: hero.p.x, z: hero.p.z, rot: hero.rot };
@@ -140,7 +140,7 @@ async function speak(n) {
   for (const l of t.lines) await ui.say(n.d.name, l);
   if (t.ask) {
     ui.sheet(); const yes = await ui.choose(t.ask.text, [[t.ask.yesLabel, true, true], [t.ask.noLabel, false]]); ui.closeSheet();
-    if (yes && t.ask.yes === 'accept') { result(R.accept(s), 'quest'); world.setOrbs(s.quest.orbs, QUEST.orbs); save(true); await ui.say(n.d.name, 'ありがたい！ 門を出て、道なりに北へ行くとよい。まずは宿と道具屋で、したくをしていくのじゃぞ。'); } else for (const l of t.ask.no) await ui.say(n.d.name, l);
+    if (yes && t.ask.yes === 'accept') { result(R.accept(s), 'quest'); world.setOrbs(s.quest.orbs, QUEST.orbs); save(true); await ui.say(n.d.name, 'ありがたい！ 門を出て、道なりに北へ行くとよい。まずは宿と道具屋で、したくをしていくのじゃぞ。'); } else if (yes && t.ask.yes === 'nushi') { result(R.acceptNushi(s), 'quest'); save(true); await ui.say(n.d.name, 'たのんだぞ。メニューの「かぎ」で、輪に通す鍵と順をととのえておくとよい。'); } else for (const l of t.ask.no) await ui.say(n.d.name, l);
   }
   if (t.done === 'claim') {
     const r = R.claim(s);
@@ -166,14 +166,26 @@ async function speak(n) {
 // ---- 戦う
 async function fight(f, first) {
   if (mode !== 'walk') return;
+  const boss = f.d.boss;
   mode = 'meet'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; sfx('meet');
+  if (boss) {
+    await ui.say(NUSHI.name, 'ゴオオ……。この風は、ぜんぶ、おれのものだ……！'); ui.sheet();
+    const go = await ui.choose(`${NUSHI.name}にいどみますか？`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd();
+    if (!go) { foes.calm(1); place({ x: NUSHI.x, z: NUSHI.z + 5, rot: 0 }); $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
+    save(true);
+  }
   $('fade').className = 'on quick'; await wait(260);
   const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, first }), fresh = !s.wins;
   mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1) }); $('fade').className = 'quick';
   if (fresh && !first) view.say('輪をまわして、鍵をえらぼう');
   const result = await end;
   const r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token });
-  if (result === 'win') {
+  if (result === 'win' && boss) {
+    foes.beaten(f); foes.calm(4); const c = R.claimNushi(s);
+    await ui.say(NUSHI.name, 'プシュウウ……。……ああ、からだが、かるい。'); await ui.say(NUSHI.name, 'ひとりでためこんで、くるしかったんだ。風は、みんなに返すよ。');
+    if (c.ok) { sfx('clear'); await ui.say('', `大風がやんだ！ ${c.msg}`); if (c.up) await ui.say('', `レベルが${s.lv}に上がった！ 隊のみんなが強くなった。`); }
+    await ui.say('', '第一章「大風と六つの鍵」　おしまい');
+  } else if (result === 'win') {
     foes.beaten(f); foes.calm(2);
     await ui.say('', `${r.gold}ゴールドと、けいけん${r.exp}を手に入れた！`);
     for (const id of r.drops) await ui.say('', `${ITEMS[id].name}をひろった！`);
@@ -239,7 +251,7 @@ const BLOCKS = [{ x: -10.5, z: -6.6, w: 5.6, d: 4.4, c: '#e2573f' }, { x: 10.8, 
 function goals() {
   const q = s.quest.orbs;
   if (q.step === 1 && q.got.length < 3) return QUEST.orbs.filter((o) => !q.got.includes(o.id));
-  return q.step < 2 ? [NPCS[0]] : [];
+  return q.step < 2 || s.quest.nushi.step === 0 ? [NPCS[0]] : s.quest.nushi.step === 1 ? [NUSHI] : [];
 }
 
 function tick(dt) {
@@ -272,6 +284,6 @@ function tick(dt) {
     p.rot = turn(p.rot, p.busy ? Math.atan2(hero.p.x - p.d.x, hero.p.z - p.d.z) : p.d.rot, Math.min(1, dt * 7)); p.obj.rotation.y = p.rot; p.update(dt);
   }
   camera(dt);
-  if ((mapT += dt) > 0.1 && !$('play').hidden) { mapT = 0; ui.drawMap(world.map, hero.p, hero.rot, { blocks: BLOCKS, people: NPCS, foes: foes.list.filter((f) => f.dead <= 0).map((f) => f.p), goals: goals() }); }
+  if ((mapT += dt) > 0.1 && !$('play').hidden) { mapT = 0; ui.drawMap(world.map, hero.p, hero.rot, { blocks: BLOCKS, people: NPCS, foes: foes.list.filter((f) => f.dead <= 0 && foes.open(f)).map((f) => f.p), goals: goals() }); }
 }
 boot().catch((e) => { $('loading')?.replaceChildren(Object.assign(document.createElement('p'), { textContent: `はじめられませんでした（${e.message}）。読み込み直してください` })); console.error(e); });

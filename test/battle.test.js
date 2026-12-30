@@ -69,6 +69,7 @@ export function play(foes, seed, lv, skill) {
     if (w && r() < skill) {
       if (w.kind === 'fog') { b.rotate(1); wait = 0.3; continue; }
       if (w.kind === 'lock') { if (b.isFront(b.allies[w.unit])) b.rotate(b.slotOf(w.unit) === 2 ? 1 : -1); continue; }
+      if (w.kind === 'gale') { const j = b.allies.findIndex((a) => b.ready(a.i) && a.u.waza.power >= 2); if (j >= 0) { b.waza(j, 0.4 + r() * 0.5); wait = 1.5; } continue; }
       const k = b.slotOf(1); if (k !== w.slot) b.rotate(((w.slot - k + 6) % 6) <= 3 ? 1 : -1); continue;
     }
     const i = b.allies.findIndex((a) => b.ready(a.i)); if (i >= 0) { b.waza(i, 0.4 + r() * 0.5); wait = 3; continue; }
@@ -85,6 +86,22 @@ test('強さの調整: 300戦の勝率と長さ', () => {
     console.log(k, 'まわす', good.win, good.t.toFixed(0) + '秒', '／放置', none.win, none.t.toFixed(0) + '秒');
     assert.ok(good.win >= 0.9, `${k} 予告に応じれば勝てる`); assert.ok(good.t > 14 && good.t < 80, `${k} 長さ`); assert.ok(good.t < none.t || none.win < good.win, `${k} 操作に意味がある`);
   }
+  for (const lv of [2, 3, 4, 5]) { const a = run(['kazenushi'], lv, 0.9), z = run(['kazenushi'], lv, 0); rows['b' + lv] = [a, z]; console.log('ヌシ Lv' + lv, 'まわす', a.win, a.t.toFixed(0) + '秒', '／放置', z.win); }
+  assert.ok(rows.b4[0].win >= 0.8 && rows.b4[1].win < 0.2 && rows.b4[0].t > 45 && rows.b4[0].t < 150, 'ヌシは、したくをして予告に応じれば勝てる');
   assert.ok(rows['2体'][1].win < 0.5, '2体を放置では勝ちにくい');
-  assert.equal(new Set(SPAWNS.map((x) => x.move)).size, 3);
+  assert.equal(new Set(SPAWNS.filter((x) => !x.boss).map((x) => x.move)).size, 3);
+});
+
+test('章ボス: わざで吸いこみを止める。間に合わないと輪が半回転', () => {
+  const go = () => { const b = make(['kazenushi']), f = b.foes[0]; f.bigs = 1; b.windUp(f); assert.equal(f.wind.kind, 'gale'); return [b, f]; };
+  let [b, f] = go(); b.hit(f, f.wind.need - 1, b.allies[0]); assert.ok(f.wind); b.hit(f, 5, b.allies[0]); assert.equal(f.wind, null); assert.ok(f.stun > 0);
+  const h = f.hp; b.hit(f, 10, b.allies[0]); assert.equal(h - f.hp, 15, 'しぼんでいる間はよく効く');
+  [b, f] = go(); b.strike(f); assert.equal(b.rot, 3); assert.ok(b.allies.slice(0, 3).every((a) => a.hp < a.max)); assert.equal(f.wind, null);
+});
+test('章ボスの報酬は一度だけ。順番どおりにしか進まない。前の版からも引きつぐ', () => {
+  const s = R.newState(); assert.ok(!R.acceptNushi(s).ok); assert.ok(!R.claimNushi(s).ok);
+  s.quest.orbs.step = 2; assert.ok(R.acceptNushi(s).ok); assert.ok(!R.acceptNushi(s).ok);
+  const g = s.gold; assert.ok(R.claimNushi(s).ok); assert.equal(s.gold, g + 300); assert.ok(!R.claimNushi(s).ok); assert.equal(s.gold, g + 300); assert.equal(s.items.soyokaze, 1);
+  const o = R.newState(); delete o.quest.nushi; o.v = 3; o.party.hp.kinoko = 0.5; const e = JSON.parse(encode(o)); e.v = 3; const d = decode(JSON.stringify(e));
+  assert.equal(d.quest.nushi.step, 0); assert.equal(d.party.hp.kinoko, 0.5);
 });
