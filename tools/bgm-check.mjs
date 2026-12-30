@@ -1,4 +1,4 @@
-// 野と戦闘の曲を確かめる: 始まり・くり返しのつなぎ目・切りかわり・続きから鳴る・画面を閉じた時。node tools/bgm-check.mjs [つなぎ目の音の出力.wav]
+// 里・野・戦闘の曲を確かめる: 始まり・くり返しのつなぎ目・切りかわり・続きから鳴る・画面を閉じた時。node tools/bgm-check.mjs [つなぎ目の音の出力.wav]
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
 import { preview } from 'vite';
@@ -9,8 +9,8 @@ const G = (f, a) => p.evaluate(f, a), ok = (c, m) => { console.log(c ? 'OK' : 'N
 const fight = async (id) => { await G((k) => { game.fight(game.foes.list.find((f) => f.d.id === k), false); }, id); await p.waitForFunction(() => game.mode === 'battle'); }, out = async () => { await p.waitForFunction(() => { document.getElementById('talk').dispatchEvent(new Event('pointerdown', { bubbles: true })); return game.mode === 'walk'; }, null, { polling: 100 }); };
 await p.goto('http://localhost:5661/'); await p.waitForFunction('window.game?.ready');
 await p.getByRole('button', { name: '冒険をはじめる' }).tap(); await p.locator('.pick').first().tap(); await p.locator('.go').tap(); await p.getByRole('button', { name: 'いっしょに行く' }).tap(); await out();
-await p.waitForFunction(() => game.musicState().loaded.includes('battle')); await p.waitForFunction(() => game.musicState().loaded.length === 2); ok(!(await st()).now, '里では鳴らない');
-await G(() => { game.foes.calm(1e9); game.go(0.4, -21.5); }); await p.waitForFunction(() => game.musicState().now === 'field'); await p.waitForTimeout(1500); ok((await st()).playing === 'started' && (await st()).at === 0, '野に出ると鳴る'); await seam('野', wav && wav.replace('.wav', '-field.wav'));
+await p.waitForFunction(() => game.musicState().loaded.includes('battle')); await p.waitForFunction(() => game.musicState().loaded.length === 3); ok((await st()).now === 'town' && (await st()).playing === 'started', '里で、里の曲が鳴る'); await p.waitForTimeout(1500); await seam('里', wav && wav.replace('.wav', '-town.wav'));
+await G(() => { game.foes.calm(1e9); game.go(0.4, -21.5); }); await p.waitForFunction(() => game.musicState().now === 'field'); await p.waitForTimeout(1500); ok((await st()).playing === 'started' && (await st()).at === 0, '野に出ると、野の曲に切りかわる'); await seam('野', wav && wav.replace('.wav', '-field.wav'));
 await fight('k2'); await p.waitForTimeout(600); ok((await st()).now === 'battle' && (await st()).playing === 'started', '通常戦闘で、戦闘の曲に切りかわる'); await seam('戦闘', wav);
 // 本物の再生の部品と設定のまま、くり返しの前後を先取りして書き出し、元の曲の続き方とくらべる
 async function seam(name, wav) {
@@ -28,5 +28,6 @@ delete r.f; console.log(JSON.stringify(r)); ok(r.jump <= r.usual, name + 'の曲
 await G(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); }); await p.waitForTimeout(300); const ctx = () => G(() => game.musicState().song.context.rawContext.state); ok(await ctx() === 'suspended', '画面を閉じている間は止まる');
 await G(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); }); await p.waitForTimeout(300); ok(await ctx() === 'running', '戻ると続きが鳴る');
 await G(() => game.view.b.end('flee')); await p.waitForTimeout(100); ok((await st()).now !== 'battle', '戦闘が終わると止まる'); await out(); await p.waitForFunction(() => game.musicState().now === 'field'); const at = (await st()).at; ok(at > 1 && at < 60, `野の曲は、続き（${at.toFixed(1)}秒）から鳴る`);
+await G(() => game.go(0, 9)); await p.waitForFunction(() => game.musicState().now === 'town'); const bt = (await st()).at; ok(bt > 1, `里にもどると、里の曲が続き（${bt.toFixed(1)}秒）から鳴る`); await G(() => game.go(0.4, -21.5)); await p.waitForFunction(() => game.musicState().now === 'field');
 await fight('k2'); await p.waitForTimeout(300); ok((await st()).playing === 'started', '次の戦闘でも、また頭から鳴る'); await G(() => game.view.b.end('flee')); await out();
 ok(!errs.length, 'エラーなし ' + errs.slice(0, 3)); await br.close(); await srv.close();

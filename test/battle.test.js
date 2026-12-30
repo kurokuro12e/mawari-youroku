@@ -47,7 +47,7 @@ test('勝敗のあと: 報酬は一度だけ、負けても進行は残る', () 
   const o = { result: 'win', allies: b.allies, foes: ['kinoko', 'fuwagumo'], token: b.token };
   const r = R.finishBattle(s, o, () => 0.99); assert.equal(r.gold, 27); assert.equal(s.gold, 87); assert.equal(s.lv, 2);
   assert.ok(!R.finishBattle(s, o).ok); assert.equal(s.gold, 87);
-  const l = R.finishBattle(s, { ...o, result: 'lose', token: {} }); assert.equal(l.lost, 8); assert.equal(R.teamHp(s), 1);
+  const l = R.finishBattle(s, { ...o, result: 'lose', token: {} }); assert.equal(l.lost, 8); assert.ok(Object.values(s.party.hp).every((v) => v === 1));
 });
 
 test('前の版のセーブを読みこめる', () => {

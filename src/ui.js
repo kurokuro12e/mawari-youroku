@@ -1,7 +1,7 @@
 // 文字と操作盤。ゲームの状態は変えず、押されたことだけ main.js へ伝える
 import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST, UNITS, KEYS, STARTERS } from './data.js';
 import { keySvg } from './keys.js';
-import { count, stats, teamHp, keysOf, unitStats } from './rules.js';
+import { count, stats, keysOf, unitStats } from './rules.js';
 import { sfx } from './audio.js';
 import { MAP, streamZ } from './world.js';
 
@@ -28,8 +28,7 @@ export function goalText(s) {
   return b === 0 ? '長老トウジと話す' : b === 1 ? '塔のふもとで、大風のヌシをしずめる' : '第一章おしまい（つづきは制作中）';
 }
 export function hud(s) {
-  set('lv', String(s.lv)); set('hp', `${Math.round(teamHp(s) * 100)}%`); set('gold', String(s.gold));
-  $('hpbar').style.width = `${teamHp(s) * 100}%`;
+  set('lv', String(s.lv)); set('gold', String(s.gold));
   const g = $('goal'), t = goalText(s);
   if (g.dataset.t !== t) { g.dataset.t = t; g.replaceChildren(el('b', '', 'もくてき'), el('span', '', t)); }
 }
@@ -130,7 +129,7 @@ export function menuSheet(s, act, close, first = 'かぎ') {
     } else {
       const c = el('div', 'card', '音の大きさ'), v = el('div', 'vol');
       for (const [t, x] of [['なし', 0], ['小', 0.35], ['中', 0.8], ['大', 1.3]]) v.append(btn(t, () => { act('sound', x); draw(); }, s.sound === x ? 'on' : ''));
-      c.append(v, el('p', '', '曲と効果音の大きさ。曲は、いまは野と戦いの場面だけです。')); l.append(c);
+      c.append(v, el('p', '', '曲と効果音の大きさ。章のヌシとの戦いの曲は、まだありません。')); l.append(c);
       l.append(row('ここまでを記録', '宿屋や、やくそくの節目でも自動で残る', btn('記録', () => act('save'))));
     }
     sheet(head('旅のしたく', s, close), tabs, l);

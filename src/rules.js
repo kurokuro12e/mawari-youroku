@@ -146,7 +146,6 @@ export function finishBattle(s, { result, allies, foes, order, token }, rnd = Ma
 
 // ---- 鍵と約束
 export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);
-export const teamHp = (s) => s.party.order.reduce((t, k) => t + s.party.hp[k], 0) / 6;
 // 勝ったあと、まだ鍵のない妖と心が通うことがある。3度目には必ず。鍵は1体に1本だけ
 function befriend(s, foes, rnd) {
   const next = Object.keys(STARTERS).find((k) => !(k in s.party.hp));   // 選ばなかった相棒候補も、旅を見ていて声をかけてくる

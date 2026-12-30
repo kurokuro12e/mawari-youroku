@@ -1,6 +1,6 @@
 // 効果音（すべてその場で合成するオリジナル）と、作者が用意した曲
 // loop=くり返す所（秒）。tools/bgm_loop.py が出した値。db=効果音がうもれない大きさ
-const BGM = { battle: { loop: [2936104 / 44100, 5708104 / 44100], db: -11 }, field: { loop: [3490000 / 44100, 6312400 / 44100], db: -14, keep: true } };   // keep=次は続きから鳴らす
+const BGM = { battle: { loop: [2936104 / 44100, 5708104 / 44100], db: -11 }, field: { loop: [3490000 / 44100, 6312400 / 44100], db: -14, keep: true }, town: { loop: [1222721 / 44100, 5456211 / 44100], db: -14, keep: true } };   // keep=次は続きから鳴らす
 const songs = {}; let want = null, now = null;
 let T, bus, ready = false, vol = 0.8, starting;
 const v = {};

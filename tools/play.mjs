@@ -35,7 +35,7 @@ const pace = async () => { const a = await G(() => [game.hero.p.x, game.hero.p.z
 await G(() => { document.getElementById('dash').addEventListener('pointerdown', (e) => { window.dashId = e.pointerId; }); game.go(-1.5, -26); }); await idle(300);
 await touch('touchStart', { x: cx, y: cy, id: 1 }); await touch('touchMove', { x: cx, y: cy - 46, id: 1 }); await idle(700); const slow = await pace();
 await touch('touchStart', { x: cx, y: cy - 46, id: 1 }, D); await idle(600); const fast = await pace(); await shot('game-dash');
-await G(() => document.getElementById('dash').dispatchEvent(new PointerEvent('pointerup', { pointerId: window.dashId }))); await idle(700);   // 片方の指だけ離す操作は再現できないので、ボタンに離した合図を送る
+await G(() => document.getElementById('dash').dispatchEvent(new PointerEvent('pointerup', { pointerId: window.dashId }))); await p.waitForFunction(() => game.hero.speed < 3.95, null, { timeout: 4000 }).catch(() => {}); await idle(200);   // 片方の指だけ離す操作は再現できないので、ボタンに離した合図を送る
  const again = await pace(); await touch('touchEnd');
 console.log('速さ 歩き', slow, 'ダッシュ', fast, '離す', again); ok(slow.act === 'walk' && fast.act === 'run' && fast.v > slow.v * 1.6 && again.act === 'walk' && again.v < 4.2, '押している間だけ速く走り、離すと歩きにもどる');
 ok(!(await G(() => [...document.querySelectorAll('#play button, #goal, #status')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.id))).length, '野の画面の文字切れなし');

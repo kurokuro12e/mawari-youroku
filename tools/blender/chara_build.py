@@ -306,6 +306,49 @@ def clips():
             return r, {"Hips": (0 * p, 0 * p, bob * np.abs(c(p)) - bob * .7)}
         return f
 
+    def ring(u, keys):                                         # くり返す要の姿勢を、なめらかな曲線でつなぐ
+        k, v = np.array([x[0] for x in keys]), np.array([x[1] for x in keys], float)
+        k, v = np.r_[k - 1, k, k + 1], np.tile(v, 3)
+        m = np.gradient(v, k)
+        u = np.mod(u, 1)
+        i = np.searchsorted(k, u, "right") - 1
+        h = k[i + 1] - k[i]
+        x = (u - k[i]) / h
+        return (2 * x**3 - 3 * x**2 + 1) * v[i] + (x**3 - 2 * x**2 + x) * h * m[i] + (3 * x**2 - 2 * x**3) * v[i + 1] + (x**3 - x**2) * h * m[i + 1]
+
+    def run(p, t):
+        # 走り: 0=着地 .12=ふみこみ .27=つま先でける .27〜.50=両足が宙に浮く。反対の脚は半周ずらす
+        THIGH = [(0, 42), (.12, 26), (.27, -36), (.40, -30), (.54, 14), (.70, 64), (.82, 70), (.92, 56)]   # ももを前へ上げる角度
+        KNEE = [(0, 22), (.12, 62), (.27, 12), (.40, 78), (.54, 122), (.70, 100), (.82, 62), (.92, 30)]
+        FOOT = [(0, -4), (.12, 22), (.27, -36), (.40, -40), (.54, -20), (.74, 4), (.92, 4)]                # 足首。負でつま先をのばす
+        ARM = [(0, -40), (.25, 46), (.40, 54), (.60, 8), (.78, -76), (.90, -72)]                          # 同じ側の腕は、脚と逆。正で前
+        ELBOW = [(0, 84), (.30, 112), (.60, 92), (.82, 72)]
+        u = np.mod(p / (2 * np.pi), 1)
+        hip, low, r = 6.0, [], {}
+        for side, o in (("Left", 0), ("Right", .5)):
+            a, k, f = ring(u + o, THIGH), ring(u + o, KNEE), ring(u + o, FOOT)
+            sg = 1 if side == "Left" else -1
+            r[side + "UpLeg"], r[side + "Leg"], r[side + "Foot"] = [("x", -a - hip)], [("x", k)], [("x", -f)]
+            w = ring(u + o, ARM)
+            r[side + "Arm"] = [("z", sg * 10 * s(np.radians(w))), ("x", -w), ("y", sg * (54 + 8 * s(np.radians(w))))]   # 後ろから見ても腕の振りが分かるよう、ひじを外へ開く
+            r[side + "ForeArm"] = [("z", -sg * ring(u + o, ELBOW))]
+            # 足うらのいちばん低い所（腰から）。かかと・つま先・足首の3点で見る
+            th, kn, ft = np.radians(-a), np.radians(-a + k), np.radians(-a + k - f)
+            ank = -(POS["LeftUpLeg"][2] - POS["LeftLeg"][2]) * c(th) - (POS["LeftLeg"][2] - POS["LeftFoot"][2]) * c(kn)
+            low.append(np.min([ank + y * s(ft) - .097 * c(ft) for y in (.045, -.03, -.105)], 0))
+        # 腰の高さ: 着いている間は足うらが地面にふれ、離れたら山なりに跳ぶ
+        def ground(v):
+            return np.interp(v, u[:-1], -low[0][:-1])
+        h, OFF = np.mod(u, .5), .27
+        x = np.clip((h - OFF) / (.5 - OFF), 0, 1)
+        air = ground(OFF) * (1 - x) + ground(0) * x + 4 * .13 * x * (1 - x)
+        z = np.where(h <= OFF, ground(h), air) - POS["LeftUpLeg"][2]
+        z = np.convolve(np.r_[z[-4:-1], z, z[1:4]], np.array([1, 2, 3, 4, 3, 2, 1]) / 16, "valid")          # 着地の角をやわらげる
+        tw, bob = c(2 * np.pi * (u - .85)), c(4 * np.pi * (u - .12))                                       # 左ももが前の時に +1
+        r |= {"Hips": [("x", hip), ("z", -9 * tw), ("y", 3 * s(p))], "Spine": [("x", 8 + 3 * bob), ("z", 8 * tw), ("y", -3 * tw)], "Spine1": [("x", 8), ("z", 11 * tw), ("y", -3 * tw)], "Spine2": [("x", 5), ("z", 11 * tw), ("y", -3 * tw)],
+              "Neck": [("x", -5)], "Head": [("x", -13 - 3 * bob), ("z", -20 * tw), ("y", 6 * tw)], "Keys": [("x", -34 + 16 * s(2 * p)), ("y", 9 * s(p))]}
+        return r, {"Hips": (0 * p, 0 * p, z)}
+
     def talk(p, t):
         r, l = idle(p, t)
         r["RightArm"] = [("x", -22 + 6 * s(2 * p)), ("y", -58)]
@@ -325,7 +368,7 @@ def clips():
         r["RightForeArm"] = [("z", 16 * (1 - k)), ("x", -80 * sm(.26, .48, t) * k)]
         r["Spine1"], r["Head"] = [("z", 10 * k)], [("z", -10 * k), ("x", -3 * k)]
         return r, l
-    return [mk("call", .85, 18, call), mk("idle", 3.0, 13, idle), mk("walk", .82, 17, gait(27, 24, 12, 2, .020, 42, 24)), mk("run", .56, 17, gait(42, 40, 40, 11, .040, 78, 72)),
+    return [mk("call", .85, 18, call), mk("idle", 3.0, 13, idle), mk("walk", .82, 17, gait(27, 24, 12, 2, .020, 42, 24)), mk("run", .50, 33, run),
             mk("talk", 2.4, 17, talk), mk("cheer", 1.1, 15, cheer)]
 
 

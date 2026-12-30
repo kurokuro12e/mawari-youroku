@@ -31,7 +31,7 @@ test('道具と装備', () => {
 
 test('宿屋: お金がないと泊まれない', () => {
   const s = R.newState();
-  s.party.hp.rinne = 0.2; assert.ok(R.rest(s).ok); assert.equal(R.teamHp(s), 1); assert.equal(s.gold, 52);
+  s.party.hp.rinne = 0.2; assert.ok(R.rest(s).ok); assert.ok(Object.values(s.party.hp).every((v) => v === 1)); assert.equal(s.gold, 52);
   s.gold = 7; s.party.hp.rinne = 0.2;
   assert.ok(!R.rest(s).ok); assert.equal(s.party.hp.rinne, 0.2);
 });
