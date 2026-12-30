@@ -7,7 +7,7 @@ from mathutils.bvhtree import BVHTree
 from chara_parts import INK, hexc
 from geo import A, path, spline, sweep
 from chara_parts import tri
-from youkai_kit import decal, eyes, flame_mark, gem, melt, orb, oval, out, paint, ring, smile, tube
+from youkai_kit import cheek, decal, eyes, flame_mark, gem, melt, orb, oval, out, paint, ring, smile, tube
 
 GOLD, IVORY = hexc("ffc02e"), hexc("fff3d6")
 
@@ -26,10 +26,10 @@ def curl_mark(c, d, q, turns=1.7):
     x = np.cross([0, 0, 1.], d)
     x = x / np.linalg.norm(x)
     y = np.cross(d, x)
-    k = np.linspace(0, 1, 17)
+    k = np.linspace(0, 1, 26)
     r, a = q * (.10 + .62 * k), k * turns * 2 * np.pi - 1.2
     p = c + x * (r * np.cos(a))[:, None] + y * (r * np.sin(a))[:, None] + d * (np.sqrt(q * q - r * r) * .97)[:, None]
-    return gem(tri(sweep(p, d, .013 * np.minimum(1, (1.05 - k) * 4), .012, 5)), hexc("b9f05a"), 0)
+    return gem(tri(sweep(p, d, .013 * np.minimum(1, (1.05 - k) * 4), .012, 4)), hexc("b9f05a"), 0)
 
 
 def tomori():
@@ -40,29 +40,29 @@ def tomori():
         S += [tube([(.13 * s, -.01, .245), (.215 * s, -.05, .200), (.250 * s, -.085, .165)], [.060, .060, .062]), orb((.258 * s, -.092, .158), (.066, .066, .062)),
               orb((.105 * s, -.040, .062), (.088, .120, .062), 9, 14), tube([(.185 * s, .02, .575), (.275 * s, .035, .680), (.315 * s, .030, .775)], [.085, .072, .010], flat=.62)]
     S.append(tube([(0, .12, .13), (0, .235, .150), (.030, .285, .235), (0, .270, .315)], [.060, .062, .045, .006]))
-    P, T = melt(S, .0140, 5, 1250)
+    P, T = melt(S, .0125, 9, 3200)
     b = bv(P, T)
     main = paint(P, T, BODY, [
         (lambda p: np.minimum(p[:, 2] - .085, .062 - (.74 * np.abs(p[:, 0]) - .60 * p[:, 2]) + 3 * np.maximum(0, p[:, 2] - .30)), DARK),
         (lambda p: np.where(p[:, 1] < -.02, (p[:, 0] / .125) ** 2 + ((p[:, 2] - .175) / .105) ** 2 - 1, 1.), IVORY),
-        (lambda p: np.where((np.abs(p[:, 0]) < .12) & (p[:, 1] > .10), np.linalg.norm(p - A([.008, .290, .300]), axis=1) - .068, np.where(np.abs(p[:, 0]) > .22, .695 - p[:, 2], 1.)), CORE)])
+        (lambda p: np.where((np.abs(p[:, 0]) < .12) & (p[:, 1] > .10), np.linalg.norm(p - A([.012, .300, .306]), axis=1) - .062, np.where(np.abs(p[:, 0]) > .22, .695 - p[:, 2], 1.)), CORE)])
     for s in (1, -1):
         main += claws((.105 * s, -.150, .050), .040, .019) + claws((.270 * s, -.150, .150), .030, .015, ln=.036, k=(-.5, .5))
     main += [gem(ring((0, .015, .672), .150, .026, .032, n=14), GOLD, .9), gem(orb((0, -.150, .668), (.040, .024, .046), 5, 8), hexc("ff4a3a"), .7)]
     main += [decal(b, (0, .420), flame_mark(.105), .005, DARK, 1), decal(b, (0, .420), flame_mark(.084), .009, CORE, 1), decal(b, (0, .408), flame_mark(.044), .013, FIRE, 1)]
     main += smile(b, .345, .050, .014) + [decal(b, (.030, .338), A([(-.012, .006), (.012, .008), (.002, -.022)]), .010, hexc("ffffff"), rings=1)]
-    main += [decal(b, (.200 * s, .355), oval(.036, .021), .005, hexc("ff4f4a"), rings=2) for s in (1, -1)]
+    main += [cheek(b, (.200 * s, .355), oval(.036, .021), hexc("ff4f4a")) for s in (1, -1)]
     eye, shut = eyes(b, .118, .435, .076, .096, hexc("e8502e"), CORE, brow=(.565, .044, .010, hexc("8a2a2a")), dark=DARK)
     curl = path([(0, .020, .640), (-.055, .050, .790), (-.030, .060, .930), (.070, .050, 1.010), (.155, .030, .960), (.140, .015, .885), (.085, .012, .890)], 24)
     k = np.linspace(0, 1, 24)
     F = [tri(sweep(curl, [0, -1, 0], spline([0, .16, .36, .58, .80, 1], [.120, .150, .118, .080, .050, .006], k), spline([0, .16, .36, .58, .80, 1], [.120, .130, .100, .068, .044, .006], k), 14)),
          tube([(.09, .02, .66), (.165, .03, .760), (.165, .035, .850)], [.075, .056, .006]), tube([(-.10, .02, .66), (-.190, .035, .755), (-.215, .035, .850)], [.080, .058, .006]), tube([(.01, .10, .66), (.02, .155, .75), (0, .175, .85)], [.080, .060, .006])]
-    P, T = melt(F, .0130, 4, 640)
-    fine = path(curl, 160)
+    P, T = melt(F, .0115, 7, 1300)
 
-    def along(p):
-        return np.linalg.norm(p[:, None] - fine[None], axis=2).argmin(1) / 159
-    flame = paint(P, T, FIRE, [(lambda p: np.where((p[:, 2] > .80) & (np.linalg.norm(p[:, None] - fine[None], axis=2).min(1) < .125 - .085 * along(p)), .56 - along(p), np.maximum(.56 - along(p), .01)), CORE),
+    def gold(p):                                                       # 巻いた先だけ金色に。まっすぐな線で切る
+        x, z = p[:, 0], p[:, 2]
+        return np.maximum.reduce([-((x + .02) * .94 + (z - 1.08) * .34), np.minimum(.905 - z, .078 - x), np.minimum(.857 - z, x - .150), .80 - z])
+    flame = paint(P, T, FIRE, [(gold, CORE),
                                (lambda p: np.where(p[:, 1] < .05, np.abs(p[:, 0] + .020 + .25 * (p[:, 2] - .70)) - .30 * (.850 - p[:, 2]), 1.), hexc("ff9a2e"))], 1.15)
     return {"tomori": main, "tomori@eye": eye, "tomori@shut": shut, "tomori@flame": flame}
 
@@ -73,31 +73,31 @@ def dotema():
     S = [orb((0, .130, .245), (.225, .265, .185), 13, 20), orb((0, -.110, .420), (.290, .250, .235), 14, 22), orb((0, -.315, .350), (.125, .080, .085), 10, 16)]
     for s in (1, -1):
         S += [tube([(.130 * s, -.09, .20), (.140 * s, -.110, .08)], [.082, .080]), orb((.142 * s, -.130, .060), (.086, .104, .060), 9, 14), tube([(.140 * s, .25, .18), (.150 * s, .260, .08)], [.090, .080]), orb((.152 * s, .245, .060), (.086, .100, .060), 9, 14)]
-    P, T = melt(S, .0140, 5, 1300)
+    P, T = melt(S, .0125, 9, 3000)
     b = bv(P, T)
     main = paint(P, T, STONE, [(lambda p: p[:, 2] - .080, DARK),
                                (lambda p: np.where(p[:, 1] < -.20, np.minimum((p[:, 0] / .128) ** 2 + ((p[:, 2] - .345) / .078) ** 2 - 1, 9), 1.), PALE)])
     for s in (1, -1):
         main += claws((.142 * s, -.222, .048), .040, .020, ln=.045)
         # 耳: 先の丸い石の葉。肩の小さな石は、進化で大きな盾になる芽
-        main += [gem(tube([(.200 * s, -.080, .570), (.290 * s, -.075, .660), (.345 * s, -.080, .640), (.370 * s, -.090, .570)], [.070, .072, .050, .008], n=8, m=8, flat=.55), DARK, 1.0),
+        main += [gem(tube([(.200 * s, -.080, .570), (.290 * s, -.075, .660), (.345 * s, -.080, .640), (.370 * s, -.090, .570)], [.070, .072, .050, .008], n=12, m=9, flat=.55), DARK, 1.0),
                  gem(orb((.225 * s, .110, .345), (.050, .085, .070), 5, 7), hexc("7466bd"), .9), gem(ring((.262 * s, .110, .350), .030, .010, .012, (s, 0, .25), 8, 5), GOLD, .5)]
         main += [gem(tube([(.066 * s, -.375, .312), (.074 * s, -.402, .345), (.070 * s, -.398, .388)], [.022, .018, .003], n=5, m=6), IVORY, .7)]
     # こけのたてがみ。うず巻きの毛を、輪のように並べる
     for i, (a, r, z, q) in enumerate([(0, .235, .640, .112), (48, .262, .600, .104), (-48, .262, .600, .104), (92, .292, .480, .098), (-92, .292, .480, .098), (132, .270, .360, .092), (-132, .270, .360, .092), (24, .135, .690, .100), (-24, .135, .690, .100)]):
         t = np.radians(a)
         c = A([np.sin(t) * r, -.070 + np.cos(t) * r * .62, z])
-        main.append(gem(orb(c, (q, q, q * .94), 6, 9), MOSS if i % 2 else hexc("5fcb3f"), 1.0))
+        main.append(gem(orb(c, (q, q, q * .94), 9, 16), MOSS if i % 2 else hexc("5fcb3f"), 1.0))
         d = A([np.sin(t), np.cos(t), .45]) / np.linalg.norm([1, .45])
         main.append(curl_mark(c, d, q))
     main += [gem(tube([(0, -.08, .74), (.012, -.08, .830), (.0, -.08, .860)], [.016, .013, .012], n=4, m=6), hexc("8a5a34"), .8)]
-    main += [gem(tube([(0, -.08, .850), (.075 * s, -.09, .925), (.165 * s, -.10, .915)], [.012, .052, .004], n=7, m=8, flat=.35), LEAF, .9) for s in (1, -1)]
-    main += [gem(orb((0, .400, .370), (.105, .100, .110), 7, 10), hexc("5fcb3f"), 1.0), gem(tube([(0, .40, .44), (.02, .43, .520), (0, .40, .580)], [.060, .042, .005], n=6, m=8), MOSS, 1.0), curl_mark(A([0, .400, .370]), A([0, 1., .0]), .106)]
+    main += [gem(tube([(0, -.08, .850), (.075 * s, -.09, .925), (.165 * s, -.10, .915)], [.012, .052, .004], n=14, m=8, flat=.35, exact=True), LEAF, .9) for s in (1, -1)]
+    main += [gem(orb((0, .400, .370), (.105, .100, .110), 10, 18), hexc("5fcb3f"), 1.0), gem(tube([(0, .40, .44), (.02, .43, .520), (0, .40, .580)], [.060, .042, .005], n=6, m=8), MOSS, 1.0), curl_mark(A([0, .400, .370]), A([0, 1., .0]), .106)]
     # 赤い組ひもと金の鈴
-    main += [gem(ring((0, .030, .315), .236, .026, .026, (0, -.80, .60), 20, 6, .203), hexc("e8413c"), .8), gem(orb((0, -.196, .148), (.056, .052, .056), 7, 10), GOLD, .9)]
+    main += [gem(ring((0, .030, .315), .236, .026, .026, (0, -.80, .60), 20, 6, .203), hexc("e8413c"), .8), gem(orb((0, -.196, .148), (.056, .052, .056), 10, 16), GOLD, .9)]
     main += [gem(tube([(-.032, -.242, .140), (0, -.250, .137), (.032, -.242, .140)], [.008, .008, .008], n=4, m=5), INK, 0)]
     main += [decal(b, (0, .398), A([(-.032, .014), (0, .020), (.032, .014), (.014, -.014), (0, -.020), (-.014, -.014)]), .008, INK, rings=2)] + smile(b, .338, .046, .012)
-    main += [decal(b, (.205 * s, .345), oval(.034, .020), .005, hexc("f08ac0"), rings=2) for s in (1, -1)]
+    main += [cheek(b, (.205 * s, .345), oval(.034, .020), hexc("f08ac0")) for s in (1, -1)]
     eye, shut = eyes(b, .128, .440, .070, .086, hexc("4fae3c"), hexc("d6f56a"), brow=(.560, .034, -.006, DARK), dark=hexc("35305e"))
     return {"dotema": main, "dotema@eye": eye, "dotema@shut": shut}
 
@@ -109,7 +109,7 @@ def tsuyuha():
          tube([(0, .10, .15), (0, .270, .095), (.050, .400, .130), (.070, .430, .240)], [.095, .070, .046, .030], n=14)]
     for s in (1, -1):
         S += [tube([(.13 * s, -.01, .240), (.200 * s, -.060, .195)], [.052, .048]), orb((.215 * s, -.075, .178), (.054, .056, .050)), orb((.105 * s, -.045, .058), (.086, .118, .058), 9, 14)]
-    P, T = melt(S, .0140, 5, 1300)
+    P, T = melt(S, .0125, 9, 3000)
     b = bv(P, T)
     main = paint(P, T, BODY, [
         (lambda p: np.minimum(p[:, 2] - .070, .062 - (.70 * np.abs(p[:, 0]) - .52 * p[:, 2]) + 3 * np.maximum(0, p[:, 2] - .30)), DEEP),
@@ -131,7 +131,7 @@ def tsuyuha():
         main.append(gem(tube([(0, y - .035, z), (0, y + .045, z + .030), (0, y + h, z + .075)], [.060, .042, .004], n=5, m=6, flat=.6, out=(0, -.5, 1)), FIN, .9))
     main += [gem(tube([(.070, .430, .215), (.070, .430, .290), (.070, .425, .365), (.070, .420, .430)], [.034, .078, .046, .004], n=9, m=9), hexc("9be9ff"), 1.0), gem(ring((.070, .430, .232), .036, .013, .015, (0, 0, 1), 9, 5), GOLD, .7)]
     main += [gem(orb((0, -.226, .575), (.034, .022, .044), 6, 8), GOLD, .8), gem(orb((0, -.246, .572), (.017, .012, .024), 5, 7), hexc("eafcff"), 0)]
-    main += smile(b, .352, .044, .014, hexc("e0567a")) + [decal(b, (.192 * s, .362), oval(.035, .020), .005, hexc("ff8fb8"), rings=2) for s in (1, -1)]
+    main += smile(b, .352, .044, .014, hexc("e0567a")) + [cheek(b, (.192 * s, .362), oval(.035, .020), hexc("ff8fb8")) for s in (1, -1)]
     eye, shut = eyes(b, .116, .440, .076, .094, hexc("7a5cf0"), hexc("8ff0ff"), brow=(.558, .030, -.006, DEEP), dark=hexc("20306e"))
     return {"tsuyuha": main, "tsuyuha@eye": eye, "tsuyuha@shut": shut}
 
@@ -140,7 +140,7 @@ def blade(root, tip, w, cols, bend=(0, 0, 0), cuts=(.42, .74), flat=.22, out_=(0
     """羽1枚。根元から先へ、3色に塗り分ける"""
     a, b = A(root, float), A(tip, float)
     L = np.linalg.norm(b - a)
-    P, T = out(*tube([a, (a + b) / 2 + A(bend), b], [w * .55, w, w * .86, .005], n=8, m=6, flat=flat, out=out_))
+    P, T = out(*tube([a, (a + b) / 2 + A(bend), b], [w * .55, w, w * .86, .005], n=7, m=7, flat=flat, out=out_, exact=True))
     k = lambda p: (p - a) @ (b - a) / L / L
     return paint(P, T, cols[0], [(lambda p: cuts[1] - k(p), cols[2]), (lambda p: cuts[0] - k(p), cols[1])], line, .2)
 
@@ -155,7 +155,7 @@ def kazenushi():
     for s in (1, -1):
         S += [orb((.300 * s, .07, .880), (.190, .180, .190), 10, 16), tube([(.32 * s, .08, .90), (.560 * s, .11, 1.080), (.800 * s, .07, 1.230)], [.150, .115, .100], n=10, m=12), orb((.820 * s, .055, 1.235), (.115, .115, .110), 8, 12),
               orb((.260 * s, .020, .350), (.180, .200, .200), 10, 16), tube([(.280 * s, .0, .26), (.310 * s, .01, .10)], [.095, .080], n=6)]
-    P, T = melt(S, .0210, 4, 1700)
+    P, T = melt(S, .0180, 9, 3400)
     b = bv(P, T)
     main = paint(P, T, NAVY, [
         (lambda p: p[:, 2] - .195, SLATE),
@@ -214,7 +214,7 @@ def kazenushi():
         t = np.radians(a)
         main += blade((np.sin(t) * .08, .32, .50), (np.sin(t) * ln, .62, .50 - np.cos(t) * ln * .52), .105, (NAVY, STEEL, SNOW), out_=(0, .7, .7), bend=(0, .06, .05))
     # ---- 胸の大ぶくろ。吸いこむとふくらむので、別の部品にする
-    P, T = out(*orb((0, -.250, .650), (.290, .215, .270), 10, 16))
+    P, T = out(*orb((0, -.250, .650), (.290, .215, .270), 16, 30))
     sac = paint(P, T, hexc("c4e6f5"), [(lambda p: p[:, 2] - .500 - .35 * np.abs(p[:, 0]), hexc("f4fbff"))], 1.2, .2)
     x, z = A([1., 0, 0]), A([0, 0, 1.])
     k = np.linspace(0, 1, 30)

@@ -16,7 +16,7 @@ from starters_build import dotema, kazenushi, tomori, tsuyuha  # noqa: E402
 WHITE = hexc("fffdf6")
 
 
-def body(prof, col, m=20, sq=1.0, tag="b", line=1.1):
+def body(prof, col, m=30, sq=1.0, tag="b", line=1.1):
     """高さと半径の並びから、なめらかな胴を回して作る"""
     z, r = A(prof).T
     zz = np.linspace(z[0], z[-1], 18)
@@ -24,7 +24,7 @@ def body(prof, col, m=20, sq=1.0, tag="b", line=1.1):
     return part(axis_loft([0, 0, 0], [0, 0, 1], [1, 0, 0], zz, rr, rr * sq, m), tag, col, line)
 
 
-def horn(pts, w, col, thick=.7, out=(0, -1, 0), n=8, m=8, base=.9, line=1.0):
+def horn(pts, w, col, thick=.7, out=(0, -1, 0), n=8, m=9, base=.9, line=1.0):
     t = np.linspace(0, 1, n)
     k = w * spline([0, .35, .7, 1], [base, 1, .62, .03], t)
     return part(sweep(path(pts, n), out, k, k * thick, m), "b", col, line)
@@ -81,7 +81,7 @@ def rinne():
 
 def kinoko():
     """ハラペコダケ: 野をうろうろする、腹ぺこのきのこ"""
-    P = [body([(.05, .17), (.12, .23), (.28, .23), (.50, .19), (.66, .16)], hexc("f6dfb4")), body([(.56, .10), (.57, .40), (.64, .45), (.76, .41), (.92, .26), (1.02, .06), (1.03, .01)], hexc("d8478a"), m=24)]
+    P = [body([(.05, .17), (.12, .23), (.28, .23), (.50, .19), (.66, .16)], hexc("f6dfb4")), body([(.56, .10), (.57, .40), (.64, .45), (.76, .41), (.92, .26), (1.02, .06), (1.03, .01)], hexc("d8478a"), m=36)]
     for a, z, r in ((20, .70, .10), (95, .66, .12), (165, .72, .09), (235, .65, .12), (310, .70, .11), (0, .90, .10)):
         t = np.radians(a)
         R = {.90: 0}.get(z, .375 - (z - .64) * .7)
@@ -158,8 +158,8 @@ def main(path_):
         out = []
         for p in got:
             P, T = p["P"], p["T"]
-            if len(T) > 130 and p["line"] > .75:                         # 大きい部品だけ、丸みを残して間引く
-                P, T = bl_apply(bl_mesh(P, T), ("DECIMATE", {"ratio": .5}))
+            if len(T) > 900:                                             # 大きい部品だけ、丸みを残して間引く
+                P, T = bl_apply(bl_mesh(P, T), ("DECIMATE", {"ratio": .75}))
             if np.einsum("ij,ij->i", P[T[:, 0]] - P.mean(0), np.cross(P[T[:, 1]] - P.mean(0), P[T[:, 2]] - P.mean(0))).sum() < 0:
                 T = T[:, ::-1]
             out.append((P, vnormals(P, T), T, p["col"], p["line"]))

@@ -1,8 +1,8 @@
-"""妖を作る道具。部品を溶かし合わせて1つの体にし、面で立体感を見せ、色の境目は面を切って描く。前 -Y、上 +Z"""
+"""妖を作る道具。部品を溶かし合わせて1つの体にし、なめらかな陰影で丸みを見せ、色の境目は面を切って描く。前 -Y、上 +Z"""
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
-from chara_build import bl_apply, bl_mesh, vnormals
+from chara_build import bl_apply, bl_mesh
 from chara_parts import INK, ball, hexc, tri
 from geo import A, nrm, path, spline, sweep
 
@@ -10,7 +10,12 @@ SKIN, DEEP, FIRE, CORE = hexc("f4793b"), hexc("d94a2b"), hexc("ee5a2c"), hexc("f
 MILK, SOOT = hexc("fff0cf"), hexc("5a3048")
 
 
-def tube(pts, r, n=12, m=12, flat=1.0, out=(0, -1, 0)):
+FINE = []                                                      # [(間引いた形, 間引く前の形)]
+
+
+def tube(pts, r, n=12, m=12, flat=1.0, out=(0, -1, 0), exact=False):
+    if not exact:                                              # 丸く見えるだけの細かさにそろえる
+        n, m = max(7, round(n * 1.25)), max(9, round(m * 1.25)) if max(r) > .03 else 8
     k = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(r)), r) if len(r) < 4 else spline(np.linspace(0, 1, len(r)), r, np.linspace(0, 1, n))
     return tri(sweep(path(pts, n), out, np.maximum(k, .004), np.maximum(k * flat, .004), m))
 
@@ -21,7 +26,9 @@ def melt(parts, voxel, smooth, faces):
     o = np.cumsum([0] + [len(p) for p, _ in parts])[:-1]
     T = np.vstack([t + k for (_, t), k in zip(parts, o)])
     P, T = bl_apply(bl_mesh(P, T), ("REMESH", {"mode": "VOXEL", "voxel_size": voxel}), ("SMOOTH", {"factor": .5, "iterations": smooth}))
-    return bl_apply(bl_mesh(P, T), ("DECIMATE", {"ratio": min(1, faces / len(T))}))
+    low = bl_apply(bl_mesh(P, T), ("DECIMATE", {"ratio": min(1, faces / len(T))}))
+    FINE.append((low[0], (P, T, soft(P, T, 8), BVHTree.FromPolygons(P.tolist(), T.tolist()))))
+    return low
 
 
 def cut(P, T, f):
@@ -96,16 +103,59 @@ def flame_mark(r):
 
 
 
-def flat(P, T, col, line=1.1, tone=.17, whole=None):
-    """面で見せる: 三角ごとに向きと明るさを持たせる。whole=切り分ける前の三角（ならした向きのもと）"""
-    n = vnormals(P, T if whole is None else whole)
-    Q = P[T]
-    f = nrm(np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0]))
-    k = f @ nrm(A([-.45, -.35, .82]))
+def soft(P, T, turns=0):
+    """なめらかな向き。同じ場所の頂点はひとつとみなし、turns 回まわりとならす"""
+    _, k = np.unique(np.round(P * 2e4).astype(np.int64), axis=0, return_inverse=True)
+    k = k.ravel()
+    t = k[T]
+    f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    n = np.zeros((k.max() + 1, 3))
+    for c in range(3):
+        np.add.at(n, t[:, c], f)
+    n = nrm(n + 1e-15)
+    for _ in range(turns):
+        m = n.copy()
+        for a, b in ((0, 1), (1, 2), (2, 0)):
+            np.add.at(m, t[:, a], n[t[:, b]])
+            np.add.at(m, t[:, b], n[t[:, a]])
+        n = nrm(m)
+    return n[k]
+
+
+def skin(P, k=-1):
+    """いちばん近い、間引く前の体の面の向き"""
+    H, HT, HN, tree = FINE[k][1]
+    N = np.empty_like(P)
+    for i, v in enumerate(P):
+        c, _, f, _ = tree.find_nearest(v)
+        t = HT[f]
+        N[i] = (1 / (np.linalg.norm(H[t] - A(c), axis=1) + 1e-6)) @ HN[t]
+    return nrm(N)
+
+
+def facing(P, whole):
+    """間引いた形にも、間引く前の細かい形の向きを写す。面が少なくても、陰影が丸く見える"""
+    for k, (Q, _) in enumerate(FINE):
+        if len(P) >= len(Q) and np.array_equal(P[:len(Q)], Q):
+            return skin(P, k)
+    return soft(P, whole)
+
+
+def cheek(bvh, c, outline, col):
+    """ほほの赤み。影の境目が体とずれないよう、体と同じ向きにする"""
+    P, T, col, line = decal(bvh, c, outline, .005, col, rings=2)
+    return P, T, col, line, skin(P)
+
+
+def shade(P, T, N, col, line, tone):
+    """なめらかな明暗を色に少しだけ足す。頂点は隣の面と分け合うので軽い"""
+    u, t = np.unique(T, return_inverse=True)
+    n = N[u]
+    k = n @ nrm(A([-.45, -.35, .82]))
+    h = np.clip(k * .5 + .5, 0, 1)[:, None]
     c = np.asarray(col)[None] * (1 + tone * k)[:, None]
-    c = c * (1 - .5 * tone) + .5 * tone * np.where(k[:, None] > 0, A([1, .95, .75]), A([.35, .15, .55]))     # 明るい面は黄み、暗い面は紫みへ
-    N = nrm(n[T] * .55 + f[:, None] * .45)
-    return Q.reshape(-1, 3), np.arange(len(T) * 3).reshape(-1, 3), np.repeat(np.clip(c, 0, 1), 3, 0), line, N.reshape(-1, 3)
+    c = c * (1 - .5 * tone) + .5 * tone * (A([1, .95, .75]) * h + A([.35, .15, .55]) * (1 - h))       # 明るい側は黄み、暗い側は紫みへ
+    return P[u], t.reshape(-1, 3), np.clip(c, 0, 1), line, n
 
 
 def out(P, T):
@@ -115,16 +165,19 @@ def out(P, T):
 
 
 def gem(pt, col, line=1.0, tone=.20):
-    return flat(*out(*pt), col, line, tone)
+    P, T = out(*pt)
+    return shade(P, T, soft(P, T), col, line, tone)
 
 
 def orb(c, r, n=7, m=10):
+    n, m = max(8, n), max(14, m)
     q = ball(c, r, "", SKIN, n=n, m=m)
     return q["P"], q["T"]
 
 
 def ring(c, r, w, h, axis=(0, 0, 1), n=16, m=6, ry=None):
     """金の輪"""
+    n, m = max(16, round(n * 1.3)), 8
     z = nrm(A(axis))
     x = nrm(np.cross([0, 1, 0], z)) if abs(z[1]) < .9 else A([1., 0, 0])
     y = np.cross(z, x)
@@ -140,7 +193,8 @@ def paint(P, T, base, zones, line=1.1, tone=.17):
         res.append((a, col))
     res.append((rest, base))
     whole = np.vstack([t for t, _ in res])
-    return [flat(P, t, c, line, tone, whole) for t, c in res if len(t)]
+    N = facing(P, whole)
+    return [shade(P, t, N, c, line, tone) for t, c in res if len(t)]
 
 
 def eyes(bvh, x, z, a, b, iris, glow, lid=0.0, brow=None, tilt=0.0, dark=SOOT):
@@ -151,9 +205,9 @@ def eyes(bvh, x, z, a, b, iris, glow, lid=0.0, brow=None, tilt=0.0, dark=SOOT):
         d = -a * .13 * s
         cutz = lambda o: np.c_[o[:, 0], np.minimum(o[:, 1], b * (1 - lid * 1.1) + s * o[:, 0] * tilt)]
         eye += [decal(bvh, c, cutz(oval(a, b, top=1.05)), .005, INK), decal(bvh, (c[0], c[1] - .003), cutz(oval(a * .86, b * .87) - [0, b * .02]), .008, hexc("fffdf6")),
-                decal(bvh, (c[0] + d, c[1] - b * .06), cutz(oval(a * .68, b * .75)), .011, dark), decal(bvh, (c[0] + d, c[1] - b * .34), oval(a * .52, b * .40), .014, iris),
-                decal(bvh, (c[0] + d, c[1] - b * .52), oval(a * .34, b * .17), .017, glow), decal(bvh, (c[0] + d, c[1] - b * .02), oval(a * .32, b * .36), .019, INK),
-                decal(bvh, (c[0] + d - a * .24, c[1] + b * .30), oval(a * .26, b * .25), .023, hexc("ffffff")), decal(bvh, (c[0] + d + a * .30, c[1] - b * .30), oval(a * .11, b * .11), .023, hexc("ffffff"))]
+                decal(bvh, (c[0] + d, c[1] - b * .06), cutz(oval(a * .68, b * .75)), .011, dark), decal(bvh, (c[0] + d, c[1] - b * .34), oval(a * .52, b * .40, 28), .014, iris, rings=2),
+                decal(bvh, (c[0] + d, c[1] - b * .52), oval(a * .34, b * .17, 20), .017, glow, rings=1), decal(bvh, (c[0] + d, c[1] - b * .02), oval(a * .32, b * .36, 26), .019, INK, rings=2),
+                decal(bvh, (c[0] + d - a * .24, c[1] + b * .30), oval(a * .26, b * .25, 22), .023, hexc("ffffff"), rings=1), decal(bvh, (c[0] + d + a * .30, c[1] - b * .30), oval(a * .11, b * .11, 14), .023, hexc("ffffff"), rings=1)]
         shut.append(decal(bvh, c, stroke([(-a * .9, .004), (0, -a * .36), (a * .9, .004)], [.005, .012, .005]), .006, INK, rings=1))
         for e in (eye, shut):
             if brow:
