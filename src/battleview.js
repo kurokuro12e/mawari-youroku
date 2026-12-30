@@ -162,7 +162,7 @@ export class BattleView {
     const b = this.b, rear = b.allies.find((a) => b.ready(a.i) && !b.isFront(a)), any = b.front.some((a) => b.can(a.i));
     this.ask('だれの\nわざ？', any ? '光っている仲間にふれよう' : rear ? `${rear.u.name}を前に回すと使える` : '光がたまると使える', null, (a) => ({
       on: b.can(a.i), name: a.u.waza.name,
-      tag: a.down ? 'ダウン' : a.curse ? 'のろい' : !b.isFront(a) ? (b.ready(a.i) ? '前へ回そう' : 'うしろ') : b.can(a.i) ? 'わざOK!' : `あと${Math.ceil(100 - a.gauge)}%`,
+      tag: a.down ? 'ダウン' : a.curse ? 'のろい' : !b.isFront(a) ? (b.ready(a.i) ? '前へ！' : 'うしろ') : b.can(a.i) ? 'わざOK!' : `あと${Math.ceil(100 - a.gauge)}%`,
       long: a.down ? 'うしろに回すと起き上がる' : a.curse ? 'のろいをはらうと使える' : !b.isFront(a) ? '前に回すと使える' : `わざの光が、あと${Math.ceil(100 - a.gauge)}%`, go: () => this.quiz(a),
     }), true);
   }
@@ -261,7 +261,7 @@ export class BattleView {
       cls(c.e, 'front', front); cls(c.e, 'down', a.down); cls(c.e, 'curse', a.curse); cls(c.e, 'ready', b.can(i)); cls(c.e, 'full', b.ready(i) && !front); cls(c.e, 'aimed', w?.kind === 'lock' && w.unit === i); cls(c.e, 'shield', a.shield > 0);
       const g = Math.round(a.down ? a.rise * 100 : a.gauge); if (c.gv !== g) { c.gv = g; c.g.style.setProperty('--g', g + '%'); }
       const h = Math.round(a.hp / a.max * 100); if (c.hv !== h) { c.hv = h; c.u.style.width = h + '%'; cls(c.u, 'low', h < 35); }
-      const tag = q ? q.tag : a.down ? 'ダウン' : a.curse ? 'のろい' : b.can(i) ? 'わざOK!' : b.ready(i) ? '前へ回そう' : ''; if (c.tag.textContent !== tag) c.tag.textContent = tag;
+      const tag = q ? q.tag : a.down ? 'ダウン' : a.curse ? 'のろい' : b.can(i) ? 'わざOK!' : b.ready(i) ? '前へ！' : ''; if (c.tag.textContent !== tag) c.tag.textContent = tag;
       // 3Dの味方も同じ輪の上を回る。うしろ半分は手前に消える
       const now = b.isFront(a), D = st.doors[a.id];
       if (now !== this.front[i]) { this.front[i] = now; if (now && this.time > 0.1) { D.start(0, 0.62); sfx('door'); } else D.stop(); }

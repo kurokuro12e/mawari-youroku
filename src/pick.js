@@ -38,7 +38,7 @@ export class Show {
     for (const [r, h, y, c] of [[1.02, 0.18, 0.09, 0xb9b2d6], [0.86, 0.07, 0.21, 0xffc02e], [0.78, 0.04, 0.26, 0xf3ecff]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r, h, 36), toonMaterial({ color: c })); m.position.y = y; m.castShadow = m.receiveShadow = true; addOutline(m, 2); this.root.add(m); }
     this.root.position.y = -0.10; stage.scene.add(this.root);
   }
-  frame(list) { this.cam.position.set(0, list ? 1.1 : 1.28, list ? 6.3 : 4.75); this.cam.lookAt(0, list ? 0.32 : 0.72, 0); }   // 一覧では、能力の札の上に全身が入るように引く
+  frame(list) { this.cam.position.set(0, list ? 1.1 : 1.28, list ? 6.7 : 4.75); this.cam.lookAt(0, list ? 0.34 : 0.72, 0); }   // 一覧では、能力の札の上に全身が入るように引く
   resize(a) { this.cam.aspect = a; this.cam.updateProjectionMatrix(); }
   select(id) {
     if (id === this.id) return;
