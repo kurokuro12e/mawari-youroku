@@ -64,7 +64,7 @@ export class BattleView {
     this.cards = []; this.bind();
   }
   start(b, s, api) {
-    this.b = b; this.s = s; this.api = api; this.vis = b.rot; this.off = 0; this.pause = 0; this.over = false; this.time = 0;
+    this.b = b; this.s = s; this.api = api; this.vis = b.rot; this.off = 0; this.pause = 0; this.over = false; this.time = 0; this.live = this.stop = null; $('bag').hidden = $('quiz').hidden = true;
     $('play').hidden = true; this.root.hidden = this.hud.hidden = false; document.body.classList.add('fight');
     this.slots.replaceChildren(); this.cards = b.allies.map((a) => {
       const e = el('div', 'slot ' + a.u.role), im = el('img'); im.src = this.faces[a.id]; im.alt = a.u.name; im.draggable = false;
@@ -89,6 +89,8 @@ export class BattleView {
     this.R = disc * 0.675; this.cx = r.width / 2; this.cy = r.height / 2;
     this.root.style.setProperty('--slot', size + 'px'); this.root.style.setProperty('--rr', disc * 2 + 'px'); this.root.style.setProperty('--hub', this.R * 2 - size - 8 + 'px');
   }
+  // 戦いの時間を止めるのは、アイテムの画面だけ。わざは、選ぶ間も打つ間も止めない
+  halted() { return !this.b || this.b.result || this.pause || (!$('bag').hidden && !this.live); }
   busy() { return !this.b || this.b.result || this.pause || !$('quiz').hidden || !$('bag').hidden; }
   turn(n) { if (this.busy()) return; this.b.rotate(n); }
   bind() {
@@ -140,28 +142,33 @@ export class BattleView {
     sfx('ok'); g.replaceChildren(h, l); g.hidden = false;
   }
 
-  // 前衛3体から1体を選ぶ。並びは戦場と同じ左・中・右。選んでいる間、戦いは止まる
-  choose(title, note, back, card) {
+  // 前衛3体から1体を選ぶ。並びは戦場と同じ左・中・右。live=選んでいる間も戦いが進み、中身がその場で変わる
+  choose(title, note, back, card, live) {
     const g = $('bag'), h = el('div', 'head'), c = el('button', '', back ? 'もどる' : 'やめる'), l = el('div', 'who3');
-    c.onclick = () => { sfx('back'); if (back) back(); else g.hidden = true; }; h.append(el('h2', '', title), c);
-    for (const a of this.b.front) {
-      const { on, tag, fill, color, name, text, go } = card(a), e = el('button', 'who' + (on ? ' on' : '')), im = el('img'), bar = el('i'), u = el('u');
-      im.src = this.faces[a.id]; im.alt = ''; u.style.cssText = `width:${fill}%;background:${color}`; bar.append(u); e.style.setProperty('--key', KEYS[a.id].color);
-      e.append(el('b', '', a.u.name), im, bar, el('em', '', tag), el('strong', '', name), el('small', '', text));
-      e.disabled = !on; e.onclick = () => { g.hidden = true; go(); }; l.append(e);
-    }
-    sfx('ok'); g.replaceChildren(h, l, el('p', 'whonote', note)); g.hidden = false;
+    c.onclick = () => { sfx('back'); if (back) back(); else { g.hidden = true; this.live = null; } }; h.append(el('h2', '', title), c);
+    const foot = el('p', 'whonote'), put = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+    const cards = [0, 1, 2].map(() => { const e = el('button', 'who'), im = el('img'), bar = el('i'), u = el('u'), t = ['b', 'em', 'strong', 'small'].map((k) => el(k)); im.alt = ''; bar.append(u); e.append(t[0], im, bar, t[1], t[2], t[3]); l.append(e); return { e, im, u, t }; });
+    const draw = () => {
+      put(foot, note());
+      this.b.front.forEach((a, k) => {
+        const { on, tag, fill, color, name, text, go } = card(a), { e, im, u, t } = cards[k];
+        if (e.dataset.n !== a.id) { e.dataset.n = a.id; im.src = this.faces[a.id]; e.style.setProperty('--key', KEYS[a.id].color); }
+        [a.u.name, tag, name, text].forEach((x, i) => put(t[i], x)); u.style.width = fill + '%'; u.style.background = color;
+        cls(e, 'on', on); if (e.disabled === on) e.disabled = !on; e.onclick = () => { g.hidden = true; this.live = null; go(); };
+      });
+    };
+    draw(); this.live = live ? draw : null; sfx('ok'); g.replaceChildren(h, l, foot); g.hidden = false;
   }
   pickWaza() {
-    const b = this.b, rear = b.allies.find((a) => b.ready(a.i) && !b.isFront(a)), any = b.front.some((a) => b.can(a.i));
-    this.choose('だれのわざを使う？', rear ? `うしろの${rear.u.name}も、前に回すと使える` : any ? 'わざを出す仲間をえらぼう' : '輪の光がたまると使える。うしろだと早くたまる', null, (a) => ({
+    const b = this.b, note = () => { const rear = b.allies.find((a) => b.ready(a.i) && !b.isFront(a)), any = b.front.some((a) => b.can(a.i)); return rear ? `うしろの${rear.u.name}も、前に回すと使える` : any ? 'わざを出す仲間をえらぼう' : '輪の光がたまると使える。うしろだと早くたまる'; };
+    this.choose('だれのわざを使う？', note, null, (a) => ({
       on: b.can(a.i), fill: a.gauge, color: b.can(a.i) ? 'var(--gold)' : '#5fd3e6', tag: a.down ? 'ダウン' : a.curse ? 'のろい' : b.can(a.i) ? 'わざOK!' : `あと${Math.ceil(100 - a.gauge)}%`,
       name: a.u.waza.name, text: WAZA[a.u.waza.kind], go: () => this.quiz(a),
-    }));
+    }), true);
   }
   pickItem(id) {
     const b = this.b, v = ITEMS[id].heal, can = (a) => !a.down && a.hp < a.max;
-    this.choose(`${ITEMS[id].name}を、だれに使う？`, b.front.some(can) ? '使いたい仲間をえらぼう' : '前の3体には、いま使えない', () => this.bag(), (a) => ({
+    this.choose(`${ITEMS[id].name}を、だれに使う？`, () => (b.front.some(can) ? '使いたい仲間をえらぼう' : '前の3体には、いま使えない'), () => this.bag(), (a) => ({
       on: can(a), fill: a.hp / a.max * 100, color: a.hp < a.max * 0.35 ? 'var(--red)' : '#5cc94b', tag: `HP ${Math.ceil(a.hp)}/${Math.round(a.max)}`,
       name: can(a) ? `+${Math.round(Math.min(v, a.max - a.hp)) || 1}` : a.down ? 'ダウン' : 'まんたん', text: can(a) ? 'かいふく' : a.down ? 'うしろに回すと\n起き上がる' : '使わなくてよい',
       go: () => { if (b.item(a.i, v)) { this.api.spend(id); this.say(`${a.u.name}に${ITEMS[id].name}を使った！`); this.act(a.i, 'cheer'); } },
@@ -170,22 +177,27 @@ export class BattleView {
 
   // 必殺技の短い遊び。time=ねらって止める / mash=連打
   async quiz(a) {
+    const b = this.b; if (!b.begin(a.i)) return; this.caster = a.i; const cut = new Promise((r) => { this.stop = r; });   // cut=打つ前に中断
     const q = $('quiz'), w = a.u.waza, box = el('button', 'pad ' + w.game); q.hidden = false; sfx('ready');
     const im = el('img'); im.src = this.faces[a.id]; im.alt = ''; const top = el('div', 'qhead'); top.append(im, el('b', '', w.name), el('span', '', w.game === 'mash' ? '光るまで連打！' : '輪が重なった時に押せ！'));
     q.replaceChildren(top, box); let score = 0;
     if (w.game === 'mash') {
       const bar = el('i', 'fill'), t = el('em', '', '連打！'); box.append(bar, t); let n = 0; const need = 14;
-      await new Promise((r) => { const T = setTimeout(r, 3200); box.onpointerdown = (e) => { e.preventDefault(); n++; sfx('tick', n); bar.style.height = Math.min(100, n / need * 100) + '%'; if (n >= need) { clearTimeout(T); r(); } }; }); score = Math.min(1, n / need);
+      await Promise.race([cut, new Promise((r) => { const T = setTimeout(r, 3200); box.onpointerdown = (e) => { e.preventDefault(); n++; sfx('tick', n); bar.style.height = Math.min(100, n / need * 100) + '%'; if (n >= need) { clearTimeout(T); r(); } }; })]); score = Math.min(1, n / need);
     } else {
       const goal = el('i', 'goal'), mv = el('i', 'mv'); box.append(goal, mv); const t0 = performance.now(), T = 1150; let live = true;
-      await new Promise((r) => {
+      await Promise.race([cut, new Promise((r) => {
         const val = () => { const k = ((performance.now() - t0) % T) / T; return 1.9 - 1.5 * k; };
         const f = () => { if (!live) return; mv.style.transform = `scale(${val()})`; if (performance.now() - t0 > 5200) return r(); requestAnimationFrame(f); }; f();
         box.onpointerdown = (e) => { e.preventDefault(); score = Math.max(0, 1 - Math.max(0, Math.abs(val() - 1) - 0.07) * 2.2); r(); };
-      }); live = false;
+      })]); live = false;
     }
-    box.classList.add('end'); box.append(el('strong', '', score > 0.92 ? 'さいこう！' : score > 0.6 ? 'いいぞ！' : 'もうすこし')); await wait(420);
-    q.hidden = true; this.b.waza(a.i, score);
+    box.onpointerdown = null; const fail = () => this.b !== b || !b.casting(a.i);
+    if (!fail()) {
+      box.classList.add('end'); box.append(el('strong', '', score > 0.92 ? 'さいこう！' : score > 0.6 ? 'いいぞ！' : 'もうすこし')); await Promise.race([cut, wait(420)]);
+    }
+    q.hidden = true; this.stop = null; if (this.b !== b) return;
+    if (fail()) { if (!b.result) this.no(`${a.u.name}がたおれて、わざが出せなかった`); } else b.waza(a.i, score);
   }
 
   float(p, text, c) {
@@ -233,7 +245,9 @@ export class BattleView {
 
   tick(dt) {
     const b = this.b, st = this.st; if (!b) return; this.time += dt;
-    if (!this.busy() && this.time > 2.1) b.tick(dt);
+    if (!this.halted() && this.time > 2.1) b.tick(dt);
+    if (this.live) { if (b.result) { $('bag').hidden = true; this.live = null; } else this.live(); }
+    if (this.stop && !b.casting(this.caster)) this.stop();       // 打つ前にたおれた・戦いが終わった
     this.events(); if (!this.b) return;
     // 輪: 目標の位置へなめらかに寄せ、離すとぴたりと止まる
     this.vis += (b.rot + this.off - this.vis) * Math.min(1, dt * 16);

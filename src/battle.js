@@ -34,7 +34,7 @@ export class Battle {
     dmg = Math.max(1, Math.round(dmg));
     a.hp = Math.max(0, a.hp - dmg); a.gauge = clamp(a.gauge + 6, 0, 100);
     this.push('hurt', { a: a.i, dmg, big });
-    if (!a.hp) { a.down = true; a.rise = 0; a.curse = false; this.push('down', { a: a.i }); }
+    if (!a.hp) { a.down = true; a.cast = false; a.rise = 0; a.curse = false; this.push('down', { a: a.i }); }
     if (this.allies.every((x) => x.down)) this.end('lose');
   }
   hit(f, dmg, a, waza) {
@@ -134,8 +134,12 @@ export class Battle {
 
   ready(i) { const a = this.allies[i]; return !!a && !a.down && !a.curse && a.gauge >= 100 && !this.result; }
   can(i) { return this.ready(i) && this.isFront(this.allies[i]); }   // わざを出せるのは前衛だけ。後ろでためて、前に回して使う
+  // わざの準備に入る。打つまでの間も戦いは進む。のろいや大風で後ろへ回されても打てるが、たおれると出せない
+  begin(i) { if (!this.can(i)) return false; this.allies[i].cast = true; return true; }
+  casting(i) { const a = this.allies[i]; return !!a?.cast && !a.down && !this.result; }
   waza(i, score) {                                             // score: ミニゲームの出来 0〜1
-    if (!this.can(i)) return false;
+    if (!this.can(i) && !this.casting(i)) return false;
+    this.allies[i].cast = false;
     const a = this.allies[i], w = a.u.waza, k = 0.55 + 0.45 * clamp(score, 0, 1);
     a.gauge = 0; this.push('waza', { a: i, name: w.name, good: score > 0.75 });
     if (w.kind === 'all') for (const f of this.foes) this.hit(f, this.dmg(a.atk, f.f.def, w.power * k), a, true);

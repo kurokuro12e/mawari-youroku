@@ -59,6 +59,14 @@ test('わざと道具は、前衛3体から選んだ相手だけ', () => {
   while (!b.isFront(k)) b.rotate(1); assert.ok(b.waza(k.i, 1), '前に回すと使える');
 });
 
+test('わざの準備中も戦いは進む。たおれると出せず、後ろへ回されても打てる', () => {
+  const b = make(), a = b.front[1]; a.gauge = 100; assert.ok(!b.begin(b.allies.find((x) => !b.isFront(x)).i)); assert.ok(b.begin(a.i));
+  const h = b.foes[0].hp; for (let i = 0; i < 60; i++) b.tick(0.05); assert.ok(b.time > 2.9 && b.foes[0].hp < h, '準備中も攻撃しあう');
+  a.gauge = 100; b.rotate(3); a.curse = true; assert.ok(b.waza(a.i, 1), '大風やのろいでは止まらない'); assert.ok(!b.waza(a.i, 1), '二度は出ない');
+  const c = b.front[1]; c.gauge = 100; c.curse = false; c.shield = 0; assert.ok(b.begin(c.i)); b.hurt(c, 999); assert.ok(!b.casting(c.i) && !b.waza(c.i, 1), 'たおれると出せない');
+  c.down = false; c.hp = 5; c.gauge = 100; assert.ok(!b.casting(c.i), '起き上がっても、準備はやり直し');
+});
+
 test('前の版のセーブを読みこめる', () => {
   const s = R.newState(); delete s.party; delete s.wins; s.v = 1; s.gold = 77;
   const e = JSON.parse(encode(s)); e.v = 1; const d = decode(JSON.stringify(e));
