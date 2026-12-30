@@ -125,7 +125,7 @@ async function boot() {
   place(R.START); title();
   let last = performance.now();
   renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); if (document.body.classList.contains('flat')) return; mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
-  Object.assign(window, { game: { wet, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer); }, ready: true } });
+  Object.assign(window, { game: { wet, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer); }, ready: true } });
 }
 
 function place(p) {
@@ -275,7 +275,7 @@ async function evolve() {
 function present(id, list) {
   if (id && !show) { show = new Show(stage); } else if (!id && show) { show.close(); show = null; tidy(); }
   const c = document.body.classList; if (c.contains('menu')) c.toggle('flat', !show);
-  if (show) { show.select(id, R.formOf(s, id)); show.frame(list, R.formOf(s, id)); } resize(); plate(s, id, list); $('area').hidden = !!id;
+  if (show) { show.select(id, R.formOf(s, id)); show.frame(list, R.formOf(s, id)); } plate(s, id, list); resize(); $('area').hidden = !!id;
 }
 $('menu').onclick = async () => {
   if (mode !== 'walk') return;
