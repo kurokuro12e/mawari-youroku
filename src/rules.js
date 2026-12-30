@@ -29,7 +29,7 @@ export function chooseStarter(s, id) {                          // 一度だけ
 
 export function newState() {
   return {
-    v: 9, partner: null, lv: 1, exp: 0, gold: 60,
+    v: 10, name: '', partner: null, lv: 1, exp: 0, gold: 60,
     items: { kizu: 1 }, equip: { weapon: null, armor: null, charm: null },
     quest: { orbs: { step: 0, got: [], claimed: false }, nushi: { step: 0, claimed: false } },
     party: { order: [null, null, null, null, null, null], hp: {}, met: {}, form: {} }, wins: 0,

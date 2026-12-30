@@ -1,8 +1,8 @@
-// セーブ。最新1つ＋バックアップ2つ。壊れていたら新しい順に復旧する
+// セーブ。日記は3冊。1冊ごとに、最新1つ＋バックアップ2つ。壊れていたら新しい順に復旧する
 import { UNITS } from './data.js';
 
-export const VERSION = 9;
-const KEYS = ['mawari.save', 'mawari.save.bak1', 'mawari.save.bak2'];
+export const VERSION = 10, SLOTS = [1, 2, 3];
+const keys = (n) => ['', '.bak1', '.bak2'].map((k) => `mawari.save${n > 1 ? n : ''}${k}`);   // 日記1は、1冊だけだった時の記録をそのまま使う
 
 function sum(t) {
   let h = 2166136261;
@@ -19,6 +19,7 @@ function rename({ party: p, partner, ...d }, to) {
 }
 // 版が上がったら、1つ前の形から直す手順を足す
 const MIGRATE = {
+  9: (d) => ({ ...d, v: 10, name: '' }),   // 日記に名前がつくように
   8: (d) => rename({ ...d, v: 9 }, { kazane: 'kazekomori', rinne: 'dongurin', fuwari: 'denchi', kinoko: 'karebaku', togemari: 'kakiguma' }),   // 仮の姿だった5体を、役割の近い妖に入れかえ
   1: (d) => ({ ...d, v: 2, party: oldParty(), wins: 0 }),
   2: ({ hp, maxHp, atk, def, ...d }) => ({ ...d, v: 3, party: oldParty() }),   // 主人公が戦わなくなり、鍵の仲間6体に
@@ -37,7 +38,7 @@ function okParty({ partner, party: p }) {                       // 輪は6枠。
   return new Set(on).size === on.length && on.every((k) => k in UNITS && num(p.hp[k])) && (partner === null ? !Object.keys(p.hp).length : partner in UNITS && num(p.hp[partner]) && on.length > 0);
 }
 export function valid(d) {
-  return !!d && okParty(d) && num(d.gold) && d.gold >= 0 && num(d.lv) && !!d.items && !!d.equip
+  return !!d && typeof d.name === 'string' && d.name.length <= 12 && okParty(d) && num(d.gold) && d.gold >= 0 && num(d.lv) && !!d.items && !!d.equip
     && Array.isArray(d.quest?.orbs?.got) && num(d.quest.nushi?.step) && num(d.pos?.x) && num(d.pos?.z);
 }
 
@@ -56,10 +57,13 @@ export const encode = (state, at = Date.now()) => {
 };
 
 export class Saver {
-  constructor(storage) { this.st = storage; this.last = 0; }
+  constructor(storage) { this.st = storage; this.slot = 1; }
+  // 3冊ぶんの中身。data=記録（ない時は null）、at=つけた日、broken=こわれていた
+  all() { return SLOTS.map((n) => ({ n, ...this.load(n) })); }
 
   // backup: 節目（宿・クエスト等）では古いものを1つずつずらして残す
   save(state, backup = false) {
+    const KEYS = keys(this.slot);
     try {
       const text = encode(state);
       if (!decode(text)) return { ok: false, msg: 'データがおかしいため、保存しませんでした' };
@@ -77,12 +81,13 @@ export class Saver {
     }
   }
 
-  load() {
+  load(n = this.slot) {
+    const KEYS = keys(n);
     try {
       for (let i = 0; i < KEYS.length; i++) {
         const t = this.st.getItem(KEYS[i]);
         const d = t && decode(t);
-        if (d) return { data: d, from: i, broken: i > 0 };
+        if (d) return { data: d, at: JSON.parse(t).at, from: i, broken: i > 0 };
       }
       return { data: null, broken: KEYS.some((k) => this.st.getItem(k)) };
     } catch { return { data: null, broken: false, blocked: true }; }

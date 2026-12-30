@@ -63,7 +63,7 @@ await meet('elder'); await tap('はなす'); await talkThrough(); await p.locato
 ok(await G(() => game.s.gold) === g0 + 120, 'もう一度話しても二重にもらえない');
 ok(await G(() => { const q = { x: -1.5, z: -44 }; for (let i = 0; i < 200; i++) { q.z -= 0.08; game.world.resolve(q); } return q.z < -58; }), '橋は渡れる');
 // 記録: 読み直して続きから。壊しても復旧する
-await p.reload(); await p.waitForFunction('window.game?.ready', null, { timeout: 90000 }); await idle(300); await tap('つづきから');
+await p.reload(); await p.waitForFunction('window.game?.ready', null, { timeout: 90000 }); await idle(300); await tap('つづきから'); await tap('この日記でつづける');
 ok(await G(() => game.s.quest.orbs.claimed && game.s.items.udewa === 1), 'つづきから再開');
 await G(() => { window.game = null; localStorage.setItem('mawari.save', 'こわれた'); });
 await p.evaluate(() => { document.addEventListener('visibilitychange', (e) => e.stopImmediatePropagation(), true); addEventListener('pagehide', (e) => e.stopImmediatePropagation(), true); });

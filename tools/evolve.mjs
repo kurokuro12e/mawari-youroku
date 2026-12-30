@@ -19,6 +19,6 @@ await finish(); ok(await G(() => game.mode === 'walk' && !document.getElementByI
 await G((id) => { game.s.lv = 15; game.s.party.form[id] = 1; }, id);
 await G(() => { game.fight(game.foes.list[0], false); }); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 3); await shot('evo-battle'); ok((await p.locator('#fronts').textContent()).includes(n2), '戦闘でも進化した名前とランク'); await G(() => game.view.b.end('flee')); await p.waitForFunction(() => game.mode === 'walk');
 await G(() => { game.s.lv = 30; }); await until(new RegExp(n3 + '.*進化した')); await idle(1200); await shot('evo-4'); await finish(); ok(await G((id) => game.s.party.form[id] === 2, id), 'レベル30で' + n3);
-await p.reload(); await p.waitForFunction('window.game?.ready'); await p.getByRole('button', { name: /つづき/ }).click(); await p.waitForFunction(() => game.mode === 'walk'); ok(await G((id) => game.s.party.form[id] === 2, id), '開き直しても姿が残る');
+await p.reload(); await p.waitForFunction('window.game?.ready'); await p.getByRole('button', { name: 'つづきから' }).click(); await p.getByRole('button', { name: 'この日記でつづける' }).click(); await p.waitForFunction(() => game.mode === 'walk'); ok(await G((id) => game.s.party.form[id] === 2, id), '開き直しても姿が残る');
 }
 ok(!errs.length, 'エラーなし ' + errs.slice(0, 3)); await br.close(); await srv.close();

@@ -136,19 +136,25 @@ function place(p) {
 // ---- はじまりの画面
 async function title() {
   mode = 'title'; hero.play('idle'); $('titlebox').hidden = false;
-  const r = saver.load();
-  if (r.data) ready([...teamKeys(r.data), ...keysAt(r.data.pos)]);   // はじまりの画面を見ている間に、つづきの分を読んでおく
+  let all = saver.all(); const r = all[0], last = () => all.filter((d) => d.data).sort((a, b) => b.at - a.at)[0];
+  if (last()) ready([...teamKeys(last().data), ...keysAt(last().data.pos)]);   // はじまりの画面を見ている間に、つづきの分を読んでおく
   if (r.blocked) ui.toast('この端末では記録を残せません（保存がブロックされています）', true);
-  else if (r.broken) ui.toast(r.data ? '記録がこわれていたため、バックアップから復旧しました' : '記録がこわれていて、読みこめませんでした', true);
+  else for (const d of all) if (d.broken) ui.toast(`日記${d.n}が、こわれていま${d.data ? 'した。ひかえから復旧しました' : 'す。読みこめませんでした'}`, true);
   for (;;) {
-    const c = await ui.choose('', r.data ? [['つづきから', 'load', true], ['はじめから', 'new']] : [['冒険をはじめる', 'new', true]]);
+    const c = await ui.choose('', last() ? [['つづきから', 'load', true], ['はじめから', 'new']] : [['冒険をはじめる', 'new', true]]);
     startAudio();
-    if (c === 'load') { s = r.data; break; }
-    if (r.data && !(await ui.choose('いまの記録に上書きして、はじめからにしますか？', [['やめておく', false, true], ['はじめからにする', true]]))) continue;
-    s = R.newState(); break;
+    let n = 1;
+    if (last()) {                                                 // 日記を選ぶ。上に中身、下に1・2・3
+      $('titlebox').hidden = true; const fresh = c === 'new'; n = await ui.diarySheet(all, fresh ? (all.find((d) => !d.data && !d.broken) || last()).n : last().n, fresh, areaName); $('titlebox').hidden = false;
+      if (!n) continue;
+      if (!fresh) { saver.slot = n; s = all[n - 1].data; break; }
+      if (all[n - 1].data && !(await ui.choose(`日記${n}の記録を消して、はじめからにしますか？`, [['やめておく', false, true], ['はじめからにする', true]]))) continue;
+    }
+    const name = await ui.nameSheet(''); if (name === null) continue;
+    saver.slot = n; s = R.newState(); s.name = name; break;
   }
   await call([...teamKeys(s), ...keysAt(s.pos)]);
-  $('titlebox').hidden = true; ui.closeSheet(); setVolume(s.sound);
+  ui.art.slot = saver.slot; $('titlebox').hidden = true; ui.closeSheet(); setVolume(s.sound);
   place(s.pos); foes.calm(3); world.setOrbs(s.quest.orbs, QUEST.orbs); refresh(); mode = 'walk'; areaNow = '';
 }
 
@@ -307,7 +313,7 @@ $('menu').onclick = async () => {
   if (mode !== 'walk') return;
   sfx('ok'); mode = 'menu'; input.enabled = false; input.reset(); document.body.classList.add('menu'); $('play').classList.remove('big');
   await new Promise((r) => ui.menuSheet(s, (a, x, y) => {
-    if (a === 'show') present(x, y); else if (a === 'use') result(R.use(s, x)); else if (a === 'place') result(R.placeKey(s, x, y), 'door'); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else { s.sound = x; setVolume(x); sfx('ok'); }
+    if (a === 'show') present(x, y); else if (a === 'use') result(R.use(s, x)); else if (a === 'place') result(R.placeKey(s, x, y), 'door'); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else if (a === 'name') { s.name = x; save(); } else { s.sound = x; setVolume(x); sfx('ok'); }
   }, r));
   document.body.classList.remove('menu', 'flat'); $('mtabs').hidden = true; present(null); ui.closeSheet(); input.enabled = true; mode = 'walk'; save();
 };

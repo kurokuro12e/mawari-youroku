@@ -100,3 +100,11 @@ test('7系統: 2段階はAかSまで進化し、タネは進化しない。古�
   }
   for (const id of ['dongurin', 'kozenigani', 'kagitcho']) { const s = R.newState(); R.join(s, id); s.lv = 50; assert.ok(!R.readyToEvolve(s)); assert.ok(!R.nextForm(s, id)); }
 });
+
+test('日記は3冊。たがいに混ざらず、前からの記録は日記1になる', () => {
+  const m = new Mem(), sv = new Saver(m), a = full(), b = R.newState(); a.name = 'ユウ'; b.name = 'リン'; b.gold = 7;
+  assert.ok(sv.save(a).ok); sv.slot = 3; assert.ok(sv.save(b).ok); assert.ok(m.getItem('mawari.save') && m.getItem('mawari.save3'));
+  const [x, y, z] = sv.all(); assert.equal(x.data.name, 'ユウ'); assert.equal(y.data, null); assert.equal(z.data.gold, 7); assert.ok(z.at > 0);
+  b.gold = 8; sv.save(b, true); m.setItem('mawari.save3', 'x'); assert.equal(sv.load().data.gold, 7); assert.equal(sv.load(1).data.gold, a.gold);
+  const o = full(); delete o.name; o.v = 9; const j = JSON.parse(encode(o)); j.v = 9; assert.equal(decode(JSON.stringify(j)).name, '');
+});

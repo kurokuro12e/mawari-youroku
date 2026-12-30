@@ -1,7 +1,8 @@
 // 文字と操作盤。ゲームの状態は変えず、押されたことだけ main.js へ伝える
 import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST, UNITS, KEYS, STARTERS } from './data.js';
-import { keySvg } from './keys.js';
-import { count, stats } from './rules.js';
+import { keySvg, rankSvg } from './keys.js';
+import { count, formOf, stats, unitOf } from './rules.js';
+import { faceKey } from './youkai.js';
 import { listPane, teamPane } from './team.js';
 import { sfx } from './audio.js';
 
@@ -65,6 +66,44 @@ export function choose(text, opts) {
   });
 }
 
+// ---- 日記（セーブ）を選ぶ。上の画面に選んだ日記の中身、下の画面に日記1・2・3
+const two = (n) => String(n).padStart(2, '0');
+export const playTime = (t) => { const m = Math.floor((t || 0) / 60); return m >= 60 ? `${Math.floor(m / 60)}時間${two(m % 60)}分` : `${m}分`; };
+const day = (at) => { const d = new Date(at); return Number.isFinite(at) ? `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日　${d.getHours()}:${two(d.getMinutes())}` : 'わからない'; };
+function diaryPage(d, place) {
+  const p = el('div'); p.id = 'diary'; const c = el('div', 'dpage'), s = d.data; p.append(c); c.append(el('i', 'dtag', `日記${d.n}`));
+  if (!s) { c.classList.add('none'); c.append(el('p', '', d.broken ? 'この日記は、こわれていて読めない' : 'まだ、なにも書かれていない')); return p; }
+  const line = (t, v) => { const r = el('div', 'dline', t); r.append(el('b', '', v)); return r; }, six = el('div', 'dsix');
+  for (const id of s.party.order) {
+    const k = el('div', id ? 'dface' : 'dface none');
+    if (id) { const u = unitOf(s, id), im = el('img'); im.src = art.faces[faceKey(id, formOf(s, id))]; im.alt = u.name; k.style.setProperty('--key', KEYS[id].color); k.append(im); k.insertAdjacentHTML('beforeend', rankSvg(u.rank)); }
+    six.append(k);
+  }
+  c.append(el('h2', '', s.name || 'なまえなし'), line('記録した場所', place(s.pos.x, s.pos.z)), six, line('あそんだ時間', playTime(s.time)), line('日記をつけた日', day(d.at)));
+  return p;
+}
+export function diarySheet(all, first, fresh, place) {
+  return new Promise((done) => {
+    let n = first; const end = (v) => { $('diary')?.remove(); done(v); };
+    const draw = () => {
+      const d = all[n - 1], w = el('div', 'dpick'), g = el('div', 'dbooks'); $('diary')?.remove(); $('top').append(diaryPage(d, place));
+      for (const q of all) { const b = btn('', () => { sfx('turn', 1); n = q.n; draw(); }, `dbook${q.n === n ? ' on' : ''}${q.data ? '' : ' none'}`); b.append(el('b', '', `日記${q.n}`), el('small', '', q.data ? q.data.name || 'なまえなし' : q.broken ? 'よめない' : 'あき')); b.setAttribute('aria-pressed', q.n === n); g.append(b); }
+      const go = btn(fresh ? 'この日記ではじめる' : 'この日記でつづける', () => { sfx('ok'); end(n); }, 'main'); go.disabled = !fresh && !d.data;
+      w.append(el('p', '', fresh ? 'どの日記に、書きはじめますか？' : 'どの日記を、つづけますか？'), g, go, btn('もどる', () => { sfx('back'); end(0); })); sheet(w);
+    };
+    draw();
+  });
+}
+// 名前をきめる。6文字まで
+export function nameSheet(now) {
+  return new Promise((done) => {
+    const f = el('form', 'choices namebox'), i = el('input'), go = el('button', 'main', 'この名前でいく'); i.maxLength = 6; i.value = now || 'ユウ'; i.enterKeyHint = 'done'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'なまえ'); go.type = 'submit';
+    const back = btn('もどる', () => { sfx('back'); done(null); }); back.type = 'button';
+    f.onsubmit = (e) => { e.preventDefault(); const v = [...i.value.replace(/\s+/g, ' ').trim()].slice(0, 6).join(''); if (!v) { toast('名前を入れてください'); return i.focus(); } i.blur(); sfx('ok'); done(v); };
+    f.append(el('p', '', '名前をきめよう（6文字まで）'), i, go, back); sheet(f);
+  });
+}
+
 function head(title, s, close, label = 'とじる') {
   const h = el('div', 'head'); h.append(el('h2', '', title));
   if (s) { const g = el('span', 'gold'); g.append(el('b', '', String(s.gold)), 'G'); h.append(g); }
@@ -114,8 +153,9 @@ export function menuSheet(s, act, close, first = 'へんせい') {
     } else {
       const c = el('div', 'card', '音の大きさ'), v = el('div', 'vol');
       for (const [t, x] of [['なし', 0], ['小', 0.35], ['中', 0.8], ['大', 1.3]]) v.append(btn(t, () => { act('sound', x); draw(); }, s.sound === x ? 'on' : ''));
-      c.append(v, el('p', '', '曲と効果音の大きさ。章のヌシとの戦いの曲は、まだありません。')); l.append(c);
-      l.append(row('ここまでを記録', '宿屋や、やくそくの節目でも自動で残る', btn('記録', () => act('save'))));
+      c.append(v, el('p', '', '曲と効果音の大きさ。')); l.append(c);
+      l.append(row(s.name || 'なまえなし', '日記にのる名前', btn('かえる', async () => { const n = await nameSheet(s.name); if (n) act('name', n); draw(); })));
+      l.append(row('ここまでを記録', `日記${art.slot || 1}に残す。宿屋や、やくそくの節目でも自動で残る`, btn('記録', () => act('save'))));
     }
     sheet(l);
   };
