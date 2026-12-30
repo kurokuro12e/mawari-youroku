@@ -1,277 +1,236 @@
-"""主人公の形。前は -Y、上は +Z、身長はおよそ 1.0。左右対称の部品は s=+1/-1。"""
+"""主人公 第2版の形。前は -Y、上は +Z。左右対称の部品は s=+1(本人の左)/-1。
+
+約2.9頭身。手足と靴を太く大きくし、髪は少ない数の大きな房で作る。
+背中の丸い金属盤『回り盤』が、後ろ姿の目印。
+"""
 import numpy as np
 from geo import *
 
 # ------------------------------------------------------------ 頭
-HZ = [0.548, 0.552, 0.566, 0.590, 0.625, 0.670, 0.720, 0.775, 0.830, 0.880, 0.925, 0.958, 0.975, 0.980]
-HX = [0.004, 0.052, 0.098, 0.139, 0.171, 0.193, 0.203, 0.205, 0.198, 0.180, 0.144, 0.093, 0.045, 0.004]
-HF = [0.004, 0.056, 0.100, 0.132, 0.153, 0.166, 0.172, 0.176, 0.173, 0.158, 0.127, 0.082, 0.040, 0.004]
-HB = [0.004, 0.040, 0.078, 0.115, 0.148, 0.173, 0.187, 0.192, 0.186, 0.168, 0.134, 0.086, 0.042, 0.004]
+HZ = [0.500, 0.504, 0.516, 0.538, 0.572, 0.618, 0.670, 0.726, 0.782, 0.834, 0.880, 0.914, 0.931, 0.936]
+HX = [0.004, 0.058, 0.108, 0.152, 0.188, 0.211, 0.220, 0.219, 0.209, 0.188, 0.150, 0.097, 0.047, 0.004]
+HF = [0.004, 0.062, 0.108, 0.143, 0.166, 0.179, 0.184, 0.186, 0.181, 0.165, 0.133, 0.086, 0.042, 0.004]
+HB = [0.004, 0.044, 0.086, 0.126, 0.160, 0.185, 0.198, 0.202, 0.196, 0.177, 0.141, 0.091, 0.044, 0.004]
 _k = np.arange(len(HZ))
-
-
-def head_r(z):
-    z = np.asarray(z, float)
-    return spline(HZ, HX, z), spline(HZ, HF, z), spline(HZ, HB, z)
+EYE_X, EYE_Z = .082, .642
+CEN = A([0, .005, .722])
 
 
 def head_pt(az, z, off=0.0):
-    """az: 0=正面, +で本人の左(+x), pi=後ろ。"""
     az, z = np.broadcast_arrays(np.asarray(az, float), np.asarray(z, float))
-    rx, rf, rb = head_r(z)
+    rx, rf, rb = (spline(HZ, q, z) for q in (HX, HF, HB))
     s, c = np.sin(az), np.cos(az)
     p = np.stack([rx * s, -np.where(c > 0, rf, rb) * c, z], -1)
-    n = nrm((p - A([0, 0, .765])) / A([.205, .185, .215]) ** 2)
+    n = nrm((p - CEN) / A([.220, .195, .217]) ** 2)
     return p + n * np.asarray(off)[..., None], n
-
-
-def head(m=44):
-    t = np.linspace(0, len(HZ) - 1, 30)
-    z = spline(_k, HZ, t)
-    g = rings_z(z, spline(_k, HX, t), spline(_k, HF, t), spline(_k, HB, t), m, p=2.12)
-    x, y, zz = g[..., 0], g[..., 1], g[..., 2]
-    fr = sm(0.0, -.10, y)
-    for s in (1, -1):
-        g[..., 1] += fr * .0085 * gauss(x - s * .083, .05) * gauss(zz - .705, .055)   # 目のくぼみ
-        cheek = fr * .007 * gauss(x - s * .105, .05) * gauss(zz - .630, .04)
-        g[..., 1] -= cheek
-        g[..., 0] += s * cheek * .7
-    g[..., 1] -= fr * .0150 * gauss(x, .017) * gauss(zz - .660, .017)                   # 鼻
-    g[..., 1] -= fr * .0050 * gauss(x, .035) * gauss(zz - .618, .014)                   # 口もと
-    # 顔の正面ほどテクスチャを細かくする
-    n = len(z)
-    a = np.linspace(-np.pi, np.pi, m + 1)
-    u = .2 * a / np.pi * .35 + np.tanh(a * .95) * .36
-    v = np.r_[0, np.cumsum(np.linalg.norm(np.diff(g[:, m // 2], axis=0), axis=1))]
-    vv = v * 2.1
-    uv = np.stack([np.repeat((u * 2.0)[None], n, 0), np.repeat(vv[:, None], m + 1, 1)], 2)
-    return Part("head", g, uv=uv, bone="head")
-
-
-def ear(s):
-    c = A([s * .197, .012, .690])
-    ss = np.linspace(0, np.pi, 8)
-    d = nrm([s * .92, .40, .06])
-    side = A([0, 0, 1.0])
-    r = np.sin(ss) ** .7
-    r[0] = r[-1] = .02
-    g = axis_loft(c, d, side, -np.cos(ss) * .017, r * .040 * 1.0, r * .027, 12)
-    # 外側をくぼませて耳らしく
-    rel = g - c
-    h = (rel * d).sum(-1)
-    q = rel - h[..., None] * d
-    dent = sm(.0, .012, h) * np.exp(-(np.linalg.norm(q, axis=-1) / .017) ** 2)
-    g -= d * (dent * .017)[..., None]
-    return Part("skin", g, bone="head")
-
-
-def neck():
-    z = np.linspace(.49, .585, 5)
-    return Part("skin", rings_z(z, np.full(5, .052), np.full(5, .048), np.full(5, .048), 16, cy=.012), bone="neck")
-
-
-# ------------------------------------------------------------ 髪
-def hair_cap():
-    """頭に沿う土台。生え際は前だけ高い。"""
-    m, n = 32, 11
-    az = np.linspace(-np.pi, np.pi, m, endpoint=False)
-    low = .655 + .192 * sm(1.42, .85, np.abs(az)) - .035 * sm(1.7, 2.6, np.abs(az))
-    g = []
-    for t in np.linspace(0, 1, n):
-        z = .9797 - (.9797 - low) * t ** 1.65
-        off = .020 * np.sin(np.clip(t * 1.0 + .08, 0, 1) * np.pi) ** .6 + .002 if t < 1 else -.004
-        p, _ = head_pt(az, z, np.full(m, off))
-        g.append(p)
-    return Part("hair", g[::-1], bone="head")
-
-
-CROWN = A([.012, .045, .995])
-
-
-def lock(points, w, th=.018, n=9, m=8, tip=1.0, root=.45, bone="head", lift=None):
-    p = path(points, n)
-    t = np.linspace(0, 1, n)
-    prof = (root + (1 - root) * sm(0, .42, t)) * (1 - np.clip((t - .42) / .58, 0, 1) ** 1.7 * tip)
-    prof = np.maximum(prof, .004)
-    prof[0] *= .3
-    out = nrm((p - A([0, .005, .765])) / A([1, 1, 1.05]))
-    k = np.maximum(th * (.55 + .45 * sm(0, .4, t)) * (1 - np.clip((t - .5) / .5, 0, 1) ** 1.8), .0002)
-
-    def sect(a):                       # 山形で、真ん中に稜のある断面
-        c, s = np.cos(a), np.sin(a)
-        return c, np.where(s > 0, np.abs(s) ** 1.15, -.55 * np.abs(s)) - .12
-    g = sweep(p, out, w * prof, k, m, sect)
-    # 房の両ふちを頭の丸みに沿って沈め、隣の房との境目をきれいな谷にする
-    e = np.linalg.norm(g - p[:, None] - ((g - p[:, None]) * out[:, None]).sum(-1, keepdims=True) * out[:, None], axis=-1)
-    g -= out[:, None] * (3.6 * e**2 + .10 * e)[..., None]
-    return Part("hair", g, bone=bone)
 
 
 def hp(az, z, off):
     return head_pt(np.radians(az), z, off)[0]
 
 
+def head(m=48):
+    t = np.linspace(0, len(HZ) - 1, 32)
+    z = spline(_k, HZ, t)
+    g = rings_z(z, spline(_k, HX, t), spline(_k, HF, t), spline(_k, HB, t), m, p=2.15)
+    x, y, zz = g[..., 0], g[..., 1], g[..., 2]
+    fr = sm(0.0, -.10, y)
+    for s in (1, -1):
+        g[..., 1] += fr * .0075 * gauss(x - s * EYE_X, .045) * gauss(zz - EYE_Z, .050)
+        ck = fr * .0100 * gauss(x - s * .100, .050) * gauss(zz - .578, .036)      # ほお
+        g[..., 1] -= ck
+        g[..., 0] += s * ck * .8
+    g[..., 1] -= fr * .0190 * gauss(x, .0185) * gauss(zz - .603, .017)               # 鼻
+    g[..., 1] -= fr * .0060 * gauss(x, .036) * gauss(zz - .560, .014)
+    a = np.linspace(-np.pi, np.pi, m + 1)
+    u = .07 * a / np.pi + np.tanh(a * .95) * .36
+    v = np.r_[0, np.cumsum(np.linalg.norm(np.diff(g[:, m // 2], axis=0), axis=1))]
+    uv = np.stack([np.repeat((u * 2.0)[None], len(z), 0), np.repeat((v * 2.0)[:, None], m + 1, 1)], 2)
+    return Part("head", g, uv=uv, bone="head")
+
+
+def ear(s):
+    c = A([s * .219, .010, .632])
+    ss = np.linspace(0, np.pi, 9)
+    d = nrm([s * .88, -.38, .08])
+    r = np.sin(ss) ** .7
+    r[0] = r[-1] = .02
+    g = axis_loft(c, d, [0, .25, 1.0], -np.cos(ss) * .017, r * .047, r * .032, 16)
+    rel = g - c
+    h = (rel * d).sum(-1)
+    q = rel - h[..., None] * d
+    g -= d * (sm(.0, .012, h) * np.exp(-(np.linalg.norm(q, axis=-1) / .020) ** 2) * .018)[..., None]
+    return Part("skin", g, bone="head")
+
+
+def neck():
+    z = np.linspace(.43, .535, 5)
+    return Part("skin", rings_z(z, np.full(5, .055), np.full(5, .050), np.full(5, .050), 16, cy=.010), bone="neck")
+
+
+# ------------------------------------------------------------ 髪（大きな房）
+CROWN = A([-.020, .050, .945])
+
+
+def hair_cap():
+    m, n = 36, 12
+    az = np.linspace(-np.pi, np.pi, m, endpoint=False)
+    low = .640 + .170 * sm(1.35, .80, np.abs(az)) - .108 * sm(1.6, 2.4, np.abs(az))
+    g = []
+    for t in np.linspace(0, 1, n):
+        z = .9357 - (.9357 - low) * t ** 1.65
+        off = .020 * np.sin(np.clip(t + .08, 0, 1) * np.pi) ** .6 + .002 if t < 1 else -.004
+        g.append(head_pt(az, z, np.full(m, off))[0])
+    return Part("hair", g[::-1], bone="head")
+
+
+def tuft(points, w, th, n=20, m=12, root=.55, peak=.40):
+    """根元が太く、反って先がとがる大きな房。中ほどまでは頭に沿い、先は丸い断面になる。"""
+    p = path(points, n)
+    t = np.linspace(0, 1, n)
+    prof = (root + (1 - root) * sm(0, peak, t)) * (1 - np.clip((t - peak) / (1 - peak), 0, 1) ** 1.75)
+    prof = np.maximum(prof, .004)
+    prof[0] *= .25
+    out = nrm((p - CEN) / A([1, 1, 1.05]))
+    k = np.maximum(th * (.55 + .45 * sm(0, .35, t)) * (1 - np.clip((t - .45) / .55, 0, 1) ** 1.7), .0002)
+
+    def sect(a):
+        c, s = np.cos(a), np.sin(a)
+        return c, np.where(s > 0, np.abs(s) ** 1.05, -.60 * np.abs(s)) - .08
+    g = sweep(p, out, w * prof, k, m, sect)
+    e = np.linalg.norm(g - p[:, None] - ((g - p[:, None]) * out[:, None]).sum(-1, keepdims=True) * out[:, None], axis=-1)
+    g -= out[:, None] * ((2.8 * e**2 + .12 * e) * (1 - .75 * sm(.50, .9, t))[:, None])[..., None]
+    return Part("hair", g, bone="head")
+
+
 def hair():
     P = [hair_cap()]
-    rng = np.random.default_rng(7)
-    N, M = 20, 10
-    # 後ろの長い房: つむじから渦を巻いて流れ、えり足で締まってから外へはねる
-    for i, a in enumerate(np.linspace(110, 250, 8)):
-        tw, j, o = 30 * sm(95, 165, a), rng.uniform(-1, 1, 4), .007 * (i % 2)
-        zt = .585 + .016 * j[0]
-        P.append(lock([CROWN + A([0, 0, -.012]), hp(a - tw * 1.5, .957, .020), hp(a - tw * .9, .885, .032 + o),
-                       hp(a - tw * .35, .785, .036 + o), hp(a, .690, .030 + o), hp(a + 3, zt + .030, .028 + o),
-                       hp(a + 9, zt - .004, .058 + .014 * j[2])], .062 + .004 * j[3], .030, n=N, m=M))
-    # 後ろの上に重なる短い房: 段をつけて丸いかぶり物に見せない
-    for i, a in enumerate((118, 146, 176, 205, 236)):
-        tw, j, o = 34 * sm(100, 175, a), rng.uniform(-1, 1, 3), .010 * (i % 2)
-        zt = .715 + .022 * j[0]
-        P.append(lock([CROWN + A([0, 0, -.004]), hp(a - tw * 1.5, .960, .030), hp(a - tw * .9, .900, .047 + o),
-                       hp(a - tw * .35, .820, .058 + o), hp(a - 2, zt + .035, .056 + o), hp(a + 5, zt - .012, .066 + .006 * j[1])], .064, .030, n=N, m=M))
-    # えり足: 内側の短い房
-    for i, a in enumerate(np.linspace(118, 242, 6)):
-        j = rng.uniform(-1, 1, 3)
-        P.append(lock([hp(a - 6, .74, .010), hp(a - 3, .67, .016), hp(a, .605, .018),
-                       hp(a + 5, .560 + .008 * j[0], .036 + .008 * j[1])], .046, .016, n=8))
-    # 横: 耳の前と耳の上（外へはねる）
+    C = CROWN
+    # 後ろ下段: えり足から外へはねる
+    for a, zt, o, w in ((116, .560, .080, .070), (143, .528, .080, .070), (178, .512, .078, .072), (212, .524, .082, .070), (244, .558, .080, .070)):
+        P.append(tuft([hp(a - 8, .86, .012), hp(a - 5, .770, .026), hp(a - 2, .670, .030), hp(a, zt + .055, .034), hp(a + 5, zt, o)], w, .034, n=15))
+    # えり足の内側: 房の間から地肌を見せない
+    for a, zt in ((122, .545), (132, .528), (152, .512), (180, .505), (208, .512), (228, .528), (238, .545)):
+        P.append(tuft([hp(a - 3, .74, .008), hp(a - 1, .665, .014), hp(a, .590, .016), hp(a + 4, zt, .030)], .050, .022, n=10, m=8))
+    # 後ろ上段: つむじから渦を巻き、大きくはね上がる
+    for i, (a, zt, o, w) in enumerate(((122, .690, .108, .076), (160, .668, .104, .080), (200, .672, .106, .080), (238, .694, .108, .076))):
+        q = 26 * sm(100, 170, a) + 6
+        P.append(tuft([C + A([0, 0, -.010]), hp(a - q, .905, .034), hp(a - q * .5, .835, .052 + .008 * (i % 2)), hp(a - 2, .755, .054 + .008 * (i % 2)),
+                       hp(a + 5, zt, o)], w, .042))
+    # てっぺん: 後ろへ流れて立つ3本。横顔と後ろ姿の輪郭になる
+    P.append(tuft([hp(20, .915, .004), C + A([.052, .000, .022]), C + A([.092, .030, .052]), C + A([.142, .062, .088])], .058, .042, n=16))
+    P.append(tuft([hp(-30, .905, .004), C + A([.000, -.006, .036]), C + A([.004, .022, .084]), C + A([.030, .066, .142])], .064, .046, n=16))
+    P.append(tuft([hp(-80, .895, .004), C + A([-.056, .000, .022]), C + A([-.086, .030, .058]), C + A([-.112, .066, .104])], .058, .042, n=16))
+    # 横: 耳の上から後ろへはねる房と、耳の前の短い房
     for s in (1, -1):
-        P.append(lock([CROWN, hp(s * 60, .945, .022), hp(s * 71, .860, .034), hp(s * 73, .765, .032),
-                       hp(s * 69, .680, .024), hp(s * 60, .604, .020)], .050, .026, n=N, m=M))
-        P.append(lock([CROWN + A([0, 0, .004]), hp(s * 80, .955, .032), hp(s * 94, .872, .052), hp(s * 98, .775, .052),
-                       hp(s * 97, .700, .050), hp(s * 100, .645, .084)], .060, .030, n=N, m=M))
-    for s in (1, -1):                      # 耳の前のすき間を埋める内側の房
-        P.append(lock([hp(s * 80, .86, .018), hp(s * 84, .78, .022), hp(s * 84, .71, .022), hp(s * 80, .640, .018)], .040, .018, n=9))
-    # 前髪: 分け目(本人の左)から大きく流す。1つおきに高さを変えて重なりを見せる
-    root = A([.030, .010, .993])
-    bangs = [  # 途中の方位, 毛先の方位, 毛先の高さ, 幅
-        (50, 57, .705, .050), (31, 42, .752, .046), (13, 24, .770, .040), (-3, -4, .738, .050),
-        (-21, -26, .758, .046), (-38, -45, .728, .050), (-54, -62, .700, .046)]
-    for k, (a0, a1, zt, w) in enumerate(bangs):
-        o = .011 * (k % 2 == 0)
-        P.append(lock([root, hp(a0 * .8, .952, .026 + o), hp(a0, .893, .044 + o), hp((a0 + a1) / 2, .830, .044 + o),
-                       hp(a1, (zt + .830) / 2 - .004, .034 + o * .7), hp(a1 + (a1 - a0) * .35, zt, .018 + o * .4)], w, .027, n=N, m=M))
-    # くせ毛: 前からも横からも渦に見えるよう斜めに立てる
-    t = np.linspace(0, 1, 10)
-    ang = np.radians(-70 + 350 * t)
-    r = .046 * (1 - .66 * t)
-    e = nrm(A([-.72, .69, 0]))
-    c0 = A([.004, .030, 1.044])
-    curl = c0 + (r * np.cos(ang))[:, None] * e + (r * np.sin(ang))[:, None] * A([0, 0, 1.0])
-    p = path(np.concatenate([[A([.012, .036, .980])], curl[0:]]), 22)
-    q = np.linspace(0, 1, 22)
-    wid = .0195 * (1 - .93 * q ** 1.5) + .0004
-    P.append(Part("hair", sweep(p, np.cross(e, [0, 0, 1]), wid, wid, 10), bone="head"))
+        P.append(tuft([hp(s * 40, .910, .014), hp(s * 66, .870, .036), hp(s * 86, .800, .050), hp(s * 98, .735, .058), hp(s * 107, .690, .104)], .068, .040))
+        P.append(tuft([hp(s * 50, .855, .014), hp(s * 64, .790, .026), hp(s * 69, .715, .026), hp(s * 68, .650, .022), hp(s * 62, .585, .026)], .044, .028, n=14))
+    # 前髪: 本人の左の分け目から、右へ大きく流す4房＋左へ2房
+    R = hp(24, .912, .006)
+    for a0, a1, a2, zt, w, o in ((6, -2, -10, .716, .058, .010), (-14, -26, -36, .722, .060, .0), (-34, -48, -58, .706, .056, .012),
+                                 (26, 24, 18, .748, .046, .0), (42, 48, 52, .716, .056, .010)):
+        P.append(tuft([R, hp(a0, .888, .040 + o), hp((a0 + a1) / 2, .838, .050 + o), hp(a1, .783, .044 + o), hp(a2, zt, .032 + o)], w, .036, n=15))
     return P
 
 
-# ------------------------------------------------------------ 胴と服
-def torso():
-    z = [.225, .235, .262, .300, .340, .385, .430, .470, .500, .520, .530]
-    rx = [.02, .085, .116, .120, .112, .110, .114, .114, .098, .066, .050]
-    ry = [.02, .072, .098, .100, .092, .088, .088, .084, .074, .056, .048]
-    n = 15
-    t = np.linspace(0, len(z) - 1, n)
-    k = np.arange(len(z))
-    rx, ry, zz = spline(k, rx, t), spline(k, ry, t), spline(k, z, t)
-    return Part("shirt", rings_z(zz, rx, ry, ry, 24, cy=np.interp(zz, [.4, .53], [0, .010])), bone="torso")
+# ------------------------------------------------------------ 服
+TS = [0, .10, .22, .38, .55, .72, .88, 1.0]
 
 
-def skirt():
-    """帯の下にのぞく合わせ着のすそ。前で左右が重なる。"""
-    z = A([.345, .320, .290, .260, .236, .222, .217, .221, .245, .29])
-    rx = A([.108, .116, .126, .135, .142, .146, .1445, .140, .130, .02])
-    g = rings_z(z, rx, rx * .86, rx * .84, 40)
-    th = np.arctan2(g[..., 0], -g[..., 1])
-    w = sm(.33, .22, g[..., 2])
-    k = 1 + w * (.022 * np.cos(th * 7 + 1) + .030 * sm(.30, .10, th) * sm(-1.2, -.1, th))
-    g[..., 0] *= k
-    g[..., 1] *= k
-    g[..., 2] += .012 * w * gauss(th - .18, .22)
-    return Part("skirt", g[::-1], bone="skirt")
-
-
-def sash():
-    z = A([.318, .314, .322, .334, .350, .366, .378, .386, .382])
-    k = A([.92, 1.0, 1.075, 1.09, 1.08, 1.09, 1.075, 1.0, .92])
-    return Part("sash", rings_z(z, .119 * k, .101 * k, .099 * k, 28), bone="hips")
-
-
-def knot():
-    c = A([.046, -.112, .350])
-    P = []
-    P.append(Part("sash", axis_loft(c + A([0, .004, 0]), [.25, -1, 0], [0, 0, 1], np.linspace(-.016, .016, 7),
-                                    .021 * A([.05, .8, 1, 1.05, 1, .75, .05]), .018 * A([.05, .8, 1, 1.05, 1, .75, .05]), 10), bone="hips"))
-    for s in (1, -1):
-        p = path([c, c + A([s * .024, -.010, .014]), c + A([s * .048, -.007, .011]), c + A([s * .058, .001, -.008]),
-                  c + A([s * .040, -.002, -.016]), c + A([0, .002, -.004])], 11)
-        w = .016 * A([.5, .8, 1, 1.1, 1.15, 1.15, 1.15, 1.1, 1, .8, .5])
-        P.append(Part("sash", sweep(p, [0, -1, .15], .0075, w, 8), bone="hips"))
-        p = path([c, c + A([s * .012, -.012, -.030]), c + A([s * .020 + .004, -.013, -.062]), c + A([s * .030 + .006, -.018, -.094])], 7)
-        w = .016 * A([.6, .85, 1, 1.12, 1.22, 1.3, 1.3])
-        g = sweep(p, [0, -1, 0], w, .0055, 8)
-        g = np.concatenate([g, (g[-1:] - g[-1:].mean(1, keepdims=True)) * .1 + g[-1:].mean(1, keepdims=True)])
-        P.append(Part("sash", g, bone="hips"))
-    return P
-
-
-def haori_f(th, s, off=0.0):
-    """羽織の表面。th: 0=正面 +で本人の左、s: 0=首〜1=裾。"""
+def tunic_f(th, s, off=0.0):
+    """上着の表面。th: 0=正面、s: 0=首もと〜1=すそ。"""
     th, s = np.broadcast_arrays(np.asarray(th, float), np.asarray(s, float))
-    S = [0, .08, .18, .32, .50, .68, .85, 1.0]
-    rx = spline(S, [.066, .098, .124, .132, .137, .150, .167, .184], s)
-    rb = spline(S, [.060, .080, .096, .106, .112, .124, .141, .158], s)
-    rf = spline(S, [.050, .070, .088, .099, .108, .118, .130, .143], s)
-    z = spline(S, [.540, .522, .494, .446, .386, .325, .268, .222], s)
+    rx = spline(TS, [.062, .098, .121, .120, .115, .130, .152, .168], s)
+    ry = spline(TS, [.056, .080, .098, .104, .101, .112, .131, .146], s)
+    z = spline(TS, [.478, .464, .432, .378, .318, .268, .222, .190], s)
     c, q = np.cos(th), np.sin(th)
-    fold = s ** 1.8 * (.0085 * np.cos(th * 6 + .6) + .0040 * np.cos(th * 9 + 2.0))
-    fold = fold * (1 - .55 * sm(.8, .3, np.abs(th)))
-    r = np.where(c > 0, rf, rb)
-    p = np.stack([(rx + fold + off) * q, -(r + fold + off) * c + .008 * (1 - s), z - .010 * s * np.cos(th * 2 + .4) * .5], -1)
-    return p
+    f = sm(.60, 1.0, s) * (.0085 * np.cos(th * 6 + .8) + .0035 * np.cos(th * 9 + 2.2))
+    return np.stack([(rx + f + off) * q, -(ry + f + off) * c + .006 * (1 - s), z], -1)
 
 
-def gap(s):
-    return spline([0, .1, .3, .55, .8, 1.0], [.62, .60, .46, .40, .46, .56], s)
+def tunic():
+    m = 52
+    th = np.linspace(np.pi, 3 * np.pi, m, endpoint=False)
+    g = [tunic_f(th, s) for s in np.linspace(0, 1, 18)]
+    g += [tunic_f(th, 1.0, -.004) - A([0, 0, .005]), tunic_f(th, 1.0, -.011), tunic_f(th, .86, -.012), tunic_f(th, .70, -.03), tunic_f(th, .62, -.105)]
+    return Part("tunic", np.asarray(g)[::-1], bone="tunic")
 
 
-def haori():
-    """表地と裏地を一周でつなげ、すそと首も閉じた厚みのある布にする。"""
-    S = np.r_[0, np.linspace(0, 1, 14), 1]
-    m = 46
+def cowl():
+    """首に巻いた厚手の布。髪と上着の間に明るい帯を作る。"""
+    q = np.linspace(0, 2 * np.pi, 19)
+    m = 64
+    th = np.linspace(np.pi, 3 * np.pi, m, endpoint=False)
     g = []
-    for i, s in enumerate(S):
-        end = i in (0, len(S) - 1)
-        th = np.linspace(gap(s), 2 * np.pi - gap(s), m)
-        g.append(np.concatenate([haori_f(th, s, -.0048 if end else 0), haori_f(th[::-1], s, -.0052 if end else -.010)]))
-    return Part("haori", np.asarray(g)[::-1], bone="haori")
+    for k in q:
+        r = .090 + .031 * np.cos(k) + .004 * np.cos(th * 5 + 1 + k)
+        z = .474 + .027 * np.sin(k) + .012 * np.cos(th) * -1 + .004 * np.cos(th * 3 + 2)
+        g.append(np.stack([r * 1.12 * np.sin(th), -r * np.cos(th) + .006, z], -1))
+    P = [Part("cowl", g, bone="chest")]
+    # 前に垂れる短い端
+    p = path([[.020, -.105, .462], [.030, -.128, .430], [.040, -.130, .392], [.052, -.128, .352]], 9)
+    w = .026 * A([.7, .85, .95, 1, 1.08, 1.15, 1.22, 1.26, 1.26])
+    h = sweep(p, [0, -1, .1], w, .0085, 12)
+    h = np.concatenate([h, h[-1:].mean(1, keepdims=True) + (h[-1:] - h[-1:].mean(1, keepdims=True)) * .05])
+    P.append(Part("cowl", h, bone="chest"))
+    return P
 
 
-def collar():
-    """前身ごろの端から首の後ろへ続く、生成りの襟。"""
-    s = np.linspace(1.0, .06, 13)
-    a = haori_f(gap(s) + .015, s, .006)
-    nb = 9
-    th = np.linspace(gap(.0) + .12, 2 * np.pi - gap(.0) - .12, nb)
-    back = haori_f(th, np.full(nb, .02), .004)
-    back[:, 2] += .012 * np.sin(np.linspace(0, np.pi, nb)) + .004
-    b = haori_f(2 * np.pi - gap(s[::-1]) - .015, s[::-1], .006)
-    raw = np.concatenate([a, back, b])
-    p = path(raw, 45)
-    out = nrm(p * A([1, 1, 0]) + A([0, -.0, 0]))
-    zt = np.clip((p[:, 2] - .50) / .04, 0, 1)
-    out = nrm(out + zt[:, None] * A([0, 0, .55]))
-    e = np.ones(45)
-    e[0] = e[-1] = .15
-    e[1] = e[-2] = .96
+def belt():
+    th = np.linspace(np.pi, 3 * np.pi, 44, endpoint=False)
+    k = np.linspace(0, 1, 9)
+    s = .475 + .125 * A([.02, 0, .06, .3, .5, .7, .94, 1.0, .98])
+    o = A([-.004, .006, .0105, .012, .012, .012, .0105, .006, -.004])
+    return Part("belt", np.asarray([tunic_f(th, a, b) for a, b in zip(s, o)])[::-1], bone="hips")
+
+
+def buckle():
+    c = A([0, -.121, .322])
+    t = np.linspace(0, 2 * np.pi, 33)
+    sq = lambda v: np.sign(v) * np.abs(v) ** .55
+    p = np.stack([.031 * sq(np.cos(t)), -.006 * np.cos(t) ** 2 * -1, .025 * sq(np.sin(t))], 1) + c
+    P = [Part("brass", sweep(p, [0, -1, 0], .0058, .0058, 10), bone="buckle")]
+    p = path([c + A([-.030, -.002, 0]), c + A([0, -.007, 0]), c + A([.034, -.005, 0])], 7)
+    P.append(Part("brass", sweep(p, [0, -1, 0], .0042 * A([.1, 1, 1, 1, 1, .9, .1]), .0042 * A([.1, 1, 1, 1, 1, .9, .1]), 8), bone="buckle"))
+    return P
+
+
+def pouch():
+    a = np.radians(-128)
+    c = tunic_f(a, .66, .030)
+    n = nrm(A([np.sin(a), -np.cos(a), 0]))
+    side = np.cross([0, 0, 1], n)
+    P = []
+
+    def box(name, z, w, d, off):
+        th = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+        e = lambda v: np.sign(v) * np.abs(v) ** .55
+        g = [c + n * (off + di * e(np.sin(th)))[:, None] + side * (wi * e(np.cos(th)))[:, None] + A([0, 0, zi]) for zi, wi, di in zip(z, w, d)]
+        return Part(name, g, bone="pouch")
+    P.append(box("leather", [-.045, -.044, -.038, -.020, .010, .030, .036, .037], [.004, .026, .037, .042, .042, .038, .028, .004], [.003, .018, .025, .028, .027, .024, .017, .003], 0))
+    P.append(box("flap", [-.012, -.013, -.004, .014, .032, .041, .042], [.034, .040, .0445, .0455, .042, .030, .004], [.024, .030, .0325, .032, .028, .020, .003], .001))
+    b = c + n * .032 + A([0, 0, -.004])
+    P.append(Part("brass", axis_loft(b, n, [0, 0, 1], A([-.004, .001, .005, .007]), .0085 * A([1, 1, .75, .04]), .0085 * A([1, 1, .75, .04]), 14), bone="pouch"))
+    return P
+
+
+def strap():
+    """盤を背負う革帯。左肩から右腰へ。"""
+    key = [(156, .20, .030), (128, .13, .016), (96, .115, .016), (66, .17, .013), (38, .25, .012), (10, .335, .011), (-18, .40, .010),
+           (-46, .445, .010), (-74, .465, .010), (-104, .455, .011), (-132, .42, .016), (-156, .38, .030)]
+    a, s, o = A(key).T
+    p = path(tunic_f(np.radians(a), s, o), 44)
+    out = nrm(p * A([1, 1, 0]))
+    out = nrm(out + np.clip((p[:, 2] - .42) / .05, 0, 1)[:, None] * A([0, 0, 1.0]))
 
     def sect(t):
         c, q = np.cos(t), np.sin(t)
-        return np.sign(c) * np.abs(c) ** .6, np.sign(q) * np.abs(q) ** .7
-    g = sweep(p, out, .0165 * e, .0085 * e, 10, sect)
-    return Part("collar", g, bone="haori")
+        return np.sign(c) * np.abs(c) ** .5, np.sign(q) * np.abs(q) ** .7
+    return Part("strap", sweep(p, out, .0165, .0055, 12, sect), bone="strap")
 
 
-ARM_O = A([.094, .004, .487])
+# ------------------------------------------------------------ 腕
+ARM_O = A([.092, .004, .418])
 ARM_D = nrm(A([.74, -.03, -.69]))
 
 
@@ -281,161 +240,206 @@ def arm_frame(s):
 
 def sleeve(s):
     o, d = arm_frame(s)
-    L = [-.020, .000, .030, .065, .100, .135, .165, .176, .178, .174, .150, .110, .085]
-    ra = [.030, .040, .047, .053, .061, .069, .076, .077, .073, .068, .062, .050, .004]   # 前後
-    rb = [.034, .047, .052, .057, .068, .080, .090, .091, .087, .081, .074, .058, .004]   # 上下
-    m = 24
-    g = axis_loft(o, d, [0, 1, 0], A(L), A(ra), A(rb), m)
-    up = nrm(np.cross([0, 1, 0], d)) * -s
-    # 袂: 下側だけ長く垂らす。布のしわを軽く入れる
+    L = A([-.022, -.004, .022, .050, .076, .096, .101, .100, .090, .070])
+    ra = A([.030, .046, .053, .054, .057, .061, .060, .055, .050, .004])
+    g = axis_loft(o, d, [0, 1, 0], L, ra, ra * 1.04, 26)
     rel = g - o
     h = (rel * d).sum(-1)
     q = rel - h[..., None] * d
-    dn = -(q @ (up * np.sign(up[2]))) / .09
-    g += d * (np.clip(-dn, 0, 1) * 0)[..., None]
-    g += -(up * np.sign(up[2])) * (sm(.05, .175, h) * sm(0, 1, dn) * .024)[..., None]
-    ang = np.arctan2(q @ up, q @ A([0, 1, 0]))
-    wr = (.0035 * np.cos(ang * 5 + h * 30) * sm(.03, .15, h) + .0035 * np.sin(h * 130 + 2 * ang) * sm(.0, .03, h) * sm(.13, .08, h))
-    wr[9:] = 0
-    g += nrm(q) * wr[..., None]
-    return Part("sleeve", g, bone=f"arm{s}")
+    a = np.arctan2(q[..., 2], q[..., 1])
+    w = .0028 * np.sin(h * 150 + 2 * a) * sm(.0, .02, h) * sm(.095, .07, h)
+    w[7:] = 0
+    P = [Part("sleeve", g + nrm(q) * w[..., None], bone=f"arm{s}")]
+    # 中に着た明るい布の袖
+    L = A([.060, .080, .096, .112, .126, .138, .146])
+    r = A([.036, .040, .043, .044, .041, .035, .030])
+    P.append(Part("under", axis_loft(o, d, [0, 1, 0], L, r, r, 20), bone=f"arm{s}"))
+    return P
+
+
+def bracer(s):
+    """革の腕当て。口が開いた厚い筒。"""
+    o, d = arm_frame(s)
+    L = A([.140, .128, .122, .124, .134, .152, .172, .186, .190, .186])
+    r = A([.034, .044, .049, .0535, .0530, .0455, .0400, .0400, .0375, .030])
+    P = [Part("bracer", axis_loft(o, d, [0, 1, 0], L, r, r, 26), bone=f"arm{s}")]
+    q = np.linspace(0, 2 * np.pi, 9)
+    P.append(Part("brass", axis_loft(o, d, [0, 1, 0], .1765 + .0050 * np.cos(q), .0400 + .0042 * np.sin(q), .0400 + .0042 * np.sin(q), 24), bone=f"arm{s}"))
+    return P
+
+
+HAND_T = .186
 
 
 def hand(s):
-    """手のひら・4本指・親指。Blender側でボクセル統合して一続きの彫刻にする。"""
+    """大きめの手。指ぬき手袋と指をひと続きに彫る。"""
     o, d = arm_frame(s)
     fwd = A([0, -1.0, 0])
     fwd = nrm(fwd - fwd @ d * d)
-    inn = np.cross(d, fwd) * s           # 体の外側/内側
+    inn = np.cross(d, fwd)
     if inn[0] * s > 0:
         inn = -inn
-    w = o + d * .205
+    w = o + d * HAND_T
+    K = 1.30
     P = []
 
     def cap(pts, r, m=12, n=9):
-        p = path(pts, n)
         t = np.linspace(0, 1, n)
         k = np.sqrt(np.maximum(1 - np.clip((t - .72) / .28, 0, 1) ** 2, .003))
         k[0] = .05
-        return Part("hand", sweep(p, inn, r * k, r * k * .98, m), bone=f"hand{s}")
-    L = A([-.120, -.112, -.080, -.040, -.012, .006, .016])
-    P.append(Part("hand", axis_loft(w, d, fwd, L, .0268 * A([.02, 1, 1, .97, .88, .84, .02]), .0262 * A([.02, 1, 1, .95, .82, .76, .02]), 18), bone=f"hand{s}"))
-    ss = A([-.006, .0, .012, .026, .040, .050, .055])
-    P.append(Part("hand", axis_loft(w, d, fwd, ss, .031 * A([.1, .68, .92, 1.05, 1.0, .78, .1]), .0205 * A([.1, .85, 1, 1, .92, .7, .1]), 16), bone=f"hand{s}"))
-    for i, (y, l) in enumerate([(.0225, .034), (.0078, .039), (-.0070, .037), (-.0205, .030)]):
-        b = w + d * .036 + fwd * y
-        P.append(cap([b, b + d * l * .5 + inn * .002, b + d * l * .85 + inn * .010, b + d * l * 1.02 + inn * .021], .0098 if i < 3 else .0088))
-    b = w + d * .010 + fwd * .020 + inn * .004
-    P.append(cap([b, b + d * .014 + fwd * .015 + inn * .005, b + d * .032 + fwd * .020 + inn * .010], .0108))
+        return Part("hand", sweep(path(pts, n), inn, r * k, r * k, m), bone=f"hand{s}")
+    ss = K * A([-.012, -.004, .010, .025, .040, .050, .055])
+    P.append(Part("hand", axis_loft(w, d, fwd, ss, K * .031 * A([.02, .85, 1.0, 1.07, 1.0, .78, .02]), K * .0225 * A([.02, 1.0, 1.05, 1, .92, .7, .02]), 18), bone=f"hand{s}"))
+    for i, (y, l) in enumerate([(.0225, .031), (.0078, .036), (-.0070, .034), (-.0205, .027)]):
+        b = w + (d * .036 + fwd * y) * K
+        l *= K
+        P.append(cap([b, b + d * l * .5 + inn * .003, b + d * l * .82 + inn * .014, b + d * l * .95 + inn * .029], K * (.0102 if i < 3 else .0092)))
+    b = w + (d * .010 + fwd * .020 + inn * .004) * K
+    P.append(cap([b, b + (d * .014 + fwd * .015 + inn * .005) * K, b + (d * .031 + fwd * .019 + inn * .011) * K], K * .0115))
     return P
+
+
+def pauldron():
+    """左肩だけの金属の肩当て。2枚重ね。"""
+    o, d = arm_frame(1)
+    u = nrm(np.cross(d, [0, 1, 0]))
+    if u[2] < 0:
+        u = -u
+    P = []
+    for name, t, h0, R, H in (("steel", .040, .020, .064, .046), ("steel", .010, .030, .066, .050)):
+        c = o + d * t + u * h0
+        k = np.linspace(0, 1, 9)
+        r = np.r_[R * .86, R * .97, R, R * np.cos(k[1:] * np.pi / 2) ** .8]
+        r[-1] = .001
+        z = np.r_[.004, -.004, 0, H * np.sin(k[1:] * np.pi / 2)]
+        P.append(Part(name, axis_loft(c, u, d, z, r * .86, r * 1.04, 32), bone="pauldron"))
+        q = np.linspace(0, 2 * np.pi, 9)
+        P.append(Part("brass", axis_loft(c, u, d, .001 + .0045 * np.cos(q), (R + .0045 * np.sin(q)) * .86, (R + .0045 * np.sin(q)) * 1.04, 32), bone="pauldron"))
+    c = o + d * .010 + u * (.030 + .048)
+    P.append(Part("brass", axis_loft(c, u, d, A([-.004, .001, .006, .009]), .012 * A([1, 1, .75, .04]), .012 * A([1, 1, .75, .04]), 16), bone="pauldron"))
+    return P
+
+
+# ------------------------------------------------------------ 脚
+LEG_X = .064
 
 
 def pants(s):
     k = np.arange(9)
-    z = [.285, .262, .232, .200, .168, .140, .122, .114, .118]
-    rx = [.040, .058, .068, .073, .073, .066, .052, .042, .030]
-    ry = [.060, .076, .080, .080, .077, .069, .055, .044, .032]
-    n = 15
+    z = [.262, .242, .216, .190, .166, .146, .128, .116, .118]
+    rx = [.030, .054, .064, .066, .062, .052, .047, .043, .034]
+    n = 14
     t = np.linspace(0, 8, n)
-    zz = spline(k, z, t)
-    cx = s * np.interp(zz, [.11, .28], [.066, .056])
-    g = rings_z(zz, spline(k, rx, t), spline(k, ry, t), spline(k, ry, t), 26, cx=cx)
-    c = np.stack([cx, 0 * cx, zz], 1)[:, None]
-    q = g - c
-    a = np.arctan2(q[..., 1], q[..., 0])
-    amp = .0050 * sm(.26, .15, g[..., 2]) * sm(.112, .13, g[..., 2])
-    g += nrm(q * A([1, 1, 0])) * (amp * np.cos(a * 5 + s))[..., None]
+    zz, r = spline(k, z, t), spline(k, rx, t)
+    g = rings_z(zz, r, r * 1.10, r * 1.10, 26, cx=s * LEG_X)
+    a = np.arctan2(g[..., 1], g[..., 0] - s * LEG_X)
+    q = g - np.stack([0 * zz + s * LEG_X, 0 * zz, zz], 1)[:, None]
+    g += nrm(q * A([1, 1, 0])) * (.0040 * sm(.23, .18, g[..., 2]) * sm(.150, .175, g[..., 2]) * np.cos(a * 5 + s))[..., None]
     return Part("pants", g[::-1], bone=f"leg{s}")
 
 
-def shin(s):
-    z = np.linspace(.052, .135, 8)
-    r = A([.036, .037, .0385, .041, .0435, .045, .044, .040])
-    r = r + .0012 * np.cos(np.arange(8) * np.pi)
-    return Part("wrap", rings_z(z, r, r * 1.03, r * 1.05, 16, cx=s * .066, cy=.008), bone=f"shin{s}")
-
-
 def boot(s):
-    """かかと→つま先へ断面を並べた丸い足袋ぐつ。"""
+    """大きく丸い革靴。"""
     t = [0, .06, .16, .32, .50, .68, .83, .94, 1.0]
-    w = spline(t, [.004, .027, .037, .042, .046, .051, .048, .032, .004], np.linspace(0, 1, 17))
-    h = spline(t, [.018, .047, .060, .068, .062, .053, .046, .034, .014], np.linspace(0, 1, 17))
-    y = .058 - .170 * np.linspace(0, 1, 17)
-    y[0] += -.004
-    m = 24
+    q = np.linspace(0, 1, 21)
+    w = spline(t, [.004, .036, .047, .051, .056, .063, .060, .042, .004], q)
+    h = spline(t, [.022, .060, .076, .082, .074, .069, .063, .048, .020], q)
+    y = .066 - .205 * q
+    m = 28
     th = np.linspace(0, 2 * np.pi, m, endpoint=False)
-    g = np.zeros((17, m, 3))
-    for i in range(17):
-        c, q = np.cos(th), np.sin(th)
-        X = np.sign(c) * np.abs(c) ** .80 * w[i]
-        Z = np.where(q > 0, np.abs(q) ** .95 * h[i], -np.abs(q) ** .5 * min(.010, h[i] * .5)) + .010
-        g[i, :, 0] = X
+    c, v = np.cos(th), np.sin(th)
+    g = np.zeros((21, m, 3))
+    for i in range(21):
+        g[i, :, 0] = np.sign(c) * np.abs(c) ** .80 * w[i]
         g[i, :, 1] = y[i]
-        g[i, :, 2] = Z
-    lip = sm(.024, .012, g[..., 2])                      # 底のふち
+        g[i, :, 2] = np.where(v > 0, np.abs(v) ** .95 * h[i], -np.abs(v) ** .5 * min(.014, h[i] * .5)) + .014
+    lip = sm(.030, .018, g[..., 2])
     g[..., 0] *= 1 + .075 * lip
-    split = gauss(g[..., 0] + s * .012, .0065) * sm(-.050, -.085, g[..., 1]) * sm(.022, .042, g[..., 2])   # 足袋の割れ目
-    g[..., 2] -= .0025 * split
-    a = s * .13
+    g[..., 1] += np.where(g[..., 1] < -.02, -.005, .004) * lip
+    a = s * .15
     x, yy = g[..., 0].copy(), g[..., 1].copy()
-    g[..., 0] = x * np.cos(a) - yy * np.sin(a) * 1.0 + s * .066
+    g[..., 0] = x * np.cos(a) - yy * np.sin(a) + s * LEG_X
     g[..., 1] = x * np.sin(a) + yy * np.cos(a)
-    g = np.concatenate([g[:1].mean(1, keepdims=True) + (g[:1] - g[:1].mean(1, keepdims=True)) * .02, g,
-                        g[-1:].mean(1, keepdims=True) + (g[-1:] - g[-1:].mean(1, keepdims=True)) * .02])
+    mid = lambda r: r.mean(1, keepdims=True) + (r - r.mean(1, keepdims=True)) * .02
+    g = np.concatenate([mid(g[:1]), g, mid(g[-1:])])
     return Part("boot", g, bone=f"foot{s}")
 
 
-def boot_cuff(s):
-    z = A([.050, .048, .058, .070, .078, .076, .066])
-    r = A([.034, .043, .048, .049, .046, .041, .036])
-    return Part("cord", rings_z(z, r, r, r * 1.02, 16, cx=s * .066, cy=.009), bone=f"foot{s}")
-
-
-# ------------------------------------------------------------ 巻物
-SC = A([.0, .212, .405])
-SD = nrm(A([.80, .06, .60]))      # 本人の右腰から左肩へ
-
-
-def scroll():
-    P = []
-    side = A([0, 1, 0])
-    R = .066
-    L = .245
-    ss = A([-L + .020, -L + .004, -L, -L + .003, -L + .012, -L + .03, -.13, -.05, .05, .13, L - .03, L - .012, L - .003, L, L - .004, L - .020])
-    r = A([.012, .040, .052, .0615, R, R, R, R, R, R, R, R, .0615, .052, .040, .012])
-    P.append(Part("scroll", axis_loft(SC, SD, side, ss, r, r, 28), bone="back"))
-    for e in (1, -1):              # 軸先（木の丸いつまみ）
-        k = np.linspace(0, 1, 10)
-        rr = A([.017, .017, .017, .024, .030, .031, .028, .021, .012, .001])
-        zz = L - .03 + A([0, .02, .034, .037, .044, .053, .061, .067, .070, .071])
-        P.append(Part("knob", axis_loft(SC, SD * e, side, zz, rr, rr, 16), bone="back"))
-        q = np.linspace(0, 2 * np.pi, 9)     # 紐の帯
-        P.append(Part("cord", axis_loft(SC, SD, side, e * .105 + .013 * np.cos(q + np.pi) * 1.0,
-                                        R - .002 + .0085 * np.maximum(np.sin(q) ** 1, -.4) , R - .002 + .0085 * np.maximum(np.sin(q), -.4), 28), bone="back"))
+def boot_shaft(s):
+    z = A([.045, .060, .080, .100, .118, .128])
+    r = A([.047, .049, .0495, .051, .054, .055])
+    P = [Part("shaft", rings_z(z, r, r * 1.04, r * 1.06, 24, cx=s * LEG_X, cy=.008), bone=f"shin{s}")]
+    z = A([.110, .101, .098, .101, .112, .128, .140, .145, .142, .132])      # 折り返し
+    r = A([.054, .058, .062, .0655, .0675, .0680, .0660, .0620, .0570, .050])
+    P.append(Part("cuff", rings_z(z, r, r * 1.04, r * 1.05, 30, cx=s * LEG_X, cy=.008), bone=f"shin{s}"))
+    q = np.linspace(0, 2 * np.pi, 9)                                       # 足首の帯と留め具
+    r = .0500 + .0055 * np.sin(q)
+    P.append(Part("belt", rings_z(.074 + .0085 * np.cos(q), r, r * 1.05, r * 1.07, 26, cx=s * LEG_X, cy=.007), bone=f"shin{s}"))
+    n = nrm([s * .75, -.66, 0])
+    c = A([s * LEG_X, .007, .074]) + n * .0535
+    e = A([-.004, .001, .005, .0065])
+    P.append(Part("brass", axis_loft(c, n, [0, 0, 1], e, .0115 * A([1, 1, .8, .04]), .0115 * A([1, 1, .8, .04]), 16), bone=f"shin{s}"))
     return P
 
 
-def strap():
-    """巻物を背負うひも。左肩から右腰へ、羽織に沿わせる。"""
-    key = [  # (方位, s, 浮かせ量)
-        (152, .24, .062), (128, .14, .024), (88, .085, .016), (62, .13, .017), (38, .24, .018), (12, .37, .016), (-14, .50, .016),
-        (-42, .60, .015), (-70, .66, .014), (-100, .68, .014), (-128, .66, .014), (-152, .60, .060)]
-    a, s, o = A(key).T
-    raw = haori_f(np.radians(a), s, o)
-    raw[5, 1] -= .002
-    p = path(raw, 40)
-    out = nrm(p * A([1, 1, 0]) + A([0, 0, 0]))
-    top = np.clip((p[:, 2] - .47) / .05, 0, 1)
-    out = nrm(out + top[:, None] * A([0, 0, 1.2]))
+# ------------------------------------------------------------ 回り盤（背中の丸い金属盤）
+DISC_R = .138
+DISC_C = A([0, .141, .345])
+DISC_N = nrm(A([0, 1.0, .10]))
+DISC_X = A([1.0, 0, 0])
+DISC_U = np.cross(DISC_N, DISC_X) * -1
 
-    def sect(t):
-        c, q = np.cos(t), np.sin(t)
-        return np.sign(c) * np.abs(c) ** .6, np.sign(q) * np.abs(q) ** .7
-    return Part("cord", sweep(p, out, .0135, .0050, 8, sect), bone="strap")
+
+def disc():
+    R = DISC_R
+    prof = [(.001, -.012), (R * .80, -.010), (R * .97, -.004), (R, .004), (R * .995, .011), (R * .96, .0165), (R * .915, .0165), (R * .885, .011),
+            (R * .865, .0065), (R * .80, .0075), (R * .66, .0115), (R * .50, .0150), (R * .355, .0170), (R * .335, .0175), (R * .325, .0225), (R * .30, .0260),
+            (R * .24, .0315), (R * .16, .0360), (R * .08, .0380), (.001, .0385)]
+    r, h = A(prof).T
+    P = [Part("disc", axis_loft(DISC_C, DISC_N, DISC_X, h, r, r, 56), bone="back")]
+    for i in range(6):                     # 味方6体を表す6つの鋲
+        a = np.radians(90 + 60 * i)
+        c = DISC_C + (DISC_X * np.cos(a) + DISC_U * np.sin(a)) * R * .62 + DISC_N * .0120
+        e = A([-.003, .001, .004, .0095, .0135, .0150])
+        rr = .0165 * A([1.12, 1.15, 1.0, .82, .45, .03])
+        P.append(Part("stud", axis_loft(c, DISC_N, DISC_X, e, rr, rr, 18), bone="back"))
+    return P
+
+
+# ------------------------------------------------------------ 頭身の調整
+HEAD_K = .72          # 頭と髪の大きさ
+ARM_K = 1.10
+_WZ = ([0, .085, .125, .240, .300, .480, .60], [0, .085, .140, .312, .374, .574, .70])
+
+
+def wz(z):
+    return np.interp(z, *_WZ)
+
+
+def warp(tag, p):
+    """描き込みは元の座標で行い、最後にここで全身の比率を整える（頭は小さく、脚と胴は長く）。"""
+    p = np.asarray(p, float)
+    q = p.copy()
+    if tag == "head":
+        c = A([0, .008, .500])
+        q = (p - c) * HEAD_K + A([0, .004, wz(.500) + .004])
+    elif tag.startswith(("arm", "hand", "pauldron")):
+        s = -1 if tag.endswith("-1") else 1
+        o = ARM_O * A([s, 1, 1])
+        q = (p - o) * ARM_K + o + A([0, 0, wz(ARM_O[2]) - ARM_O[2]])
+    elif tag in ("back", "pouch", "buckle"):
+        z = {"back": DISC_C[2], "pouch": .300, "buckle": .322}[tag]
+        q[..., 2] += wz(z) - z
+    else:
+        q[..., 2] = wz(p[..., 2])
+    return q
 
 
 def build():
-    P = [head(), ear(1), ear(-1), neck(), torso(), skirt(), sash(), *knot(), haori(), collar(), strap(), *scroll(), *hair()]
+    P = [head(), ear(1), ear(-1), neck(), tunic(), *cowl(), belt(), *buckle(), *pouch(), strap(), *pauldron(), *disc(), *hair()]
     for s in (1, -1):
-        P += [sleeve(s), *hand(s), pants(s), shin(s), boot(s), boot_cuff(s)]
+        P += [*sleeve(s), *bracer(s), *hand(s), pants(s), boot(s), *boot_shaft(s)]
     return P
+
+
+PROPS = ("back", "strap", "pauldron", "pouch")     # Mixamoへ渡す版から外す、かたい小道具

@@ -37,21 +37,39 @@ def bone(n, h, t, par=None):
     BONES[n] = (np.asarray(h, float), np.asarray(t, float), par)
 
 
-bone("Hips", [0, .005, .285], [0, .005, .335])
-bone("Spine", [0, .005, .335], [0, .005, .385], "Hips")
-bone("Spine1", [0, .005, .385], [0, .006, .435], "Spine")
-bone("Spine2", [0, .006, .435], [0, .010, .515], "Spine1")
-bone("Neck", [0, .010, .515], [0, .010, .565], "Spine2")
-bone("Head", [0, .010, .565], [0, .010, .980], "Neck")
+bone("Hips", [0, .005, .235], [0, .005, .280])
+bone("Spine", [0, .005, .280], [0, .005, .325], "Hips")
+bone("Spine1", [0, .005, .325], [0, .006, .372], "Spine")
+bone("Spine2", [0, .006, .372], [0, .008, .448], "Spine1")
+bone("Neck", [0, .008, .448], [0, .008, .510], "Spine2")
+bone("Head", [0, .008, .510], [0, .008, .936], "Neck")
 for s, n in ((1, "Left"), (-1, "Right")):
-    bone(n + "Shoulder", [s * .025, .006, .497], arm_at(s, 0), "Spine2")
-    bone(n + "Arm", arm_at(s, 0), arm_at(s, .105), n + "Shoulder")
-    bone(n + "ForeArm", arm_at(s, .105), arm_at(s, .205), n + "Arm")
-    bone(n + "Hand", arm_at(s, .205), arm_at(s, .275), n + "ForeArm")
-    bone(n + "UpLeg", [s * .060, .003, .270], [s * .066, -.002, .150], "Hips")
-    bone(n + "Leg", [s * .066, -.002, .150], [s * .066, .010, .048], n + "UpLeg")
-    bone(n + "Foot", [s * .066, .010, .048], [s * .074, -.060, .014], n + "Leg")
-    bone(n + "ToeBase", [s * .074, -.060, .014], [s * .080, -.105, .012], n + "Foot")
+    x = s * H.LEG_X
+    bone(n + "Shoulder", [s * .022, .006, .430], arm_at(s, 0), "Spine2")
+    bone(n + "Arm", arm_at(s, 0), arm_at(s, .095), n + "Shoulder")
+    bone(n + "ForeArm", arm_at(s, .095), arm_at(s, H.HAND_T), n + "Arm")
+    bone(n + "Hand", arm_at(s, H.HAND_T), arm_at(s, H.HAND_T + .080), n + "ForeArm")
+    bone(n + "UpLeg", [x * .95, .003, .228], [x, -.002, .135], "Hips")
+    bone(n + "Leg", [x, -.002, .135], [x, .010, .052], n + "UpLeg")
+    bone(n + "Foot", [x, .010, .052], [x * 1.12, -.070, .018], n + "Leg")
+    bone(n + "ToeBase", [x * 1.12, -.070, .018], [x * 1.22, -.130, .016], n + "Foot")
+
+
+def bone_tag(n):
+    if n in ("Head",):
+        return "head"
+    if n.endswith(("Arm", "Hand")):
+        return "arm1" if n.startswith("Left") else "arm-1"
+    return ""
+
+
+for n, (h, t, par) in list(BONES.items()):
+    h2, t2 = H.warp(bone_tag(n), h), H.warp(bone_tag(n), t)
+    if n == "Neck":
+        t2 = H.warp("head", t)
+    if n.endswith("Shoulder"):
+        t2 = H.warp("arm1" if n.startswith("Left") else "arm-1", t)
+    BONES[n] = (h2, t2, par)
 
 
 def weights(tag, p):
@@ -59,30 +77,29 @@ def weights(tag, p):
     x, y, z = p.T
     one = np.ones(len(p))
     def spine(z):
-        c = [.310, .360, .410, .460]
+        c = [.255, .302, .348, .395]
         a, b, d = sm(c[0], c[1], z), sm(c[1], c[2], z), sm(c[2], c[3], z)
         return {"Hips": 1 - a, "Spine": a - a * b, "Spine1": a * b * (1 - d), "Spine2": a * b * d}
     if tag == "head":
         return {"Head": one}
     if tag == "neck":
-        t = sm(.515, .560, z)
+        t = sm(.448, .495, z)
         return {"Neck": 1 - t, "Head": t}
-    if tag == "torso":
-        return spine(z)
-    if tag == "hips":
+    if tag == "chest":
+        return {"Spine2": .8 * one, "Neck": .2 * one}
+    if tag in ("hips", "pouch", "buckle"):
         return {"Hips": .6 * one, "Spine": .4 * one}
     if tag == "back":
-        return {"Spine2": .55 * one, "Spine1": .45 * one}
-    if tag == "skirt":
-        k, l = sm(.32, .22, z) * .6, sm(-.06, .06, x)
-        return {"Hips": 1 - k, "LeftUpLeg": k * l, "RightUpLeg": k * (1 - l)}
-    if tag in ("haori", "strap"):
+        return {"Spine2": .5 * one, "Spine1": .5 * one}
+    if tag == "pauldron":
+        return {"LeftShoulder": .45 * one, "LeftArm": .55 * one}
+    if tag in ("tunic", "strap"):
         w = spine(z)
-        k = sm(.33, .22, z) * .45
-        l = sm(-.05, .05, x)
+        k = sm(.270, .195, z) * .55
+        l = sm(-.06, .06, x)
         w = {n: v * (1 - k) for n, v in w.items()}
         w["LeftUpLeg"], w["RightUpLeg"] = k * l, k * (1 - l)
-        a = sm(.100, .150, np.abs(x)) * sm(.40, .47, z) * .45
+        a = sm(.090, .130, np.abs(x)) * sm(.35, .41, z) * .45
         w = {n: v * (1 - a) for n, v in w.items()}
         w["LeftShoulder"], w["RightShoulder"] = a * (x > 0), a * (x < 0)
         return w
@@ -92,19 +109,19 @@ def weights(tag, p):
     t = (p - o) @ d
     if tag.startswith("arm"):
         a = sm(-.025, .030, t)
-        f = sm(.075, .135, t)
+        f = sm(.070, .120, t)
         return {n + "Shoulder": 1 - a, n + "Arm": a * (1 - f), n + "ForeArm": a * f}
     if tag.startswith("hand"):
-        a, f = sm(.190, .220, t), sm(.075, .135, t)
+        a, f = sm(H.HAND_T - .012, H.HAND_T + .016, t), sm(.070, .120, t)
         return {n + "Arm": 1 - f, n + "ForeArm": f * (1 - a), n + "Hand": f * a}
     if tag.startswith("leg"):
-        a, k = sm(.285, .225, z), sm(.185, .125, z)
+        a, k = sm(.250, .195, z), sm(.165, .110, z)
         return {"Hips": 1 - a, n + "UpLeg": a * (1 - k), n + "Leg": a * k}
     if tag.startswith("shin"):
-        a = sm(.075, .050, z)
+        a = sm(.070, .045, z)
         return {n + "Leg": 1 - a, n + "Foot": a}
     if tag.startswith("foot"):
-        a = sm(-.045, -.085, y)
+        a = sm(-.050, -.095, y)
         return {n + "Foot": 1 - a, n + "ToeBase": a}
     raise ValueError(tag)
 
@@ -204,12 +221,15 @@ for k, (nm, tag, p) in enumerate(items):
     at.data.foreach_set("color", c.ravel())
     co = np.zeros(len(me.vertices) * 3)
     me.vertices.foreach_get("co", co)
-    W = weights(tag, co.reshape(-1, 3))
+    co = co.reshape(-1, 3)
+    W = weights(tag, co)
+    me.attributes.new("orig", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", co.ravel())
+    me.vertices.foreach_set("co", H.warp(tag, co).ravel())
     for b, w in W.items():
         g = ob.vertex_groups.new(name=B + b)
         for i in np.nonzero(w > .004)[0]:
             g.add([int(i)], float(w[i]), "REPLACE")
-    if tag in ("back", "strap"):           # 巻物とひも: Mixamoへ渡す版からは外す
+    if tag in H.PROPS:           # 巻物とひも: Mixamoへ渡す版からは外す
         ob.vertex_groups.new(name="prop").add(list(range(len(me.vertices))), 1.0, "REPLACE")
     if nm == "head":
         ob.vertex_groups.new(name="keep").add(list(range(len(me.vertices))), 1.0, "REPLACE")
@@ -270,7 +290,9 @@ def emit(f):
 
 
 def n_pos():
-    return nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"]
+    a = nt.nodes.new("ShaderNodeAttribute")           # 比率を整える前の座標
+    a.attribute_name = "orig"
+    return a.outputs["Vector"]
 
 
 def n_info():
@@ -300,11 +322,12 @@ mask &= P[..., 0] > .5
 pos = P[..., :3].astype(float) - 2
 pid = np.where(mask, np.round(I[..., 2] * 256), -1).astype(int)
 
-C, Hh, R = PT.paint(names, sizes, pid[mask], pos[mask], I[..., :2][mask].astype(float))
+C, Hh, R, M = PT.paint(names, sizes, pid[mask], pos[mask], I[..., :2][mask].astype(float))
 base = np.zeros((SIZE, SIZE, 3))
 hgt = np.zeros((SIZE, SIZE))
 rough = np.full((SIZE, SIZE), .8)
-base[mask], hgt[mask], rough[mask] = C, Hh, R
+metal = np.zeros((SIZE, SIZE))
+base[mask], hgt[mask], rough[mask], metal[mask] = C, Hh, R, M
 
 
 def grad(axis):
@@ -335,7 +358,7 @@ tint = np.array([.52, .36, .42])
 base = base * (1 - occ[..., None] * .5) + base * tint * occ[..., None] * .5
 
 # 島の外側へ色を伸ばす（つなぎ目の線を防ぐ）
-arr = np.concatenate([base, N, ao[..., None], rough[..., None]], 2)
+arr = np.concatenate([base, N, ao[..., None], rough[..., None], metal[..., None]], 2)
 fill = mask.copy()
 for _ in range(10):
     acc, cnt = np.zeros_like(arr), np.zeros(fill.shape)
@@ -346,7 +369,7 @@ for _ in range(10):
     new = ~fill & (cnt > 0)
     arr[new] = acc[new] / cnt[new][:, None]
     fill |= new
-base, N, ao, rough = arr[..., :3], arr[..., 3:6], arr[..., 6], arr[..., 7]
+base, N, ao, rough, metal = arr[..., :3], arr[..., 3:6], arr[..., 6], arr[..., 7], arr[..., 8]
 base[~fill] = base[mask].mean(0)
 N[~fill] = (.5, .5, 1)
 
@@ -361,7 +384,7 @@ def save(a, n):
 
 ib = save(base, "hero_base.png")
 in_ = save(N, "hero_normal.png")
-io = save(np.stack([ao, rough, np.zeros_like(ao)], 2), "hero_orm.png")
+io = save(np.stack([ao, rough, metal], 2), "hero_orm.png")
 in_.colorspace_settings.name = io.colorspace_settings.name = "Non-Color"
 
 # ------------------------------------------------------------ 最終の材質
@@ -386,7 +409,8 @@ g.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat
 gn = nt.nodes.new("ShaderNodeGroup")
 gn.node_tree = g
 nt.links.new(sp.outputs[0], gn.inputs[0])
-hero.data.attributes.remove(hero.data.attributes["info"])
+for n in ("info", "orig"):
+    hero.data.attributes.remove(hero.data.attributes[n])
 
 # 遠景用: 同じテクスチャのまま面だけ減らす
 far = hero.copy(); far.data = hero.data.copy(); col.objects.link(far); far.name = "HeroFar"

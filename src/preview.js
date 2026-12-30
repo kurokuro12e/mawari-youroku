@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildField } from './preview-field.js';
 
 const q = new URLSearchParams(location.search);
@@ -14,15 +15,18 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.0;
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
+// 金属の映り込み用。布や肌の明るさは下の3灯で決める
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.03).texture;
+scene.environmentIntensity = 0.42;
 const camera = new THREE.PerspectiveCamera(28, 1, 0.05, 200);
 const controls = new OrbitControls(camera, renderer.domElement);
 
-const hemi = new THREE.HemisphereLight(0xeaf4ff, 0xf0d9bd, 2.5);
-const key = new THREE.DirectionalLight(0xfff0d8, 2.5);
+const hemi = new THREE.HemisphereLight(0xeaf4ff, 0xe6c8a8, 1.25);
+const key = new THREE.DirectionalLight(0xfff0d8, 2.6);
 const rim = new THREE.DirectionalLight(0xbfdcff, 1.1);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
@@ -70,8 +74,8 @@ function setView(v) {
     hero.rotation.y = VIEWS[v] ?? 0;
     camera.fov = 22;
     const face = v === 'face', hand = v === 'hand';      // 寄りの確認用
-    const y = face ? 0.76 : hand ? 0.3 : 0.54;
-    const need = face || hand ? 0.62 : 1.24;
+    const y = face ? 0.765 : hand ? 0.34 : 0.53;
+    const need = face || hand ? 0.58 : 1.2;
     const d = need / 2 / Math.tan(THREE.MathUtils.degToRad(11)) / Math.min(1, wide / 0.8);
     camera.position.set(0, y + d * 0.05, d);
     controls.target.set(0, y, 0);
