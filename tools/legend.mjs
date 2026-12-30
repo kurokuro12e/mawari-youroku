@@ -8,7 +8,7 @@ const tap = () => G(() => { if (!document.getElementById('talk').hidden) documen
 const until = async (re, n = 300) => { for (let i = 0; i < n; i++) { if (re.test(await line())) return true; await tap(); await idle(90); } return false; };
 const walk = async () => { for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(90); } };
 await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.game?.ready'); await begin(p); await G(() => game.foes.calm(1e9));
-const team = (order, form, lv) => G(([o, f, l]) => { const s = game.s; s.party.order = o; s.party.hp = Object.fromEntries(o.filter(Boolean).map((k) => [k, 1])); s.party.form = f; s.lv = l; s.partner = o.find(Boolean); s.wins = 3; }, [order, form, lv]);
+const team = (order, form, lv) => G(([o, f, l]) => { const s = game.s; s.party.order = o; s.party.hp = Object.fromEntries(o.filter(Boolean).map((k) => [k, 1])); game.setLv(l); s.party.form = f; s.partner = o.find(Boolean); s.wins = 3; }, [order, form, lv]);
 const spots = { gouga: [53, -120], suiryu: [65.4, 7], rengesou: [-34, -107.5] }, names = { gouga: '剛牙', suiryu: 'スイリュウ', rengesou: 'レンゲソウ' };
 if (+part !== 2) {                                              // 1: はじめの2体、3: 3体めと解放
   const last = +part === 3; await team(['haniusa', 'chochiko', 'kasakura', ...(last ? ['gouga', 'suiryu', null] : [null, null, null])], { haniusa: 1, chochiko: 1, kasakura: 1 }, 16); let i = last ? 2 : 0;

@@ -300,8 +300,28 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #result{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:center;gap:clamp(16px,3.4vh,34px);padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));overflow:hidden;background:radial-gradient(circle at 50% 34%,#4a4796,var(--night) 70%);animation:rin .22s ease-out}#result>*{position:relative}#result .rays{position:absolute;left:50%;top:34%;width:240vmax;height:240vmax;margin:-120vmax 0 0 -120vmax;background:repeating-conic-gradient(#ffffff12 0 10deg,#0000 0 20deg);animation:rspin 40s linear infinite}@keyframes rspin{to{transform:rotate(1turn)}}@keyframes rin{from{transform:translateY(30px);opacity:0}}
 #result h2{margin:0;text-align:center;font-size:clamp(44px,14vw,64px);font-weight:900;line-height:1.1;color:var(--gold);-webkit-text-stroke:11px var(--ink);paint-order:stroke fill;animation:rpop .4s}#result p{margin:0;text-align:center;font-size:14px;color:#b9b4dd}
 .rgot{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}.rgot div{padding:3px 13px 5px;font-size:11px;line-height:1.35;text-align:center;background:var(--paper);border:var(--line);border-radius:12px}.rgot b{display:block;font-size:17px;font-weight:900;white-space:nowrap}
-.rexp{position:relative;color:var(--paper);font-size:14px}.rexp span b{font-size:25px;font-weight:900;color:var(--gold)}.rexp em{position:absolute;right:0;top:7px;padding:1px 12px;font-style:normal;font-weight:900;color:#fff;background:var(--red);border:var(--line);border-radius:14px;animation:rpop .35s}.rexp i{display:block;height:17px;border:var(--line);border-radius:10px;background:#5b3550;overflow:hidden}.rexp u{display:block;height:100%;background:linear-gradient(#7fe07a,#3fb052)}@keyframes rpop{from{transform:scale(0)}60%{transform:scale(1.25)}}
 .dsix.hop .dface{animation:rhop .5s}@keyframes rhop{40%{transform:translateY(-13px)}}
 
-#result .dsix{grid-template-columns:repeat(3,1fr);gap:14px;width:min(78%,300px);margin:0 auto}#result .rgot{gap:10px}#result .rgot div{padding:5px 18px 7px;font-size:13px}#result .rgot b{font-size:22px}#result .rexp{font-size:16px}#result .rexp span b{font-size:32px}#result .rexp i{height:22px;border-radius:12px}#result .rexp em{top:9px;font-size:15px}
-@media (max-height:700px){#result .dsix{width:62%;gap:10px}#result{gap:14px}}
+#result .rgot{gap:10px}#result .rgot div{padding:5px 18px 7px;font-size:13px}#result .rgot b{font-size:22px}
+@media (max-height:700px){#result .rsix{width:min(84%,300px);gap:9px 12px}#result{gap:14px}}
+
+/* 勝ったあと: 6体それぞれのレベル */
+.rsix{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 14px;width:min(92%,340px);margin:0 auto}.rone{position:relative;text-align:center;color:var(--paper);font-size:14px;line-height:1.25;font-weight:900}.rone .dface{width:80%;margin:0 auto}.rone span{display:block;margin-top:3px}.rone b{font-size:23px;color:var(--gold);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
+.rone i{display:block;height:13px;border:2.5px solid var(--ink);border-radius:8px;background:#5b3550;overflow:hidden}.rone u{display:block;height:100%;background:linear-gradient(#fffa,#fff0 55%),#5cc94b}.rone em{position:absolute;z-index:1;left:50%;top:-7px;transform:translateX(-50%);padding:0 8px;font-style:normal;font-size:12px;line-height:19px;white-space:nowrap;color:#fff;border:2.5px solid var(--ink);border-radius:11px;background:linear-gradient(#fff8,#fff0 55%),var(--red)}.rone.hop .dface{animation:rhop .5s}
+.dface small{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);font-size:11px;font-weight:900;line-height:1;white-space:nowrap;color:var(--paper);-webkit-text-stroke:3.5px var(--ink);paint-order:stroke fill}#diary .dsix{padding-bottom:12px}
+
+/* 艶と立体感。色の上に、上の光と下の影をかさねる。押すとへこむ */
+:root{--shine:radial-gradient(130% 100% at 50% -46%,#ffffffd9 0,#ffffff66 62%,#ffffff26 78%,#fff0 79%),linear-gradient(#fff0 52%,#2a162638);--bevel:inset 0 2px 0 #ffffffd0,inset 0 -5px 0 #2a162630,inset 0 0 0 1.5px #ffffff40}
+button:where(:not(#mapbox,.pick,.free,:disabled)),#who,#goal b,.stick-knob,#toast,#talk,#goal,#area,#pickhead,.rgot div,.fcard,.foe{background-image:var(--shine)!important}
+#talk,#goal,#area,.fcard,.dbook{--shine:linear-gradient(#ffffffd0,#fff0 34%),linear-gradient(#fff0 62%,#c79a5a38)}
+button:where(:not(#mapbox,:disabled)),.tabs.tabs.wide button,#hub button,.row.row button:not(:disabled),#toast,#pickhead,.rgot div{box-shadow:var(--bevel),0 4px 0 var(--ink),0 7px 9px #0006}
+button:where(:not(#mapbox,:disabled)):active{box-shadow:inset 0 4px 7px #2a162680,0 1px 0 var(--ink)}
+button:disabled{background-image:linear-gradient(#ffffff38,#fff0 50%)!important}
+#talk{box-shadow:var(--bevel),0 4px 0 var(--ink),0 8px 12px #0005}.fcard,#goal,#area{box-shadow:var(--bevel),0 3px 0 var(--ink)}
+.corner.corner:not(:disabled),#flee#flee,#bFast#bFast{box-shadow:var(--bevel),inset 0 0 12px #ffffff40}.corner.corner:active:not(:disabled),#flee#flee:active,#bFast#bFast:active{transform:none;box-shadow:inset 0 5px 10px #2a162690}
+.stick-knob{box-shadow:inset 0 3px 0 #ffffffb0,inset 0 -7px 0 #2a162638,0 5px 8px #0007}
+.stick-base{background-image:radial-gradient(circle at 50% 22%,#ffffff30,#fff0 60%)}
+#stick,#mapbox{position:relative}#mapbox::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 3px 0 #ffffff70,inset 0 -4px 6px #2a162640;background:linear-gradient(168deg,#ffffff3d 0,#ffffff14 24%,#fff0 25%)}
+.slot .gauge::after,.slot::before{content:"";position:absolute;inset:11px;border-radius:50%;z-index:1;pointer-events:none;background:radial-gradient(70% 42% at 50% 14%,#ffffffb8,#ffffff30 70%,#fff0 72%),radial-gradient(circle,#fff0 62%,#2a162650)}.slot .gauge::after{content:none}
+.dface::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(70% 40% at 50% 14%,#ffffffa8,#ffffff28 70%,#fff0 72%)}.dface.none::after{content:none}
+.fcard u,.mini u,.foe u,#tide i,.thp u{background-image:linear-gradient(#ffffffa8,#ffffff30 45%,#fff0 46%,#2a162630)!important}

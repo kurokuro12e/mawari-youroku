@@ -1,7 +1,8 @@
 // セーブ。日記は3冊。1冊ごとに、最新1つ＋バックアップ2つ。壊れていたら新しい順に復旧する
 import { UNITS } from './data.js';
+import { needExp } from './rules.js';
 
-export const VERSION = 10, SLOTS = [1, 2, 3];
+export const VERSION = 11, SLOTS = [1, 2, 3];
 const keys = (n) => ['', '.bak1', '.bak2'].map((k) => `mawari.save${n > 1 ? n : ''}${k}`);   // 日記1は、1冊だけだった時の記録をそのまま使う
 
 function sum(t) {
@@ -19,6 +20,7 @@ function rename({ party: p, partner, ...d }, to) {
 }
 // 版が上がったら、1つ前の形から直す手順を足す
 const MIGRATE = {
+  10: ({ lv = 1, exp = 0, party: p, ...d }) => ({ ...d, v: 11, party: { ...p, xp: Object.fromEntries(Object.keys(p.hp).map((k) => [k, Math.max(exp, needExp(lv - 1))])) } }),   // 隊で1つだったレベルを、妖ごとに。みんな前のレベルのまま
   9: (d) => ({ ...d, v: 10, name: '' }),   // 日記に名前がつくように
   8: (d) => rename({ ...d, v: 9 }, { kazane: 'kazekomori', rinne: 'dongurin', fuwari: 'denchi', kinoko: 'karebaku', togemari: 'kakiguma' }),   // 仮の姿だった5体を、役割の近い妖に入れかえ
   1: (d) => ({ ...d, v: 2, party: oldParty(), wins: 0 }),
@@ -32,13 +34,13 @@ const MIGRATE = {
 
 const num = (v) => Number.isFinite(v);
 function okParty({ partner, party: p }) {                       // 輪は6枠。あいた枠は null。相棒がいないのは、まだ誰もいない時だけ
-  if (p?.order?.length !== 6 || !p.hp || !p.met || !p.form) return false;
+  if (p?.order?.length !== 6 || !p.hp || !p.met || !p.form || !p.xp || Object.values(p.xp).some((x) => !num(x) || x < 0)) return false;
   if (Object.entries(p.form).some(([k, f]) => !Number.isInteger(f) || f < 0 || f > (UNITS[k]?.evo?.length ?? 0))) return false;
   const on = p.order.filter((k) => k !== null);
   return new Set(on).size === on.length && on.every((k) => k in UNITS && num(p.hp[k])) && (partner === null ? !Object.keys(p.hp).length : partner in UNITS && num(p.hp[partner]) && on.length > 0);
 }
 export function valid(d) {
-  return !!d && typeof d.name === 'string' && d.name.length <= 12 && okParty(d) && num(d.gold) && d.gold >= 0 && num(d.lv) && !!d.items && !!d.equip
+  return !!d && typeof d.name === 'string' && d.name.length <= 12 && okParty(d) && num(d.gold) && d.gold >= 0 && !!d.items && !!d.equip
     && Array.isArray(d.quest?.orbs?.got) && num(d.quest.nushi?.step) && num(d.pos?.x) && num(d.pos?.z);
 }
 

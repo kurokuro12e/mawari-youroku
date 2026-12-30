@@ -5,7 +5,7 @@ import { toonMaterial, addOutline, unpack } from './toon.js';
 import { UNITS } from './data.js';
 import { Aura } from './aura.js';
 
-const mat = toonMaterial({ vertexColors: true });
+const mat = toonMaterial({ vertexColors: true, gloss: 0.95 });
 const base = {}, tmp = new THREE.Vector3(), jobs = {}, live = new Set(), lost = new Set();
 let fetcher = null;
 export const faceKey = (id, form = 0) => (form ? id + (form + 1) : id);   // 姿の名前（顔の絵とモデルのファイル名）

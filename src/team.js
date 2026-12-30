@@ -1,7 +1,7 @@
 // 隊編成の画面。上=選んだ妖の大きな姿と名札、下=六つ輪（前3・後3）と能力、ひかえの仲間
 import { faceKey } from './youkai.js';
 import { KEYS, LEGEND, UNITS } from './data.js';
-import { formOf, legendGot, keysOf, nextForm, unitOf, unitStats } from './rules.js';
+import { lvOf, formOf, legendGot, keysOf, nextForm, unitOf, unitStats } from './rules.js';
 import { keySvg, rankSvg } from './keys.js';
 import { WAZA } from './battleview.js';
 import { sfx } from './audio.js';
@@ -11,7 +11,7 @@ const POS = ['まえ・左', 'まえ・中', 'まえ・右', 'うしろ・右', 
 // 能力とスキル。隊編成では下画面、一覧では上画面に出す
 function power(s, id, more) {
   const info = el('div', 'tinfo'), u = unitOf(s, id), t = unitStats(s, id), hp = Math.round(t.max * s.party.hp[id]), h = el('div', 'thp', 'HP'), bar = el('i'), fill = el('u'); fill.style.width = `${hp / t.max * 100}%`; bar.append(fill); h.append(el('b', '', `${hp}／${t.max}`), bar);
-  const g = el('div', 'tstat'); for (const [n, v, m] of [['ちから', t.atk, 34], ['ようりょく', t.mag, 34], ['まもり', t.def, 26], ['すばやさ', t.spd, 40]]) { const r = el('div', '', n), k = el('i'), q = el('u'); q.style.width = `${Math.min(100, 8 + v / (m * (n === 'すばやさ' ? 1 : 1 + (s.lv - 1) * 0.1)) * 92)}%`; k.append(q); r.append(el('b', '', String(Math.round(v))), k); g.append(r); }
+  const g = el('div', 'tstat'); for (const [n, v, m] of [['ちから', t.atk, 34], ['ようりょく', t.mag, 34], ['まもり', t.def, 26], ['すばやさ', t.spd, 40]]) { const r = el('div', '', n), k = el('i'), q = el('u'); q.style.width = `${Math.min(100, 8 + v / (m * (n === 'すばやさ' ? 1 : 1 + (lvOf(s, id) - 1) * 0.1)) * 92)}%`; k.append(q); r.append(el('b', '', String(Math.round(v))), k); g.append(r); }
   const w = el('div', 'tskill'); w.append(el('em', '', 'スキル'), el('b', '', u.waza.name), el('small', '', WAZA[u.waza.kind]));
   const n = more && nextForm(s, id); if (n) { const e = el('div', 'tevo'); e.append(el('em', '', '進化'), `レベル${n.lv}で`, el('b', '', n.name)); w.append(e); } else if (more && !UNITS[id].evo) { const e = el('div', 'tevo seed'); e.append(el('em', '', UNITS[id].legend ? 'レジェンド' : 'タネ'), UNITS[id].legend ? '' : '進化しない妖'); if (UNITS[id].legend) e.classList.add('gold'); w.append(e); }
   info.append(h, g, w); return info;
@@ -22,7 +22,7 @@ export function plate(s, id, list) {
   if (!p) { p = el('div'); p.id = 'unit'; document.getElementById('top').append(p); }
   const u = unitOf(s, id), a = el('div', 'uname'), b = el('div', 'uword'), t = el('div'), k = el('span', 'ukey'), r = s.party.order.indexOf(id);
   a.innerHTML = rankSvg(u.rank); t.append(el('b', '', u.name)); const q = el('small'); q.append(el('i', '', u.roleName), id === s.partner ? '相棒・' : '', r < 0 ? 'ひかえ' : POS[r]); t.append(q);
-  const lv = el('span', 'ulv', 'レベル'); lv.append(el('b', '', String(s.lv))); a.append(t, lv);
+  const lv = el('span', 'ulv', 'レベル'); lv.append(el('b', '', String(lvOf(s, id)))); a.append(t, lv);
   k.innerHTML = keySvg(id); const w = el('div', '', KEYS[id].name); w.append(el('p', '', KEYS[id].promise)); b.append(k, w); p.style.setProperty('--key', KEYS[id].color); p.replaceChildren(a, list ? power(s, id, true) : b);
 }
 export function teamPane(s, st, act, redraw) {
@@ -54,7 +54,7 @@ export function listPane(s, st, act, redraw) {
   root.append(el('div', 'tnote', `仲間になった妖　${have.length}／${all.length}`), g);
   for (const id of [...have, ...all.filter((k) => !have.includes(k))]) {
     if (!have.includes(id)) { const d = el('div', 'zcard none'), k = el('span'); k.innerHTML = keySvg(id, true); const t = el('div'); t.append(el('b', '', '？？？')); if (UNITS[id].legend) { d.classList.add('legend'); t.append(el('small', '', id === LEGEND.id ? `伝説の3体 ${legendGot(s)}／3` : LEGEND.where[id])); d.insertAdjacentHTML('beforeend', rankSvg(UNITS[id].rank)); } d.prepend(k, t); g.append(d); continue; }
-    const c = btn('', () => { sfx('turn', 1); st.sel = id; const y = g.scrollTop; redraw(); document.querySelector('.zlist').scrollTop = y; }, `zcard${id === st.sel ? ' on' : ''}`), im = el('img'), t = el('div'), lv = el('small', '', `Lv ${s.lv}`);
+    const c = btn('', () => { sfx('turn', 1); st.sel = id; const y = g.scrollTop; redraw(); document.querySelector('.zlist').scrollTop = y; }, `zcard${id === st.sel ? ' on' : ''}`), im = el('img'), t = el('div'), lv = el('small', '', `Lv ${lvOf(s, id)}`);
     im.src = art.faces[faceKey(id, formOf(s, id))] || ''; im.alt = ''; if (s.party.order.includes(id)) lv.append(el('i', '', '隊')); t.append(el('b', '', unitOf(s, id).name), lv); c.style.setProperty('--key', KEYS[id].color); c.append(im, t); c.insertAdjacentHTML('beforeend', rankSvg(unitOf(s, id).rank)); c.dataset.id = id; g.append(c);
   }
   return root;

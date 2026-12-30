@@ -6,7 +6,7 @@ const errs = [], ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) proce
 const srv = await preview({ preview: { port: +port }, logLevel: 'error' }); const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc }); p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(15000);
 await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.game?.ready', null, { timeout: 60000 }); await start(p);
-await p.evaluate(() => { game.foes.calm(1e9);  game.s.lv = 3; }); await p.locator('#menu').click(); const shot = async (n) => { await p.waitForTimeout(900); await p.screenshot({ path: `${S}/${n}.png` }); };
+await p.evaluate(() => { game.foes.calm(1e9);  game.setLv(3); }); await p.locator('#menu').click(); const shot = async (n) => { await p.waitForTimeout(900); await p.screenshot({ path: `${S}/${n}.png` }); };
 
 const order = () => p.evaluate(() => game.s.party.order.join()), cut = () => p.evaluate(() => [...document.querySelectorAll('#sheet *, #unit *, #fronts *, #foecards *')].filter((e) => !e.closest('svg') && e.children.length < 3 && e.clientWidth && (e.scrollWidth > e.clientWidth + 1 || (e.matches('button') && e.scrollHeight > e.clientHeight + 6))).map((e) => e.className + e.textContent)), unit = () => p.locator('#unit').textContent();
 const tab = (n) => p.getByRole('button', { name: n, exact: true }).click();
@@ -16,7 +16,7 @@ const info = await p.locator('.tinfo').textContent(); ok(['HP', 'ちから', '�
 ok(!(await cut()).length, '文字切れなし ' + await cut());
 await p.locator('.tslot').nth(0).click(); await shot('team-other'); ok(/カキグマ/.test(await unit()), '枠にふれると、その妖にかわる');
 const o0 = await order(); await p.locator('.thub button').click(); await shot('team-swap'); await p.locator('.tslot').nth(4).click(); const o1 = (await order()).split(','); ok(o1[0] === o0.split(',')[4] && o1[4] === 'kakiguma', '輪の中で場所を入れかえる');
-await p.evaluate(() => { game.s.party.hp.haniusa = 0.6; }); await tab('いちらん'); await tab('へんせい'); await p.locator('.tres[data-id]').first().click(); ok(/ひかえ/.test(await unit()) && /36／60/.test(await p.locator('.thp').textContent()), 'ひかえの仲間も見られ、へったHPが分かる'); await p.locator('.thub button').click(); await p.locator('.tslot').nth(2).click(); await shot('team-in'); ok((await order()).split(',')[2] === 'haniusa' && new Set((await order()).split(',')).size === 6, 'ひかえの仲間を隊に入れる');
+await p.evaluate(() => { game.s.party.hp.haniusa = 0.6; game.setLv(3, 'haniusa'); }); await tab('いちらん'); await tab('へんせい'); await p.locator('.tres[data-id]').first().click(); ok(/ひかえ/.test(await unit()) && /36／60/.test(await p.locator('.thp').textContent()), 'ひかえの仲間も見られ、へったHPが分かる'); await p.locator('.thub button').click(); await p.locator('.tslot').nth(2).click(); await shot('team-in'); ok((await order()).split(',')[2] === 'haniusa' && new Set((await order()).split(',')).size === 6, 'ひかえの仲間を隊に入れる');
 ok(!(await cut()).length, '文字切れなし（入れかえ後） ' + await cut());
 // 入手した妖の一覧
 await tab('いちらん'); await shot('list'); ok(await p.locator('.zcard[data-id]').count() === 7 && await p.locator('.zcard.none').count() === 7 && await p.locator('.zcard[data-id] img').count() === 7 && await p.locator('.zcard[data-id] .rank').count() === 7 && /Lv 3/.test(await p.locator('.zcard').first().textContent()), '一覧に、顔・名前・Lv・ランク');

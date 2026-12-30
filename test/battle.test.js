@@ -46,7 +46,7 @@ test('必殺技・おはらい・道具の条件', () => {
 test('勝敗のあと: 報酬は一度だけ、負けても進行は残る', () => {
   const s = all(R.newState()), b = make(['karebaku', 'kazekomori']); b.end('win');
   const o = { result: 'win', allies: b.allies, foes: ['karebaku', 'kazekomori'], token: b.token };
-  const r = R.finishBattle(s, o, () => 0.99); assert.equal(r.gold, 26); assert.equal(s.gold, 86); assert.equal(s.lv, 2);
+  const r = R.finishBattle(s, o, () => 0.99); assert.equal(r.gold, 26); assert.equal(s.gold, 86); assert.equal(R.lvOf(s, s.party.order[1]), 2);
   assert.ok(!R.finishBattle(s, o).ok); assert.equal(s.gold, 86);
   const l = R.finishBattle(s, { ...o, result: 'lose', token: {} }); assert.equal(l.lost, 8); assert.ok(Object.values(s.party.hp).every((v) => v === 1));
 });
@@ -152,7 +152,7 @@ test('ランク: 相棒3体は低め、ヌシは高く、全員に決まって�
   for (const id of Object.keys(STARTERS)) assert.equal(UNITS[id].rank, 'D');
   assert.ok(n(FOES.kazenushi.rank) >= n('A')); assert.ok(Object.values(FOES).every((f) => f.boss || f.legend || n(f.rank) < n(FOES.kazenushi.rank)));
   const s = R.newState(); for (const id of Object.keys(UNITS)) { const t = R.unitStats(s, id); for (const k of ['max', 'atk', 'mag', 'def', 'spd']) assert.ok(t[k] > 0, id + k); }
-  const a = R.unitStats(s, 'kasakura').mag; s.lv = 5; assert.ok(R.unitStats(s, 'kasakura').mag > a, 'レベルで、ようりょくものびる');
+  const a = R.unitStats(s, 'kasakura').mag; R.setLv(s, 5, 'kasakura'); assert.ok(R.unitStats(s, 'kasakura').mag > a, 'レベルで、ようりょくものびる');
 });
 test('ようりょくが高いほど、わざがよく効く', () => {
   const go = (mag) => { const b = make(['kazenushi']), i = b.allies.findIndex((a) => a.u.waza.kind === 'one'); while (!b.isFront(b.allies[i])) b.rotate(1); b.rnd = () => 0.5; b.allies[i].mag = mag; b.allies[i].gauge = 100; const h = b.foes[0].hp; b.waza(i, 1); return h - b.foes[0].hp; };
@@ -163,11 +163,11 @@ test('進化: チョウチコは D→B→S。レベルがとどいた時だけ1�
   const s = R.newState(); assert.equal(R.readyToEvolve(s), null); R.chooseStarter(s, 'chochiko'); const e = UNITS.chochiko.evo;
   assert.deepEqual([UNITS.chochiko, ...e].map((u) => u.rank), ['D', 'B', 'S']); assert.deepEqual([UNITS.chochiko, ...e].map((u) => u.name), ['チョウチコ', 'バケチョウ', 'ダイカエン']);
   assert.equal(R.readyToEvolve(s), null); assert.ok(!R.evolve(s, 'chochiko').ok, 'レベル不足では進化しない'); assert.equal(R.formOf(s, 'chochiko'), 0);
-  R.gainExp(s, R.needExp(e[0].lv - 1)); assert.equal(s.lv, e[0].lv); s.party.hp.chochiko = 0.4; const a = R.unitStats(s, 'chochiko');
+  R.gainExp(s, R.needExp(e[0].lv - 1)); assert.equal(R.lvOf(s, 'chochiko'), e[0].lv); s.party.hp.chochiko = 0.4; const a = R.unitStats(s, 'chochiko');
   assert.equal(R.readyToEvolve(s), 'chochiko'); const r = R.evolve(s, 'chochiko'), b = R.unitStats(s, 'chochiko'); assert.ok(r.ok && r.to.rank === 'B'); assert.equal(s.party.hp.chochiko, 1);
   for (const k of ['max', 'atk', 'mag', 'def']) assert.ok(b[k] > a[k], k); assert.equal(R.readyToEvolve(s), null, '二重には進化しない'); assert.ok(!R.evolve(s, 'chochiko').ok);
   const p = R.battleParty(s)[1]; assert.equal(p.u.name, 'バケチョウ'); assert.equal(new Battle({ allies: R.battleParty(s), foes: ['karebaku'] }).allies[1].u.waza.name, e[0].waza.name);
-  assert.equal(R.formOf(decode(encode(s)), 'chochiko'), 1, '記録に残る'); s.lv = e[1].lv; assert.ok(R.evolve(s, 'chochiko').ok); assert.equal(R.unitOf(s, 'chochiko').rank, 'S'); assert.equal(R.nextForm(s, 'chochiko'), null);
+  assert.equal(R.formOf(decode(encode(s)), 'chochiko'), 1, '記録に残る'); R.setLv(s, e[1].lv); assert.ok(R.evolve(s, 'chochiko').ok); assert.equal(R.unitOf(s, 'chochiko').rank, 'S'); assert.equal(R.nextForm(s, 'chochiko'), null);
   s.party.form.chochiko = 9; assert.equal(decode(encode(s)), null, 'おかしな姿は読まない');
   const o = R.newState(); delete o.party.form; Object.assign(o, { v: 6, partner: 'tomori' }); o.party.order[1] = 'tomori'; o.party.hp = { tomori: 0.5 }; const j = JSON.parse(encode(o)); j.v = 6; const d = decode(JSON.stringify(j));
   assert.equal(d.partner, 'chochiko'); assert.equal(d.party.order[1], 'chochiko'); assert.equal(d.party.hp.chochiko, 0.5); assert.ok(!('tomori' in d.party.hp));
@@ -176,16 +176,16 @@ test('進化: チョウチコは D→B→S。レベルがとどいた時だけ1�
 test('相棒3体とも、レベル15と30で D→B→S に進化する', () => {
   const names = { chochiko: ['バケチョウ', 'ダイカエン'], haniusa: ['ドグウサ', 'シンツチオウ'], kasakura: ['バケカサ', 'アマノカイオウ'] };
   for (const id of Object.keys(STARTERS)) {
-    const s = R.newState(); R.chooseStarter(s, id); s.lv = 14; assert.equal(R.readyToEvolve(s), null); s.lv = 15;
+    const s = R.newState(); R.chooseStarter(s, id); R.setLv(s, 14); assert.equal(R.readyToEvolve(s), null); R.setLv(s, 15);
     assert.deepEqual([R.readyToEvolve(s), R.evolve(s, id).to.name, R.unitOf(s, id).rank, R.readyToEvolve(s)], [id, names[id][0], 'B', null]);
-    s.lv = 29; assert.equal(R.readyToEvolve(s), null); s.lv = 30; assert.deepEqual([R.evolve(s, id).to.name, R.unitOf(s, id).rank], [names[id][1], 'S']); assert.equal(R.nextForm(s, id), null);
+    R.setLv(s, 29); assert.equal(R.readyToEvolve(s), null); R.setLv(s, 30); assert.deepEqual([R.evolve(s, id).to.name, R.unitOf(s, id).rank], [names[id][1], 'S']); assert.equal(R.nextForm(s, id), null);
   }
 });
 
 test('版7の記録: ドテマとツユハは、体力も親しさもそのままハニウサとカサクラになる', () => {
   const o = R.newState(); Object.assign(o, { v: 7, partner: 'tsuyuha', lv: 9 }); o.party = { order: ['dotema', 'tsuyuha', null, null, null, 'chochiko'], hp: { dotema: 0.3, tsuyuha: 0.7, chochiko: 1 }, met: { dotema: 2 }, form: { chochiko: 1 } };
   const j = JSON.parse(encode(o)); j.v = 7; const d = decode(JSON.stringify(j));
-  assert.equal(d.partner, 'kasakura'); assert.deepEqual(d.party, { order: ['haniusa', 'kasakura', null, null, null, 'chochiko'], hp: { haniusa: 0.3, kasakura: 0.7, chochiko: 1 }, met: { haniusa: 2 }, form: { chochiko: 1 } }, '進化ずみのチョウチコも、もどらない');
+  assert.equal(d.partner, 'kasakura'); assert.deepEqual(d.party, { order: ['haniusa', 'kasakura', null, null, null, 'chochiko'], hp: { haniusa: 0.3, kasakura: 0.7, chochiko: 1 }, met: { haniusa: 2 }, form: { chochiko: 1 }, xp: { haniusa: 360, kasakura: 360, chochiko: 360 } }, '進化ずみのチョウチコも、もどらない');
 });
 
 test('版8の記録: 仮の姿だった5体は、鍵の数も並びも体力もそのまま、役割の近い妖に入れかわる', () => {

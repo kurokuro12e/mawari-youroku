@@ -128,7 +128,7 @@ async function boot() {
   place(R.START); title();
   let last = performance.now();
   renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); if (document.body.classList.contains('flat')) return; mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
-  Object.assign(window, { game: { marks: MARKS, wet, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer); }, ready: true } });
+  Object.assign(window, { game: { marks: MARKS, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer); }, ready: true } });
 }
 
 function place(p) {
@@ -209,7 +209,7 @@ async function speak(n) {
       world.setOrbs(s.quest.orbs, QUEST.orbs); place({ x: 0.6, z: 4.6, rot: Math.PI }); focus = null; wheelShot = true; save(true); refresh(); $('fade').className = ''; await wait(500);
       sfx('clear'); hero.play('cheer'); hero.mood = 2;
       await ui.say('', `六つ輪に玉がもどった！ ${r.msg}`);
-      if (r.up) await ui.say('', `隊のみんなのレベルが${s.lv}に上がった！ 妖たちに力がわいてくる。`);
+      if (r.up.length) await ui.say('', `${R.upText(s, r.up)} 力がわいてくる。`);
       hero.mood = 0; hero.play('idle'); wheelShot = false;
     }
   }
@@ -247,11 +247,11 @@ async function fight(f, first) {
   mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1), theme: f.theme || themeOf(areaName(hero.p.x, hero.p.z), boss) }); $('fade').className = 'quick';
   if (fresh && !first) view.say('輪をまわして、鍵をえらぼう');
   const result = await end;
-  const was = { lv: s.lv, exp: s.exp }, r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token, love: b.love });
+  const was = s.party.order.map((id) => id && { id, form: R.formOf(s, id), xp: R.xpOf(s, id) }), r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token, love: b.love });
   if (result === 'win' && boss) {
     foes.beaten(f); foes.calm(4); const c = R.claimNushi(s);
     await ui.say(NUSHI.name, 'プシュウウ……。……ああ、からだが、かるい。'); await ui.say(NUSHI.name, 'ひとりでためこんで、くるしかったんだ。風は、みんなに返すよ。');
-    if (c.ok) { sfx('clear'); await ui.say('', `大風がやんだ！ ${c.msg}`); if (c.up) await ui.say('', `隊のみんなのレベルが${s.lv}に上がった！ 妖たちが強くなった。`); }
+    if (c.ok) { sfx('clear'); await ui.say('', `大風がやんだ！ ${c.msg}`); if (c.up.length) await ui.say('', R.upText(s, c.up)); }
     await ui.say('', '第一章「大風と六つの鍵」　おしまい');
   } else if (result === 'win') {
     foes.beaten(f); foes.calm(2);

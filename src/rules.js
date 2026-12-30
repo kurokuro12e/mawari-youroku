@@ -10,15 +10,15 @@ const FILL = [1, 0, 2, 4, 3, 5];                                // あいた枠�
 export const formOf = (s, id) => s.party.form[id] || 0;
 export function unitOf(s, id) { const u = UNITS[id], f = formOf(s, id); return f ? { ...u, ...u.evo[f - 1] } : u; }
 export const nextForm = (s, id) => UNITS[id].evo?.[formOf(s, id)] || null;
-export const readyToEvolve = (s) => Object.keys(s.party.hp).find((id) => s.lv >= (nextForm(s, id)?.lv ?? Infinity)) || null;
+export const readyToEvolve = (s) => Object.keys(s.party.hp).find((id) => lvOf(s, id) >= (nextForm(s, id)?.lv ?? Infinity)) || null;
 export function evolve(s, id) {                                 // 1段ずつ。レベルが足りなければ何も変えない
-  const n = nextForm(s, id); if (!(id in s.party.hp) || !n || s.lv < n.lv) return { ok: false };
+  const n = nextForm(s, id); if (!(id in s.party.hp) || !n || lvOf(s, id) < n.lv) return { ok: false };
   const from = unitOf(s, id); s.party.form[id] = formOf(s, id) + 1; s.party.hp[id] = 1; return { ok: true, from, to: unitOf(s, id) };
 }
 export const teamSize = (s) => s.party.order.filter(Boolean).length;
 export function join(s, id) {                                   // 仲間になる。枠があいていれば、そのまま隊に入る
   if (!(id in UNITS) || id in s.party.hp) return null;
-  s.party.hp[id] = 1; const k = FILL.find((i) => !s.party.order[i]);
+  s.party.xp[id] = needExp(teamLv(s) - 1); s.party.hp[id] = 1; const k = FILL.find((i) => !s.party.order[i]);   // 隊の平均のレベルで加わる
   if (k !== undefined) s.party.order[k] = id;
   return { placed: k !== undefined };
 }
@@ -29,10 +29,10 @@ export function chooseStarter(s, id) {                          // 一度だけ
 
 export function newState() {
   return {
-    v: 10, name: '', partner: null, lv: 1, exp: 0, gold: 60,
+    v: 11, name: '', partner: null, gold: 60,
     items: { kizu: 1 }, equip: { weapon: null, armor: null, charm: null },
     quest: { orbs: { step: 0, got: [], claimed: false }, nushi: { step: 0, claimed: false } },
-    party: { order: [null, null, null, null, null, null], hp: {}, met: {}, form: {} }, wins: 0,
+    party: { order: [null, null, null, null, null, null], hp: {}, met: {}, form: {}, xp: {} }, wins: 0,
     pos: { ...START }, sound: 0.8, time: 0,
   };
 }
@@ -109,7 +109,7 @@ export function claim(s) {
   const r = QUEST.reward;
   s.gold += r.gold;
   add(s, r.item);
-  const up = gainExp(s, r.exp) > 0;
+  const up = gainExp(s, r.exp);
   return { ok: true, up, msg: `${r.gold}ゴールドと「${ITEMS[r.item].name}」をもらった！` };
 }
 
@@ -131,15 +131,21 @@ export function claimNushi(s) {
 export const needExp = (lv) => 5 * lv * (lv + 1);              // 次のレベルに必要な合計
 // 今のレベルの中で、つぎまでどれだけ進んだか（0〜1）
 export const expRate = (lv, exp) => Math.max(0, Math.min(1, (exp - needExp(lv - 1)) / (needExp(lv) - needExp(lv - 1))));
+// レベルは妖ごと。party.xp[id] に、その子がためた経験値の合計が入る
+export const xpOf = (s, id) => s.party.xp[id] || 0;
+export const levelAt = (xp) => { let n = 1; while (n < 99 && xp >= needExp(n)) n++; return n; };
+export const lvOf = (s, id) => levelAt(xpOf(s, id));
+const teamLv = (s) => { const t = s.party.order.filter(Boolean); return t.length ? Math.max(1, Math.floor(t.reduce((a, id) => a + lvOf(s, id), 0) / t.length)) : 1; };
+export function setLv(s, n, id) { for (const k of id ? [id] : Object.keys(s.party.hp)) s.party.xp[k] = needExp(n - 1); }   // 確認用
+export const upText = (s, up) => (up.length > 2 ? '妖たちのレベルが上がった！' : up.map((id) => `${unitOf(s, id).name}はレベル${lvOf(s, id)}に上がった！`).join(' '));
 export function healParty(s) { for (const k of Object.keys(s.party.hp)) s.party.hp[k] = 1; }
 export function gainExp(s, n) {
-  s.exp += n;
-  let up = 0;
-  while (s.lv < 99 && s.exp >= needExp(s.lv)) { s.lv++; up++; healParty(s); }
+  const up = [];                                                 // 隊の6体は全部、ひかえは半分もらう。上がった子は元気になる
+  for (const id of keysOf(s)) { const a = lvOf(s, id); s.party.xp[id] = xpOf(s, id) + (s.party.order.includes(id) ? n : Math.floor(n / 2)); if (lvOf(s, id) > a) { up.push(id); s.party.hp[id] = 1; } }
   return up;
 }
 export function unitStats(s, id) {
-  const u = unitOf(s, id), k = u.k || 1, n = s.lv - 1, b = stats(s);
+  const u = unitOf(s, id), k = u.k || 1, n = lvOf(s, id) - 1, b = stats(s);
   return { rank: u.rank, max: Math.round((u.hp + u.hpUp * n) * k * (id === s.partner ? 1.3 : 1)), atk: (u.atk + u.atkUp * n) * k + b.atk, mag: (u.mag + u.magUp * n) * k + b.atk, spd: u.spd * 20, def: (u.def + u.defUp * n) * k + b.def };
 }
 export function battleParty(s) {
@@ -160,8 +166,8 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {} 
   let gold = 0, exp = 0; const drops = [];
   for (const id of foes) { const f = FOES[id]; gold += f.gold; exp += f.exp; if (rnd() < f.drop[1]) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
   s.gold += gold; s.wins++;
-  const friend = befriend(s, foes, rnd, love);
-  return { ok: true, gold, exp, drops, friend, legend: unlockLegend(s), up: gainExp(s, exp) };
+  const up = gainExp(s, exp), friend = befriend(s, foes, rnd, love);
+  return { ok: true, gold, exp, drops, friend, legend: unlockLegend(s), up };
 }
 // レジェンド3体の鍵がそろった時、一度だけ大将が仲間になる
 export const legendGot = (s) => LEGEND.need.filter((id) => id in s.party.hp).length;

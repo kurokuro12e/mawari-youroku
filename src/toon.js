@@ -9,8 +9,20 @@ ramp.needsUpdate = true;
 export const INK = 0x2a1626;
 export const outlineUniforms = { uRes: { value: new THREE.Vector2(390, 464) }, uInk: { value: 1 } };
 
-export function toonMaterial(opts = {}) {
-  return new THREE.MeshToonMaterial({ gradientMap: ramp, ...opts });
+// gloss: 艶の強さ。丸い照り返しと、ふちの光を足す。地面など絵をはった面には出さない
+export function toonMaterial({ gloss, ...opts } = {}) {
+  const m = new THREE.MeshToonMaterial({ gradientMap: ramp, ...opts }), k = gloss ?? (opts.map ? 0 : 0.4);
+  if (k) m.onBeforeCompile = (s) => {
+    s.uniforms.uGloss = { value: k };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGloss;').replace('#include <opaque_fragment>', `
+      #if NUM_DIR_LIGHTS > 0
+      { vec3 gv = normalize(vViewPosition), gh = normalize(normalize(directionalLights[0].direction * 0.8 + vec3(0.0, 0.25, 0.0)) + gv); float gn = max(dot(normal, gh), 0.0), gr = 1.0 - max(dot(normal, gv), 0.0);
+        float gs = smoothstep(0.962, 0.985, gn) * 0.62 + pow(gn, 14.0) * 0.20 + smoothstep(0.55, 0.95, gr) * max(normal.y * 0.6 + 0.4, 0.0) * 0.26;
+        outgoingLight += mix(vec3(1.0), diffuseColor.rgb, 0.3) * gs * uGloss; }
+      #endif
+      #include <opaque_fragment>`);
+  };
+  return m;
 }
 
 const cache = new Map();

@@ -46,7 +46,7 @@ test('クエスト: 引き受ける前は拾えず、報酬は一度だけ', () 
   assert.ok(!R.pickOrb(s, 'nai').ok);
   const g = s.gold;
   assert.ok(R.claim(s).ok);
-  assert.equal(s.gold, g + 120); assert.equal(s.items.udewa, 1); assert.equal(s.lv, 2);
+  assert.equal(s.gold, g + 120); assert.equal(s.items.udewa, 1); assert.equal(R.lvOf(s, s.party.order[1]), 2);
   const t = decode(encode(s));                       // 保存して読み直しても二重に受け取れない
   assert.ok(!R.claim(t).ok); assert.equal(t.gold, s.gold);
 });
@@ -95,10 +95,10 @@ test('鍵: 仲間1体に1本、形と色がすべて違う。3度目には必ず
 test('7系統: 2段階はAかSまで進化し、タネは進化しない。古い段階の数が残っていても壊れない', () => {
   const want = { kazekomori: ['D', 15, 'A'], denchi: ['C', 30, 'S'], karebaku: ['D', 15, 'A'], kakiguma: ['D', 30, 'S'] };
   for (const [id, [a, lv, b]] of Object.entries(want)) {
-    const s = R.newState(); R.join(s, id); assert.equal(R.unitOf(s, id).rank, a); s.lv = lv - 1; assert.ok(!R.readyToEvolve(s));
-    s.lv = lv; assert.equal(R.readyToEvolve(s), id); assert.ok(UNITS[id].grow && UNITS[id].wisp.length === 3); R.evolve(s, id); assert.equal(R.unitOf(s, id).rank, b); s.lv = 50; assert.ok(!R.readyToEvolve(s));
+    const s = R.newState(); R.join(s, id); assert.equal(R.unitOf(s, id).rank, a); R.setLv(s, lv - 1); assert.ok(!R.readyToEvolve(s));
+    R.setLv(s, lv); assert.equal(R.readyToEvolve(s), id); assert.ok(UNITS[id].grow && UNITS[id].wisp.length === 3); R.evolve(s, id); assert.equal(R.unitOf(s, id).rank, b); R.setLv(s, 50); assert.ok(!R.readyToEvolve(s));
   }
-  for (const id of ['dongurin', 'kozenigani', 'kagitcho']) { const s = R.newState(); R.join(s, id); s.lv = 50; assert.ok(!R.readyToEvolve(s)); assert.ok(!R.nextForm(s, id)); }
+  for (const id of ['dongurin', 'kozenigani', 'kagitcho']) { const s = R.newState(); R.join(s, id); R.setLv(s, 50); assert.ok(!R.readyToEvolve(s)); assert.ok(!R.nextForm(s, id)); }
 });
 
 test('日記は3冊。たがいに混ざらず、前からの記録は日記1になる', () => {
@@ -115,4 +115,13 @@ test('野のきらきら: 陸の上に散らばり、拾うと10分は光らな�
   assert.ok(new Set(GLINTS.map((g) => g.item)).size >= 5);
   const s = full(), g = GLINTS.find((q) => q.item !== 'gold'), n = R.count(s, g.item); assert.equal(pickGlint(s, g, R.add).item, g.item); assert.equal(pickGlint(s, g, R.add), null); assert.equal(R.count(s, g.item), n + 1);
   const d = decode(encode(s)); assert.ok(!lit(d, g)); d.time += BACK; assert.ok(lit(d, g));
+});
+
+test('レベルは妖ごと: 隊の6体は全部、ひかえは半分。新しい仲間は隊の平均のレベル。前の記録は全員そのままのレベル', () => {
+  const s = full(), out = R.keysOf(s).find((k) => !s.party.order.includes(k)) || (R.join(s, 'kagitcho'), 'kagitcho'), a = s.party.order[0]; s.party.xp = {};
+  const up = R.gainExp(s, R.needExp(1)); assert.equal(R.lvOf(s, a), 2); assert.equal(R.lvOf(s, out), 1); assert.ok(up.includes(a) && !up.includes(out)); assert.equal(R.xpOf(s, out), R.needExp(1) / 2);
+  R.setLv(s, 9, a); assert.equal(R.lvOf(s, a), 9); assert.equal(R.lvOf(s, s.party.order[1]), 2); assert.ok(R.unitStats(s, a).atk > 0);
+  const id = Object.keys(UNITS).find((k) => !(k in s.party.hp)); R.join(s, id); assert.equal(R.lvOf(s, id), 3, '(9+2*5)/6');
+  assert.equal(R.lvOf(decode(encode(s)), a), 9); s.party.xp[a] = -1; assert.equal(decode(encode(s)), null);
+  const o = full(); delete o.party.xp; Object.assign(o, { v: 10, lv: 7, exp: R.needExp(6) + 3 }); const j = JSON.parse(encode(o)); j.v = 10; const d = decode(JSON.stringify(j)); for (const k of R.keysOf(d)) assert.equal(R.lvOf(d, k), 7); assert.ok(!('lv' in d));
 });

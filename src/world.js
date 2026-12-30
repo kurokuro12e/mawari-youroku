@@ -106,7 +106,7 @@ export class World {
     this.scene = scene; this.a = assets; this.t = 0;
     this.boxes = [];                                           // 四角い障害物 {x,z,w,d,h}
     this.zones = []; this.rounds = [];                                          // 丸い障害物 {x,z,r}
-    this.mat = toonMaterial({ vertexColors: true }); this.leaf = seeThrough(toonMaterial({ vertexColors: true })); this.sets = []; this.at = null;
+    this.mat = toonMaterial({ vertexColors: true }); this.leaf = seeThrough(toonMaterial({ vertexColors: true, gloss: 0.22 })); this.sets = []; this.at = null;
     this.map = paintMap();
     this.ground();
     this.town();
