@@ -2,7 +2,7 @@
 
 第1〜6版のファイルは使わない。見た目の承認後に進めるのがおすすめ。
 
-1. `tools/blender/out/hero_tpose.fbx` をMixamoの「Upload Character」に入れる（骨なし・1メッシュ・約14,000面・Tポーズ）。腰の鍵束は外してある。色はMixamoの画面に出ない場合があるが、問題ない。
+1. `tools/blender/out/hero_tpose.fbx` をMixamoの「Upload Character」に入れる（骨なし・1メッシュ・約16,100面・Tポーズ）。腰の鍵束は外してある。色はMixamoの画面に出ない場合があるが、問題ない。
 2. 印を置く: あご、両手首、両ひじ、両ひざ、足の付け根。Skeleton LOD は **No Fingers**。
 3. 動きを6つ選ぶ: 待機・歩く・走る・攻撃・やられ・勝利。歩く／走るは **In Place** に印を付ける。
 4. FBX（Without Skin、30fps）で保存し、会話に添付して戻す。リポジトリには入れない（`mixamo/` はgitの対象外）。
