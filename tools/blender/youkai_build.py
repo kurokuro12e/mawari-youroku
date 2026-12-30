@@ -16,8 +16,10 @@ from hani_build import haniusa, haniusa2, haniusa3  # noqa: E402
 from kasa_build import kasakura, kasakura2, kasakura3  # noqa: E402
 from wild_build import (dongurin, denchi, denchi2, kagitcho, kakiguma, kakiguma2, karebaku, karebaku2, kazekomori, kazekomori2,  # noqa: E402
                         kozenigani)
+from legend_build import gouga, rengesou, suiryu
+from tensei_build import tensei
 
-CAST = [chochiko, chochiko2, chochiko3, kasakura, kasakura2, kasakura3, haniusa, haniusa2, haniusa3, kazekomori, kazekomori2, denchi, denchi2, karebaku, karebaku2, dongurin, kozenigani, kakiguma, kakiguma2, kagitcho, kazenushi]
+CAST = [chochiko, chochiko2, chochiko3, kasakura, kasakura2, kasakura3, haniusa, haniusa2, haniusa3, kazekomori, kazekomori2, denchi, denchi2, karebaku, karebaku2, dongurin, kozenigani, kakiguma, kakiguma2, kagitcho, gouga, suiryu, rengesou, tensei, kazenushi]
 
 
 def seen(P, N, T):

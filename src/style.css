@@ -85,7 +85,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #tide{position:absolute;left:14px;top:21%;bottom:33%;width:16px;border:var(--line);border-radius:9px;background:linear-gradient(#0000 calc(25% - 1px),#fff6 0 calc(25% + 1px),#0000 0 calc(50% - 1px),#fff6 0 calc(50% + 1px),#0000 0 calc(75% - 1px),#fff6 0 calc(75% + 1px),#0000 0),#3c3a78}
 #tide i{position:absolute;left:0;right:0;bottom:0;height:var(--go,0%);border-radius:0 0 6px 6px;background:linear-gradient(var(--gold),var(--red));transition:height .3s}
 #tide img{position:absolute;left:50%;width:30px;height:30px;border-radius:50%;border:var(--line);background:var(--paper)}#tideF{top:-27px;transform:translateX(-50%);border-color:#8c2433!important}#tideA{bottom:var(--go,0%);transform:translate(-50%,50%);transition:bottom .3s}
-#flee{position:absolute;left:8px;top:max(8px,env(safe-area-inset-top));min-height:44px;font-size:14px;padding:0 12px}
+
 #foecards .foe{position:absolute;left:0;top:0;min-height:44px;padding:1px 9px 6px;background:#fff6e0e6;border-radius:11px;box-shadow:none;font-size:13px;line-height:1.5;white-space:nowrap;transition:none}
 .foe b,.fcard b{display:block}
 .foe i,.fcard i{display:block;height:10px;min-width:92px;border:2.5px solid var(--ink);border-radius:6px;background:#5b3550;overflow:hidden}
@@ -135,6 +135,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .corner{position:absolute;width:31%;height:31%;padding:7px 9px;display:flex;flex-direction:column;gap:3px;font-weight:900;font-size:clamp(15px,4.5vw,18px);line-height:1.25;white-space:nowrap;box-shadow:inset 0 0 0 3px #fff5}
 .corner:active:not(:disabled){transform:none;box-shadow:inset 0 0 0 3px #fff5;filter:brightness(.86)}.corner svg{width:34px;height:34px;fill:var(--paper);stroke:var(--ink);stroke-width:2.200;stroke-linejoin:round;stroke-linecap:round}.corner .d{fill:var(--red)}.corner .s{fill:none;stroke-width:3}
 #bWaza{left:5px;top:5px;align-items:flex-start;border-radius:18px 8px 8px 8px;background:var(--gold)}#bAim{right:5px;top:5px;align-items:flex-end;border-radius:8px 18px 8px 8px;background:#ff8a78}#bHarai{left:5px;bottom:5px;align-items:flex-start;justify-content:flex-end;border-radius:8px 8px 8px 18px;background:#c79bea}#bItem{right:5px;bottom:5px;align-items:flex-end;justify-content:flex-end;border-radius:8px 8px 18px 8px;background:#7fd6a0}
+/* 左下は、上に小さく「にげる」、下に「おはらい」。どちらの文字も輪にかくれない所に置く */
+#battle #bHarai{height:80px}#flee span{writing-mode:vertical-rl}#flee{position:absolute;left:5px;bottom:89px;width:31%;height:58px;min-height:0;padding:0 9px;display:flex;align-items:center;justify-content:flex-start;font-weight:900;font-size:15px;line-height:1.05;border-radius:8px;background:var(--paper);box-shadow:none}#flee:active:not(:disabled){transform:none;filter:brightness(.86)}.asking #flee{opacity:.28;pointer-events:none}
 .corner.glow{animation:cglow .5s infinite alternate}@keyframes cglow{to{filter:brightness(1.18);box-shadow:inset 0 0 0 5px #fff}}
 #bag,#quiz{position:absolute;inset:0;padding:10px 12px;background:var(--night);display:flex;flex-direction:column;gap:9px}
 .qhead{display:grid;grid-template-columns:52px 1fr;color:var(--paper);align-items:center;gap:0 10px;line-height:1.3}
@@ -261,9 +263,18 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #burst u{position:absolute;inset:0;background:#fffdf0;opacity:0}#burst.bang u{animation:bang .9s ease-out}
 @keyframes bang{0%{opacity:0}12%{opacity:.94}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#burst i{animation:none}#burst.bang u{animation:none}}
-/* 全画面のメニュー: 見出しの札をいちばん上に、その下に妖の姿、下から札のページ。姿のいらない札（.flat）は、ページだけで縦いっぱい */
-.menu{--mt:calc(max(9px,env(safe-area-inset-top)) + 53px)}
-.menu #app{grid-template-rows:59fr 41fr}.menu #top{margin-bottom:-22px}.menu #unit{top:calc(var(--mt) - 6px);bottom:22px}.menu #area,.menu #goal{display:none}
+/* 全画面のメニュー: 上に妖の姿、その下に札のページ、見出しの札は親指のとどくいちばん下。姿のいらない札（.flat）は、ページだけで縦いっぱい */
+.menu{--mb:calc(max(8px,env(safe-area-inset-bottom)) + 52px)}
+.menu #app{grid-template-rows:minmax(0,1fr) calc(41% + 46px)}.menu #top{margin-bottom:-22px}.menu #unit{top:max(4px,env(safe-area-inset-top));bottom:22px}.menu #sheet{bottom:calc(var(--mb) + 4px)}.menu #area,.menu #goal{display:none}
 .menu #bottom{z-index:4;border:var(--line);border-width:4px 0 0;border-radius:22px 22px 0 0;box-shadow:0 -5px 0 #2a162644;overflow:hidden}
-#mtabs{position:absolute;z-index:6;left:0;right:0;top:0;padding:max(9px,env(safe-area-inset-top)) 10px 8px;background:var(--night);border-bottom:4px solid var(--ink)}#mtabs .tabs.wide button{min-height:36px}
-.menu.flat #app{grid-template-rows:minmax(0,1fr)}.menu.flat #top{display:none}.menu.flat #bottom{border:0;border-radius:0}.menu.flat #sheet{top:calc(var(--mt) + 10px)}.menu #toast{top:calc(var(--mt) + 84px)}.menu.flat #toast{top:auto;bottom:calc(30px + env(safe-area-inset-bottom))}
+#mtabs{position:absolute;z-index:6;left:0;right:0;bottom:0;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:var(--night);border-top:4px solid var(--ink)}#mtabs .tabs.wide button{min-height:40px}
+.menu.flat #app{grid-template-rows:minmax(0,1fr)}.menu.flat #top{display:none}.menu.flat #bottom{border:0;border-radius:0}.menu.flat #sheet{top:max(14px,env(safe-area-inset-top) + 6px)}.menu #toast{top:calc(max(4px,env(safe-area-inset-top)) + 90px)}.menu.flat #toast{top:auto;bottom:calc(var(--mb) + 16px)}
+
+/* レジェンド */
+#keyget.three{grid-auto-flow:column;justify-content:center;gap:4vw}#keyget.three svg{height:62%}#keyget.three svg:nth-child(2){animation-delay:.25s;height:74%}#keyget.three svg:nth-child(3){animation-delay:.5s}
+.zcard.none.legend{border-color:var(--gold);border-left-color:var(--gold);color:#ffe9a8}.zcard.none.legend small{color:#d9d4f4;font-size:11px;white-space:nowrap;letter-spacing:-.04em}.zcard.none.legend b{font-size:13px}
+.tevo.seed.gold em{background:#d99a00!important}
+#keyget.three{gap:3vw}#keyget.three svg{height:52%}#keyget.three svg:nth-child(2){height:62%}
+.zcard.none.legend .rank{right:-5px;bottom:-5px;width:26px;height:28px;filter:none;opacity:1}
+#fronts{grid-template-columns:repeat(3,minmax(0,1fr))}.fcard{min-width:0}.fcard b.long{letter-spacing:-.13em;font-size:11.5px}
+.fcard i{min-width:0}.tstat div{grid-template-columns:4.6em 2.55em 1fr}@media (max-width:370px){.fcard b.long{font-size:10px}}

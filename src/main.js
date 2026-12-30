@@ -11,12 +11,12 @@ import { Pick, Show } from './pick.js';
 import { plate } from './team.js';
 import { Battle } from './battle.js';
 import { Stage, BattleView } from './battleview.js';
-import { UNITS, ITEMS, KEYS, STARTERS, SPAWNS } from './data.js';
+import { UNITS, ITEMS, KEYS, STARTERS, SPAWNS, LEGEND } from './data.js';
 import { keySvg } from './keys.js';
 import * as R from './rules.js';
 import { drawMap } from './minimap.js';
 import { Saver } from './save.js';
-import { startAudio, setVolume, sfx, music, musicState, pauseAudio } from './audio.js';
+import { startAudio, setVolume, sfx, music, musicState, pauseAudio, wake, readySong } from './audio.js';
 import * as ui from './ui.js';
 import * as loading from './loading.js';
 
@@ -168,7 +168,7 @@ async function starter() {
   ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); pick.close(); pick = null; mode = 'talk'; snap = true; ui.closeSheet(); $('area').hidden = false; $('fade').className = 'quick'; return id;
 }
 
-const refresh = () => { ui.hud(s); foes.boss = s.quest.nushi.step === 1; };
+const refresh = () => { ui.hud(s); foes.boss = s.quest.nushi.step === 1; foes.have = s.party.hp; };
 let saveBad = false, autoT = 0;
 function save(backup, loud) {
   s.pos = { x: hero.p.x, z: hero.p.z, rot: hero.rot };
@@ -219,14 +219,21 @@ async function fight(f, first) {
   if (mode !== 'walk' || !R.teamSize(s)) return;
   const boss = f.d.boss;
   mode = 'meet'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; sfx('meet');
+  const leg = f.d.legend && f.d.kind;
+  if (leg) {                                                     // 名所の主。いどむかどうか、先に聞く
+    await ui.say(UNITS[leg].name, LEGEND.meet[leg]); ui.sheet();
+    const go = await ui.choose(`ランクA「${UNITS[leg].name}」にいどみますか？`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd();
+    if (!go) { const a = Math.atan2(hero.p.x - f.p.x, hero.p.z - f.p.z); foes.calm(1); place({ x: f.p.x + Math.sin(a) * 4.5, z: f.p.z + Math.cos(a) * 4.5, rot: a }); $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
+    save(true);
+  }
   if (boss) {
-    await ui.say(NUSHI.name, 'ゴオオ……。この風は、ぜんぶ、おれのものだ……！'); ui.sheet();
+    readySong('boss'); await ui.say(NUSHI.name, 'ゴオオ……。この風は、ぜんぶ、おれのものだ……！'); ui.sheet();
     const go = await ui.choose(`${NUSHI.name}にいどみますか？`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd();
     if (!go) { foes.calm(1); place({ x: NUSHI.x, z: NUSHI.z + 5, rot: 0 }); $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
     save(true);
   }
   $('fade').className = 'on quick'; await wait(260); await call([...teamKeys(s), ...f.d.foes.map((k) => modelKey(k))]);
-  music(boss ? null : 'battle');                                 // 章ボスの曲は、まだない
+  music(boss ? 'boss' : 'battle');
   const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, first }), fresh = !s.wins;
   mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1) }); $('fade').className = 'quick';
   if (fresh && !first) view.say('輪をまわして、鍵をえらぼう');
@@ -251,7 +258,7 @@ async function fight(f, first) {
   ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); view.close(); tidy();
   if (result === 'lose') { place({ x: -7.6, z: 0.6, rot: 0.4 }); foes.calm(5); ui.toast(r.lost ? `里へ運ばれた。${r.lost}Gを落としてしまった` : '里へ運ばれた', true); }
   if (result === 'flee') foes.calm(5);
-  snap = true; hero.play('idle'); $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh(); save(true); $('fade').className = 'quick';
+  snap = true; hero.play('idle'); $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh(); save(true); if (r.legend) { await legend(r.legend); return; } $('fade').className = 'quick';
 }
 $('top').addEventListener('pointerdown', () => { if (document.body.classList.contains('cine')) ui.talkNext(); });
 $('talk').addEventListener('pointerdown', (e) => { e.stopPropagation(); ui.talkNext(); });
@@ -259,17 +266,36 @@ $('bottom').addEventListener('pointerdown', (e) => { if ((mode === 'battle' || (
 $('mapbox').onclick = () => { if (mode !== 'walk') return; const on = $('play').classList.toggle('big'); sfx(on ? 'ok' : 'back'); $('mapbox').setAttribute('aria-label', on ? '地図をとじる' : '地図を大きくする'); input.reset(); mapT = 1; };
 $('act').onclick = () => { if (mode === 'walk' && near) speak(near); };
 // ---- 進化。レベルがとどいた子から、野か里に立っている時に1段ずつ
-async function evolve() {
+async function cineOn() {                                      // 進化と解放は全画面で見せる
   mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; $('play').classList.remove('big');
-  $('fade').className = 'on quick'; await wait(260); music(null); document.body.classList.add('cine'); resize();   // 進化は全画面で見せる
+  $('fade').className = 'on quick'; await wait(260); music(null); document.body.classList.add('cine'); resize();
+}
+async function cineOff() {
+  ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); $('burst').hidden = true; document.body.classList.remove('cine'); present(null); ui.closeSheet(); resize(); $('menu').disabled = false; input.enabled = true; snap = true; mode = 'walk'; areaNow = ''; refresh(); $('fade').className = 'quick';
+}
+async function burst(id, form) {
+  const bu = $('burst'); bu.style.setProperty('--c', '#' + UNITS[id].wisp[1].toString(16).padStart(6, '0')); bu.className = ''; bu.hidden = false; bu.offsetWidth; bu.className = 'on';
+  await show.evolve(form, () => { bu.className = 'bang'; });
+}
+// ---- レジェンド3体がそろった時、大将が雲にのってあらわれる
+async function legend(id) {
+  await cineOn(); await call([modelKey(id)]); present(id); $('unit').hidden = true; show.hide(true); ui.sheet(); $('fade').className = 'quick'; sfx('quest');
+  const g = $('keyget'); g.innerHTML = LEGEND.need.map((k) => keySvg(k)).join(''); g.classList.add('three'); g.hidden = false;
+  await ui.say('', `${LEGEND.need.map((k) => UNITS[k].name).join('・')}。三本の鍵が、ひとりでに鳴りはじめた……！`); await ui.say('', '空がひらいて、金色の雲がおりてくる！'); ui.talkEnd(); g.hidden = true; g.classList.remove('three'); sfx('warn');
+  show.hide(false); await burst(id, 0); sfx('clear'); $('unit').hidden = false; plate(s, id); $('unit').querySelector('.uword').remove();
+  await ui.say('', `レジェンド妖怪「${UNITS[id].name}」が解放された！`); await ui.say(UNITS[id].name, UNITS[id].friend);
+  await ui.say('', `約束の証に「${KEYS[id].name}」をもらった！`); await ui.say(UNITS[id].name, KEYS[id].promise.slice(1, -1));
+  await ui.say('', s.party.order.includes(id) ? '輪のあいた枠に、鍵を通した。いっしょに戦える！' : 'メニューの「へんせい」で、隊に入れられる。'); await cineOff();
+}
+async function evolve() {
+  await cineOn();
   for (let id; (id = R.readyToEvolve(s));) {
     const old = R.unitOf(s, id), n = R.nextForm(s, id), f = R.formOf(s, id); await call([modelKey(id, f), modelKey(id, f + 1)]); present(id); show.frame(false, R.formOf(s, id) + 1); $('unit').querySelector('.uword').remove(); resize(); show.frame(false, f + 1); ui.sheet(); $('fade').className = 'quick'; sfx('quest');
     await ui.say('', `${old.name}${UNITS[id].grow}`); ui.talkEnd(); sfx('warn');
-    const bu = $('burst'); bu.style.setProperty('--c', '#' + UNITS[id].wisp[1].toString(16).padStart(6, '0')); bu.className = ''; bu.hidden = false; bu.offsetWidth; bu.className = 'on';
-    await show.evolve(R.formOf(s, id) + 1, () => { bu.className = 'bang'; }); R.evolve(s, id); save(true); sfx('clear'); plate(s, id); $('unit').querySelector('.uword').remove();
+    await burst(id, R.formOf(s, id) + 1); R.evolve(s, id); save(true); sfx('clear'); plate(s, id); $('unit').querySelector('.uword').remove();
     await ui.say('', `${old.name}は「${n.name}」に進化した！`); await ui.say('', `ランクが ${old.rank} から ${n.rank} に上がった！`); if (n.waza) await ui.say('', `わざが「${n.waza.name}」にかわった！`);
   }
-  ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); $('burst').hidden = true; document.body.classList.remove('cine'); present(null); ui.closeSheet(); resize(); $('menu').disabled = false; input.enabled = true; snap = true; mode = 'walk'; areaNow = ''; refresh(); $('fade').className = 'quick';
+  await cineOff();
 }
 // 隊編成の間だけ、上画面を選んだ妖の姿にかえる
 function present(id, list) {
@@ -286,7 +312,7 @@ $('menu').onclick = async () => {
   document.body.classList.remove('menu', 'flat'); $('mtabs').hidden = true; present(null); ui.closeSheet(); input.enabled = true; mode = 'walk'; save();
 };
 addEventListener('keydown', (e) => { if (['Enter', 'Space'].includes(e.code) && !e.repeat && document.activeElement?.tagName !== 'BUTTON') { if (!ui.talkNext() && mode === 'walk' && near) speak(near); } });
-addEventListener('visibilitychange', () => pauseAudio(document.hidden)); addEventListener('pointerdown', () => pauseAudio(false), true);
+addEventListener('visibilitychange', () => pauseAudio(document.hidden)); addEventListener('pageshow', () => pauseAudio(false)); for (const t of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(t, () => wake(true), true);
 for (const t of ['visibilitychange', 'pagehide']) addEventListener(t, () => { if (mode === 'walk' && (document.hidden || t === 'pagehide')) save(); });
 
 // ---- カメラ: 後ろ斜め上から追う。上画面を横になぞると見回せる

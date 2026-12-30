@@ -30,7 +30,7 @@ export class Pick {
 }
 
 // 隊編成の上画面: 選んだ妖を1体、石の台の上に大きく見せる
-const SIZE = { chochiko: [0.80, 0.50], haniusa: [0.86, 0.50], kasakura: [0.86, 0.50],  kazekomori: [0.72, 0.5], denchi: [0.98, 0.5], karebaku: [0.94, 0.5], kakiguma: [0.80, 0.5], dongurin: [0.92, 0.5], kozenigani: [0.86, 0.5], kagitcho: [0.88, 0.5] };
+const SIZE = { chochiko: [0.80, 0.50], haniusa: [0.86, 0.50], kasakura: [0.86, 0.50],  kazekomori: [0.72, 0.5], denchi: [0.98, 0.5], karebaku: [0.94, 0.5], kakiguma: [0.80, 0.5], dongurin: [0.92, 0.5], kozenigani: [0.86, 0.5], kagitcho: [0.88, 0.5], gouga: [0.86, 0.5], suiryu: [0.86, 0.5], rengesou: [0.80, 0.5], tenshou: [0.80, 0.5] };
 export class Show {
   constructor(stage) {
     this.st = stage; this.t = 0; this.pop = 0; this.root = new THREE.Group(); this.list = {};
@@ -55,6 +55,7 @@ export class Show {
     for (const [k, y] of Object.entries(this.list)) { y.obj.visible = k === id; k === id ? y.wake() : y.sleep(); }
     this.list[id].cheer();
   }
+  hide(on) { this.list[this.id].obj.scale.setScalar(on ? 0.0001 : 1.36 * SIZE[this.id][0]); }   // 解放の前は、台だけを見せる
   // 進化: 光の姿になってふるえ、狐火の玉が集まり、はじけて新しい姿に
   // bang: はじける瞬間に呼ぶ（全画面の光）
   evolve(form, bang) {

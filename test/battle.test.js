@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../src/battle.js';
 import * as R from '../src/rules.js';
-import { FOES, RANKS, SPAWNS, STARTERS, UNITS } from '../src/data.js';
+import { FOES, LEGEND, RANKS, SPAWNS, STARTERS, UNITS } from '../src/data.js';
 import { Saver, encode, decode } from '../src/save.js';
 
 const rng = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -110,7 +110,7 @@ test('強さの調整: 300戦の勝率と長さ', () => {
   assert.ok(rows.b4[0].win >= 0.8 && rows.b4[1].win < 0.2 && rows.b4[0].t > 45 && rows.b4[0].t < 150, 'ヌシは、したくをして予告に応じれば勝てる');
   assert.ok(rows['2体'][1].win < 0.5, '2体を放置では勝ちにくい');
   for (const pal of ['chochiko', 'haniusa', 'kasakura']) { const r = [['karebaku'], ['kakiguma', 'kakiguma'], ['kazenushi']].map((f, i) => { let win = 0, t = 0; for (let k = 0; k < 30; k++) { const b = play(f, k * 11 + 5, [1, 2, 4][i], 0.9, pal); win += b.result === 'win'; t += b.time; } return [win / 30, t / 30]; }); console.log('相棒', pal, r.map((x) => `${x[0].toFixed(2)} ${x[1].toFixed(0)}秒`).join(' / ')); assert.ok(r.every((x) => x[0] >= 0.8 && x[1] < 150), `${pal} でも進める`); }
-  assert.equal(new Set(SPAWNS.filter((x) => !x.boss).map((x) => x.move)).size, 3);
+  assert.equal(new Set(SPAWNS.filter((x) => !x.boss && !x.legend).map((x) => x.move)).size, 3);
 });
 
 test('章ボス: わざで吸いこみを止める。間に合わないと輪が半回転', () => {
@@ -147,10 +147,10 @@ test('少ない仲間: 1〜3体でも、予告に応じれば勝てる。あい�
 });
 
 test('ランク: 相棒3体は低め、ヌシは高く、全員に決まっている。能力もそろっている', () => {
-  const n = (r) => RANKS.indexOf(r); assert.deepEqual(RANKS, ['E', 'D', 'C', 'B', 'A', 'S']);
+  const n = (r) => RANKS.indexOf(r); assert.deepEqual(RANKS, ['E', 'D', 'C', 'B', 'A', 'S', 'SS']);
   for (const u of [...Object.values(UNITS), ...Object.values(FOES)]) assert.ok(n(u.rank) >= 0, u.name);
   for (const id of Object.keys(STARTERS)) assert.equal(UNITS[id].rank, 'D');
-  assert.ok(n(FOES.kazenushi.rank) >= n('A')); assert.ok(Object.values(FOES).every((f) => f.boss || n(f.rank) < n(FOES.kazenushi.rank)));
+  assert.ok(n(FOES.kazenushi.rank) >= n('A')); assert.ok(Object.values(FOES).every((f) => f.boss || f.legend || n(f.rank) < n(FOES.kazenushi.rank)));
   const s = R.newState(); for (const id of Object.keys(UNITS)) { const t = R.unitStats(s, id); for (const k of ['max', 'atk', 'mag', 'def', 'spd']) assert.ok(t[k] > 0, id + k); }
   const a = R.unitStats(s, 'kasakura').mag; s.lv = 5; assert.ok(R.unitStats(s, 'kasakura').mag > a, 'レベルで、ようりょくものびる');
 });
@@ -192,4 +192,22 @@ test('版8の記録: 仮の姿だった5体は、鍵の数も並びも体力も�
   const old = ['togemari', 'chochiko', 'kinoko', 'kazane', 'rinne', 'fuwari'], o = R.newState(); Object.assign(o, { v: 8, partner: 'chochiko', lv: 5 });
   o.party = { order: old, hp: Object.fromEntries(old.map((k, i) => [k, (i + 1) / 10])), met: { rinne: 1 }, form: {} }; const j = JSON.parse(encode(o)); j.v = 8; const d = decode(JSON.stringify(j));
   assert.deepEqual(d.party.order, ['kakiguma', 'chochiko', 'karebaku', 'kazekomori', 'dongurin', 'denchi']); assert.deepEqual(Object.values(d.party.hp), [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]); assert.deepEqual(d.party.met, { dongurin: 1 }); assert.equal(R.keysOf(d).length, 6);
+});
+
+test('レジェンド: 3体は勝てば必ず仲間に。そろった時に一度だけ、SSの大将が解放される', () => {
+  const s = all(R.newState()), win = (f) => R.finishBattle(s, { result: 'win', allies: [], foes: [f], token: {} }, () => 0.99);
+  for (const k of LEGEND.need) { assert.equal(UNITS[k].rank, 'A'); assert.equal(FOES[k].rank, 'A'); assert.ok(SPAWNS.some((x) => x.kind === k && x.legend)); }
+  assert.deepEqual(Object.keys(UNITS).filter((k) => UNITS[k].rank === 'SS'), [LEGEND.id]); assert.ok(!(LEGEND.id in FOES), '野には出ない');
+  assert.equal(R.unlockLegend(s), null);
+  let r = win('rengesou'); assert.equal(r.friend, 'rengesou'); assert.equal(r.legend, null); r = win('gouga'); assert.equal(r.legend, null); assert.equal(R.legendGot(s), 2);
+  assert.equal(R.finishBattle(s, { result: 'lose', allies: [], foes: ['suiryu'], token: {} }).legend, undefined); assert.ok(!('suiryu' in s.party.hp), '負けたら仲間にならない');
+  const token = {}; r = R.finishBattle(s, { result: 'win', allies: [], foes: ['suiryu'], token }, () => 0.99); assert.equal(r.friend, 'suiryu'); assert.equal(r.legend, 'tenshou'); assert.ok(!R.finishBattle(s, { result: 'win', allies: [], foes: ['suiryu'], token }).ok);
+  assert.equal(win('karebaku').legend, null, '二度は出ない'); assert.ok('tenshou' in decode(encode(s)).party.hp); assert.equal(R.nextForm(s, 'tenshou'), null);
+});
+test('レジェンド3体の強さ: きたえて予告に応じれば勝てる。はじめたばかりや放置では勝てない', () => {
+  for (const k of LEGEND.need) {
+    const row = [[3, 0.9], [6, 0.9], [9, 0.9], [9, 0]].map(([lv, skill]) => { let w = 0, t = 0; for (let i = 0; i < 30; i++) { const b = play([k], i * 7 + 3, lv, skill); w += b.result === 'win'; t += b.time; } return [w / 30, t / 30]; });
+    console.log(UNITS[k].name, ['Lv3', 'Lv6', 'Lv9', 'Lv9放置'].map((n, i) => `${n} ${row[i][0].toFixed(2)} ${row[i][1].toFixed(0)}秒`).join(' / '));
+    assert.ok(row[2][0] >= 0.85 && row[2][1] > 25 && row[2][1] < 130, k); assert.ok(row[0][0] < 0.5, k + ' 早すぎ'); assert.ok(row[3][0] < row[2][0], k + ' 放置');
+  }
 });

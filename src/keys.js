@@ -18,8 +18,12 @@ const BOW = {
   dongurin: polar((a) => 0.90 + peak(a, 0, 14, 0.36) + 0.14 * Math.max(0, Math.cos(a)) + peak(a, 180, 50, 0.24) ** 1.3), // どんぐり
   kozenigani: polar((a) => 0.90 + peak(a, 52, 16, 0.44) + peak(a, -52, 16, 0.44) + peak(a, 122, 12, 0.22) + peak(a, -122, 12, 0.22)), // かに
   kagitcho: polar((a) => 0.72 + 0.42 * Math.abs(Math.cos(a * 1.5)) ** 0.6),                                             // 三つ葉の古鍵
+  gouga: polar((a) => 0.84 + peak(a, 62, 22, 0.50) + peak(a, -62, 22, 0.50) + peak(a, 0, 16, 0.22)),                      // 牙
+  suiryu: polar((a) => 0.88 + peak(a, 0, 26, 0.18) + 0.12 * Math.cos(a * 5) + peak(a, 180, 40, 0.18)),                   // 波と皿
+  rengesou: polar((a) => 0.70 + 0.48 * Math.abs(Math.cos(a * 4)) ** 0.8, 96),                                           // 蓮の花
+  tenshou: polar((a) => 0.80 + peak(a, 0, 20, 0.30) + peak(a, 34, 16, 0.50) + peak(a, -34, 16, 0.50) + 0.10 * Math.max(0, Math.cos(a * 6 + Math.PI))),   // 羽かざりの冠
 };
-const TEETH = { kazekomori: [[-1, 20], [-11, 12], [-21, 20]], denchi: [[-1, 22], [-12, 22]], karebaku: [[-1, 14], [-12, 20], [-24, 14]], kakiguma: [[-3, 20], [-22, 20]], dongurin: [[-1, 16], [-20, 20]], kozenigani: [[-1, 20], [-10, 20], [-24, 12]], kagitcho: [[-1, 24], [-14, 14], [-26, 24]], chochiko: [[-1, 14], [-13, 20]], haniusa: [[-1, 18], [-13, 18], [-25, 12]], kasakura: [[-4, 20]] };
+const TEETH = { gouga: [[-1, 22], [-11, 14], [-21, 22], [-31, 14]], suiryu: [[-1, 14], [-14, 24]], rengesou: [[-1, 20], [-12, 14], [-26, 20]], tenshou: [[-1, 26], [-12, 26], [-24, 16]], kazekomori: [[-1, 20], [-11, 12], [-21, 20]], denchi: [[-1, 22], [-12, 22]], karebaku: [[-1, 14], [-12, 20], [-24, 14]], kakiguma: [[-3, 20], [-22, 20]], dongurin: [[-1, 16], [-20, 20]], kozenigani: [[-1, 20], [-10, 20], [-24, 12]], kagitcho: [[-1, 24], [-14, 14], [-26, 24]], chochiko: [[-1, 14], [-13, 20]], haniusa: [[-1, 18], [-13, 18], [-25, 12]], kasakura: [[-4, 20]] };
 
 // 歯が上、頭が下（輪に通すと外向きに開く向き）。頭の中心は (40,118)、全体は 80×160
 export function keySvg(id, short = false) {
@@ -65,8 +69,8 @@ export class Door {
 }
 
 // ランクの印。六つ輪にちなんだ、角の丸い六角の札
-const RANK = { E: ['#9a94ad', '#c4bfd3'], D: ['#3f9d5c', '#7ed08e'], C: ['#2f7fd0', '#79b9f2'], B: ['#8a4fc8', '#bf92ee'], A: ['#e0492f', '#ff8f68'], S: ['#e9a400', '#ffe27a'] };
+const RANK = { E: ['#9a94ad', '#c4bfd3'], D: ['#3f9d5c', '#7ed08e'], C: ['#2f7fd0', '#79b9f2'], B: ['#8a4fc8', '#bf92ee'], A: ['#e0492f', '#ff8f68'], S: ['#e9a400', '#ffe27a'], SS: ['#d3246e', '#ffd84a'] };
 export function rankSvg(r) {
   const [c, l] = RANK[r];
-  return `<svg class="rank" viewBox="0 0 44 48" role="img" aria-label="ランク${r}"><path d="M22 4 39 13.500V34.500L22 44 5 34.500V13.500z" fill="${c}" stroke="#2a1626" stroke-width="7" stroke-linejoin="round"/><path d="M22 4 39 13.500V34.500L22 44 5 34.500V13.500z" fill="${c}" stroke="${l}" stroke-width="2.500" stroke-linejoin="round"/><path d="M22 7 36.500 15v6C28 17 16 17 7.500 21v-6z" fill="${l}" opacity=".55"/><text x="22" y="33.500" text-anchor="middle" font-family="Mawari" font-weight="900" font-size="28" fill="#fff" stroke="#2a1626" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${r}</text></svg>`;
+  return `<svg class="rank" viewBox="0 0 44 48" role="img" aria-label="ランク${r}"><path d="M22 4 39 13.500V34.500L22 44 5 34.500V13.500z" fill="${c}" stroke="#2a1626" stroke-width="7" stroke-linejoin="round"/><path d="M22 4 39 13.500V34.500L22 44 5 34.500V13.500z" fill="${c}" stroke="${l}" stroke-width="2.500" stroke-linejoin="round"/><path d="M22 7 36.500 15v6C28 17 16 17 7.500 21v-6z" fill="${l}" opacity=".55"/><text x="22" y="33.500" text-anchor="middle" font-family="Mawari" font-weight="900" font-size="${r.length > 1 ? 22 : 28}" ${r.length > 1 ? 'textLength="29" lengthAdjust="spacingAndGlyphs"' : ''} fill="#fff" stroke="#2a1626" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${r}</text></svg>`;
 }

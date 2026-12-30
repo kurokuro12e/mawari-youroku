@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { toonMaterial, addOutline, unpack } from './toon.js';
 import { UNITS } from './data.js';
+import { Aura } from './aura.js';
 
 const mat = toonMaterial({ vertexColors: true });
 const base = {}, tmp = new THREE.Vector3(), jobs = {}, live = new Set(), lost = new Set();
@@ -46,7 +47,7 @@ function build(id) {
   m.castShadow = true;   // 自分の影で顔が暗くならないよう、影は受けない
   return m.clone();
 }
-const PARTS = ['eye', 'shut', 'flame', 'flame2', 'flame3', 'aura', 'sac', 'float'], FLY = { kazekomori: 0.20 };
+const PARTS = ['eye', 'shut', 'flame', 'flame2', 'flame3', 'aura', 'sac', 'float'], FLY = { kazekomori: 0.20, tenshou: 0.10 }, AURA = new Set(['tenshou']);
 export class Youkai {
   // awake=false なら、wake() するまでモデルを読まない（遠くの妖や、隊にいない妖）
   constructor(name, form = 0, awake = true) {
@@ -56,14 +57,14 @@ export class Youkai {
   }
   get want() { return faceKey(this.name, this.form); }
   wake() { if (!live.has(this)) { live.add(this); this.dress(); } return this; }
-  sleep() { live.delete(this); if (this.body) this.obj.remove(this.body); this.body = this.id = null; this.fires = []; return this; }
+  sleep() { live.delete(this); this.aur?.dispose(); this.aur = null; if (this.body) this.obj.remove(this.body); this.body = this.id = null; this.fires = []; return this; }
   // 進化の段階ごとの姿に作りかえる。まだ読んでいなければ、届くまでは前の姿のまま
   setForm(n) { if (this.form !== n) { this.form = n; if (live.has(this)) this.dress(); } return this; }
   // 部品: 目・閉じた目・炎・大ぶくろ・まわりにうかぶ物
   dress() {
     const id = this.want; if (this.id === id && !lost.has(id)) return;
     if (!jobs[id]?.done && !lost.has(id)) { ready([id]); return; }
-    this.id = id; if (this.body) this.obj.remove(this.body); this.body = build(id); this.obj.add(this.body); this.fires = [];
+    this.id = id; if (this.body) this.obj.remove(this.body); this.body = build(id); this.obj.add(this.body); this.fires = []; this.aur?.dispose(); this.aur = AURA.has(id) && base[id] && !this.plain ? new Aura() : null; if (this.aur) this.obj.add(this.aur.obj);
     for (const k of PARTS) {
       this[k === 'float' ? 'around' : k] = null; if (!base[`${id}@${k}`]) continue;
       const p = build(`${id}@${k}`); this.body.add(p); if (k === 'float') this.around = p; else if (!k.startsWith('flame')) this[k] = p;
@@ -78,6 +79,7 @@ export class Youkai {
     for (const [k, v] of [['lunge', 2.8], ['shake', 3.2], ['pop', 2]]) this[k] = Math.max(0, this[k] - dt * v);
     this.fall += ((this.down ? 1 : 0) - this.fall) * Math.min(1, dt * 7);
     if (!this.body) return;                                    // まだ読んでいる途中
+    this.aur?.update(dt, (1 + 0.55 * Math.sin(this.lunge * Math.PI) + 0.6 * Math.sin(this.pop * Math.PI) + 0.06 * Math.sin(this.t * 1.3)) * (1 - this.fall));   // 気は、喜ぶ時に噴き上がる。戦闘の前衛（plain）には出さない
     if (this.shut) { if ((this.blink -= dt) < -0.12) this.blink = 2 + Math.random() * 3; const c = this.down || this.blink < 0 || this.shake > 0.3; this.shut.visible = c; this.eye.visible = !c; }
     this.fires.forEach(({ p, root }, i) => {                    // 炎は根元を中心に、ゆらぎながら伸び縮みする
       const w = this.t + i * 1.9, big = 1 + 0.05 * Math.sin(w * 1.7) + 0.22 * Math.sin(this.lunge * Math.PI) + 0.2 * Math.sin(this.pop * Math.PI) - 0.3 * this.fall, side = 1 - (big - 1) * 0.3;

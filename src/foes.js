@@ -7,9 +7,9 @@ const ang = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export class Foes {
   constructor(scene, world) {
     this.world = world;
-    this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind, 0, false); y.obj.scale.setScalar(d.boss ? 1.6 : 1.15); scene.add(y.obj); return { d, y, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false }; });
+    this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind, 0, false); y.obj.scale.setScalar(d.boss ? 1.6 : d.legend ? 1.5 : 1.15); scene.add(y.obj); return { d, y, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false }; });
   }
-  open(f) { return !f.d.boss || !!this.boss; }                 // ヌシは、引き受けている間だけ現れる
+  open(f) { return f.d.legend ? !(f.d.kind in (this.have || {})) : !f.d.boss || !!this.boss; }   // ヌシは引き受けている間だけ、レジェンドは仲間になるまで現れる
   beaten(f) { f.dead = 75; f.y.obj.visible = false; }
   calm(sec) { for (const f of this.list) f.calm = Math.max(f.calm, sec); }
   // 触れたら { foe, first } を返す
@@ -25,7 +25,7 @@ export class Foes {
       let sp = 0, to = null;
       const home = Math.hypot(f.p.x - f.d.x, f.p.z - f.d.z), front = Math.abs(ang(Math.atan2(dx, dz) - f.rot)) < 1.25;
       const was = f.alert;
-      if (f.d.boss) { if (d < 14) f.rot += ang(Math.atan2(dx, dz) - f.rot) * Math.min(1, dt * 3); if (active && d < 2.3 && !f.calm && !hit) hit = { foe: f, first: false }; } else if (active) {
+      if (f.d.boss || f.d.legend) { if (d < 14) f.rot += ang(Math.atan2(dx, dz) - f.rot) * Math.min(1, dt * 3); if (active && d < 2.3 && !f.calm && !hit) hit = { foe: f, first: false }; } else if (active) {
         if (f.d.move !== 'roam' && !f.calm && d < (f.alert ? 9 : 6.2) && home < 11 && (f.alert || front || d < 2.2)) f.alert = true; else f.alert = false;
         if (f.alert && !was) f.y.cheer();
         if (f.alert) { const k = f.d.move === 'chase' ? 1 : -1; to = Math.atan2(dx * k, dz * k); sp = f.d.move === 'chase' ? 4.0 : 4.3; } else {

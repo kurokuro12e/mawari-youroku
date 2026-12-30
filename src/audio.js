@@ -1,24 +1,29 @@
 // 効果音（すべてその場で合成するオリジナル）と、作者が用意した曲
 // loop=くり返す所（秒）。tools/bgm_loop.py が出した値。db=効果音がうもれない大きさ
-const BGM = { battle: { loop: [2936104 / 44100, 5708104 / 44100], db: -11 }, field: { loop: [3490000 / 44100, 6312400 / 44100], db: -14, keep: true }, town: { loop: [1222721 / 44100, 5456211 / 44100], db: -14, keep: true } };   // keep=次は続きから鳴らす
+const BGM = { battle: { loop: [2936104 / 44100, 5708104 / 44100], db: -11 }, field: { loop: [3490000 / 44100, 6312400 / 44100], db: -14, keep: true }, town: { loop: [1222721 / 44100, 5456211 / 44100], db: -14, keep: true }, boss: { loop: [1071851 / 44100, 6069851 / 44100], db: -11, later: true } };   // keep=次は続きから鳴らす  later=いる時に読む（曲を広げるとメモリを使うため）
 const songs = {}; let want = null, now = null;
 let T, bus, ready = false, vol = 0.8, starting;
 const v = {};
+let stale = false, dead = false, checking = false;              // stale=画面を閉じたあと、鳴っているかまだ確かめていない  dead=戻しても鳴らなかった
 export async function startAudio() {
   if (ready || starting) return starting;
   return (starting = (async () => {
     T = await import('tone');
-    await T.start();
-    bus = new T.Volume(0).toDestination();
-    const rev = new T.Reverb({ decay: 1.6, wet: 0.22 }).connect(bus);
-    v.blip = new T.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.002, decay: 0.05, sustain: 0, release: 0.03 }, volume: -20 }).connect(bus);
-    v.ui = new T.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.002, decay: 0.07, sustain: 0, release: 0.04 }, volume: -22 }).connect(bus);
-    v.bell = new T.PolySynth(T.FMSynth, { harmonicity: 3.01, modulationIndex: 6, envelope: { attack: 0.002, decay: 0.5, sustain: 0, release: 0.4 }, volume: -15 }).connect(rev);
-    v.pad = new T.PolySynth(T.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.02, decay: 0.3, sustain: 0.3, release: 0.6 }, volume: -14 }).connect(rev);
-    v.step = new T.NoiseSynth({ noise: { type: 'brown' }, envelope: { attack: 0.002, decay: 0.05, sustain: 0 }, volume: -24 }).connect(bus);
-    v.thud = new T.MembraneSynth({ pitchDecay: 0.03, octaves: 3, envelope: { attack: 0.001, decay: 0.16, sustain: 0, release: 0.05 }, volume: -12 }).connect(bus);
-    ready = true; setVolume(vol); for (const k of Object.keys(BGM)) load(k);
+    await Promise.race([T.start(), new Promise((r) => setTimeout(r, 1200))]);   // 許しが出るまで待ち続ける機種では、先に用意だけして、次のタップで鳴らす
+    make(); stale = raw().state !== 'running';
+    ready = true; setVolume(vol); for (const k of Object.keys(BGM)) if (!BGM[k].later) load(k);
   })().catch(() => { starting = null; }));
+}
+const raw = () => T.getContext().rawContext;
+function make() {
+  bus = new T.Volume(0).toDestination();
+  const rev = new T.Reverb({ decay: 1.6, wet: 0.22 }).connect(bus);
+  v.blip = new T.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.002, decay: 0.05, sustain: 0, release: 0.03 }, volume: -20 }).connect(bus);
+  v.ui = new T.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.002, decay: 0.07, sustain: 0, release: 0.04 }, volume: -22 }).connect(bus);
+  v.bell = new T.PolySynth(T.FMSynth, { harmonicity: 3.01, modulationIndex: 6, envelope: { attack: 0.002, decay: 0.5, sustain: 0, release: 0.4 }, volume: -15 }).connect(rev);
+  v.pad = new T.PolySynth(T.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.02, decay: 0.3, sustain: 0.3, release: 0.6 }, volume: -14 }).connect(rev);
+  v.step = new T.NoiseSynth({ noise: { type: 'brown' }, envelope: { attack: 0.002, decay: 0.05, sustain: 0 }, volume: -24 }).connect(bus);
+  v.thud = new T.MembraneSynth({ pitchDecay: 0.03, octaves: 3, envelope: { attack: 0.001, decay: 0.16, sustain: 0, release: 0.05 }, volume: -12 }).connect(bus);
 }
 // 32kHzで広げて、メモリを3割へらす（曲のファイルには、それより高い音がほぼ入っていない）
 async function decode(b) {
@@ -29,24 +34,54 @@ async function load(name) {
   if (songs[name]) return; songs[name] = {};
   try {
     const e = document.getElementById(`bgm-${name}`), b = e ? Uint8Array.from(atob(e.textContent.trim()), (c) => c.charCodeAt(0)).buffer : await fetch(`bgm/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
-    const { loop, db } = BGM[name], p = new T.Player(new T.ToneAudioBuffer(await decode(b))).connect(bus); e?.remove();
-    p.volume.value = db; p.loop = true; p.setLoopPoints(...loop); p.fadeOut = 0.5; if (BGM[name].keep) p.fadeIn = 0.8; songs[name] = { p, at: 0 }; turnMusic();
+    const buf = await decode(b); e?.remove(); songs[name] = { buf, at: 0 }; hook(name); turnMusic();
   } catch { delete songs[name]; }                                // 曲が読めなくても、効果音だけで遊べる。次に鳴らすとき読み直す
+}
+function hook(name) {
+  const { loop, db, keep } = BGM[name], p = (songs[name].p = new T.Player(new T.ToneAudioBuffer(songs[name].buf)).connect(bus));
+  p.volume.value = db; p.loop = true; p.setLoopPoints(...loop); p.fadeOut = 0.5; if (keep) p.fadeIn = 0.8;
+}
+// いまの曲がどこまで進んだかを覚える
+function mark() {
+  const o = songs[now], { loop: [a, b], keep } = BGM[now]; if (!keep) return;
+  let t = o.at + T.now() - o.from; if (t >= b) t = a + (t - a) % (b - a); o.at = t;
 }
 function turnMusic() {
   if (!ready || want === now) return;
   if (now) {
-    const o = songs[now], [a, b] = BGM[now].loop; o.p.stop();
-    if (BGM[now].keep) { let t = o.at + T.now() - o.from; if (t >= b) t = a + (t - a) % (b - a); o.at = t; }
-    now = null;
+    songs[now].p.stop(); mark(); now = null;
   }
   if (!want) return;
   if (songs[want]?.p) { const o = songs[want]; o.from = T.now(); o.p.start(undefined, o.at); now = want; } else load(want);
 }
 export function music(name = null) { want = name; try { turnMusic(); } catch { now = null; } }
+export const readySong = (name) => { if (ready) load(name); };     // 戦いの前のセリフの間に読んでおく
 export const musicState = () => ({ want, now, playing: now ? songs[now].p.state : 'stopped', loaded: Object.keys(songs).filter((k) => songs[k].p), song: now && songs[now].p, at: now && songs[now].at });
 // 画面を閉じている間は、曲も止める
-export function pauseAudio(off) { if (ready) try { const c = T.getContext().rawContext; if (off) c.suspend(); else if (c.state !== 'running') c.resume(); } catch { /* 機種によっては、次にふれた時に戻る */ } }
+export function pauseAudio(off) {
+  if (!ready) return;
+  if (!off) return wake();
+  stale = true; try { raw().suspend()?.catch?.(() => {}); } catch { /* もう止まっている */ }
+}
+// 戻ってきた時と、タップのたびに呼ぶ。iPhoneは、指を離した時（touchend・click）でないと音を戻せない。
+// 戻したのに時計が進まない（鳴っているふりで止まっている）ときは、次のタップで音の土台から作り直す
+export function wake(tap = false) {
+  if (!ready || document.hidden) return;
+  if (raw().state !== 'running') stale = true;
+  if (!stale) return;
+  if (tap && dead && !checking) rebuild();
+  const c = raw(); try { c.resume()?.catch?.(() => {}); } catch { /* 次のタップで、もう一度 */ }
+  if (!tap || checking) return;
+  checking = true; const at = c.currentTime;
+  setTimeout(() => { checking = false; if (document.hidden || c !== raw()) return; stale = dead = !(c.state === 'running' && c.currentTime > at); }, 400);
+}
+function rebuild() {
+  const old = raw(); dead = false; if (now) { mark(); now = null; }
+  T.setContext(new T.Context()); make(); setVolume(vol);
+  for (const k of Object.keys(songs)) if (songs[k].buf) hook(k);
+  try { turnMusic(); } catch { now = null; }
+  try { old.close()?.catch?.(() => {}); } catch { /* 閉じられなくても、新しいほうで鳴る */ }
+}
 export function setVolume(x) { vol = x; if (ready) { bus.mute = x <= 0; bus.volume.value = x > 0 ? 20 * Math.log10(x) : -60; } }
 const seq = (inst, notes, gap, len) => { const t = T.now() + 0.01; notes.forEach((n, i) => inst.triggerAttackRelease(n, len, t + i * gap)); };
 export function sfx(name, x = 0) {

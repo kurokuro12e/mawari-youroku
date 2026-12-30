@@ -1,9 +1,9 @@
 // 戦闘の画面。上=妖と前衛の後ろ姿、下=回す輪。決まりごとは battle.js にあり、ここは見せ方と指の操作だけ
 import * as THREE from 'three';
 import { toonLights, toonMaterial, addOutline } from './toon.js';
-import { Youkai, faceKey } from './youkai.js';
+import { Youkai, extent, faceKey } from './youkai.js';
 import { FRONT } from './battle.js';
-import { BIGS, FOES, ITEMS, UNITS, KEYS, STARTERS } from './data.js';
+import { BIGS, FOES, ITEMS, UNITS, KEYS } from './data.js';
 import { keySvg, rankSvg, Door } from './keys.js';
 import { sfx, music } from './audio.js';
 import { $ } from './ui.js';
@@ -15,19 +15,25 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const cls = (e, k, v) => { if (e.classList.contains(k) !== v) e.classList.toggle(k, v); };
 const near = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-// 相棒の姿ごとの見せ方。face: 顔の絵の [高さ, 近さ]、size: 戦闘での大きさ（背の高い姿でも、敵が見えるように）
+// 相棒の姿ごとの見せ方。face: 顔の絵の [高さ, 近さ]
 const LOOK = {
-  chochiko: { face: [[0.56, 3.0], [0.86, 2.6], [1.26, 2.35]], size: [0.90, 0.82, 0.70] },
-  haniusa: { face: [[0.54, 2.9], [0.86, 2.7], [1.24, 2.5]], size: [0.94, 0.76, 0.60] },
-  kasakura: { face: [[0.56, 3.0], [0.86, 2.9], [1.18, 2.6]], size: [0.94, 0.82, 0.60] },
-  kazekomori: { face: [[0.48, 3.0], [1.04, 2.9]], size: [0.86, 0.54] },
-  denchi: { face: [[0.60, 2.4], [1.44, 3.1]], size: [1.05, 0.46] },
-  karebaku: { face: [[0.46, 3.0], [1.14, 3.0]], size: [1.0, 0.52] },
-  kakiguma: { face: [[0.62, 3.0], [1.20, 2.9]], size: [0.92, 0.54] },
-  dongurin: { face: [[0.52, 2.9]], size: [0.95] },
-  kozenigani: { face: [[0.50, 2.7]], size: [0.95] },
-  kagitcho: { face: [[0.58, 2.6]], size: [0.95] },
+  chochiko: { face: [[0.56, 3.0], [0.86, 2.6], [1.26, 2.35]] },
+  haniusa: { face: [[0.54, 2.9], [0.86, 2.7], [1.24, 2.5]] },
+  kasakura: { face: [[0.56, 3.0], [0.86, 2.9], [1.18, 2.6]] },
+  kazekomori: { face: [[0.48, 3.0], [1.04, 2.9]] },
+  denchi: { face: [[0.60, 2.4], [1.44, 3.1]] },
+  karebaku: { face: [[0.46, 3.0], [1.14, 3.0]] },
+  kakiguma: { face: [[0.62, 3.0], [1.20, 2.9]] },
+  dongurin: { face: [[0.52, 2.9]] },
+  kozenigani: { face: [[0.50, 2.7]] },
+  kagitcho: { face: [[0.58, 2.6]] },
+  gouga: { face: [[0.54, 2.9]] },
+  suiryu: { face: [[0.62, 2.7]] },
+  rengesou: { face: [[0.98, 2.7]] },
+  tenshou: { face: [[1.21, 1.75]] },
 };
+// 前衛の大きさ。体の高さと幅から決め、SやSSの大きな姿でも、敵や顔をかくさない
+export function fit(id, form, rank) { const e = extent(faceKey(id, form)), big = ['A', 'S', 'SS'].includes(rank); return e ? Math.min((rank === 'SS' ? 1.34 : big ? 1.06 : 0.78) / e.h, (rank === 'SS' ? 0.80 : big ? 0.64 : 0.48) / e.w, 0.95) : 0.5; }
 export class Stage {
   constructor(parts, wmat) {
     const s = (this.scene = new THREE.Scene()); s.background = new THREE.Color(0x9fdcf7); s.fog = new THREE.Fog(0xb4e4f2, 24, 60);
@@ -47,7 +53,7 @@ export class Stage {
     put('tree', ring.filter((_, i) => i % 3)); put('tree2', ring.filter((_, i) => !(i % 3))); put('bush', [[-5.4, -5, 1], [5.8, -5.6, 1.2]]); put('rock', [[4.9, -3.2, 0.9]]);
     put('flower_r', [[-4.6, -2, 1.4], [3.9, -1.2, 1.3], [-3.6, -4.8, 1.3]]); put('grass', [[-3.2, 0.2, 1.4], [3.2, 0.9, 1.4], [-1.9, -5, 1.4], [2.2, -4.6, 1.4], [0.3, 0.1, 1.2]]);
     this.mark = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.62, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe2573f, transparent: true, opacity: 0.9 })); this.mark.position.y = 0.03; this.mark.visible = false; s.add(this.mark);
-    this.allies = {}; for (const id of Object.keys(UNITS)) { const y = new Youkai(id, 0, false); y.obj.scale.setScalar(0.95); y.obj.visible = false; s.add(y.obj); this.allies[id] = y; }
+    this.allies = {}; for (const id of Object.keys(UNITS)) { const y = new Youkai(id, 0, false); y.plain = true; y.obj.scale.setScalar(0.95); y.obj.visible = false; s.add(y.obj); this.allies[id] = y; }
     this.doors = {}; for (const id of Object.keys(UNITS)) { this.doors[id] = new Door(id); s.add(this.doors[id].obj); }
     this.foes = []; this.kick = 0;
   }
@@ -87,13 +93,13 @@ export class BattleView {
     $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); d.append(el('small'), el('span', 'rk')); return d; }));
     for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); }
     const n = b.foes.length;
-    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.45 : 0, 0, -1.7); y.size = f.f.boss ? 2.2 : n > 1 ? 2.05 : 2.75; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
+    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); y.size = f.f.boss ? 1.95 : f.f.legend ? Math.min(2.2, 2.58 / (extent(faceKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
     $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', f.f.boss ? 'foe boss' : 'foe'); d.append(el('b', '', f.name), el('i')); d.lastChild.append(el('u')); d.insertAdjacentHTML('beforeend', rankSvg(f.f.rank)); d.onclick = () => b.aim(i) && sfx('ok'); return d; }));
     for (const y of Object.values(this.st.allies)) y.obj.visible = false;
     for (const [id, d] of Object.entries(this.st.doors)) { d.stop(); const k = b.allies.findIndex((a) => a.id === id); if (k >= 0 && b.isFront(b.allies[k])) d.start(0.35 + b.slotOf(k) * 0.32, 1.25); }
     this.front = b.allies.map((a) => b.isFront(a));
     for (const y of Object.values(this.st.allies)) { y.down = false; y.fall = 0; }
-    for (const a of b.allies) if (!a.empty) { const y = this.st.allies[a.id].setForm(a.form || 0).wake(); y.obj.scale.setScalar(LOOK[a.id]?.size[y.form] ?? 0.95); }   // 背の高い姿でも、敵が見えるように
+    for (const a of b.allies) if (!a.empty) { const y = this.st.allies[a.id].setForm(a.form || 0).wake(); y.size = fit(a.id, y.form, a.u.rank); }
     $('tideA').src = this.faces[((a) => faceKey(a.id, a.form))(b.allies.find((a) => a.pal) || b.allies.find((a) => !a.empty))]; this.go = null;   // 進み具合: 相棒の顔が、敵の顔まで上がっていく
     $('warn').className = ''; $('quiz').hidden = $('bag').hidden = true; this.resize();
     return new Promise((r) => (this.done = r));
@@ -281,11 +287,11 @@ export class BattleView {
       const now = b.isFront(a), D = st.doors[a.id];
       if (now !== this.front[i]) { this.front[i] = now; if (now && this.time > 0.1) { D.start(0, 0.62); sfx('door'); } else D.stop(); }
       if (D.on && !D.rung && D.u > 0) { D.rung = true; this.twist(i); if (this.time < 2) sfx('door'); }
-      const K = a.id in STARTERS ? 1.24 : 1, o = this.body(i).obj, vis = Math.min(1, Math.max(0, (0.12 - y) / 0.42)), L = this.hk || {};
-      o.visible = vis > 0.02; o.position.set(x * 1.6, 0, lane(y)); o.scale.setScalar(0.96 * K * vis); o.rotation.y = Math.PI + x * 0.22;
+      const o = this.body(i).obj, vis = Math.min(1, Math.max(0, (0.12 - y) / 0.42)), L = this.hk || {};
+      o.visible = vis > 0.02; o.position.set(x * 1.6, 0, lane(y)); o.scale.setScalar(this.body(i).size * vis); o.rotation.y = Math.PI + x * 0.22;
       if (D.on) {                                              // 鍵がひねられ、扉がひらいて、仲間が飛び出す
         const t2 = ang(b.slotOf(i)), dx = Math.cos(t2) * 1.6, dz = lane(Math.sin(t2)), k = D.update(dt, dx, dz - 0.42);
-        o.visible = k > 0.02; o.position.set(dx, Math.sin(Math.min(1, k) * Math.PI) * 0.55, dz - 0.5 * (1 - k)); o.scale.setScalar(0.96 * K * (0.25 + 0.75 * k)); o.rotation.y = Math.PI * k + dx * 0.14;
+        o.visible = k > 0.02; o.position.set(dx, Math.sin(Math.min(1, k) * Math.PI) * 0.55, dz - 0.5 * (1 - k)); o.scale.setScalar(this.body(i).size * (0.25 + 0.75 * k)); o.rotation.y = Math.PI * k + dx * 0.14;
       }
       this.body(i).down = a.down; this.body(i).update(dt);
     });
@@ -294,12 +300,12 @@ export class BattleView {
     // 文字
     const wn = $('warn'); if (w) { wn.className = 'on'; const n = `${wind.name}の${BIGS[w.kind].name}`; if (wn.dataset.n !== n) { wn.dataset.n = n; wn.children[0].textContent = n; } wn.children[1].textContent = w.kind === 'fog' ? `輪をまわして、はらえ！ あと${3 - w.spun}回` : w.kind === 'gale' ? `${BIGS.gale.hint}（あと${Math.max(0, w.need - w.spun)}）` : BIGS[w.kind].hint; wn.children[2].firstChild.style.width = w.t / w.max * 100 + '%'; } else wn.className = '';
     const pt = $('point'); pt.hidden = w?.kind !== 'slam'; if (w?.kind === 'slam') { const t = ang(w.slot); pt.style.transform = `translate(${this.cx + Math.cos(t) * this.R}px,${this.cy + Math.sin(t) * this.R}px)`; }
-    [...$('fronts').children].forEach((d, k) => { const a = b.at(k); cls(d, 'none', !!a.empty); if (a.empty) return; const q = this.sel?.info(a).name || ''; if (d.children[2].textContent !== q) d.children[2].textContent = q; if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.u.name; d.lastChild.innerHTML = rankSvg(a.u.rank); d.style.setProperty('--key', KEYS[a.id].color); } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
+    [...$('fronts').children].forEach((d, k) => { const a = b.at(k); cls(d, 'none', !!a.empty); if (a.empty) return; const q = this.sel?.info(a).name || ''; if (d.children[2].textContent !== q) d.children[2].textContent = q; if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.u.name; cls(d.children[0], 'long', a.u.name.length > 7); d.lastChild.innerHTML = rankSvg(a.u.rank); d.style.setProperty('--key', KEYS[a.id].color); } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
     const r = this.hud.getBoundingClientRect(), v = new THREE.Vector3();
     [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0; if (d.hidden) return; v.copy(this.fspot(i, 1.16)).project(st.cam); if (!f.f.boss) d.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${Math.max(122, (1 - v.y) / 2 * r.height)}px) translate(-50%,-100%)`; d.children[1].firstChild.style.width = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
     const hp = b.foes.reduce((t, f) => t + f.hp, 0), mx = b.foes.reduce((t, f) => t + f.max, 0); const td = $('tide'), go = (1 - hp / mx) * 100 + '%'; if (this.go !== go) { this.go = go; td.style.setProperty('--go', go); } const fid = (b.foes.find((f) => f.hp > 0) || b.foes[0]).id; if (td.dataset.f !== fid) { td.dataset.f = fid; $('tideF').src = this.faces[fid]; }
     $('bWaza').classList.toggle('glow', b.allies.some((a) => b.can(a.i))); $('bHarai').classList.toggle('glow', b.allies.some((a) => a.curse) && b.cool.harai <= 0);
     st.kick = Math.max(0, st.kick - dt * 3); const k = st.kick * 0.09;
-    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, 3.15 + (Math.random() - 0.5) * k, 9.6); st.cam.lookAt(0, 1.42, 0);
+    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, 3.9 + (Math.random() - 0.5) * k, 9.6); st.cam.lookAt(0, 1.13, 0);
   }
 }

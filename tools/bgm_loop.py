@@ -5,6 +5,7 @@ python tools/bgm_loop.py 元の曲.mp3 出力.mp3 くり返しの長さ(秒) 探
   battle: 62.857142857 63 72 （テンポ126の33小節）
   field:  64 70 79          （テンポ120の32小節）
   town:   96 22 38 拍       （テンポ80の32小節。同じ所を弾き直した曲なので、拍の直前で短くつなぐ）
+  boss:   113.333333 6 34 拍 （テンポ180の85小節）
 出てきた「くり返し」の値を src/audio.js の BGM に書く"""
 import subprocess
 import sys

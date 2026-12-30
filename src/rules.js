@@ -1,5 +1,5 @@
 // 画面に関係しない決まりごと（お金・道具・クエスト）。すべて { ok, msg } を返す
-import { ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS } from './data.js';
+import { ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS, LEGEND } from './data.js';
 
 export const START = { x: 0, z: 9.5, rot: Math.PI };
 
@@ -159,13 +159,17 @@ export function finishBattle(s, { result, allies, foes, order, token }, rnd = Ma
   for (const id of foes) { const f = FOES[id]; gold += f.gold; exp += f.exp; if (rnd() < f.drop[1]) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
   s.gold += gold; s.wins++;
   const friend = befriend(s, foes, rnd);
-  return { ok: true, gold, exp, drops, friend, up: gainExp(s, exp) };
+  return { ok: true, gold, exp, drops, friend, legend: unlockLegend(s), up: gainExp(s, exp) };
 }
+// レジェンド3体の鍵がそろった時、一度だけ大将が仲間になる
+export const legendGot = (s) => LEGEND.need.filter((id) => id in s.party.hp).length;
+export function unlockLegend(s) { return legendGot(s) === LEGEND.need.length && join(s, LEGEND.id) ? LEGEND.id : null; }
 
 // ---- 鍵と約束
 export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);
 // 勝ったあと、まだ鍵のない妖と心が通うことがある。3度目には必ず。仲間が3体になるまでは、1度目で必ず。鍵は1体に1本だけ
 function befriend(s, foes, rnd) {
+  const hero = foes.find((id) => FOES[id].legend && !(id in s.party.hp)); if (hero) { join(s, hero); return hero; }   // レジェンドは、勝てば必ず
   const next = Object.keys(STARTERS).find((k) => !(k in s.party.hp));   // 選ばなかった相棒候補も、旅を見ていて声をかけてくる
   const sure = keysOf(s).length < 3;
   for (const id of new Set([...foes, ...(next ? [next] : [])])) {

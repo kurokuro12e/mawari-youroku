@@ -1,7 +1,7 @@
 // 隊編成の画面。上=選んだ妖の大きな姿と名札、下=六つ輪（前3・後3）と能力、ひかえの仲間
 import { faceKey } from './youkai.js';
-import { KEYS, UNITS } from './data.js';
-import { formOf, keysOf, nextForm, unitOf, unitStats } from './rules.js';
+import { KEYS, LEGEND, UNITS } from './data.js';
+import { formOf, legendGot, keysOf, nextForm, unitOf, unitStats } from './rules.js';
 import { keySvg, rankSvg } from './keys.js';
 import { WAZA } from './battleview.js';
 import { sfx } from './audio.js';
@@ -13,7 +13,7 @@ function power(s, id, more) {
   const info = el('div', 'tinfo'), u = unitOf(s, id), t = unitStats(s, id), hp = Math.round(t.max * s.party.hp[id]), h = el('div', 'thp', 'HP'), bar = el('i'), fill = el('u'); fill.style.width = `${hp / t.max * 100}%`; bar.append(fill); h.append(el('b', '', `${hp}／${t.max}`), bar);
   const g = el('div', 'tstat'); for (const [n, v, m] of [['ちから', t.atk, 34], ['ようりょく', t.mag, 34], ['まもり', t.def, 26], ['すばやさ', t.spd, 40]]) { const r = el('div', '', n), k = el('i'), q = el('u'); q.style.width = `${Math.min(100, 8 + v / (m * (n === 'すばやさ' ? 1 : 1 + (s.lv - 1) * 0.1)) * 92)}%`; k.append(q); r.append(el('b', '', String(Math.round(v))), k); g.append(r); }
   const w = el('div', 'tskill'); w.append(el('em', '', 'スキル'), el('b', '', u.waza.name), el('small', '', WAZA[u.waza.kind]));
-  const n = more && nextForm(s, id); if (n) { const e = el('div', 'tevo'); e.append(el('em', '', '進化'), `レベル${n.lv}で`, el('b', '', n.name)); w.append(e); } else if (more && !UNITS[id].evo) { const e = el('div', 'tevo seed'); e.append(el('em', '', 'タネ'), '進化しない妖'); w.append(e); }
+  const n = more && nextForm(s, id); if (n) { const e = el('div', 'tevo'); e.append(el('em', '', '進化'), `レベル${n.lv}で`, el('b', '', n.name)); w.append(e); } else if (more && !UNITS[id].evo) { const e = el('div', 'tevo seed'); e.append(el('em', '', UNITS[id].legend ? 'レジェンド' : 'タネ'), UNITS[id].legend ? '' : '進化しない妖'); if (UNITS[id].legend) e.classList.add('gold'); w.append(e); }
   info.append(h, g, w); return info;
 }
 // 上画面の名札
@@ -53,7 +53,7 @@ export function listPane(s, st, act, redraw) {
   const have = keysOf(s), all = Object.keys(KEYS), root = el('div', 'zukan'), g = el('div', 'zlist');
   root.append(el('div', 'tnote', `仲間になった妖　${have.length}／${all.length}`), g);
   for (const id of [...have, ...all.filter((k) => !have.includes(k))]) {
-    if (!have.includes(id)) { const d = el('div', 'zcard none'), k = el('span'); k.innerHTML = keySvg(id, true); d.append(k, el('b', '', '？？？')); g.append(d); continue; }
+    if (!have.includes(id)) { const d = el('div', 'zcard none'), k = el('span'); k.innerHTML = keySvg(id, true); const t = el('div'); t.append(el('b', '', '？？？')); if (UNITS[id].legend) { d.classList.add('legend'); t.append(el('small', '', id === LEGEND.id ? `伝説の3体 ${legendGot(s)}／3` : LEGEND.where[id])); d.insertAdjacentHTML('beforeend', rankSvg(UNITS[id].rank)); } d.prepend(k, t); g.append(d); continue; }
     const c = btn('', () => { sfx('turn', 1); st.sel = id; const y = g.scrollTop; redraw(); document.querySelector('.zlist').scrollTop = y; }, `zcard${id === st.sel ? ' on' : ''}`), im = el('img'), t = el('div'), lv = el('small', '', `Lv ${s.lv}`);
     im.src = art.faces[faceKey(id, formOf(s, id))] || ''; im.alt = ''; if (s.party.order.includes(id)) lv.append(el('i', '', '隊')); t.append(el('b', '', unitOf(s, id).name), lv); c.style.setProperty('--key', KEYS[id].color); c.append(im, t); c.insertAdjacentHTML('beforeend', rankSvg(unitOf(s, id).rank)); c.dataset.id = id; g.append(c);
   }
