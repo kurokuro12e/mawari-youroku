@@ -6,7 +6,7 @@ import { World, heightAt, areaName } from './world.js';
 import { Input } from './input.js';
 import { NPCS, QUEST, NUSHI, talk } from './data.js';
 import { setYoukai } from './youkai.js';
-import { Foes, Train } from './foes.js';
+import { Foes } from './foes.js';
 import { Pick } from './pick.js';
 import { Battle } from './battle.js';
 import { Stage, BattleView } from './battleview.js';
@@ -20,7 +20,7 @@ import * as ui from './ui.js';
 const { $ } = ui;
 let store; try { store = localStorage; } catch { store = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } }; }
 const saver = new Saver(store);
-let s = R.newState(), mode = 'load', near = null, areaNow = '', world, hero, input, foes, train, stage, view, pick;
+let s = R.newState(), mode = 'load', near = null, areaNow = '', world, hero, input, foes, stage, view, pick;
 const npcs = [], spare = [];
 
 // ---- 画面
@@ -92,20 +92,20 @@ async function boot() {
     p.d = n; p.rot = n.rot; p.obj.position.set(n.x, heightAt(n.x, n.z), n.z); p.obj.rotation.y = n.rot; p.play('idle'); npcs.push(p);
     world.rounds.push({ x: n.x, z: n.z, r: 0.34 });
   }
-  setYoukai(yk); foes = new Foes(scene, world); train = new Train(scene);
+  setYoukai(yk); foes = new Foes(scene, world);
   stage = new Stage(parts, world.mat); hero.play('idle'); hero.update(0); view = new BattleView(stage, (ui.art.faces = stage.faces(renderer))); resize();
-  input = new Input($('stick'), document.querySelector('.stick-knob'), canvas);
+  input = new Input($('stick'), document.querySelector('.stick-knob'), canvas, $('dash'));
   if (failed.length) ui.toast(`一部の絵を読み込めませんでした（${failed.join('・')}）。かんたんな形で表示しています`, true);
   $('loading').remove();
   place(R.START); title();
   let last = performance.now();
   renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); mode === 'pick' ? renderer.render(stage.scene, pick.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
-  Object.assign(window, { game: { musicState, foes, train, view, stage, fight, get s() { return s; }, get mode() { return mode; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, ready: true } });
+  Object.assign(window, { game: { musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, ready: true } });
 }
 
 function place(p) {
   const q = world.resolve({ x: p.x, z: p.z }); hero.p = q; hero.rot = p.rot ?? Math.PI; snap = true;
-  hero.obj.position.set(q.x, heightAt(q.x, q.z), q.z); hero.obj.rotation.y = hero.rot; train?.reset(q, hero.rot);
+  hero.obj.position.set(q.x, heightAt(q.x, q.z), q.z); hero.obj.rotation.y = hero.rot;
 }
 
 // ---- はじまりの画面
@@ -141,7 +141,7 @@ async function starter() {
   ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); pick.close(); pick = null; $('fade').className = 'quick'; return id;
 }
 
-const refresh = () => { ui.hud(s); train.set([...s.party.order].sort((a, b) => (b === s.partner) - (a === s.partner))); foes.boss = s.quest.nushi.step === 1; };
+const refresh = () => { ui.hud(s); foes.boss = s.quest.nushi.step === 1; };
 let saveBad = false, autoT = 0;
 function save(backup, loud) {
   s.pos = { x: hero.p.x, z: hero.p.z, rot: hero.rot };
@@ -285,11 +285,11 @@ function tick(dt) {
     const [mx, my] = input.move, m = Math.hypot(mx, my);
     if (m > 0.05) {
       const c = Math.cos(camState.yaw), n = Math.sin(camState.yaw), dx = mx * c + my * n, dz = -mx * n + my * c;
-      hero.speed += ((m > 0.62 ? 5.2 : 2.3) - hero.speed) * Math.min(1, dt * 10);
+      hero.speed += ((input.dash ? 7.2 : m > 0.62 ? 3.8 : 2.2) - hero.speed) * Math.min(1, dt * 10);   // ふつうは歩き、ダッシュを押している間だけ走る
       hero.rot = turn(hero.rot, Math.atan2(dx, dz), Math.min(1, dt * 13));
       const v = hero.speed * dt / m; hero.p.x += dx * v; hero.p.z += dz * v; world.resolve(hero.p);
-      const run = hero.speed > 3.4; hero.play(run ? 'run' : 'walk', 0.14);
-      stepT += dt; if (stepT > (run ? 0.28 : 0.41)) { stepT = 0; sfx('step'); }
+      const run = hero.speed > 4.6; hero.play(run ? 'run' : 'walk', 0.14); hero.acts?.[run ? 'run' : 'walk']?.setEffectiveTimeScale(run ? 1.3 : 0.6 + hero.speed * 0.2);
+      stepT += dt; if (stepT > (run ? 0.22 : 0.36)) { stepT = 0; sfx('step'); }
     } else { hero.speed = 0; hero.play('idle'); }
     const hit = foes.update(dt, hero.p, true); if (hit) { fight(hit.foe, hit.first); return; }
     near = null; let best = 1.9;
@@ -299,7 +299,6 @@ function tick(dt) {
     const name = areaName(hero.p.x, hero.p.z); if (name !== areaNow) { areaNow = name; ui.area(name); }
     autoT += dt; if (autoT > 20) { autoT = 0; save(); }
   } else { if (mode !== 'title') foes.update(dt, hero.p, false); if (focus) hero.rot = turn(hero.rot, Math.atan2(focus.d.x - hero.p.x, focus.d.z - hero.p.z), Math.min(1, dt * 9)); }
-  train.show(mode !== 'title' && !focus && !wheelShot); if (mode !== 'title') train.update(dt, hero.p);
   const y = heightAt(hero.p.x, hero.p.z), o = hero.obj.position;
   o.set(hero.p.x, o.y + (y - o.y) * Math.min(1, dt * 16), hero.p.z); hero.obj.rotation.y = hero.rot; hero.obj.visible = mode !== 'title'; hero.update(dt);
   for (const p of npcs) {

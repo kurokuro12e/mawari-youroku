@@ -24,7 +24,7 @@ for (const [n, id] of [['トモリ', 'tomori'], ['ドテマ', 'dotema'], ['ツ�
 await p.locator('.go').click(); await tap('もうすこし見る'); ok(await p.locator('.picks').isVisible(), '決める前にもどれる');
 await p.locator('.pick', { hasText: 'ツユハ' }).click(); await p.locator('.go').click(); await tap('いっしょに行く'); await p.waitForFunction(() => !document.getElementById('talk').hidden); await idle(900); await shot('pick-key');
 for (let i = 0; i < 40 && await G(() => game.mode === 'pick'); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); await idle(90); } await p.waitForFunction(() => game.mode === 'walk'); await idle(500); await shot('pick-walk');
-ok(await G(() => game.s.partner === 'tsuyuha' && game.s.party.order[1] === 'tsuyuha' && game.train.list[0].id === 'tsuyuha' && !('tomori' in game.s.party.hp)), '選んだ子が相棒になり、すぐ後ろを歩く');
+ok(await G(() => game.s.partner === 'tsuyuha' && game.s.party.order[1] === 'tsuyuha' && !('tomori' in game.s.party.hp)), '選んだ子が相棒になる');
 for (const id of ['tomori', 'dotema', 'tsuyuha']) {                          // 後ろ姿は、相棒を入れかえて撮る
   await G((k) => { const o = game.s.party; delete o.hp[game.s.partner]; o.hp[k] = 1; o.order[1] = k; game.s.partner = k; game.foes.list[0].dead = 0; game.fight(game.foes.list[0], false); }, id);
   await p.waitForFunction(() => game.mode === 'battle'); await p.waitForFunction(() => game.view.time > 3); await G(() => { const b = game.view.b; b.foes[0].stun = 99; b.allies.forEach((a) => (a.act = 99)); }); await idle(1100); await shot('back-' + id);

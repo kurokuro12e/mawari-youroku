@@ -40,20 +40,3 @@ export class Foes {
     return hit;
   }
 }
-
-// 主人公のうしろを一列でついてくる仲間
-export class Train {
-  constructor(scene) { this.scene = scene; this.trail = []; this.list = []; this.key = ''; }
-  set(ids) { if (this.key === ids.join()) return; this.key = ids.join(); this.list.forEach((y) => this.scene.remove(y.obj)); this.list = ids.map((id) => { const y = new Youkai(id); y.obj.scale.setScalar(0.72); this.scene.add(y.obj); y.fresh = true; return y; }); }
-  reset(p, rot) { this.trail = []; for (let i = 0; i < 80; i++) this.trail.push({ x: p.x - Math.sin(rot) * i * 0.12, z: p.z - Math.cos(rot) * i * 0.12 }); this.list.forEach((y) => (y.fresh = true)); }
-  show(v) { for (const y of this.list) y.obj.visible = v; }
-  update(dt, p) {
-    const h = this.trail[0]; if (!h) return;
-    if (Math.hypot(p.x - h.x, p.z - h.z) > 0.12) { this.trail.unshift({ x: p.x, z: p.z }); this.trail.length = Math.min(this.trail.length, 80); }
-    this.list.forEach((y, i) => {
-      const t = this.trail[Math.min(this.trail.length - 1, 12 + i * 7)], o = y.obj.position, dx = t.x - o.x, dz = t.z - o.z, d = Math.hypot(dx, dz), k = y.fresh ? 1 : Math.min(1, dt * 9);
-      o.x += dx * k; o.z += dz * k; o.y = heightAt(o.x, o.z); y.move = d > 0.09 && !y.fresh ? 1 : 0;
-      if (d > 0.05 || y.fresh) y.obj.rotation.y += ang(Math.atan2(p.x - o.x, p.z - o.z) - y.obj.rotation.y) * k; y.fresh = false; y.update(dt);
-    });
-  }
-}

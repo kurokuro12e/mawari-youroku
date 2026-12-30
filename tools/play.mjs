@@ -1,13 +1,14 @@
-// 390×844 で実際に操作して通しで確かめ、画面を撮る。node tools/play.mjs 出力先 [倍率]
+// 390×844 で実際に操作して通しで確かめ、画面を撮る。node tools/play.mjs 出力先 [倍率] [幅] [高さ]
 import { createRequire } from 'node:module';
 import { preview } from 'vite';
 import { mkdirSync } from 'node:fs';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const [out = 'docs/screenshots', scale = '1'] = process.argv.slice(2);
+const PORT = 5611 + +(process.argv[4] || 0) % 7;
 mkdirSync(out, { recursive: true });
-const srv = await preview({ preview: { port: 5611 }, logLevel: 'error' });
+const srv = await preview({ preview: { port: PORT }, logLevel: 'error' });
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(scale), hasTouch: true, isMobile: true });
+const ctx = await b.newContext({ viewport: { width: +(process.argv[4] || 390), height: +(process.argv[5] || 844) }, deviceScaleFactor: Number(scale), hasTouch: true, isMobile: true });
 const p = await ctx.newPage(), errs = [];
 p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 500)));
 const shot = (n) => p.screenshot({ path: `${out}/${n}.png` });
@@ -18,7 +19,7 @@ const tap = (t) => p.getByRole('button', { name: t, exact: true }).click();
 async function talkThrough() { for (let i = 0; i < 40 && await p.locator('#talk').isVisible(); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); await idle(70); if (await p.locator('.choices').isVisible()) return; } }
 async function meet(id, dx = 0.2, dz = 1.4) { await G(([i, x, z]) => { const n = game.npcs.find((q) => q.d.id === i); game.go(n.d.x + x, n.d.z + z, Math.PI); }, [id, dx, dz]); await p.waitForFunction(() => !document.getElementById('act').disabled); }
 async function begin(id = 'トモリ') { await p.getByRole('button', { name: '冒険をはじめる' }).click(); await p.locator('.pick', { hasText: id }).click(); await p.locator('.go').click(); await p.getByRole('button', { name: 'いっしょに行く' }).click(); for (let i = 0; i < 40 && await p.evaluate(() => game.mode === 'pick'); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); await p.waitForTimeout(90); } await p.waitForFunction(() => game.mode === 'walk'); }
-await p.goto('http://localhost:5611/');
+await p.goto(`http://localhost:${PORT}/`);
 await p.waitForFunction('window.game?.ready', null, { timeout: 90000 });
 await idle(700); await shot('game-title');
 await begin(); await G(() => game.foes.calm(1e9));   // 戦闘は tools/battle.mjs で確かめる
@@ -28,6 +29,17 @@ const st = await p.locator('#stick').boundingBox(), cx = st.x + st.width / 2, cy
 const z0 = await G(() => game.hero.p.z);
 await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + 14, cy - 44, { steps: 3 }); await idle(1500); await shot('game-walk'); await p.mouse.up();
 ok(await G(() => game.hero.p.z) < z0 - 1, 'スティックで歩ける');
+// ダッシュ: 2本の指で、スティックとボタンを同時に押す
+const cdp = await ctx.newCDPSession(p), db = await p.locator('#dash').boundingBox(), D = { x: db.x + db.width / 2, y: db.y + db.height / 2, id: 2 }, touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+const pace = async () => { const a = await G(() => [game.hero.p.x, game.hero.p.z, performance.now(), game.hero.speed, game.hero.now]); await idle(500); return { v: a[3], act: a[4] }; };
+await G(() => { document.getElementById('dash').addEventListener('pointerdown', (e) => { window.dashId = e.pointerId; }); game.go(-1.5, -26); }); await idle(300);
+await touch('touchStart', { x: cx, y: cy, id: 1 }); await G(() => document.getElementById('dash').dispatchEvent(new PointerEvent('pointerup', { pointerId: window.dashId }))); await idle(700);   // 片方の指だけ離す操作は再現できないので、ボタンに離した合図を送る
+ const slow = await pace();
+await touch('touchStart', { x: cx, y: cy - 46, id: 1 }, D); await idle(600); const fast = await pace(); await shot('game-dash');
+await G(() => document.getElementById('dash').dispatchEvent(new PointerEvent('pointerup', { pointerId: window.dashId }))); await idle(700);   // 片方の指だけ離す操作は再現できないので、ボタンに離した合図を送る
+ const again = await pace(); await touch('touchEnd');
+console.log('速さ 歩き', slow, 'ダッシュ', fast, '離す', again); ok(slow.act === 'walk' && fast.act === 'run' && fast.v > slow.v * 1.6 && again.act === 'walk' && again.v < 4.2, '押している間だけ速く走り、離すと歩きにもどる');
+ok(!(await G(() => [...document.querySelectorAll('#play button, #goal, #status')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.id))).length, '野の画面の文字切れなし');
 await meet('elder'); await tap('はなす'); await idle(1500); await shot('game-talk');
 await talkThrough(); await idle(200); await shot('game-quest'); await tap('引き受ける'); await talkThrough();
 ok(await G(() => game.s.quest.orbs.step) === 1, 'クエストを引き受けた');
@@ -57,7 +69,7 @@ await p.reload(); await p.waitForFunction('window.game?.ready', null, { timeout:
 ok(await G(() => game.s.quest.orbs.claimed && game.s.items.udewa === 1), 'つづきから再開');
 await G(() => { window.game = null; localStorage.setItem('mawari.save', 'こわれた'); });
 await p.evaluate(() => { document.addEventListener('visibilitychange', (e) => e.stopImmediatePropagation(), true); addEventListener('pagehide', (e) => e.stopImmediatePropagation(), true); });
-const p2 = await ctx.newPage(); await p2.goto('http://localhost:5611/'); await p2.waitForFunction('window.game?.ready', null, { timeout: 90000 }); await p2.waitForTimeout(400);
+const p2 = await ctx.newPage(); await p2.goto(`http://localhost:${PORT}/`); await p2.waitForFunction('window.game?.ready', null, { timeout: 90000 }); await p2.waitForTimeout(400);
 ok(/復旧/.test(await p2.locator('#toast').textContent()), '壊れた記録をバックアップから復旧し、画面で知らせる');
 const info = await p2.evaluate(() => { game.renderer.info.autoReset = true; return { ...game.renderer.info.render }; });
 console.log('描画', JSON.stringify(info));

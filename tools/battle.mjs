@@ -14,7 +14,7 @@ async function begin(id = 'トモリ') { await p.getByRole('button', { name: '�
 await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.game?.ready', null, { timeout: 60000 });
 await begin(); await G(() => { game.s.quest.orbs.step = 1; game.s.items.kizu = 2; });
 await G(() => { game.go(9.5, -25, Math.PI); game.foes.list[0].p = { x: 9.4, z: -29.6 }; game.foes.list[0].goal = null; game.foes.list[0].wait = 9; }); await idle(900); await shot('field');
-ok(await G(() => game.train.list.filter((y) => y.obj.visible).length) === 6, '仲間6体がついてくる');
+ok(await G(() => !game.train), '野を歩くのは主人公だけ');
 // 歩いて触れる（背後から）
 await G(() => { const f = game.foes.list[0]; f.calm = 0; f.rot = Math.PI; f.y.obj.rotation.y = Math.PI; f.goal = null; f.wait = 99; f.p = { x: 9.5, z: -28.2 }; game.go(9.5, -26.2, Math.PI); });
 await p.keyboard.down('ArrowUp'); await p.waitForFunction(() => game.mode === 'battle', null, { timeout: 15000 }); await p.keyboard.up('ArrowUp');
@@ -41,7 +41,7 @@ for (let i = 0; i < 30 && await G(() => game.mode === 'battle'); i++) { await p.
 ok(await G(() => game.s.party.hp.dotema) === 1, '新しい仲間から鍵をもらう');
 await p.locator('#menu').click(); await p.getByRole('button', { name: 'どての鍵' }).click(); await idle(150); await shot('collection'); await p.getByRole('button', { name: '輪に通す' }).click(); await idle(150); await shot('keys'); ok(!(await cut()).length, '鍵の画面の文字切れなし ' + await cut()); await p.getByRole('button', { name: 'はらぺこの鍵' }).click(); ok(await G(() => game.s.party.order[2]) === 'dotema', '輪の鍵を入れかえる'); await p.getByRole('button', { name: 'とじる' }).click();
 ok(await G(() => game.s.gold) === g0 + 9 && await G(() => game.s.wins) === 1, '勝つとゴールドと経験、野へもどる');
-ok(await G(() => game.foes.list[0].dead > 0 && game.hero.obj.parent === game.train.list[0].obj.parent), 'たおした妖は野から消える');
+ok(await G(() => game.foes.list[0].dead > 0 && game.hero.obj.parent && game.hero.obj.visible), 'たおした妖は野から消える');
 // 2体と、敗北
 await G(() => { const f = game.foes.list.find((q) => q.d.foes.length > 1); game.fight(f, false); }); await p.waitForFunction(() => game.mode === 'battle'); await idle(2600); await shot('two'); await p.locator('#bAim').click(); ok(await G(() => game.view.b.target) === 1, 'ねらいを変える');
 await G(() => { game.view.b.allies.forEach((a, i) => i && game.view.b.hurt(a, 999)); game.view.b.hurt(game.view.b.allies[0], 999); }); await p.waitForFunction(() => game.mode === 'walk', null, { timeout: 15000 }); await idle(400);

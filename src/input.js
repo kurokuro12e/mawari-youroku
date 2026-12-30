@@ -1,6 +1,6 @@
 // 下画面のスティック（指を置いた所が中心）・キーボード・上画面の見回し
 export class Input {
-  constructor(pad, knob, view) {
+  constructor(pad, knob, view, dash) {
     this.x = this.y = 0; this.keys = new Set(); this.look = 0; this.enabled = true;
     let id = null, ox = 0, oy = 0;
     const R = 46;
@@ -22,14 +22,21 @@ export class Input {
     };
     pad.addEventListener('pointermove', move);
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, (e) => e.pointerId === id && end());
+    // ダッシュ: 押している間だけ。スティックと同時に、別の指で押せる
+    let did = null; this.held = false;
+    const off = () => { did = null; this.held = false; dash.classList.remove('on'); };
+    dash.addEventListener('pointerdown', (e) => { if (did !== null) return; e.preventDefault(); did = e.pointerId; try { dash.setPointerCapture(did); } catch { /* 試験用の指 */ } this.held = true; dash.classList.add('on'); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) dash.addEventListener(t, (e) => e.pointerId === did && off());
+    dash.addEventListener('contextmenu', (e) => e.preventDefault());
     let vid = null, vx = 0;
     view.addEventListener('pointerdown', (e) => { if (vid === null) { vid = e.pointerId; vx = e.clientX; } });
     addEventListener('pointermove', (e) => { if (e.pointerId === vid) { this.look += (e.clientX - vx) * 0.008; vx = e.clientX; } });
     for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => { if (e.pointerId === vid) vid = null; });
     addEventListener('keydown', (e) => this.keys.add(e.code)); addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => { this.keys.clear(); end(); });
-    this.reset = end;
+    this.reset = () => { end(); off(); };
+    addEventListener('blur', () => { this.keys.clear(); this.reset(); });
   }
+  get dash() { return this.enabled && (this.held || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')); }
   get move() {
     if (!this.enabled) return [0, 0];
     const k = (a, b) => (this.keys.has(a) || this.keys.has(b) ? 1 : 0);
