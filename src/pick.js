@@ -1,7 +1,7 @@
 // 最初の相棒を選ぶ場面。戦闘の草原を借りて、石の台に3体を並べる。選ばれた子が前へ出てくる
 import * as THREE from 'three';
 import { toonMaterial, addOutline } from './toon.js';
-import { Youkai } from './youkai.js';
+import { Youkai, extent, faceKey } from './youkai.js';
 import { UNITS } from './data.js';
 
 export class Pick {
@@ -39,8 +39,15 @@ export class Show {
     for (const [r, h, y, c] of [[1.02, 0.18, 0.09, 0xb9b2d6], [0.86, 0.07, 0.21, 0xffc02e], [0.78, 0.04, 0.26, 0xf3ecff]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r, h, 36), toonMaterial({ color: c })); m.position.y = y; m.castShadow = m.receiveShadow = true; addOutline(m, 2); this.root.add(m); }
     this.root.position.y = -0.10; stage.scene.add(this.root);
   }
-  frame(list, form = 0) { const k = (list ? [1, 1.27, 1.58] : [1, 1.25, 1.52])[form]; this.cam.position.set(0, (list ? 1.1 : 1.28) * k, (list ? 6.7 : 4.9) * k); this.cam.lookAt(0, (list ? 0.34 : 0.76) * k, 0); }   // 一覧では、能力の札の上に全身が入るように引く。進化して背がのびた分も引く
-  resize(a) { this.cam.aspect = a; this.cam.updateProjectionMatrix(); }
+  // 名札と札の間に、台から頭の先までが入るように引く。体の大きさから決めるので、どの妖も同じ決まりで収まる
+  frame(list, form = 0) {
+    this.at = [list, form]; const k = this.id ? 1.36 * SIZE[this.id][0] : 1.1, e = (this.id && extent(faceKey(this.id, form))) || { h: [0.95, 1.4, 1.8][form], w: 0.6 };
+    this.fit = !!this.id && !!extent(faceKey(this.id, form)); const lo = -0.22, hi = 0.20 + e.h * k, wide = Math.max(1.12, e.w * k + 0.10), t = Math.tan(THREE.MathUtils.degToRad(15)), a = this.cam.aspect;
+    const d = Math.max((hi - lo) * 1.10 / (2 * t), wide / (t * a)) + 0.35, y = (hi + lo) / 2;
+    this.cam.position.set(0, y + d * 0.115, d); this.cam.lookAt(0, y, 0);
+  }
+  // top・low: 上の札と下のページに隠れる分（高さに対する割合）。残りの見える所のまんなかに置く
+  resize(a, top = 0, low = 0) { const h = 1 - top - low; if (top > 0) this.cam.setViewOffset(a / h, 1, 0, -top / h, a / h, 1 / h); else { this.cam.clearViewOffset(); this.cam.aspect = a; } this.frame(...this.at); }
   select(id, form = 0) {
     this.list[id]?.setForm(form); if (id === this.id) return;
     this.id = id; this.pop = 0;
@@ -49,10 +56,11 @@ export class Show {
     this.list[id].cheer();
   }
   // 進化: 光の姿になってふるえ、狐火の玉が集まり、はじけて新しい姿に
-  evolve(form) {
+  // bang: はじける瞬間に呼ぶ（全画面の光）
+  evolve(form, bang) {
     const y = this.list[this.id], lit = new THREE.MeshBasicMaterial({ color: 0xfffbe0 }), keep = []; y.obj.traverse((m) => { if (m.isMesh && m.name !== 'line') { keep.push([m, m.material]); m.material = lit; } });
     const wisp = UNITS[this.id].wisp.map((c) => new THREE.MeshBasicMaterial({ color: c })), geo = new THREE.SphereGeometry(0.055, 12, 10), g = new THREE.Group(); for (let i = 0; i < 18; i++) g.add(new THREE.Mesh(geo, wisp[i % 3])); this.root.add(g);
-    return new Promise((done) => { this.evo = { t: 0, g, y, end: () => { y.setForm(form); y.cheer(); keep.forEach(([m, k]) => { m.material = k; }); }, off: () => { this.root.remove(g); geo.dispose(); [lit, ...wisp].forEach((m) => m.dispose()); done(); } }; });
+    return new Promise((done) => { this.evo = { t: 0, g, y, end: () => { bang?.(); y.setForm(form); y.cheer(); keep.forEach(([m, k]) => { m.material = k; }); }, off: () => { this.root.remove(g); geo.dispose(); [lit, ...wisp].forEach((m) => m.dispose()); done(); } }; });
   }
   glow(dt) {
     const e = this.evo, T = 2.4; e.t += dt; const u = Math.min(1, e.t / T), v = Math.max(0, (e.t - T) / 0.7);
@@ -62,7 +70,7 @@ export class Show {
   }
   tick(dt) {
     if (this.evo) this.glow(dt);
-    const y = this.list[this.id]; if (!y) return;
+    const y = this.list[this.id]; if (!y) return; if (!this.fit) this.frame(...this.at);
     this.t += dt; this.pop = Math.min(1, this.pop + dt * 5); const k = 1 - (1 - this.pop) ** 3;
     y.obj.rotation.y = Math.sin(this.t * 0.7) * 0.42 - 0.12; y.update(dt); this.root.scale.setScalar(0.86 + 0.14 * k);
   }

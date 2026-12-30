@@ -32,6 +32,10 @@ export function trim(keep = [], max = 14) {
   for (const k of had) if (n > max && !hold.has(k)) { drop(k); delete jobs[k]; n--; }
   return n;
 }
+// 姿の大きさ（うかぶ小物はのぞく）。まだ読んでいなければ null
+export function extent(key) {
+  const g = base[key]?.geometry || base[key]; if (!g || !jobs[key]?.done) return null; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; return { h: b.max.y + 1.5 * (FLY[key.replace(/\d$/, '')] || 0), w: Math.max(b.max.x, -b.min.x) };
+}
 function build(id) {
   let m;
   if (base[id]?.isMesh) m = base[id];

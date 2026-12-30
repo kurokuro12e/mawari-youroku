@@ -9,7 +9,7 @@ const tab = (n) => p.getByRole('button', { name: n, exact: true }).click();
 // 同じ画面に並ぶ部品どうしが重なっていないか、画面や親からはみ出していないか
 const bad = () => p.evaluate(() => {
   const R = (e) => e.getBoundingClientRect(), hit = (a, b) => { const x = R(a), y = R(b); return Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1; }, q = (s) => [...document.querySelectorAll(s)].filter((e) => R(e).width), out = [];
-  const parts = q('#sheet .tabs, #sheet .tring, #sheet .tslot, #sheet .tinfo, #sheet .twait, #sheet .zlist, #sheet .zukan > .tnote, #sheet .list, #sheet .head');
+  const parts = q('#mtabs, #sheet .tring, #sheet .tslot, #sheet .tinfo, #sheet .twait, #sheet .zlist, #sheet .zukan > .tnote, #sheet .list, #sheet .head');
   parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => { if (!a.contains(b) && !b.contains(a) && !(a.matches('.tslot') && b.matches('.tslot')) && hit(a, b)) out.push(`${a.className}×${b.className}`); }));
   const long = document.querySelector('.team'), scrolls = long && getComputedStyle(long).overflowY === 'auto'; const u = q('.uname, #unit > .tinfo, #unit > .uword'); if (u.length > 1 && hit(u[0], u[1])) out.push('名札×札'); const sh = document.getElementById('sheet'), end = R(sh).bottom + 1;
   for (const e of q('#sheet .tring, #sheet .tinfo, #sheet .twait, #sheet .tres, #sheet .zlist')) if (!scrolls && R(e).bottom > end) out.push('下にはみ出し ' + e.className);

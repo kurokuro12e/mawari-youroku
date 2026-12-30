@@ -94,10 +94,10 @@ export function menuSheet(s, act, close, first = 'へんせい') {
     const tabs = el('div', 'tabs wide'), l = el('div', 'list'), one = tab === 'へんせい', many = tab === 'いちらん';
     for (const t of ['へんせい', 'いちらん', 'もちもの', 'やくそく', 'せってい']) tabs.append(btn(t, () => { sfx('ok'); tab = t; team.pick = false; draw(); }, t === tab ? 'on' : ''));
     tabs.append(btn('とじる', () => { sfx('back'); close(); }, 'x'));
-    const st = stats(s); act('show', (one || many) && team.sel, many);
+    $('mtabs').replaceChildren(tabs); $('mtabs').hidden = false; const st = stats(s); act('show', (one || many) && team.sel, many);
     if (one || many) {                                          // 隊編成と一覧は、上下の画面をぜんぶ使う
       if (!team.sel) l.append(el('div', 'card', 'まだ仲間がいない。紫の丸屋根の家の前にいる、長老トウジに会いに行こう。'));
-      sheet(tabs, team.sel ? (many ? listPane : teamPane)(s, team, act, draw) : l); return;
+      sheet(team.sel ? (many ? listPane : teamPane)(s, team, act, draw) : l); return;
     } else if (tab === 'もちもの') {
       const ids = Object.keys(s.items).filter((i) => ITEMS[i] && !(ITEMS[i].kind in SLOTS));
       for (const id of ids) { const it = ITEMS[id]; l.append(row(`${it.name} ×${s.items[id]}`, it.text, it.kind === 'use' ? btn('つかう', () => { act('use', id); draw(); }) : null)); }
@@ -117,7 +117,7 @@ export function menuSheet(s, act, close, first = 'へんせい') {
       c.append(v, el('p', '', '曲と効果音の大きさ。章のヌシとの戦いの曲は、まだありません。')); l.append(c);
       l.append(row('ここまでを記録', '宿屋や、やくそくの節目でも自動で残る', btn('記録', () => act('save'))));
     }
-    sheet(tabs, l);
+    sheet(l);
   };
   draw();
 }

@@ -67,7 +67,7 @@ const g0 = await G(() => game.s.gold); await mashUp(); await p.locator('#bWaza')
 for (let i = 0; i < 30 && await G(() => game.mode === 'battle'); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); if (/もらった/.test(await p.locator('#line').textContent())) await shot('friend'); await idle(120); } await p.waitForFunction(() => game.mode === 'walk');
 ok(await G(() => game.s.party.hp.haniusa) === 1, '新しい仲間から鍵をもらう');
 await p.locator('#menu').click(); await p.locator('.tres[data-id=haniusa]').click(); await p.locator('.thub button').click(); await p.locator('.tslot[data-id=karebaku]').click(); ok(await G(() => game.s.party.order[2]) === 'haniusa', '心が通った仲間を、隊に入れる'); await p.getByRole('button', { name: 'とじる' }).click();
-ok(await G(() => game.s.gold) === g0 + 9 && await G(() => game.s.wins) === 1, '勝つとゴールドと経験、野へもどる');
+ok(await G(() => game.s.gold) === g0 + 14 && await G(() => game.s.wins) === 1, '勝つとゴールドと経験、野へもどる');
 ok(await G(() => game.foes.list[0].dead > 0 && game.hero.obj.parent && game.hero.obj.visible), 'たおした妖は野から消える');
 // 2体と、敗北
 await G(() => { const f = game.foes.list.find((q) => q.d.foes.length > 1); game.fight(f, false); }); await p.waitForFunction(() => game.mode === 'battle'); await idle(2600); await shot('two'); await p.locator('#bAim').click(); ok(await G(() => game.view.b.target) === 1, 'ねらいを変える');

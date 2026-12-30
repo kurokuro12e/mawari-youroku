@@ -39,10 +39,13 @@ const { key } = toonLights(scene, 1024);
 Object.assign(key.shadow.camera, { left: -13, right: 13, top: 15, bottom: -11, near: 1, far: 50 });
 key.shadow.camera.updateProjectionMatrix();
 function resize() {
-  const b = $('top').getBoundingClientRect();
+  const b = $('top').getBoundingClientRect(); if (!b.height) return;   // 姿を出さないメニューの間は、上の画面がない
   renderer.setSize(b.width, b.height, false);
   cam.aspect = b.width / b.height; cam.updateProjectionMatrix();
-  if (pick) pick.resize(cam.aspect); if (show) show.resize(cam.aspect);
+  if (pick) pick.resize(cam.aspect); if (show) {                                                    // 名札の下から、いちばん下の札（または話の枠）の上までを、姿の場所にする
+    const u = document.querySelectorAll('#unit > *'), up = u[0]?.getBoundingClientRect().bottom ?? b.top, lo = u[1]?.getBoundingClientRect().top ?? b.bottom - 150;
+    show.resize(cam.aspect, (up - b.top) / b.height, (b.bottom - lo) / b.height);
+  }
   if (stage) { stage.cam.aspect = cam.aspect; stage.cam.updateProjectionMatrix(); view.resize(); }
   outlineUniforms.uRes.value.set(b.width, b.height); renderer.getDrawingBufferSize(heroCut.uFB.value);
 }
@@ -121,7 +124,7 @@ async function boot() {
   loading.close();
   place(R.START); title();
   let last = performance.now();
-  renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
+  renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); if (document.body.classList.contains('flat')) return; mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
   Object.assign(window, { game: { wet, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer); }, ready: true } });
 }
 
@@ -250,6 +253,7 @@ async function fight(f, first) {
   if (result === 'flee') foes.calm(5);
   snap = true; hero.play('idle'); $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh(); save(true); $('fade').className = 'quick';
 }
+$('top').addEventListener('pointerdown', () => { if (document.body.classList.contains('cine')) ui.talkNext(); });
 $('talk').addEventListener('pointerdown', (e) => { e.stopPropagation(); ui.talkNext(); });
 $('bottom').addEventListener('pointerdown', (e) => { if ((mode === 'battle' || (mode === 'talk' && !$('play').hidden)) && !$('talk').hidden) { e.preventDefault(); ui.talkNext(); } });
 $('mapbox').onclick = () => { if (mode !== 'walk') return; const on = $('play').classList.toggle('big'); sfx(on ? 'ok' : 'back'); $('mapbox').setAttribute('aria-label', on ? '地図をとじる' : '地図を大きくする'); input.reset(); mapT = 1; };
@@ -257,27 +261,29 @@ $('act').onclick = () => { if (mode === 'walk' && near) speak(near); };
 // ---- 進化。レベルがとどいた子から、野か里に立っている時に1段ずつ
 async function evolve() {
   mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; $('play').classList.remove('big');
-  $('fade').className = 'on quick'; await wait(260); music(null);
+  $('fade').className = 'on quick'; await wait(260); music(null); document.body.classList.add('cine'); resize();   // 進化は全画面で見せる
   for (let id; (id = R.readyToEvolve(s));) {
-    const old = R.unitOf(s, id), n = R.nextForm(s, id), f = R.formOf(s, id); await call([modelKey(id, f), modelKey(id, f + 1)]); present(id); show.frame(false, R.formOf(s, id) + 1); $('unit').querySelector('.uword').remove(); ui.sheet(); $('fade').className = 'quick'; sfx('quest');
+    const old = R.unitOf(s, id), n = R.nextForm(s, id), f = R.formOf(s, id); await call([modelKey(id, f), modelKey(id, f + 1)]); present(id); show.frame(false, R.formOf(s, id) + 1); $('unit').querySelector('.uword').remove(); resize(); show.frame(false, f + 1); ui.sheet(); $('fade').className = 'quick'; sfx('quest');
     await ui.say('', `${old.name}${UNITS[id].grow}`); ui.talkEnd(); sfx('warn');
-    await show.evolve(R.formOf(s, id) + 1); R.evolve(s, id); save(true); sfx('clear'); plate(s, id); $('unit').querySelector('.uword').remove();
+    const bu = $('burst'); bu.style.setProperty('--c', '#' + UNITS[id].wisp[1].toString(16).padStart(6, '0')); bu.className = ''; bu.hidden = false; bu.offsetWidth; bu.className = 'on';
+    await show.evolve(R.formOf(s, id) + 1, () => { bu.className = 'bang'; }); R.evolve(s, id); save(true); sfx('clear'); plate(s, id); $('unit').querySelector('.uword').remove();
     await ui.say('', `${old.name}は「${n.name}」に進化した！`); await ui.say('', `ランクが ${old.rank} から ${n.rank} に上がった！`); if (n.waza) await ui.say('', `わざが「${n.waza.name}」にかわった！`);
   }
-  ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); present(null); ui.closeSheet(); $('menu').disabled = false; input.enabled = true; snap = true; mode = 'walk'; areaNow = ''; refresh(); $('fade').className = 'quick';
+  ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); $('burst').hidden = true; document.body.classList.remove('cine'); present(null); ui.closeSheet(); resize(); $('menu').disabled = false; input.enabled = true; snap = true; mode = 'walk'; areaNow = ''; refresh(); $('fade').className = 'quick';
 }
 // 隊編成の間だけ、上画面を選んだ妖の姿にかえる
 function present(id, list) {
-  if (id && !show) { show = new Show(stage); show.resize(cam.aspect); } else if (!id && show) { show.close(); show = null; tidy(); }
-  if (show) { show.select(id, R.formOf(s, id)); show.frame(list, R.formOf(s, id)); } plate(s, id, list); $('area').hidden = !!id;
+  if (id && !show) { show = new Show(stage); } else if (!id && show) { show.close(); show = null; tidy(); }
+  const c = document.body.classList; if (c.contains('menu')) c.toggle('flat', !show);
+  if (show) { show.select(id, R.formOf(s, id)); show.frame(list, R.formOf(s, id)); } resize(); plate(s, id, list); $('area').hidden = !!id;
 }
 $('menu').onclick = async () => {
   if (mode !== 'walk') return;
-  sfx('ok'); mode = 'menu'; input.enabled = false; input.reset();
+  sfx('ok'); mode = 'menu'; input.enabled = false; input.reset(); document.body.classList.add('menu'); $('play').classList.remove('big');
   await new Promise((r) => ui.menuSheet(s, (a, x, y) => {
     if (a === 'show') present(x, y); else if (a === 'use') result(R.use(s, x)); else if (a === 'place') result(R.placeKey(s, x, y), 'door'); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else { s.sound = x; setVolume(x); sfx('ok'); }
   }, r));
-  present(null); ui.closeSheet(); input.enabled = true; mode = 'walk'; save();
+  document.body.classList.remove('menu', 'flat'); $('mtabs').hidden = true; present(null); ui.closeSheet(); input.enabled = true; mode = 'walk'; save();
 };
 addEventListener('keydown', (e) => { if (['Enter', 'Space'].includes(e.code) && !e.repeat && document.activeElement?.tagName !== 'BUTTON') { if (!ui.talkNext() && mode === 'walk' && near) speak(near); } });
 addEventListener('visibilitychange', () => pauseAudio(document.hidden)); addEventListener('pointerdown', () => pauseAudio(false), true);
