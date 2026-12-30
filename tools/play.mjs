@@ -33,8 +33,7 @@ ok(await G(() => game.hero.p.z) < z0 - 1, 'スティックで歩ける');
 const cdp = await ctx.newCDPSession(p), db = await p.locator('#dash').boundingBox(), D = { x: db.x + db.width / 2, y: db.y + db.height / 2, id: 2 }, touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
 const pace = async () => { const a = await G(() => [game.hero.p.x, game.hero.p.z, performance.now(), game.hero.speed, game.hero.now]); await idle(500); return { v: a[3], act: a[4] }; };
 await G(() => { document.getElementById('dash').addEventListener('pointerdown', (e) => { window.dashId = e.pointerId; }); game.go(-1.5, -26); }); await idle(300);
-await touch('touchStart', { x: cx, y: cy, id: 1 }); await G(() => document.getElementById('dash').dispatchEvent(new PointerEvent('pointerup', { pointerId: window.dashId }))); await idle(700);   // 片方の指だけ離す操作は再現できないので、ボタンに離した合図を送る
- const slow = await pace();
+await touch('touchStart', { x: cx, y: cy, id: 1 }); await touch('touchMove', { x: cx, y: cy - 46, id: 1 }); await idle(700); const slow = await pace();
 await touch('touchStart', { x: cx, y: cy - 46, id: 1 }, D); await idle(600); const fast = await pace(); await shot('game-dash');
 await G(() => document.getElementById('dash').dispatchEvent(new PointerEvent('pointerup', { pointerId: window.dashId }))); await idle(700);   // 片方の指だけ離す操作は再現できないので、ボタンに離した合図を送る
  const again = await pace(); await touch('touchEnd');

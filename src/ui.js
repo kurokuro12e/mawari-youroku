@@ -130,7 +130,7 @@ export function menuSheet(s, act, close, first = 'かぎ') {
     } else {
       const c = el('div', 'card', '音の大きさ'), v = el('div', 'vol');
       for (const [t, x] of [['なし', 0], ['小', 0.35], ['中', 0.8], ['大', 1.3]]) v.append(btn(t, () => { act('sound', x); draw(); }, s.sound === x ? 'on' : ''));
-      c.append(v, el('p', '', '曲と効果音の大きさ。曲は、いまは戦いの場面だけです。')); l.append(c);
+      c.append(v, el('p', '', '曲と効果音の大きさ。曲は、いまは野と戦いの場面だけです。')); l.append(c);
       l.append(row('ここまでを記録', '宿屋や、やくそくの節目でも自動で残る', btn('記録', () => act('save'))));
     }
     sheet(head('旅のしたく', s, close), tabs, l);

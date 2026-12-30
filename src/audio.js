@@ -1,6 +1,6 @@
 // 効果音（すべてその場で合成するオリジナル）と、作者が用意した曲
 // loop=くり返す所（秒）。tools/bgm_loop.py が出した値。db=効果音がうもれない大きさ
-const BGM = { battle: { loop: [2936104 / 44100, 5708104 / 44100], db: -11 } };
+const BGM = { battle: { loop: [2936104 / 44100, 5708104 / 44100], db: -11 }, field: { loop: [3490000 / 44100, 6312400 / 44100], db: -14, keep: true } };   // keep=次は続きから鳴らす
 const songs = {}; let want = null, now = null;
 let T, bus, ready = false, vol = 0.8, starting;
 const v = {};
@@ -20,23 +20,31 @@ export async function startAudio() {
     ready = true; setVolume(vol); for (const k of Object.keys(BGM)) load(k);
   })().catch(() => { starting = null; }));
 }
+// 32kHzで広げて、メモリを3割へらす（曲のファイルには、それより高い音がほぼ入っていない）
+async function decode(b) {
+  try { return await new OfflineAudioContext(2, 1, 32000).decodeAudioData(b.slice(0)); } catch { return T.getContext().decodeAudioData(b); }
+}
 // 1ファイル版（tools/single.mjs）では、曲がページの中に入っている
 async function load(name) {
   if (songs[name]) return; songs[name] = {};
   try {
     const e = document.getElementById(`bgm-${name}`), b = e ? Uint8Array.from(atob(e.textContent.trim()), (c) => c.charCodeAt(0)).buffer : await fetch(`bgm/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
-    const { loop, db } = BGM[name], p = new T.Player(new T.ToneAudioBuffer(await T.getContext().decodeAudioData(b))).connect(bus); e?.remove();
-    p.volume.value = db; p.loop = true; p.setLoopPoints(...loop); p.fadeOut = 0.5; songs[name] = { p }; turnMusic();
+    const { loop, db } = BGM[name], p = new T.Player(new T.ToneAudioBuffer(await decode(b))).connect(bus); e?.remove();
+    p.volume.value = db; p.loop = true; p.setLoopPoints(...loop); p.fadeOut = 0.5; if (BGM[name].keep) p.fadeIn = 0.8; songs[name] = { p, at: 0 }; turnMusic();
   } catch { delete songs[name]; }                                // 曲が読めなくても、効果音だけで遊べる。次に鳴らすとき読み直す
 }
 function turnMusic() {
   if (!ready || want === now) return;
-  if (now) { songs[now].p.stop(); now = null; }
+  if (now) {
+    const o = songs[now], [a, b] = BGM[now].loop; o.p.stop();
+    if (BGM[now].keep) { let t = o.at + T.now() - o.from; if (t >= b) t = a + (t - a) % (b - a); o.at = t; }
+    now = null;
+  }
   if (!want) return;
-  if (songs[want]?.p) { songs[want].p.start(undefined, 0); now = want; } else load(want);
+  if (songs[want]?.p) { const o = songs[want]; o.from = T.now(); o.p.start(undefined, o.at); now = want; } else load(want);
 }
 export function music(name = null) { want = name; try { turnMusic(); } catch { now = null; } }
-export const musicState = () => ({ want, now, playing: now ? songs[now].p.state : 'stopped', loaded: Object.keys(songs).filter((k) => songs[k].p), song: now && songs[now].p });
+export const musicState = () => ({ want, now, playing: now ? songs[now].p.state : 'stopped', loaded: Object.keys(songs).filter((k) => songs[k].p), song: now && songs[now].p, at: now && songs[now].at });
 // 画面を閉じている間は、曲も止める
 export function pauseAudio(off) { if (ready) try { const c = T.getContext().rawContext; if (off) c.suspend(); else if (c.state !== 'running') c.resume(); } catch { /* 機種によっては、次にふれた時に戻る */ } }
 export function setVolume(x) { vol = x; if (ready) { bus.mute = x <= 0; bus.volume.value = x > 0 ? 20 * Math.log10(x) : -60; } }

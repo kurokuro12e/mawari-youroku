@@ -1,15 +1,18 @@
-"""戦闘曲を、つなぎ目の分からないくり返し用にととのえる。
-python tools/bgm_loop.py 元の曲.mp3 public/bgm/battle.mp3   （ffmpeg と numpy を使う）
+"""曲を、つなぎ目の分からないくり返し用にととのえる（ffmpeg と numpy を使う）。
+python tools/bgm_loop.py 元の曲.mp3 出力.mp3 くり返しの長さ(秒) 探し始め(秒) 探し終わり(秒)
 
-この曲は 63〜80秒 と、その33小節（テンポ126で62.857秒）あとが同じ演奏なので、そこでつなぐ。
-終わりの音が消えていく部分は使わない。くり返す所は src/audio.js の BGM に書く"""
+曲の中で同じ演奏が2回出てくる所を見つけ、そこでつなぐ。終わりの音が消えていく部分は使わない。
+  battle: 62.857142857 63 72 （テンポ126の33小節）
+  field:  64 70 79          （テンポ120の32小節）
+出てきた「くり返し」の値を src/audio.js の BGM に書く"""
 import subprocess
 import sys
 
 import numpy as np
 
-SR, LOOP = 44100, 2772000                                 # 33小節 = 2,772,000サンプル
+SR = 44100
 src, dst = sys.argv[1:3]
+LOOP, A, B = round(float(sys.argv[3]) * SR), float(sys.argv[4]), float(sys.argv[5])
 raw = subprocess.run(["ffmpeg", "-v", "error", "-i", src, "-ar", str(SR), "-ac", "2", "-f", "f32le", "-"], check=True, capture_output=True).stdout
 x = np.frombuffer(raw, "<f4").reshape(-1, 2)
 m = x.mean(1)
@@ -20,7 +23,7 @@ def same(i, n=SR // 3):
     return float((p * q).sum() / np.sqrt((p * p).sum() * (q * q).sum()))
 
 
-best = max(range(63 * SR, 72 * SR, SR // 50), key=same)   # 前後がいちばん似ている瞬間
+best = max(range(int(A * SR), int(B * SR), SR // 50), key=same)   # 前後がいちばん似ている瞬間
 start = best + SR // 3 + SR // 8                          # 重ね終えて少しあとを、くり返しの頭にする
 fade, rho = SR // 6, max(0, same(best))
 k = np.linspace(0, 1, fade)[:, None]

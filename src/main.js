@@ -195,7 +195,7 @@ async function fight(f, first) {
     save(true);
   }
   $('fade').className = 'on quick'; await wait(260);
-  if (!boss) music('battle');                                    // 通常戦闘の曲。章ボスの曲は、まだない
+  music(boss ? null : 'battle');                                 // 章ボスの曲は、まだない
   const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, first }), fresh = !s.wins;
   mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1) }); $('fade').className = 'quick';
   if (fresh && !first) view.say('輪をまわして、鍵をえらぼう');
@@ -297,6 +297,7 @@ function tick(dt) {
     const a = $('act'); a.disabled = !near; const t = near ? 'はなす' : 'しらべる'; if (a.textContent !== t) a.textContent = t;
     for (const o of QUEST.orbs) if (Math.hypot(o.x - hero.p.x, o.z - hero.p.z) < 1.05) { const r = R.pickOrb(s, o.id); if (r.ok) { result(r, 'orb'); world.setOrbs(s.quest.orbs, QUEST.orbs); save(true); } }
     const name = areaName(hero.p.x, hero.p.z); if (name !== areaNow) { areaNow = name; ui.area(name); }
+    music(name === 'めぐり里' ? null : 'field');                  // 里の曲は、まだない
     autoT += dt; if (autoT > 20) { autoT = 0; save(); }
   } else { if (mode !== 'title') foes.update(dt, hero.p, false); if (focus) hero.rot = turn(hero.rot, Math.atan2(focus.d.x - hero.p.x, focus.d.z - hero.p.z), Math.min(1, dt * 9)); }
   const y = heightAt(hero.p.x, hero.p.z), o = hero.obj.position;
