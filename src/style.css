@@ -178,3 +178,5 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .starter .go{background:var(--red);color:#fff;font-weight:900;font-size:18px;min-height:48px}.starter .go:disabled{background:#8d8aa8;color:#4b4866}
 @media(max-height:700px){.starter{gap:6px}.pinfo{min-height:88px;padding:4px 11px}.pinfo p{font-size:12.5px;line-height:1.35}.starter .go{min-height:44px}.pick b{font-size:14px}}
 .key small{max-width:100%;font-size:clamp(9px,2.75vw,11px);letter-spacing:-.04em;white-space:nowrap}
+/* 章ボスの名札は、顔にかぶらないよう上のはしに固定。大わざの予告は同じ場所に重ねて出す */
+#foecards .foe.boss{left:92px;right:8px;top:max(8px,env(safe-area-inset-top));text-align:center}.foe.boss i{height:12px}#warn{z-index:2}

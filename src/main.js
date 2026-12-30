@@ -91,7 +91,7 @@ async function boot() {
     world.rounds.push({ x: n.x, z: n.z, r: 0.34 });
   }
   setYoukai(yk); foes = new Foes(scene, world); train = new Train(scene);
-  stage = new Stage(parts, world.mat); hero.play('idle'); hero.update(0); view = new BattleView(stage, (ui.art.faces = stage.faces(renderer)), hero); resize();
+  stage = new Stage(parts, world.mat); hero.play('idle'); hero.update(0); view = new BattleView(stage, (ui.art.faces = stage.faces(renderer))); resize();
   input = new Input($('stick'), document.querySelector('.stick-knob'), canvas);
   if (failed.length) ui.toast(`一部の絵を読み込めませんでした（${failed.join('・')}）。かんたんな形で表示しています`, true);
   $('loading').remove();

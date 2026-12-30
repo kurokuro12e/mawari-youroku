@@ -7,7 +7,7 @@ const ang = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export class Foes {
   constructor(scene, world) {
     this.world = world;
-    this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind); y.obj.scale.setScalar(d.boss ? 1.75 : 1.15); scene.add(y.obj); return { d, y, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false }; });
+    this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind); y.obj.scale.setScalar(d.boss ? 1.6 : 1.15); scene.add(y.obj); return { d, y, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false }; });
   }
   open(f) { return !f.d.boss || !!this.boss; }                 // ヌシは、引き受けている間だけ現れる
   beaten(f) { f.dead = 75; f.y.obj.visible = false; }
