@@ -2,21 +2,38 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>まわり妖録 — 主人公見本</title>
-<style>
-html,body{margin:0;height:100%;background:#dfe9ee;overflow:hidden;font-family:"Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif}
-canvas{display:block;width:100vw;height:100vh;touch-action:none}
-#msg{position:fixed;inset:0;display:grid;place-items:center;color:#1f3570;font-weight:700;padding:24px;text-align:center}
-#bar{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 12px}
-#bar button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#1f3570;color:#fff}
-.shot #bar{display:none}
-</style>
+<meta name="theme-color" content="#242349">
+<title>まわり妖録</title>
+<link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-<div id="msg">主人公を読み込み中…</div>
-<div id="bar"></div>
-<script type="module" src="/src/preview.js"></script>
+<div id="app">
+  <section id="top">
+    <canvas id="view"></canvas>
+    <div id="area" aria-live="polite"></div>
+    <div id="titlebox" hidden>
+      <svg class="crest" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="40" fill="none" stroke="#2a1626" stroke-width="13"/><circle cx="60" cy="60" r="40" fill="none" stroke="#f2b638" stroke-width="6"/><g stroke="#2a1626" stroke-width="4"><circle cx="100" cy="60" r="11" fill="#e2573f"/><circle cx="80" cy="94.6" r="11" fill="#fbeed0"/><circle cx="40" cy="94.6" r="11" fill="#e2573f"/><circle cx="20" cy="60" r="11" fill="#fbeed0"/><circle cx="40" cy="25.4" r="11" fill="#e2573f"/><circle cx="80" cy="25.4" r="11" fill="#fbeed0"/></g></svg>
+      <h1>まわり妖録</h1><p>六つ輪の里と、そよぎ野の玉</p>
+    </div>
+    <div id="talk" hidden><b id="who"></b><p id="line"></p><i id="next" aria-hidden="true"></i></div>
+    <div id="toast" role="status"></div>
+    <div id="fade"></div>
+    <div id="loading"><div class="ring"></div><p>読み込み中… <span id="pct">0</span>%</p></div>
+  </section>
+  <section id="bottom">
+    <div id="play">
+      <div id="status"><span class="lv">Lv<b id="lv">1</b></span><span class="hp">HP<i><u id="hpbar"></u></i><b id="hp"></b></span><span class="gold"><b id="gold"></b>G</span></div>
+      <div id="goal"></div>
+      <div id="stick" aria-label="移動スティック"><div class="stick-base"><div class="stick-knob"></div></div></div>
+      <canvas id="map" width="280" height="232" aria-label="周辺の地図"></canvas>
+      <button id="act" disabled>しらべる</button>
+      <button id="menu">メニュー</button>
+    </div>
+    <div id="sheet" hidden></div>
+  </section>
+</div>
+<script type="module" src="/src/main.js"></script>
 </body>
 </html>

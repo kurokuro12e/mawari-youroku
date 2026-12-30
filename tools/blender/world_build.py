@@ -1,0 +1,472 @@
+"""町と草原の建物・小物を作る。python world_build.py 出力.glb
+1つの部品＝1メッシュ（頂点の色つき）。角は必ず丸め、単純な形とはっきりした色分けにする。"""
+import sys
+from pathlib import Path
+
+import bpy  # isort: skip（bmesh より先に読む必要がある）
+import bmesh
+import numpy as np
+from mathutils import Euler, Matrix, Vector
+
+sys.path.insert(0, str(Path(__file__).parent))
+from glb import Writer  # noqa: E402
+
+
+def C(h):
+    c = np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)]) / 255
+    return tuple(np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4))
+
+
+WALL, WALL2, BEAM, STONE, STONE_D = C("fff0cf"), C("f7d9a6"), C("8a5636"), C("c9c6d6"), C("a19db8")
+RED, TEAL, PLUM, GOLD, WOOD, WOOD_D = C("e2573f"), C("35a29a"), C("7d62b8"), C("f2b638"), C("b97a45"), C("8a5636")
+LEAF, LEAF2, LEAF3, TRUNK, GLASS, CREAM = C("58bf4a"), C("3fa552"), C("86d455"), C("96603c"), C("ffdf7a"), C("fbeed0")
+RNG = np.random.default_rng(6)
+
+
+class Asm:
+    """部品を足していく入れ物"""
+
+    def __init__(self, name):
+        self.name, self.obs = name, []
+
+    def add(self, bm, col, loc=(0, 0, 0), rot=(0, 0, 0), bevel=0.0, seg=2, line=1.0, angle=40):
+        me = bpy.data.meshes.new("p")
+        if bevel:
+            bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bevel, segments=seg, affect="EDGES", profile=.5, clamp_overlap=True)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        bm.transform(Matrix.Translation(loc) @ Euler([np.radians(a) for a in rot]).to_matrix().to_4x4())
+        bm.to_mesh(me)
+        bm.free()
+        me.shade_smooth()
+        me.set_sharp_from_angle(angle=np.radians(angle))
+        n = len(me.loops)
+        vi, co, nr = np.empty(n, int), np.empty(len(me.vertices) * 3), np.empty(n * 3)
+        me.loops.foreach_get("vertex_index", vi)
+        me.vertices.foreach_get("co", co)
+        me.corner_normals.foreach_get("vector", nr)
+        P, N = co.reshape(-1, 3)[vi], nr.reshape(-1, 3)
+        c = col(P.reshape(-1, 3, 3).mean(1)).repeat(3, 0) if callable(col) else np.tile(col, (n, 1))
+        self.obs.append(np.c_[P, N, c, np.full(n, line)])
+        bpy.data.meshes.remove(me)
+        return self
+
+    def box(self, size, col, loc=(0, 0, 0), rot=(0, 0, 0), bevel=.04, taper=1.0, **k):
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1)
+        for v in bm.verts:
+            t = taper if v.co.z > 0 else 1
+            v.co = Vector((v.co.x * size[0] * t, v.co.y * size[1] * t, v.co.z * size[2]))
+        return self.add(bm, col, loc, rot, min(bevel, min(size) * .45), **k)
+
+    def cyl(self, r0, r1, h, col, loc=(0, 0, 0), rot=(0, 0, 0), n=12, bevel=.0, **k):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=n, radius1=r0, radius2=max(r1, .001), depth=h)
+        if bevel:
+            es = [e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6]
+            bmesh.ops.bevel(bm, geom=es, offset=bevel, segments=2, affect="EDGES", profile=.5, clamp_overlap=True)
+        bmesh.ops.translate(bm, verts=bm.verts[:], vec=(0, 0, h / 2))      # 底を原点にしてから回す
+        return self.add(bm, col, loc, rot, 0, **k)
+
+    def poly(self, pts, depth, col, loc=(0, 0, 0), rot=(0, 0, 0), bevel=.04, **k):
+        """x-z の輪郭を y 方向へ押し出す"""
+        bm = bmesh.new()
+        f = bm.faces.new([bm.verts.new((x, -depth / 2, z)) for x, z in pts])
+        r = bmesh.ops.extrude_face_region(bm, geom=[f])
+        for v in r["geom"]:
+            if isinstance(v, bmesh.types.BMVert):
+                v.co.y = depth / 2
+        return self.add(bm, col, loc, rot, bevel, **k)
+
+    def blob(self, r, col, loc=(0, 0, 0), sq=(1, 1, 1), bump=.10, sub=3, seed=0, top=None, line=1.0):
+        """丸い葉のかたまり"""
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1)
+        g = np.random.default_rng(seed)
+        d = g.normal(size=(9, 3))
+        d /= np.linalg.norm(d, axis=1)[:, None]
+        for v in bm.verts:
+            n = np.array(v.co)
+            k = 1 + bump * np.max(np.clip(d @ n, 0, 1) ** 6) - bump * .5
+            v.co = Vector(n * k * r * np.array(sq))
+        c = col if top is None else (lambda P: np.where((P[:, 2:3] > loc[2] + r * sq[2] * .38), top, col))
+        return self.add(bm, c, loc, angle=180, line=line)
+
+    def tube(self, R, r, col, loc=(0, 0, 0), rot=(0, 0, 0), n=28, m=8, arc=360, **k):
+        bm = bmesh.new()
+        full = arc == 360
+        rows = [[bm.verts.new(((R + r * np.cos(b)) * np.cos(a), (R + r * np.cos(b)) * np.sin(a), r * np.sin(b))) for b in np.linspace(0, 2 * np.pi, m, endpoint=False)]
+                for a in np.linspace(0, np.radians(arc), n, endpoint=not full)]
+        for i in range(n if full else n - 1):
+            for j in range(m):
+                a, b = rows[i], rows[(i + 1) % n]
+                bm.faces.new((a[j], b[j], b[(j + 1) % m], a[(j + 1) % m]))
+        return self.add(bm, col, loc, rot, angle=60, **k)
+
+    def out(self):
+        v = np.vstack(self.obs)
+        u, inv = np.unique(np.round(v, 4), axis=0, return_inverse=True)
+        return u[:, :3], u[:, 3:6], u[:, 6:], inv.reshape(-1, 3)
+
+
+ASSETS = {}
+
+
+def asset(f):
+    ASSETS[f.__name__] = f
+    return f
+
+
+# ---------------------------------------------------------------- 家
+def house(a, w, d, h, roof, rh=1.5, base=True, wall=WALL, eave=.42):
+    """前は -y。ふっくらした切妻屋根（中央がたわみ、軒先がはね上がる）"""
+    if base:
+        a.box((w + .24, d + .24, .5), STONE, (0, 0, .22), bevel=.08)
+    a.box((w, d, h), wall, (0, 0, h / 2 + .3), bevel=.07)
+    a.poly([(-w / 2, 0), (w / 2, 0), (0, rh * .93)], d * .98, wall, (0, 0, h + .28), bevel=.02)
+    top, half, t = h + .30, w / 2 + eave, .20
+    prof = [(half, -.30), (half * .74, .10), (half * .40, rh * .55), (0, rh)]
+    out_ = [(-x, z) for x, z in prof] + [(x, z) for x, z in prof[::-1][1:]]
+    low = [(x, z - t) for x, z in out_[::-1]]
+    a.poly(out_ + low, d + eave * 1.7, roof, (0, 0, top + .08), bevel=.05, seg=1)
+    a.cyl(.11, .11, d + eave * 1.9, GOLD, (0, (d + eave * 1.9) / 2, top + rh + .10), (90, 0, 0), n=8, bevel=.03)
+    for s in (1, -1):
+        for y in (-d / 2 - .02, d / 2 + .02):
+            a.box((.16, .12, h), BEAM, (s * (w / 2 - .06), y, h / 2 + .3), bevel=.03, line=.8)
+    a.box((w, .12, .16), BEAM, (0, -d / 2 - .03, h + .22), bevel=.03, line=.8)
+
+
+
+
+def door(a, x, y, col, w=.86, h=1.55):
+    a.box((w + .22, .14, h + .14), BEAM, (x, y, h / 2 + .32), bevel=.04)
+    a.box((w, .16, h), col, (x, y - .03, h / 2 + .30), bevel=.05)
+    a.cyl(.05, .05, .08, GOLD, (x + w * .32, y - .14, h * .5 + .28), n=8, line=.6)
+    a.box((w + .5, .5, .16), STONE, (x, y - .30, .12), bevel=.05)
+
+
+def window(a, x, y, z, s=.66, sill=True, col=None):
+    a.box((s + .18, .12, s + .18), col or BEAM, (x, y, z), bevel=.04, line=.8)
+    a.box((s, .14, s), GLASS, (x, y - .02, z), bevel=.03, line=.5)
+    a.box((.07, .17, s), BEAM, (x, y - .02, z), bevel=.02, line=.4)
+    a.box((s, .17, .07), BEAM, (x, y - .02, z), bevel=.02, line=.4)
+    if sill:
+        a.box((s + .26, .26, .18), WOOD, (x, y - .12, z - s / 2 - .16), bevel=.04, line=.8)
+        for k in (-1, 0, 1):
+            a.blob(.13, RED if k else GOLD, (x + k * .23, y - .16, z - s / 2 - .02), sub=2, bump=0, line=.6)
+
+
+@asset
+def house_a(a):
+    house(a, 3.6, 3.2, 1.9, TEAL)
+    door(a, -.8, -1.62, C("c86a3c"))
+    window(a, .85, -1.62, 1.45)
+    a.cyl(.24, .24, .06, GLASS, (0, -1.62, 2.75), (90, 0, 0), n=14)
+    a.box((.55, .55, 1.2), STONE, (1.1, .7, 3.5), bevel=.06)
+    a.box((.70, .70, .18), STONE_D, (1.1, .7, 4.1), bevel=.05)
+
+
+@asset
+def house_b(a):
+    house(a, 3.2, 3.6, 2.1, PLUM, 1.7, wall=WALL2)
+    door(a, .65, -1.82, C("4f8f6a"))
+    window(a, -.75, -1.82, 1.55)
+    a.cyl(.32, .32, .7, WOOD, (-1.95, -1.2, 0), n=12, bevel=.05)
+    a.tube(.325, .035, WOOD_D, (-1.95, -1.2, .2), n=14, m=6, line=.5)
+    a.tube(.325, .035, WOOD_D, (-1.95, -1.2, .52), n=14, m=6, line=.5)
+
+
+@asset
+def inn(a):
+    """宿屋: 二階建て。月と寝床の看板"""
+    house(a, 5.4, 4.0, 3.9, RED, 2.0, eave=.5)
+    a.box((5.55, .16, .2), BEAM, (0, -2.03, 2.25), bevel=.03, line=.8)
+    door(a, 0, -2.02, C("a8643a"), 1.15, 1.7)
+    for x in (-1.75, 1.75):
+        window(a, x, -2.02, 1.35)
+        window(a, x, -2.02, 3.25, sill=False)
+    window(a, 0, -2.02, 3.25, sill=False)
+    a.poly([(-1.1, 0), (1.1, 0), (.85, .55), (-.85, .55)], .95, RED, (0, -2.45, 2.12), (-14, 0, 0), .05)
+    a.box((.12, 1.0, .12), BEAM, (2.25, -2.5, 2.75), bevel=.02)
+    a.cyl(.52, .52, .14, CREAM, (2.18, -2.72, 2.10), (90, 0, 90), n=20, bevel=.03)
+    for s in (1, -1):                                              # 三日月
+        th = np.linspace(-2.2, 2.2, 14)
+        pts = [(.34 * np.cos(t + np.pi), .34 * np.sin(t + np.pi)) for t in th] + [(.24 * np.cos(t + np.pi) + .15, .27 * np.sin(t + np.pi)) for t in th[::-1][1:-1]]
+        a.poly(pts, .05, GOLD, (2.25 + s * .09, -2.72, 2.10), (0, 0, 90), .0, line=.5)
+
+
+@asset
+def shop(a):
+    """道具屋: 縞の日よけと品物台"""
+    house(a, 4.6, 3.6, 2.2, C("4b7fc4"), 1.7)
+    door(a, 1.35, -1.82, C("a8643a"))
+    window(a, -.7, -1.82, 1.6, .9, sill=False)
+    for i in range(8):
+        x = -1.75 + i * .42
+        a.box((.42, 1.35, .07), RED if i % 2 else CREAM, (x + .02, -2.35, 2.28), (24, 0, 0), .02, line=.6)
+    for x in (-1.9, 1.35 - .15 - 1.0 + .4):
+        a.box((.10, .10, 1.9), WOOD_D, (x, -2.92, .95), bevel=.02)
+    a.box((3.1, .8, .16), WOOD, (-.45, -2.55, .86), bevel=.04)
+    a.box((2.9, .6, .8), WOOD_D, (-.45, -2.55, .42), bevel=.04)
+    for i, c in enumerate((RED, C("58bf4a"), GOLD, C("5aa7e0"), PLUM)):  # びん
+        x = -1.65 + i * .56
+        a.cyl(.13, .13, .22, c, (x, -2.60, .94), n=10, bevel=.05, line=.7)
+        a.cyl(.055, .055, .10, CREAM, (x, -2.60, 1.16), n=8, line=.5)
+
+
+@asset
+def hall(a):
+    """長老の家: 丸い屋根と六つ玉の輪"""
+    a.cyl(2.7, 2.7, .5, STONE, (0, 0, 0), n=24, bevel=.08)
+    a.cyl(2.35, 2.30, 2.4, WALL, (0, 0, .4), n=24, bevel=.05)
+    for i in range(8):
+        t = np.radians(22.5 + 45 * i)
+        a.box((.18, .18, 2.4), BEAM, (2.34 * np.sin(t), -2.34 * np.cos(t), 1.6), (0, 0, np.degrees(t)), .03, line=.8)
+    bm = bmesh.new()
+    prof = [(3.05, -.18), (3.02, .02), (2.6, .55), (1.9, 1.35), (1.05, 2.0), (.35, 2.35), (.02, 2.42)]
+    rows = [[bm.verts.new((r * np.cos(t), r * np.sin(t), z)) for t in np.linspace(0, 2 * np.pi, 24, endpoint=False)] for r, z in prof]
+    for p, q in zip(rows, rows[1:]):
+        for j in range(24):
+            bm.faces.new((p[j], p[(j + 1) % 24], q[(j + 1) % 24], q[j]))
+    bm.faces.new(rows[0][::-1])
+    a.add(bm, lambda P: np.where((((np.degrees(np.arctan2(P[:, 1], P[:, 0])) + 360) // 30) % 2 == 0)[:, None], PLUM, C("6a50a4")), (0, 0, 2.85), angle=60)
+    a.cyl(.16, .10, .5, GOLD, (0, 0, 5.15), n=10, bevel=.03)
+    ring6(a, (0, 0, 6.1), .55, .06, .13)
+    door(a, 0, -2.36, C("4f8f6a"), 1.1, 1.7)
+    window(a, -1.35, -1.98, 1.6, .5, sill=False)
+    window(a, 1.35, -1.98, 1.6, .5, sill=False)
+
+
+def ring6(a, c, R, r, b, cols=(RED, CREAM), only=None):
+    a.tube(R, r, GOLD, c, (90, 0, 0), n=30, line=.8)
+    for i in range(6):
+        t = np.radians(30 + 60 * i)
+        if only is None or i in only:
+            a.blob(b, cols[i % 2], (c[0] + R * np.cos(t), c[1], c[2] + R * np.sin(t)), sub=2, bump=0, line=.8)
+
+
+@asset
+def wheel(a):
+    """広場の六つ輪。玉が三つ欠けている（クエストで戻す）"""
+    a.cyl(1.75, 1.75, .30, STONE, (0, 0, 0), n=28, bevel=.07)
+    a.cyl(1.25, 1.20, .32, STONE_D, (0, 0, .28), n=24, bevel=.06)
+    for s in (1, -1):
+        a.box((.34, .5, 1.5), STONE, (s * .55, 0, 1.2), (0, s * 16, 0), .07, taper=.8)
+    a.tube(1.12, .13, GOLD, (0, 0, 2.72), (90, 0, 0), n=36, m=10)
+    a.tube(.34, .08, GOLD, (0, 0, 2.72), (90, 0, 0), n=20, m=8)
+    for i in range(6):
+        t = np.radians(30 + 60 * i)
+        a.box((.62, .10, .10), GOLD, (.72 * np.cos(t), 0, 2.72 + .72 * np.sin(t)), (0, -np.degrees(t), 0), .02, line=.7)
+        a.tube(.24, .05, GOLD, (1.12 * np.cos(t), 0, 2.72 + 1.12 * np.sin(t)), (90, 0, 0), n=14, m=6, line=.6)
+    for i in (0, 2, 4):
+        t = np.radians(30 + 60 * i)
+        a.blob(.24, CREAM, (1.12 * np.cos(t), 0, 2.72 + 1.12 * np.sin(t)), sub=2, bump=0, line=.8)
+
+
+@asset
+def orb(a):
+    a.blob(.24, RED, (0, 0, 0), sub=3, bump=0)
+    a.tube(.245, .035, GOLD, (0, 0, 0), (90, 0, 0), n=20, m=6, line=.6)
+
+
+# ---------------------------------------------------------------- 目印・囲い
+@asset
+def tower(a):
+    """草原の先に見える六灯の塔"""
+    a.cyl(3.6, 3.5, .7, STONE_D, (0, 0, 0), n=24, bevel=.12)
+    a.cyl(2.5, 1.95, 8.0, STONE, (0, 0, .6), n=20, bevel=.06)
+    for z, r in ((2.9, 2.40), (5.6, 2.20)):
+        a.tube(r, .16, STONE_D, (0, 0, z), n=24, m=6)
+    a.cyl(2.7, 2.7, .5, STONE_D, (0, 0, 8.5), n=20, bevel=.1)
+    for i in range(6):
+        t = np.radians(60 * i)
+        a.cyl(.17, .17, 1.5, CREAM, (2.1 * np.sin(t), -2.1 * np.cos(t), 9.0), n=8)
+        a.blob(.36, GLASS, (2.75 * np.sin(t), -2.75 * np.cos(t), 8.95), sub=2, bump=0, line=.8)
+    a.cyl(3.0, .12, 2.9, TEAL, (0, 0, 10.4), n=20)
+    a.tube(3.0, .13, GOLD, (0, 0, 10.45), n=24, m=6)
+    a.tube(.85, .12, GOLD, (0, 0, 14.0), (90, 0, 0), n=24, m=6)
+    a.box((1.7, .5, 2.6), BEAM, (0, -2.35, 1.9), bevel=.08)
+    a.box((1.35, .56, 2.3), C("5b4a8c"), (0, -2.38, 1.75), bevel=.06)
+    for z in (4.2, 6.6):
+        a.box((.7, .5, 1.1), GLASS, (0, -2.12, z), bevel=.08)
+
+
+@asset
+def gate(a):
+    """町の門"""
+    for s in (1, -1):
+        a.box((1.0, 1.0, 3.0), STONE, (s * 2.4, 0, 1.5), bevel=.09)
+        a.box((1.25, 1.25, .3), STONE_D, (s * 2.4, 0, 3.05), bevel=.07)
+        a.cyl(.78, .05, .95, RED, (s * 2.4, 0, 3.2), n=10)
+    a.box((4.4, .42, .42), WOOD_D, (0, 0, 3.35), bevel=.06)
+    a.box((2.2, .16, .85), WOOD, (0, -.14, 2.85), bevel=.05)
+    ring6(a, (0, -.26, 2.85), .26, .035, .06)
+
+
+@asset
+def wall(a):
+    """石垣 4m分"""
+    a.box((4.0, .62, 1.05), STONE, (0, 0, .5), bevel=.07)
+    a.box((4.06, .80, .22), STONE_D, (0, 0, 1.08), bevel=.06)
+    for x, z, w in ((-1.3, .7, .6), (.2, .35, .7), (1.25, .75, .5), (-.55, .3, .45), (1.5, .28, .4)):
+        a.box((w, .68, .22), STONE_D, (x, 0, z), bevel=.04, line=.5)
+
+
+@asset
+def fence(a):
+    """木の柵 2.4m分"""
+    for x in (-1.2, 0, 1.2):
+        a.cyl(.10, .085, .95, WOOD_D, (x, 0, 0), n=8, bevel=.02)
+    for z in (.42, .74):
+        a.box((2.5, .09, .13), WOOD, (0, 0, z), (0, .8, 0), .03)
+
+
+@asset
+def well(a):
+    a.cyl(.85, .80, .75, STONE, (0, 0, 0), n=16, bevel=.06)
+    a.cyl(.62, .62, .06, C("3f8fc8"), (0, 0, .72), n=16, line=.4)
+    for s in (1, -1):
+        a.box((.13, .13, 1.7), WOOD_D, (s * .72, 0, 1.4), bevel=.03)
+    a.poly([(-1.15, 0), (0, .7), (1.15, 0), (1.15, -.13), (0, .55), (-1.15, -.13)], 1.35, TEAL, (0, 0, 2.15), bevel=.04)
+    a.box((1.4, .10, .10), WOOD, (0, 0, 1.85), bevel=.02)
+    a.cyl(.17, .20, .28, WOOD, (0, 0, 1.2), n=10)
+
+
+@asset
+def lantern(a):
+    a.cyl(.075, .06, 1.75, WOOD_D, (0, 0, 0), n=8)
+    a.box((.55, .08, .08), WOOD_D, (.18, 0, 1.72), bevel=.02)
+    a.cyl(.15, .15, .34, GLASS, (.38, 0, 1.26), n=10, bevel=.05)
+    a.cyl(.18, .10, .09, RED, (.38, 0, 1.60), n=10)
+    a.cyl(.17, .17, .05, RED, (.38, 0, 1.22), n=10)
+
+
+@asset
+def sign(a):
+    a.cyl(.08, .07, 1.35, WOOD_D, (0, 0, 0), n=8)
+    a.poly([(-.55, -.17), (.42, -.17), (.64, 0), (.42, .17), (-.55, .17)], .10, WOOD, (.05, -.09, 1.12), bevel=.03)
+    a.box((.55, .03, .06), CREAM, (-.02, -.16, 1.13), bevel=.01, line=.3)
+
+
+@asset
+def barrel(a):
+    a.cyl(.30, .30, .72, WOOD, (0, 0, 0), n=12, bevel=.05)
+    for z in (.17, .55):
+        a.tube(.305, .035, WOOD_D, (0, 0, z), n=14, m=6, line=.5)
+
+
+@asset
+def bridge(a):
+    """小川にかかる太鼓橋。x 方向 3m 幅、y 方向 6m"""
+    for i in range(12):
+        y = -2.9 + i * .527
+        z = .12 + .42 * np.cos(y / 3.1 * np.pi / 2)
+        a.box((2.9, .50, .14), WOOD if i % 2 else C("c98a52"), (0, y, z), (-np.degrees(np.arctan(.42 * np.pi / 6.2 * np.sin(y / 3.1 * np.pi / 2))) * 1, 0, 0), .03, line=.7)
+    for s in (1, -1):
+        for y in (-2.8, -1.4, 0, 1.4, 2.8):
+            z = .12 + .42 * np.cos(y / 3.1 * np.pi / 2)
+            a.box((.16, .16, .95), RED, (s * 1.45, y, z + .40), bevel=.03)
+        for y in (-2.1, -.7, .7, 2.1):
+            z0, z1 = [.12 + .42 * np.cos(q / 3.1 * np.pi / 2) for q in (y - .7, y + .7)]
+            a.box((.11, 1.46, .11), RED, (s * 1.45, y, (z0 + z1) / 2 + .72), (np.degrees(np.arctan((z1 - z0) / 1.4)), 0, 0), .02)
+
+
+@asset
+def windmill(a):
+    a.cyl(1.75, 1.25, 4.2, WALL, (0, 0, 0), n=16, bevel=.06)
+    a.cyl(1.9, 1.85, .5, STONE, (0, 0, 0), n=16, bevel=.06)
+    a.cyl(1.55, .1, 1.6, RED, (0, 0, 4.15), n=16)
+    door(a, 0, -1.68, C("4f8f6a"), .9, 1.5)
+    a.box((.6, .3, .6), GLASS, (0, -1.38, 3.0), bevel=.05)
+
+
+@asset
+def sails(a):
+    """風車の羽根（回す部分）"""
+    a.cyl(.24, .24, .5, WOOD_D, (0, 0, -.25), (0, 0, 0), n=10)
+    a.obs[-1][:, [1, 2, 4, 5]] = a.obs[-1][:, [2, 1, 5, 4]]
+    a.obs[-1] = a.obs[-1].reshape(-1, 3, 10)[:, ::-1].reshape(-1, 10)
+    for i in range(4):
+        t = np.radians(90 * i + 20)
+        d = np.array([np.cos(t), np.sin(t)])
+        a.box((2.7, .10, .12), WOOD_D, (d[0] * 1.35, -.12, d[1] * 1.35), (0, -np.degrees(t), 0), .02)
+        n = np.array([-d[1], d[0]])
+        c = d * 1.65 + n * .32
+        a.box((1.9, .06, .62), CREAM, (c[0], -.12, c[1]), (0, -np.degrees(t), 0), .02)
+
+
+# ---------------------------------------------------------------- 草木
+@asset
+def tree(a):
+    a.cyl(.24, .15, 1.3, TRUNK, (0, 0, 0), n=10)
+    a.blob(1.10, LEAF, (0, 0, 2.05), (1, 1, .92), .12, 3, 1, LEAF3)
+    a.blob(.62, LEAF, (.72, -.25, 1.55), (1, 1, .9), .1, 2, 2)
+    a.blob(.55, LEAF, (-.70, -.15, 1.62), (1, 1, .9), .1, 2, 3)
+
+
+@asset
+def tree2(a):
+    a.cyl(.26, .17, 1.1, TRUNK, (0, 0, 0), n=10)
+    for z, r, k in ((1.65, 1.10, 4), (2.55, .82, 5), (3.25, .52, 6)):
+        a.blob(r, LEAF2, (0, 0, z), (1, 1, .78), .10, 2 if r < .6 else 3, k, LEAF)
+
+
+@asset
+def bush(a):
+    a.blob(.52, LEAF2, (0, 0, .32), (1, 1, .8), .12, 2, 7, LEAF)
+    a.blob(.36, LEAF2, (.46, -.08, .24), (1, 1, .8), .12, 2, 8, LEAF)
+
+
+@asset
+def rock(a):
+    a.blob(.55, STONE, (0, 0, .25), (1.1, .9, .75), .35, 2, 9, C("e2e0ec"))
+    a.blob(.28, STONE_D, (.55, -.2, .12), (1.1, .9, .75), .3, 2, 10)
+
+
+def petal(a, col, x, y, h, r):
+    a.cyl(.016, .016, h, LEAF2, (x, y, 0), n=4, line=0)
+    for i in range(5):
+        t = 2 * np.pi * i / 5
+        a.blob(r * .62, col, (x + r * .72 * np.cos(t), y + r * .72 * np.sin(t), h), (1, 1, .45), 0, 1, line=.5)
+    a.blob(r * .5, GOLD, (x, y, h + r * .16), (1, 1, .6), 0, 1, line=.3)
+
+
+@asset
+def flower_r(a):
+    petal(a, C("f0705f"), 0, 0, .26, .10)
+    petal(a, C("f0705f"), .24, .14, .20, .085)
+
+
+@asset
+def flower_w(a):
+    petal(a, C("fffaf0"), 0, 0, .24, .10)
+    petal(a, C("c9a4f0"), .22, -.12, .19, .085)
+
+
+@asset
+def grass(a):
+    for i, (x, y, t, h) in enumerate(((0, 0, 0, .30), (.09, .03, 24, .24), (-.09, .02, -26, .25), (.03, -.07, 12, .20))):
+        bm = bmesh.new()
+        v = [bm.verts.new(p) for p in ((-.035, 0, 0), (.035, 0, 0), (0, .012, h))]
+        bm.faces.new(v)
+        w = [bm.verts.new(p) for p in ((-.035, .001, 0), (.035, .001, 0), (0, .013, h))]
+        bm.faces.new(w[::-1])
+        a.add(bm, LEAF3 if i % 2 else LEAF, (x, y, 0), (0, t, 0), line=0)
+
+
+def main(path):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    w = Writer()
+    mat = w.material("toon", pbrMetallicRoughness={"metallicFactor": 0, "roughnessFactor": 1})
+    for name, f in ASSETS.items():
+        a = Asm(name)
+        f(a)
+        P, N, C4, T = a.out()
+        w.j["meshes"].append({"name": name, "primitives": [w.prim(P, N, T, mat, C4)]})
+        w.j["scenes"][0]["nodes"].append(w.node(name=name, mesh=len(w.j["meshes"]) - 1))
+        print(f"{name}: 三角形 {len(T)} 大きさ {np.round(P.max(0) - P.min(0), 1)}")
+    w.save(path)
+    print(Path(path).stat().st_size // 1024, "KB")
+
+
+main(sys.argv[1])

@@ -1,12 +1,14 @@
 {
   "name": "mawari-youroku",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "shots": "node tools/shots.mjs"
+    "test": "node --test \"test/*.test.js\"",
+    "play": "vite build && node tools/play.mjs",
+    "bgm": "node tools/bgm.mjs"
   },
   "dependencies": {
     "three": "0.188.0",

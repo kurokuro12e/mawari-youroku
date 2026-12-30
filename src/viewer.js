@@ -1,0 +1,52 @@
+// モデルの確認画面。viewer.html?m=models/hero.glb&view=front|side|back|quarter|face &anim=walk&t=0.2
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { toonLights, outlineUniforms } from './toon.js';
+import { dressCharacter } from './chara.js';
+
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.setPixelRatio(devicePixelRatio);
+r.setSize(innerWidth, innerHeight);
+r.shadowMap.enabled = true;
+document.body.append(r.domElement);
+r.getDrawingBufferSize(outlineUniforms.uRes.value);
+outlineUniforms.uInk.value = Number(q.get('ink') || 0.72);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe4e2ee);
+const { key } = toonLights(scene, 2048);
+key.position.set(-1.8, 3.2, 2.8);
+Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 2.4, bottom: -1, near: 0.1, far: 12 });
+const floor = new THREE.Mesh(new THREE.CircleGeometry(20, 48).rotateX(-Math.PI / 2), new THREE.MeshToonMaterial({ color: 0xcfccde }));
+floor.receiveShadow = true;
+scene.add(floor);
+const cam = new THREE.PerspectiveCamera(20, innerWidth / innerHeight, 0.05, 100);
+const view = q.get('view') || 'front';
+const face = view === 'face';
+const top = Number(q.get('h') || 1.75);
+const y = face ? Number(q.get('fy') || 1.25) : top / 2, need = face ? Number(q.get('fh') || 0.75) : top * 1.12;
+const d = need / 2 / Math.tan(THREE.MathUtils.degToRad(10));
+cam.position.set(0, y + d * 0.04, d);
+const oc = new OrbitControls(cam, r.domElement);
+oc.target.set(0, y, 0);
+oc.update();
+
+const g = await new GLTFLoader().loadAsync(q.get('m') || 'models/hero.glb');
+const raw = q.has('raw');
+if (!raw) dressCharacter(g.scene);
+g.scene.rotation.y = q.has('yaw') ? Number(q.get('yaw')) : { front: 0, quarter: -0.6, side: -Math.PI / 2, back: Math.PI, backq: Math.PI + 0.6, face: -0.15 }[view] ?? 0;
+scene.add(g.scene);
+const mixer = new THREE.AnimationMixer(g.scene);
+const clip = g.animations.find((c) => c.name === (q.get('anim') || 'idle'));
+if (clip) { mixer.clipAction(clip).play(); mixer.update(Number(q.get('t') || 0)); }
+let tris = 0;
+g.scene.traverse((o) => { if (o.isMesh && o.name !== 'line') tris += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; });
+window.tris = tris;
+const clock = new THREE.Clock();
+r.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  if (!q.has('shot')) mixer.update(dt);
+  r.render(scene, cam);
+  window.ready = true;
+});

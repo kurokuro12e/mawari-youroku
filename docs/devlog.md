@@ -15,13 +15,7 @@
 - 未確認: 実機スマホの重さと見え方（確認はパソコン上のブラウザの描画のみ）。Mixamoの動きは未使用。Tone.jsは版を固定して入れただけで、音はまだない。
 - 次の一手: 作者の承認 → 比率・色・顔・質感の決まりを固定 → 第1段階（上下分割の枠組みと移動）。
 
-### 作り直し方
-```
-python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.txt
-.venv/bin/python tools/blender/hero_build.py          # 本番（約1分半）。--fast で下書き
-npm install && npm run dev                            # 確認画面
-npm run shots                                         # スクリーンショット（Playwrightが必要）
-```
+（この版の作り直し方は、第5版の記録にある手順へ置きかえた）
 
 ## 2026-12-30 Mixamoへ渡すTポーズ版を用意
 - 作者の指示で、人型の骨と動きはMixamo基準に確定。`hero_tpose.fbx` と予備の `hero_tpose_obj.zip` を `tools/blender/out/` に書き出した（以前のAポーズ版と入れ替え）。
@@ -53,3 +47,22 @@ npm run shots                                         # スクリーンショッ
 - 分かっている粗: 仮の歩きでは杖の先が地面より少し下へ出る。Mixamoの動きに替えるときに直す。燕尾はリグの後に重みの点検が必要。
 - 未確認: 実機スマホの重さと見え方、戦闘画面での後ろ姿。
 - 次の一手: 見た目の承認 → 作者側でMixamoのリグと動きを取得 → 差し替え → 第1段階。量産はまだしない。
+
+## 2026-12-30 主人公 第5版（VRoidの土台）と、ゲーム第1段階
+- 第4版は不承認。作者の `hero.vrm` を土台に、太い輪郭線・2段のセル影・大きな房の髪・翼と輪と下がり付きの装備で作り直した（承認待ち）。
+- ゲーム第1段階: 上下分割の画面、題名、めぐり里とそよぎ野の移動、町の人6人との会話、クエスト1つ、宿屋、道具屋、装備、地図、セーブ（最新＋バックアップ2つ、復旧、失敗の表示、報酬は一度だけ）、効果音。
+- 確認したこと: 自動テスト7件、390×844で題名→会話→クエスト→買い物→宿→玉3つ→報酬→再開→記録の復旧まで通し操作（`tools/play.mjs`）、360×640と430×932で文字切れなし。
+- 通し操作では、場所の移動の一部に試験用の瞬間移動を使った。全行程を指で歩いてはいない。
+- 未確認: 実機スマホの重さ（パソコン上の計測で、影と線を含め1画面およそ37万三角形）、指での操作感、音の聞こえ方。
+- まだないもの: 戦闘、敵、仲間の行列、BGM、Mixamoの動き。
+- 次の一手: 第2段階（6体のサークル回転戦闘）。並行して主人公の見た目とBGM候補への返事を待つ。
+
+### 作り直し方
+```
+npm install && npm run dev        # 遊ぶ（index.html）／モデル確認は viewer.html?m=models/hero.glb
+npm test                          # 決まりとセーブのテスト
+npm run play                      # 通し操作とスクリーンショット（Playwrightが必要）
+python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.txt
+.venv/bin/python tools/blender/chara_build.py work/base.vrm public/models   # 人物（作者のVRMを work/base.vrm に置く）
+.venv/bin/python tools/blender/world_build.py public/models/world.glb       # 町と草原の部品
+```
