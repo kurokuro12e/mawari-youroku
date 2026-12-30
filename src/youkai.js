@@ -5,7 +5,7 @@ import { UNITS } from './data.js';
 
 const mat = toonMaterial({ vertexColors: true });
 const base = {};
-const PLAIN = { tomori: 0xff8a3c, dotema: 0xa7a2b8, tsuyuha: 0x7fdcea, kazane: 0x7a63c4, rinne: 0xf2b638, kinoko: 0xd8478a, togemari: 0x7f9a3a, fuwagumo: 0xe4def8, kazenushi: 0x7a2fc4 };
+const PLAIN = { tomori: 0xff8a3c, dotema: 0xa7a2b8, tsuyuha: 0x7fdcea, kazane: 0x7a63c4, rinne: 0xf2b638, kinoko: 0xd8478a, togemari: 0x7f9a3a, fuwagumo: 0xe4def8, kazenushi: 0x2b4a86 };
 export function setYoukai(gltf) { gltf?.scene.traverse((o) => { if (o.isMesh) base[o.name] = o.geometry; }); }
 function build(id) {
   let m;
