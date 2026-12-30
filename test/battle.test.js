@@ -50,6 +50,15 @@ test('勝敗のあと: 報酬は一度だけ、負けても進行は残る', () 
   const l = R.finishBattle(s, { ...o, result: 'lose', token: {} }); assert.equal(l.lost, 8); assert.ok(Object.values(s.party.hp).every((v) => v === 1));
 });
 
+test('わざと道具は、前衛3体から選んだ相手だけ', () => {
+  const b = make(); b.allies.forEach((a) => { a.gauge = 100; a.hp = 5; }); const [f, k] = [b.front[2], b.allies.find((a) => !b.isFront(a))];
+  assert.ok(!b.waza(k.i, 1) && k.gauge === 100, '後ろの仲間は使えない'); assert.ok(!b.item(k.i, 8) && k.hp === 5);
+  assert.ok(b.item(f.i, 8)); assert.equal(f.hp, 13); assert.ok(b.front.filter((a) => a !== f).every((a) => a.hp === 5), '選んだ相手だけかいふく');
+  b.ev.length = 0; b.heal(Object.assign(b.front[1], { hp: b.front[1].max - 3.4 }), 9); assert.equal(b.ev[0].v, 3, '見せる数は整数');
+  assert.ok(b.waza(f.i, 1)); assert.equal(f.gauge, 0); assert.equal(b.ev.findLast((e) => e.type === 'waza').a, f.i, '選んだ仲間のわざが出る');
+  while (!b.isFront(k)) b.rotate(1); assert.ok(b.waza(k.i, 1), '前に回すと使える');
+});
+
 test('前の版のセーブを読みこめる', () => {
   const s = R.newState(); delete s.party; delete s.wins; s.v = 1; s.gold = 77;
   const e = JSON.parse(encode(s)); e.v = 1; const d = decode(JSON.stringify(e));
@@ -65,14 +74,16 @@ export function play(foes, seed, lv, skill, pal = 'tomori') {
     b.tick(0.05); wait -= 0.05;
     if (!skill || wait > 0) continue;
     wait = 0.55;
+    const bring = (a) => { const k = b.slotOf(a.i); b.rotate(k >= 4 ? 1 : -1); };   // わざがたまった仲間を、近い向きで前へ
     const w = b.foes.find((f) => f.wind)?.wind;
     if (w && r() < skill) {
       if (w.kind === 'fog') { b.rotate(1); wait = 0.3; continue; }
       if (w.kind === 'lock') { if (b.isFront(b.allies[w.unit])) b.rotate(b.slotOf(w.unit) === 2 ? 1 : -1); continue; }
-      if (w.kind === 'gale') { const j = b.allies.findIndex((a) => b.ready(a.i) && a.u.waza.power >= 2); if (j >= 0) { b.waza(j, 0.4 + r() * 0.5); wait = 1.5; } continue; }
+      if (w.kind === 'gale') { const j = b.allies.filter((a) => b.ready(a.i) && a.u.waza.power >= 2).sort((x, y) => b.isFront(y) - b.isFront(x))[0]; if (j && b.can(j.i)) { b.waza(j.i, 0.4 + r() * 0.5); wait = 1.5; } else if (j) bring(j); continue; }
       const near = b.allies.filter((a) => a.u.role === 'guard' && !a.down).map((a) => b.slotOf(a.i)); if (near.includes(w.slot)) continue; const k = near[0] ?? 1; if (k !== w.slot) b.rotate(((w.slot - k + 6) % 6) <= 3 ? 1 : -1); continue;
     }
-    const i = b.allies.findIndex((a) => b.ready(a.i)); if (i >= 0) { b.waza(i, 0.4 + r() * 0.5); wait = 3; continue; }
+    const i = b.allies.findIndex((a) => b.can(a.i)); if (i >= 0) { b.waza(i, 0.4 + r() * 0.5); wait = 3; continue; }
+    const rear = b.allies.find((a) => b.ready(a.i)); if (rear) { bring(rear); continue; }
     const c = b.allies.find((a) => a.curse); if (c && b.harai(c.i)) continue;
     if (b.front.some((a) => a.down || a.hp < a.max * 0.35)) b.rotate(1);
   }

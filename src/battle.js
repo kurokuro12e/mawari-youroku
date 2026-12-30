@@ -44,7 +44,7 @@ export class Battle {
     if (!f.hp) { f.wind = null; this.push('beat', { f: f.i }); if (this.foes.every((x) => x.hp <= 0)) this.end('win'); }
     else if (f.wind?.kind === 'gale' && (f.wind.spun += dmg) >= f.wind.need) { this.push('dodge', { text: 'ふくろがしぼんだ！ いまだ！' }); this.cancel(f, true); f.stun = 6; }
   }
-  heal(a, v) { if (a.down) return 0; const n = Math.min(a.max - a.hp, Math.max(1, Math.round(v))); a.hp += n; if (n) this.push('heal', { a: a.i, v: n }); return n; }
+  heal(a, v) { if (a.down) return 0; const n = Math.min(a.max - a.hp, Math.max(1, Math.round(v))); a.hp += n; if (n) this.push('heal', { a: a.i, v: Math.max(1, Math.round(n)) }); return n; }
   end(r) { if (!this.result) { this.result = r; this.push('end', { result: r }); } }
   dmg(atk, def, pow = 1) { return Math.max(1, (atk * 1.5 - def * 0.7) * pow * (0.9 + this.rnd() * 0.2)); }
 
@@ -133,8 +133,9 @@ export class Battle {
   }
 
   ready(i) { const a = this.allies[i]; return !!a && !a.down && !a.curse && a.gauge >= 100 && !this.result; }
+  can(i) { return this.ready(i) && this.isFront(this.allies[i]); }   // わざを出せるのは前衛だけ。後ろでためて、前に回して使う
   waza(i, score) {                                             // score: ミニゲームの出来 0〜1
-    if (!this.ready(i)) return false;
+    if (!this.can(i)) return false;
     const a = this.allies[i], w = a.u.waza, k = 0.55 + 0.45 * clamp(score, 0, 1);
     a.gauge = 0; this.push('waza', { a: i, name: w.name, good: score > 0.75 });
     if (w.kind === 'all') for (const f of this.foes) this.hit(f, this.dmg(a.atk, f.f.def, w.power * k), a, true);
@@ -151,7 +152,7 @@ export class Battle {
   }
   item(i, heal) {
     const a = this.allies[i];
-    if (this.result || this.cool.item > 0 || !a || a.down || a.hp >= a.max) return false;
+    if (this.result || this.cool.item > 0 || !a || a.down || a.hp >= a.max || !this.isFront(a)) return false;   // 道具がとどくのも前衛だけ
     this.heal(a, heal); this.cool.item = 6; return true;
   }
 }

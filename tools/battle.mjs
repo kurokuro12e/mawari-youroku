@@ -9,7 +9,7 @@ const p = await (await br.newContext({ viewport: { width, height }, deviceScaleF
 p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300)));
 const G = (f, a) => p.evaluate(f, a), idle = (ms) => p.waitForTimeout(ms), shot = (n) => p.screenshot({ path: `${out}/battle-${n}.png` });
 const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; };
-const cut = () => G(() => [...document.querySelectorAll('#bottom button, #bhud button, #warn span, #warn b, .tag, .fcard, .foe')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (e.scrollWidth > e.clientWidth + 1 || r.left < -1 || r.right > innerWidth + 1); }).map((e) => e.id + e.className + e.textContent));
+const cut = () => G(() => [...document.querySelectorAll('#bottom button, #bhud button, #warn span, #warn b, .tag, .fcard, .foe')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (e.scrollWidth > e.clientWidth + 1 || (e.classList.contains('who') && e.scrollHeight > e.clientHeight + 1) || r.left < -1 || r.right > innerWidth + 1); }).map((e) => e.id + e.className + e.textContent));
 async function begin(id = 'トモリ') { await p.getByRole('button', { name: '冒険をはじめる' }).click(); await p.locator('.pick', { hasText: id }).click(); await p.locator('.go').click(); await p.getByRole('button', { name: 'いっしょに行く' }).click(); for (let i = 0; i < 40 && await p.evaluate(() => game.mode === 'pick'); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); await p.waitForTimeout(90); } await p.waitForFunction(() => game.mode === 'walk'); }
 await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.game?.ready', null, { timeout: 60000 });
 await begin(); await G(() => { game.s.quest.orbs.step = 1; game.s.items.kizu = 2; });
@@ -28,14 +28,30 @@ ok(await G(() => game.view.b.rot) === r0 + 1, 'なぞって1マス回る');
 await p.locator('#turnL').click(); ok(await G(() => game.view.b.rot) === r0, '中央のボタンで戻る');
 const force = (kind, x = {}) => G(([k, o]) => { const f = game.view.b.foes[0]; f.stun = 0; f.wind = { kind: k, t: 60, max: 60, spun: 0, ...o }; }, [kind, x]);
 await force('lock', { unit: 0 }); await idle(500); await shot('lock'); ok(!(await cut()).length, '予告の文字切れなし ' + await cut());
+await force('fog'); await idle(300); ok(!(await cut()).length, '霧の予告の文字切れなし ' + await cut());
 await force('slam', { slot: 1 }); await idle(500); await shot('slam');
-await G(() => { game.view.b.foes[0].wind = null; game.view.b.foes[0].stun = 9; game.view.b.allies.forEach((a, i) => (a.gauge = [100, 100, 60, 40, 100, 20][i])); }); await idle(450); await shot('ready'); ok(await G(() => document.querySelectorAll('.slot.ready').length) === 3 && !(await cut()).length, 'わざOKの表示 ' + await cut()); await G(() => game.view.b.allies.forEach((a) => (a.gauge = 0)));
+await G(() => { game.view.b.foes[0].wind = null; game.view.b.foes[0].stun = 9; game.view.b.allies.forEach((a, i) => (a.gauge = [100, 100, 60, 40, 100, 20][i])); }); await idle(450); await shot('ready'); ok(await G(() => document.querySelectorAll('.slot.ready').length) === 2 && await G(() => document.querySelectorAll('.slot.full').length) === 1 && !(await cut()).length, 'わざOKの表示 ' + await cut()); await G(() => game.view.b.allies.forEach((a) => (a.gauge = 0)));
 await force('fog'); for (let i = 0; i < 3; i++) await p.locator('#turnR').click(); ok(await G(() => !game.view.b.foes[0].wind), '3回まわすと霧が消える');
 await G(() => { const b = game.view.b; b.foes[0].big = 99; b.allies[1].hp = 9; b.allies[0].curse = true; }); await p.locator('#bHarai').click(); ok(await G(() => !game.view.b.allies[0].curse), 'おはらい');
-await p.locator('#bItem').click(); await idle(150); await shot('item'); await p.getByRole('button', { name: 'つかう' }).first().click(); ok(await G(() => game.s.items.kizu) === 1, '道具を使うと減る');
-await G(() => { game.view.b.allies[0].gauge = 100; }); await idle(200); await p.locator('#bWaza').click(); const pad = p.locator('.pad'); for (let i = 0; i < 8; i++) await pad.dispatchEvent('pointerdown'); await idle(120); await shot('mash'); for (let i = 0; i < 6; i++) await pad.dispatchEvent('pointerdown'); await p.waitForFunction(() => document.getElementById('quiz').hidden); await idle(180); await shot('waza');
-ok(await G(() => game.view.b.allies[0].gauge) < 60, '必殺技でゲージを使う');
-await G(() => { game.view.b.allies.forEach((a) => (a.gauge = a.id === 'fuwari' ? 100 : 0)); }); await p.locator('#bWaza').click(); await idle(450); await shot('timing'); await p.locator('.pad').dispatchEvent('pointerdown'); await p.waitForFunction(() => document.getElementById('quiz').hidden);
+// アイテム: 道具をえらぶ → 前衛3体から相手をえらぶ
+const front = (k) => G((n) => { const a = game.view.b.front[n]; return { name: a.u.name, hp: a.hp, gauge: a.gauge, i: a.i }; }, k), who = (k) => p.locator('.who').nth(k);
+await G(() => { const b = game.view.b; b.rotate(-b.rot); b.foes[0].wind = null; b.foes[0].stun = 99; b.foes[0].hp = b.foes[0].max = 999; b.front.forEach((a, i) => { a.act = 99; a.shield = 0; a.hp = [a.max, a.max * 0.3, a.max * 0.6][i]; }); });
+await p.locator('#bItem').click(); await idle(150); await shot('item'); await p.getByRole('button', { name: 'えらぶ' }).first().click(); await idle(150); await shot('item-who');
+ok(await p.locator('.who').count() === 3 && await who(0).isDisabled() && !(await cut()).length, '道具の相手を前衛3体から選ぶ（まんたんは選べない） ' + await cut());
+await p.getByRole('button', { name: 'もどる' }).click(); ok(await G(() => game.s.items.kizu) === 2, 'もどると道具は減らない'); await p.getByRole('button', { name: 'えらぶ' }).first().click();
+const h1 = await front(1), h2 = await front(2); await who(2).click(); ok((await front(2)).hp >= h2.hp + 9 && (await front(1)).hp < h1.hp + 3 && await G(() => game.s.items.kizu) === 1, `選んだ${h2.name}だけがかいふくし、道具が1つ減る`); await idle(260); await shot('item-used'); ok(await G(() => [...document.querySelectorAll('.num')].every((e) => /^\+?\d+$/.test(e.textContent))), '回復の数字に小数が出ない');
+// わざ: 前衛3体から、だれのわざかをえらぶ
+const last = () => G(() => { const b = game.view.b, w = b.waza.bind(b); window.used = []; b.waza = (i, s) => { const r = w(i, s); if (r) window.used.push(b.allies[i].u.name); return r; }; }); await last();
+await G(() => { const b = game.view.b; b.allies.forEach((a) => { a.gauge = 30; a.curse = false; }); b.front[1].gauge = b.front[2].gauge = 100; b.allies[4].gauge = 100; }); await idle(200); await p.locator('#bWaza').click(); await idle(150); await shot('waza-who');
+ok(await who(0).isDisabled() && await who(1).isEnabled() && await who(2).isEnabled() && !(await cut()).length, 'わざを使う仲間を前衛3体から選ぶ（たまっていない子は選べない） ' + await cut());
+const tm = await G(() => game.view.b.time); await idle(500); ok(await G(() => game.view.b.time) === tm, '選んでいる間、戦いは止まる');
+await p.getByRole('button', { name: 'やめる' }).click(); ok((await front(2)).gauge === 100, 'やめても光は減らない');
+const play = async (shotName) => { const pad = p.locator('.pad'), mash = await pad.evaluate((e) => e.classList.contains('mash')); if (shotName) { await idle(mash ? 0 : 450); if (mash) for (let i = 0; i < 8; i++) await pad.dispatchEvent('pointerdown'); await idle(120); await shot(shotName); } for (let i = 0; i < 14 && !await pad.evaluate((e) => e.classList.contains('end')).catch(() => true); i++) await pad.dispatchEvent('pointerdown').catch(() => {}); await p.waitForFunction(() => document.getElementById('quiz').hidden); };
+await p.locator('#bWaza').click(); const w2 = await front(2); await who(2).click(); await play(); await idle(180); await shot('waza');
+ok((await G(() => window.used.join())) === w2.name && (await front(2)).gauge < 60 && (await front(1)).gauge === 100, `選んだ${w2.name}のわざだけが出る`);
+const rear = await G(() => { const b = game.view.b; b.allies[4].gauge = 100; return b.can(4); }); ok(!rear, '後ろの仲間は、前に回すまで使えない');
+for (const [g, n] of [['mash', 'mash'], ['time', 'timing']]) { await G((k) => { const b = game.view.b; b.allies.forEach((a) => { a.gauge = 0; }); const a = b.allies.find((x) => x.u.waza.game === k); a.down = a.curse = false; while (b.slotOf(a.i) !== 1) b.rotate(1); a.gauge = 100; }, g); await idle(300); await p.locator('#bWaza').click(); await who(1).click(); await play(n); }
+await G(() => { const f = game.view.b.foes[0]; f.stun = 0; f.big = 99; });
 const g0 = await G(() => game.s.gold); await G(() => { game.s.party.met.dotema = 2; game.view.b.foes[0].hp = 1; }); await p.waitForFunction(() => !document.getElementById('talk').hidden, null, { timeout: 20000 }); await idle(1200); await shot('win');
 for (let i = 0; i < 30 && await G(() => game.mode === 'battle'); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); if (/もらった/.test(await p.locator('#line').textContent())) await shot('friend'); await idle(120); } await p.waitForFunction(() => game.mode === 'walk');
 ok(await G(() => game.s.party.hp.dotema) === 1, '新しい仲間から鍵をもらう');
