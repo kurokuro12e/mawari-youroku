@@ -39,16 +39,16 @@ def draw_face(c):
             ww = np.interp(np.linspace(0, 1, len(q)), np.linspace(0, 1, len(w)), w) * W / 2
             for (x, y), r in zip(P(q, s), ww):
                 d.ellipse([x - r / 2, y - r / 2, x + r / 2, y + r / 2], fill=col)
-        soft, ex = c.get("soft", 0), .425
+        soft, ex, ew, ey = c.get("soft", 0), .425, c.get("eye_w", 1), c.get("eye_y", 0)
         h = c.get("eye_h", .285)
         for s in (1, -1):
             # 目の輪郭: 上まぶたは外へ上がる力強い線、下は小さくまるい
-            inn, out_ = ex - .195, ex + .205
+            inn, out_ = ex - .195 * ew, ex + .205 * ew
             top = [(inn, .035), (ex - .090, h * (.72 + .12 * soft)), (ex + .035, h * .98), (out_ - .035, h * .80), (out_ + .012, h * .30)]
             low = [(out_, h * .18), (ex + .120, -h * .52), (ex + .0, -h * .66), (ex - .120, -h * .44), (inn, .02)]
             if kind in (0, 3):
                 k = 1.0 if kind == 0 else 1.16
-                T, L = [np.asarray(v) * [1, k] for v in (curve(top), curve(low))]
+                T, L = [np.asarray(v) * [1, k] + [0, ey] for v in (curve(top), curve(low))]
                 shape = Image.new("L", (W, W), 0)
                 ImageDraw.Draw(shape).polygon(P(np.vstack([T, L]), s), fill=255)
                 eye = Image.new("RGBA", (W, W), (255, 253, 248, 255))
@@ -58,17 +58,17 @@ def draw_face(c):
                     x, y = P([(cx, cy)], s)[0]
                     e.ellipse([x - rx * W / 2, y - ry * W / 2, x + rx * W / 2, y + ry * W / 2], fill=col)
                 e.polygon(P(np.vstack([T, T[::-1] - [0, .050]]), s), fill=(196, 190, 214, 255))     # まぶたの影
-                r = (.100, .200) if kind == 0 else (.070, .135)
+                r = (.100 * ew ** 1.5, .200 * h / .285) if kind == 0 else (.070, .135)
                 cx = ex - .018
-                oval(cx, .030, r[0] + .014, r[1] + .014, INK)
-                oval(cx, .030, *r, (*c["iris"], 255))
-                oval(cx, .070, r[0] * .98, r[1] * .74, (*[int(v * .55) for v in c["iris"]], 255))
-                oval(cx, .030, r[0] * .52, r[1] * .55, INK)
-                for hx, hy, a, b in ((cx - s * .030, .118, .034, .050),):                              # 光は両目とも同じ側
+                oval(cx, .030 + ey, r[0] + .014, r[1] + .014, INK)
+                oval(cx, .030 + ey, *r, (*c["iris"], 255))
+                oval(cx, .070 + ey, r[0] * .98, r[1] * .74, (*[int(v * .55) for v in c["iris"]], 255))
+                oval(cx, .030 + ey, r[0] * .52, r[1] * .55, INK)
+                for hx, hy, a, b in ((cx - .030, .118 + ey + (h - .285), .038 * ew, .056),):                              # 光は両目とも同じ側
                     oval(hx, hy, a, b, (255, 255, 255, 255))
                 im.paste(eye, (0, 0), shape)
-                stroke(np.asarray(top) * [1, k], [.022, .056, .070, .066, .026], s)
-                stroke(np.asarray(low)[:3] * [1, k], [.018, .012, .006], s)
+                stroke(np.asarray(top) * [1, k] + [0, ey], [.022, .056, .070, .066, .026], s)
+                stroke(np.asarray(low)[:3] * [1, k] + [0, ey], [.018, .012, .006], s)
                 if c.get("lash"):
                     stroke([(out_ - .02, h * .62), (out_ + .07, h * .80)], [.035, .008], s)
                     stroke([(out_, h * .40), (out_ + .075, h * .48)], [.030, .008], s)

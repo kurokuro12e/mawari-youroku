@@ -33,15 +33,15 @@ ok(await G(() => game.s.quest.orbs.step) === 1, 'クエストを引き受けた'
 await meet('shop'); await tap('はなす'); await talkThrough(); await idle(400);
 await p.getByRole('button', { name: /きずぐすり/ }).click(); await idle(300); await shot('game-shop'); await tap('店を出る');
 ok(await G(() => game.s.gold) === 48, '買い物でお金が減る');
-await meet('inn'); await tap('はなす'); await talkThrough(); await idle(200); await shot('game-inn'); await tap('とまる'); await p.waitForFunction(() => game.mode === 'walk');
-ok(await G(() => game.s.hp === 30 && game.s.gold === 40), '宿屋で回復');
+await G(() => { game.s.party.hp.tomori = 0.3; }); await meet('inn'); await tap('はなす'); await talkThrough(); await idle(200); await shot('game-inn'); await tap('とまる'); await p.waitForFunction(() => game.mode === 'walk');
+ok(await G(() => Object.values(game.s.party.hp).every((v) => v === 1) && game.s.gold === 40), '宿屋で回復');
 await G(() => game.go(0.4, -21.5)); await idle(900); await shot('game-field');
 await G(() => game.go(-1.5, -43.5)); await idle(900); await shot('game-bridge');
 await G(() => game.go(18.4, -36.6, 2.2)); await idle(1200); await shot('game-flower');
 await G(() => game.go(4.6, -73.5)); await idle(900); await shot('game-tower');
 for (const [x, z] of [[23, -40], [-24, -63], [8.5, -84]]) { await G(([a, c]) => game.go(a + 0.3, c + 0.3), [x, z]); await idle(350); }
 ok(await G(() => game.s.quest.orbs.got.length) === 3, '玉を三つ拾った');
-await p.locator('#menu').click(); await tap('やくそく'); await idle(150); await shot('game-menu'); await tap('とじる');
+await p.locator('#menu').click(); await idle(200); await shot('game-keys'); await tap('やくそく'); await idle(150); await shot('game-menu'); await tap('とじる');
 const g0 = await G(() => game.s.gold);
 await meet('elder'); await tap('はなす'); await idle(100); await talkThrough();
 for (let i = 0; i < 60 && await G(() => game.mode !== 'walk'); i++) { if (/もどった/.test(await p.locator('#line').textContent())) { await idle(900); await shot('game-clear'); } await p.locator('#talk').dispatchEvent('pointerdown').catch(() => {}); await idle(i < 14 ? 220 : 90); }

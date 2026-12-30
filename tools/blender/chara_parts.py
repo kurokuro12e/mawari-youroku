@@ -96,14 +96,14 @@ def cap(col, front=52, side=8, back=-34, grow=1.05):
 
 
 HAIR = {
-    # 主人公: 右から左へ流れるギザギザの前髪、後ろへはねる大房。左の頭頂に一本だけ大きく折れた房
-    "hero": dict(front=50, t=[
-        ((-34, 64), (-66, 12, 1.34), .058), ((-8, 66), (-36, 2, 1.30), .060), ((10, 64), (-5, 10, 1.30), .054), ((28, 64), (25, -3, 1.30), .062), ((48, 60), (60, 10, 1.36), .054),
-        ((-72, 46), (-84, -24, 1.22), .050), ((70, 46), (80, -28, 1.22), .050),
-        ((-84, 44), (-104, 18, 1.95), .076), ((84, 44), (106, 12, 1.92), .076), ((-104, 16), (-122, -16, 1.72), .070), ((104, 16), (126, -20, 1.70), .070),
-        ((-40, 76), (-84, 52, 1.98), .080), ((46, 74), (92, 42, 2.00), .080), ((10, 74), (40, 74, 1.86), .072),
-        ((-140, 72), (-138, 50, 2.05), .086), ((140, 70), (146, 34, 2.05), .086), ((180, 50), (184, 18, 1.95), .086),
-        ((-146, 30), (-146, 2, 1.86), .080), ((146, 24), (148, -10, 1.76), .080), ((180, 10), (178, -34, 1.52), .074), ((-152, 0), (-150, -46, 1.40), .062), ((152, 0), (150, -48, 1.40), .062)]),
+    # 主人公: 寝ぐせのように元気な髪。額の右で分かれて左へ大きく流れ、後ろは外へはねる
+    "hero": dict(front=48, t=[
+        ((-26, 66), (-58, 4, 1.26), .056), ((-6, 66), (-24, 6, 1.28), .050), ((14, 66), (22, -2, 1.30), .066), ((36, 62), (54, 2, 1.32), .060), ((56, 56), (74, 2, 1.30), .050),
+        ((-70, 46), (-82, -26, 1.20), .048), ((72, 44), (82, -28, 1.20), .048),
+        ((-58, 64), (-90, 28, 1.50), .072), ((62, 66), (92, 26, 1.66), .078), ((-40, 78), (-100, 56, 1.50), .072), ((-6, 80), (62, 62, 1.60), .074), ((-30, 84), (-10, 74, 1.52), .034),
+        ((-96, 30), (-112, -4, 1.50), .068), ((98, 28), (116, -8, 1.52), .068), ((180, 82), (128, 66, 1.72), .078), ((106, 12), (120, -26, 1.24), .056), ((-106, 12), (-120, -26, 1.24), .056),
+        ((-140, 70), (-142, 40, 1.66), .084), ((140, 70), (144, 30, 1.70), .084), ((180, 58), (180, 20, 1.62), .088),
+        ((-142, 30), (-142, -4, 1.56), .078), ((142, 28), (144, -10, 1.54), .078), ((180, 14), (176, -30, 1.42), .076), ((-150, 0), (-148, -44, 1.32), .058), ((150, 0), (148, -46, 1.32), .058)]),
     # 店の人: 後ろで結んだ髪
     "inn": dict(front=40, t=[((-16, 60), (-52, 6, 1.12), .050), ((14, 62), (34, 8, 1.13), .058), ((44, 52), (66, -8, 1.13), .046), ((-54, 48), (-78, -30, 1.12), .040), ((76, 38), (82, -34, 1.12), .040),
                               ((180, 74), (180, 60, 1.55), .080), ((180, 50), (165, -4, 1.62), .070), ((180, 50), (195, -8, 1.60), .070), ((180, 48), (180, -26, 1.55), .064)]),
@@ -205,70 +205,75 @@ def lappet(p0, p1, out, w, col, tip, tag, thick=.010, line=.9):
     return part(g, tag, lambda P: np.where((np.linalg.norm(P - p1, axis=1) < L * .42)[:, None], tip, col), line)
 
 
-# ---------------------------------------------------------------- 主人公の装備
-def hero_gear():
-    P = []
-    # 胸当て: 紺の革に金の縁。中央に六つ玉の輪（6体の輪を表すこの作品の印）
-    z = A([.842, .846, .90, .95, .985, 1.000, 1.002])
-    rx, ry = A([.086, .099, .110, .116, .112, .100, .085]), A([.066, .080, .088, .090, .084, .076, .062])
-    P.append(part(rings_z(z, rx, ry, ry * .95, 24, cy=.006, p=2.3), "chest", NAVY))
-    P.append(ring(.846, .094, .075, .010, .009, "chest", GOLD, line=.7))
-    P.append(ring(1.000, .094, .070, .009, .010, "chest", GOLD, line=.7))
-    c, R = A([0, -.092, .925]), .029
-    a = np.linspace(0, 2 * np.pi, 19)
-    P.append(part(sweep(c + np.c_[R * np.cos(a), 0 * a, R * np.sin(a)], [0, -1, 0], .0065, .0065, 6), "chest", GOLD, .6, cap=False))
-    for i in range(6):
-        b = np.radians(90 + 60 * i)
-        P.append(ball(c + [R * np.cos(b), -.003, R * np.sin(b)], .0095, "chest", CREAM, .5, 4, 8))
-    # 肩: 金の丸い肩当てから、葉の形の下がりが二段に並ぶ
-    for s in (1, -1):
-        o = A([.112 * s, .010, 1.004])
-        for row, (n, r0, r1, w) in enumerate(((6, .030, .092, .021), (5, .020, .066, .021))):
-            for i in range(n):
-                f = np.radians(np.linspace(-82, 82, n)[i])
-                d = A([s * .62 * np.cos(f), np.sin(f), 0])
-                d = d / np.linalg.norm(d)
-                up = A([0, 0, 1])
-                p0, p1 = o + d * r0 + up * (.040 + .010 * row), o + d * (r1 + .012) * [1.15, .92, 1] + up * (-.014 + .026 * row)
-                P.append(lappet(p0, p1, nrm(d * .45 + up * .9), w, NAVY if row == 0 else CREAM, GOLD, f"pad{s}", .009, .8))
-        k = np.linspace(0, .5 * np.pi, 5)
-        P.append(part(axis_loft(o + [0, 0, .036], [s * .22, 0, 1], [1, 0, 0], .030 * np.sin(k), .043 * np.cos(k) + .001, .046 * np.cos(k) + .001, 14), f"pad{s}", GOLD, .9))
-    # 腰: 帯と下がり。前は長い前掛け、横と後ろは短い
-    P.append(ring(.775, .088, .070, .021, .012, "belt", BROWN))
-    k = np.linspace(0, 2 * np.pi, 17)
-    P.append(part(sweep(A([0, -.080, .775]) + np.c_[.024 * np.cos(k), 0 * k, .024 * np.sin(k)], [0, -1, 0], .008, .009, 6), "belt", GOLD, .7, cap=False))
-    for i in range(11):
-        az = np.radians(180 + (i + .5) * 360 / 12) if i != 11 else 0
-        if abs(np.degrees(az) % 360 - 0) < 1:
-            continue
-        d = A([np.sin(az), -np.cos(az), 0])
-        r = lambda q: d * A([.094 + q * .058, .074 + q * .056, 0])
-        P.append(lappet(r(0) + A([0, .006, .758]), r(1) + A([0, .006, .628]), d, .026, NAVY, GOLD, "skirt", .008, .8))
-    q = path([(0, -.090, .762), (0, -.116, .66), (0, -.124, .520)], 7)
-    P.append(part(sweep(q, [0, -1, .1], A([.034, .036, .038, .040, .041, .041, .004]), .009, 8), "skirt", lambda V: np.where((V[:, 2] < .572)[:, None], GOLD, CREAM), .9))
-    # えり
-    P.append(ring(1.050, .050, .046, .020, .014, "chest", CREAM, 18))
-    # 背中の小さな翼: 三枚の風切り羽。生成りから青緑へ
-    for s in (1, -1):
-        b = A([.036 * s, .092, .985])
-        for i, (dx, dy, dz, w) in enumerate(((.235, .085, .185, .040), (.255, .080, .055, .040), (.200, .070, -.070, .036))):
-            e = b + A([dx * s, dy, dz])
-            m_ = b + A([dx * s * .48, dy * .9 + .01, dz * .5 + .050])
-            q = path([b, m_, e], 13)
-            t = np.linspace(0, 1, 13)
-            g = sweep(q, [s * .12, .9, .25 - i * .05], w * spline([0, .25, .68, .90, 1], [.42, .86, 1.08, .70, .04], t), .009 * np.interp(t, [0, 1], [1.3, .7]), 8)
-            g = g + A([0, .010 * (2 - i), 0])
-            P.append(part(g, f"wing{s}", lambda V, b=b, L=np.linalg.norm(e - b): np.where((np.linalg.norm(V - b, axis=1) > L * .70)[:, None], TEAL, CREAM), .95))
-        P.append(ball(b + [.004 * s, .012, .0], (.026, .018, .030), f"wing{s}", GOLD, .7, 5, 10))
-    # 頭の後ろ上に浮く、かたむいた輪。六つの玉がめぐる
-    c, R = A([0, .060, 1.640]), .105
-    ux, uy = A([1, 0, .10]), nrm(A([0, 1, -.42]))
-    a = np.linspace(0, 2 * np.pi, 33)
-    P.append(part(sweep(c + R * (np.cos(a)[:, None] * ux + np.sin(a)[:, None] * uy), nrm(np.cross(ux, uy)), .0085, .0085, 6), "halo", GOLD, .8, cap=False))
-    for i in range(6):
-        b = np.radians(30 + 60 * i)
-        P.append(ball(c + R * (np.cos(b) * ux + np.sin(b) * uy), .0185, "halo", RED if i % 2 == 0 else CREAM, .7, 5, 10))
+# ---------------------------------------------------------------- 主人公: 普段着の少年。戦わず、鍵の輪で仲間を呼ぶ
+HOOD, HOOD_D, TEE, PANTS, SHOE = hexc("2f9a90"), hexc("23756f"), hexc("fff3da"), hexc("4b4a6b"), hexc("f07a3c")
+KEYS = [hexc(k) for k in ("e8552f", "6cc24f", "4cc4dc", "8a6fd6", "f2b638", "c3cdf4")]      # 仲間6体の鍵の色
+
+
+def key_ring(c=(.086, -.108, .690), R=.064):
+    """腰にさげた大きな輪と、色も形も違う6本の鍵"""
+    c, u, v = A(c), nrm(A([1, .42, 0])), A([0, 0, 1])      # u: 輪の面の横方向。少し前へ開いて見せる
+    out = nrm(np.cross(u, v)) * -1
+    out = out if out[1] < 0 else -out
+    a = np.linspace(0, 2 * np.pi, 25)
+    P = [part(sweep(c + R * (np.cos(a)[:, None] * u + np.sin(a)[:, None] * v), out, .0075, .0075, 6), "keys", GOLD, .8, cap=False)]
+    for i, col in enumerate(KEYS):
+        t = np.radians(-90 + (i - 2.5) * 27)
+        d = np.cos(t) * u + np.sin(t) * v
+        d = nrm(d + A([0, 0, -.9]))
+        o = c + R * (np.cos(t) * u + np.sin(t) * v) + out * (.007 + .006 * (i % 2))
+        side = np.cross(out, d)
+        k = np.linspace(0, 2 * np.pi, 13)
+        r = .0205 * (1 + (.16 * np.cos((i % 3 + 3) * k) if i else 0 * k))                   # 頭の形は鍵ごとに変える
+        P.append(part(sweep(o + d * .010 + r[:, None] * (np.cos(k)[:, None] * side + np.sin(k)[:, None] * d), out, .0078, .0078, 6), "keys", col, .7, cap=False))
+        L = .086 + .012 * (i % 3)
+        P.append(part(sweep(path([o + d * .024, o + d * (.024 + L * .5), o + d * (.024 + L)], 4), out, .0076, .0076, 6), "keys", col, .6))
+        for q in (.70, .92)[: 1 + i % 2 + (i == 2)]:
+            e = o + d * (.024 + L * q)
+            P.append(part(sweep(path([e, e + side * .013, e + side * .025], 3), out, .0076, .006, 6), "keys", col, .6))
     return P
+
+
+def hero_wear(c):
+    P = []
+    # 生成りのTシャツ。すそを出し、胸に太い横線
+    P.append(torso(bands((.905, TEE), (.948, SHOE), (2, TEE)), .640, 1.0, 1.10))
+    # 前を開けた半そでのパーカー
+    z = A([.690, .695, .735, .738, .82, .92, 1.000, 1.030, 1.036])
+    vx, vy = A([.108, .120, .117, .116, .101, .111, .104, .080, .066]), A([.086, .098, .095, .094, .083, .087, .080, .066, .054])
+    g = rings_z(z, vx, vy, vy, 28, cy=.008, p=2.25)
+    f = np.argsort([np.arctan2(q[1] - .008, q[0]) for q in g[4]])                          # 前（-Y）を開けて、背中側をぐるりと残す
+    g = g[:, f]
+    ang = np.degrees(np.arctan2(g[4][:, 1] - .008, g[4][:, 0]))
+    k0 = int(np.argmin(np.abs(ang + 90)))
+    g = np.roll(g, -k0, 1)[:, 3:26]
+    g2 = np.concatenate([g, (g[:, ::-1] - [0, .008, 0]) * [.93, .90, 1] + [0, .008, 0]], 1)
+    P.append(part(g2, "body", bands((.737, HOOD_D), (2, HOOD)), cap=False))
+    # 首の後ろにたまるフード
+    q = path([(.062, -.074, .985), (.090, -.022, 1.030), (.082, .052, 1.052), (0, .092, 1.050), (-.082, .052, 1.052), (-.090, -.022, 1.030), (-.062, -.074, .985)], 19)
+    t = np.linspace(-1, 1, 19)
+    w = .017 + .017 * np.cos(t * np.pi / 2) ** 1.0
+    P.append(part(sweep(q, nrm(q - A([0, .01, .96])), w, w * 1.0, 10), "chest", HOOD, 1))
+    hz = np.linspace(0, 1, 8)
+    P.append(part(axis_loft([0, .098, .915], [0, -.10, 1], [1, 0, 0], hz * .135, .080 * spline([0, .35, .75, 1], [.10, .78, 1.02, .86], hz), .040 * spline([0, .35, .75, 1], [.12, .82, 1.0, .70], hz), 16), "chest", HOOD, 1))
+    for s in (1, -1):                                          # フードのひも
+        P.append(part(sweep(path([(.056 * s, -.092, .985), (.060 * s, -.112, .940), (.057 * s, -.112, .890)], 6), [0, -1, 0], .0055, .0055, 6), "chest", TEE, .5))
+        P.append(ball((.057 * s, -.112, .884), .0095, "chest", SHOE, .5, 4, 8))
+    P.append(ring(1.046, .046, .042, .012, .010, "chest", TEE, 18, line=.7))
+    for s in (1, -1):
+        P += [*sleeve(s, HOOD, .250, .051, .052, HOOD_D), arm(s, c["skin"])]
+        # ひざ下までのゆったりしたズボンと、脇のポケット
+        P.append(leg(s, PANTS, .735, .335, (.057, .058, .056)))
+        P.append(part(axis_loft([.060 * s, 0, 0], [0, 0, 1], [1, 0, 0], [.322, .326, .356, .360], A([.050, .061, .061, .052]), A([.052, .064, .064, .054]), 14), f"leg{s}", hexc("6a688f"), .9))
+        P.append(leg(s, c["skin"], .36, .19, (.046, .044, .036)))
+        P.append(part(axis_loft([.063 * s, .012, 0], [0, 0, 1], [1, 0, 0], [.110, .165, .200, .206], A([.037, .038, .041, .032]), A([.039, .040, .043, .034]), 14), f"leg{s}", TEE, .8))
+        P += boot(s, SHOE, SHOE, TEE, .112)
+        x = .063 * s                                            # 靴ひも
+        for y, zz in ((-.052, .101), (-.078, .089)):
+            P.append(part(sweep(path([(x - .026, y + .004, zz - .010), (x + s * .004, y, zz + .002), (x + .030, y + .004, zz - .010)], 6), [0, -.4, 1], .0055, .005, 6), f"foot{s}", TEE, .4))
+    # 手首のひも: 左だけ
+    P.append(part(axis_loft([0, .010, 1.000], [1, 0, 0], [0, 1, 0], [.386, .388, .402, .404], A([.030, .038, .038, .030]), A([.030, .038, .038, .030]), 12), "arm1", GOLD, .7))
+    return P + ([] if c.get("plain") else key_ring())
 
 
 def make_parts(c):
@@ -276,9 +281,7 @@ def make_parts(c):
     P = hair(c["hair"], c["hair_col"])
     m1, m2, m3 = c["cols"]                              # 主な布・差し色・ズボン
     if kind == "hero":
-        P += [torso(bands((.628, CREAM), (2, m1)), .600), *[g for g in hero_gear() if not c.get("plain") or g["tag"].rstrip("-1") not in ("wing", "halo", "pad")]]
-        for s in (1, -1):
-            P += [*sleeve(s, m1, .222, .050, .052, CREAM), arm(s, c["skin"]), *bracer(s, BROWN, GOLD), leg(s, m3), *boot(s, BROWN, BROWN_L, hexc("4a2c22"))]
+        P += hero_wear(c)
     elif kind == "apron":                                # 宿の女将: 長い服と前掛け
         P += [torso(bands((.215, m2), (2, m1)), .175, .97, 1.12, n=18), ring(.775, .085, .068, .018, .012, "belt", m2)]
         q = path([(0, -.084, .770), (0, -.120, .60), (0, -.146, .280)], 9)
@@ -327,9 +330,10 @@ def make_parts(c):
 
 SKIN, SKIN_L = hexc("ffd2ab"), hexc("ffdcbb")
 _f = dict(iris=(122, 70, 34), brow=(74, 42, 30), skin_line=(196, 104, 78), skin_edge=(150, 80, 64))
+_h = dict(_f, iris=(150, 86, 40), brow=(58, 52, 88), brow_w=.080, tilt=.045, brow_z=.415, eye_h=.330, eye_w=1.12, eye_y=-.02)      # 大きな目の、のびのびした少年
 CAST = {
-    "hero": dict(outfit="hero", hair="hero", hair_col=hexc("9a5b34"), skin=SKIN, cols=(RED, CREAM, hexc("4a5a9c")), face=dict(_f), anim=True),
-    "hero_tpose": dict(outfit="hero", hair="hero", hair_col=hexc("9a5b34"), skin=SKIN, cols=(RED, CREAM, hexc("4a5a9c")), face=dict(_f), plain=True),
+    "hero": dict(outfit="hero", hair="hero", hair_col=hexc("4d4a6e"), skin=SKIN, cols=(HOOD, TEE, PANTS), face=dict(_h), anim=True, scale=.95),
+    "hero_tpose": dict(outfit="hero", hair="hero", hair_col=hexc("4d4a6e"), skin=SKIN, cols=(HOOD, TEE, PANTS), face=dict(_h), plain=True, scale=.95),
     "inn": dict(outfit="apron", hair="inn", hair_col=hexc("d9803a"), skin=SKIN_L, cols=(hexc("3f9a8c"), CREAM, NAVY), scale=.99,
                 face=dict(_f, iris=(52, 128, 104), brow=(150, 78, 34), brow_w=.050, tilt=.02, brow_z=.37, soft=1, lash=True, blush=True)),
     "merchant": dict(outfit="merchant", hair="merchant", hair_col=hexc("4d4152"), skin=hexc("eeb387"), cols=(hexc("f1dcae"), hexc("c8493f"), hexc("5d5a7e")), vest=hexc("5b9a4a"), scale=.98, mustache=True,

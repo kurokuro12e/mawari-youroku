@@ -8,7 +8,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export class Battle {
   constructor({ allies, foes, rnd = Math.random, first = false }) {
     this.rnd = rnd; this.ev = []; this.result = null; this.time = 0; this.rot = 0; this.spin = 0; this.token = { used: false };
-    this.allies = allies.map((a, i) => ({ ...a, u: UNITS[a.id], i, gauge: a.id === 'hero' ? 30 : 15 + 10 * (i % 3), act: 0.4 + i * 0.17, curse: false, down: false, rise: 0, cheer: 0, shield: 0 }));
+    this.allies = allies.map((a, i) => ({ ...a, u: UNITS[a.id], i, gauge: 15 + 10 * (i % 3), act: 0.4 + i * 0.17, curse: false, down: false, rise: 0, cheer: 0, shield: 0 }));
     this.foes = foes.map((id, i) => { const f = FOES[id]; return { id, f, i, name: f.name, hp: f.hp, max: f.hp, act: 1.4 + i * 0.8, big: 7 + i * 5, bigs: i, wind: null, stun: first ? 4 : 0 }; });
     this.target = 0; this.cool = { harai: 0, item: 0 };
     if (first) this.push('text', { text: '先手をとった！' });
@@ -60,11 +60,13 @@ export class Battle {
   cancel(f, ok) { f.wind = null; f.big = 9 + this.rnd() * 4; f.act = 1.6; if (ok) for (const x of this.front) if (!x.down) x.gauge = clamp(x.gauge + 12, 0, 100); }
 
   windUp(f) {
-    const kind = f.f.big[f.bigs++ % f.f.big.length], b = BIGS[kind], alive = this.front.filter((x) => !x.down);
+    let kind = f.f.big[f.bigs++ % f.f.big.length]; const tank = this.allies.find((x) => x.u.role === 'guard' && !x.down);
+    if (kind === 'slam' && !tank) kind = 'lock';                // 受けられる仲間がいなければ、受ける技は出さない
+    const b = BIGS[kind], alive = this.front.filter((x) => !x.down);
     if (!alive.length) { f.big = 2; return; }
     f.wind = { kind, t: b.time, max: b.time, spun: 0 };
     if (kind === 'lock') f.wind.unit = alive[Math.floor(this.rnd() * alive.length)].i;
-    if (kind === 'slam') { const g = this.allies.find((x) => x.u.role === 'guard'), k = this.slotOf(g.i); const c = FRONT.filter((q) => q !== k); f.wind.slot = c[Math.floor(this.rnd() * c.length)]; }
+    if (kind === 'slam') { const k = this.slotOf(tank.i); const c = FRONT.filter((q) => q !== k); f.wind.slot = c[Math.floor(this.rnd() * c.length)]; }
     this.push('wind', { f: f.i, kind });
   }
   strike(f) {

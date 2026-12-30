@@ -1,0 +1,63 @@
+// 約束の鍵。頭の形・歯・色が仲間ごとに違う。同じ形から、操作盤の絵と3Dの扉の飾りを作る
+import * as THREE from 'three';
+import { toonMaterial, addOutline } from './toon.js';
+import { KEYS } from './data.js';
+
+const polar = (f, n = 72) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, r = f(a); return [Math.sin(a) * r, Math.cos(a) * r]; });
+const D = Math.PI / 180, near = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+const peak = (a, at, w, h) => h * Math.max(0, 1 - near(a, at * D) / (w * D));
+// 頭の輪郭。a=0 が上、時計回り
+const BOW = {
+  tomori: polar((a) => 0.86 + peak(a, 0, 30, 0.42) + peak(a, 52, 24, 0.28) + peak(a, -52, 24, 0.28)),                 // 炎
+  dotema: polar((a) => 0.90 / Math.cos(((a + Math.PI / 6) % (Math.PI / 3)) - Math.PI / 6)),                            // 甲ら
+  tsuyuha: polar((a) => 0.90 + peak(a, 0, 62, 0.40) ** 1.5),                                                          // しずく
+  kazane: polar((a) => 0.80 + [58, 88, 118].reduce((t, k, i) => t + peak(a, k, 17, 0.52 - i * 0.12) + peak(a, -k, 17, 0.52 - i * 0.12), 0)), // 羽
+  rinne: polar((a) => 0.84 + peak(a, 128, 34, 0.42) + peak(a, -128, 34, 0.42) + peak(a, 0, 16, 0.26)),                 // 鈴
+  fuwari: polar((a) => 0.90 + 0.17 * Math.abs(Math.cos(a * 2.5))),                                                    // 雲
+  kinoko: polar((a) => (Math.cos(a) > -0.12 ? 1.10 - 0.12 * Math.cos(a) : 0.80)),                                      // きのこ
+  togemari: polar((a) => 0.88 + 0.30 * Math.abs(((a * 11 / Math.PI) % 2) - 1), 88),                                    // いが
+};
+const TEETH = { tomori: [[-1, 14], [-13, 20]], dotema: [[-1, 18], [-13, 18], [-25, 12]], tsuyuha: [[-4, 20]], kazane: [[-1, 12], [-11, 16], [-21, 20]], rinne: [[-1, 20], [-17, 20]], fuwari: [[-1, 16], [-13, 10], [-25, 16]], kinoko: [[-2, 22], [-20, 12]], togemari: [[-1, 12], [-10, 20], [-22, 12]] };
+
+// 歯が上、頭が下（輪に通すと外向きに開く向き）。頭の中心は (40,118)、全体は 80×160
+export function keySvg(id, short = false) {
+  const y0 = short ? 48 : 8, hh = 94 - y0;
+  const c = KEYS[id].color, p = BOW[id].map(([x, y]) => `${(40 + x * 33).toFixed(1)},${(118 + y * 33).toFixed(1)}`).join(' ');
+  const t = TEETH[id].map(([y, w]) => `<rect x="44" y="${y0 + 6 - y * (short ? 0.8 : 1)}" width="${w}" height="8" rx="2.5"/>`).join('');
+  return `<svg viewBox="0 0 80 160" aria-hidden="true"><g fill="${c}" stroke="#2a1626" stroke-width="7" stroke-linejoin="round" paint-order="stroke">${t}<rect x="34" y="${y0}" width="13" height="${hh}" rx="5"/><polygon points="${p}"/></g><g fill="${c}">${t}<rect x="34" y="${y0}" width="13" height="${hh}" rx="5"/></g><path d="M37.5 ${y0 + 6}V84" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="118" r="16" fill="#2a1626"/><circle cx="40" cy="118" r="11" fill="#fff6e0"/></svg>`;
+}
+
+const ink = 1.9;
+function solid(shape, depth, mat, bevel = 0.018) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 14 });
+  const m = new THREE.Mesh(g, mat); addOutline(m, ink); return m;
+}
+const arch = (w, h) => { const s = new THREE.Shape(); s.moveTo(-w, 0); s.lineTo(w, 0); s.lineTo(w, h - w); s.absarc(0, h - w, w, 0, Math.PI, false); s.lineTo(-w, 0); return s; };
+const wood = toonMaterial({ color: 0x8b5433 }), glow = new THREE.MeshBasicMaterial({ color: 0xfff3b8 });
+
+// 仲間の扉。せり上がる → 鍵が回る → ひらく → 消える
+export class Door {
+  constructor(id) {
+    const o = (this.obj = new THREE.Group()), col = toonMaterial({ color: new THREE.Color(KEYS[id].color) });
+    const f = arch(0.62, 1.62); f.holes.push(arch(0.47, 1.44)); o.add(solid(f, 0.16, col));
+    this.light = new THREE.Mesh(new THREE.ShapeGeometry(arch(0.47, 1.44), 14), glow); this.light.position.z = 0.02; o.add(this.light);
+    this.leaf = new THREE.Group(); this.leaf.position.set(-0.46, 0, 0.10); o.add(this.leaf);
+    const leaf = solid(arch(0.45, 1.41), 0.05, wood, 0.012); leaf.position.x = 0.46; this.leaf.add(leaf);
+    const bow = new THREE.Shape(BOW[id].map(([x, y]) => new THREE.Vector2(x * 0.17, -y * 0.17)));
+    const crest = solid(bow, 0.03, col, 0.01); crest.position.set(0.46, 0.98, 0.07); this.leaf.add(crest);
+    this.key = new THREE.Group(); this.key.position.set(0.68, 0.60, 0.12); this.leaf.add(this.key);
+    const k = solid(bow, 0.04, col, 0.012); k.scale.setScalar(0.85); k.position.z = 0.22; const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.24, 10).rotateX(Math.PI / 2), col); rod.position.z = 0.11; this.key.add(k, rod);
+    o.traverse((m) => { if (m.isMesh && m.name !== 'line' && m !== this.light) m.castShadow = true; }); this.stop();
+  }
+  start(delay, time) { this.on = true; this.u = 0; this.wait = delay; this.time = time; this.rung = false; this.obj.visible = false; }
+  stop() { this.on = false; this.u = 0; this.obj.visible = false; }
+  // 仲間がどれだけ出てきたか 0〜1 を返す
+  update(dt, x, z) {
+    if (this.wait > 0) { this.wait -= dt; return 0; }
+    this.u = Math.min(1, this.u + dt / this.time); const s = (a, b) => { const t = Math.min(1, Math.max(0, (this.u - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const up = s(0, 0.16) * (1 - s(0.86, 1)); this.obj.visible = up > 0.01; this.obj.position.set(x, 0, z); this.obj.scale.set(0.9 * (0.6 + 0.4 * up), 0.9 * up + 0.001, 0.9);
+    this.key.rotation.z = -Math.PI / 2 * s(0.16, 0.38); this.leaf.rotation.y = -1.9 * s(0.38, 0.58);
+    if (this.u >= 1) this.stop();
+    return this.on ? s(0.48, 0.80) : 1;
+  }
+}

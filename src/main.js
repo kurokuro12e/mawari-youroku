@@ -9,7 +9,8 @@ import { setYoukai } from './youkai.js';
 import { Foes, Train } from './foes.js';
 import { Battle } from './battle.js';
 import { Stage, BattleView } from './battleview.js';
-import { UNITS, ITEMS } from './data.js';
+import { UNITS, ITEMS, KEYS } from './data.js';
+import { keySvg } from './keys.js';
 import * as R from './rules.js';
 import { Saver } from './save.js';
 import { startAudio, setVolume, sfx } from './audio.js';
@@ -87,8 +88,8 @@ async function boot() {
     p.d = n; p.rot = n.rot; p.obj.position.set(n.x, heightAt(n.x, n.z), n.z); p.obj.rotation.y = n.rot; p.play('idle'); npcs.push(p);
     world.rounds.push({ x: n.x, z: n.z, r: 0.34 });
   }
-  setYoukai(yk); foes = new Foes(scene, world); train = new Train(scene, Object.keys(UNITS).filter((k) => k !== 'hero'));
-  stage = new Stage(parts, world.mat); hero.play('idle'); hero.update(0); view = new BattleView(stage, stage.faces(renderer, hero.obj), hero); resize();
+  setYoukai(yk); foes = new Foes(scene, world); train = new Train(scene);
+  stage = new Stage(parts, world.mat); hero.play('idle'); hero.update(0); view = new BattleView(stage, (ui.art.faces = stage.faces(renderer)), hero); resize();
   input = new Input($('stick'), document.querySelector('.stick-knob'), canvas);
   if (failed.length) ui.toast(`一部の絵を読み込めませんでした（${failed.join('・')}）。かんたんな形で表示しています`, true);
   $('loading').remove();
@@ -120,7 +121,7 @@ async function title() {
   place(s.pos); foes.calm(3); world.setOrbs(s.quest.orbs, QUEST.orbs); refresh(); mode = 'walk'; areaNow = '';
 }
 
-const refresh = () => ui.hud(s);
+const refresh = () => { ui.hud(s); train.set(s.party.order); };
 let saveBad = false, autoT = 0;
 function save(backup, loud) {
   s.pos = { x: hero.p.x, z: hero.p.z, rot: hero.rot };
@@ -148,7 +149,7 @@ async function speak(n) {
       world.setOrbs(s.quest.orbs, QUEST.orbs); place({ x: 0.6, z: 4.6, rot: Math.PI }); focus = null; wheelShot = true; save(true); refresh(); $('fade').className = ''; await wait(500);
       sfx('clear'); hero.play('cheer'); hero.mood = 2;
       await ui.say('', `六つ輪に玉がもどった！ ${r.msg}`);
-      if (r.up) await ui.say('', `レベルが${s.lv}に上がった！ 体の力がわいてくる。`);
+      if (r.up) await ui.say('', `レベルが${s.lv}に上がった！ 隊のみんなに力がわいてくる。`);
       hero.mood = 0; hero.play('idle'); wheelShot = false;
     }
   }
@@ -169,14 +170,19 @@ async function fight(f, first) {
   $('fade').className = 'on quick'; await wait(260);
   const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, first }), fresh = !s.wins;
   mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1) }); $('fade').className = 'quick';
-  if (fresh && !first) view.say('輪をなぞって、仲間を入れかえよう');
+  if (fresh && !first) view.say('輪をまわして、鍵をえらぼう');
   const result = await end;
   const r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token });
   if (result === 'win') {
     foes.beaten(f); foes.calm(2);
     await ui.say('', `${r.gold}ゴールドと、けいけん${r.exp}を手に入れた！`);
     for (const id of r.drops) await ui.say('', `${ITEMS[id].name}をひろった！`);
-    if (r.up) { sfx('quest'); await ui.say('', `レベルが${s.lv}に上がった！ 隊のみんなも強くなった。`); }
+    if (r.up) { sfx('quest'); await ui.say('', `レベルが${s.lv}に上がった！ 隊のみんなが強くなった。`); }
+    if (r.friend) {
+      const k = r.friend, g = $('keyget'); await ui.say(UNITS[k].name, UNITS[k].friend);
+      g.innerHTML = keySvg(k); g.hidden = false; sfx('clear'); await ui.say('', `約束の証に「${KEYS[k].name}」をもらった！`);
+      await ui.say(UNITS[k].name, KEYS[k].promise.slice(1, -1)); await ui.say('', 'メニューの「かぎ」で、輪に通せる。'); g.hidden = true;
+    }
   }
   ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); view.close();
   if (result === 'lose') { place({ x: -7.6, z: 0.6, rot: 0.4 }); foes.calm(5); ui.toast(r.lost ? `里へ運ばれた。${r.lost}Gを落としてしまった` : '里へ運ばれた', true); }
@@ -189,8 +195,8 @@ $('act').onclick = () => { if (mode === 'walk' && near) speak(near); };
 $('menu').onclick = async () => {
   if (mode !== 'walk') return;
   sfx('ok'); mode = 'menu'; input.enabled = false; input.reset();
-  await new Promise((r) => ui.menuSheet(s, (a, x) => {
-    if (a === 'use') result(R.use(s, x)); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else { s.sound = x; setVolume(x); sfx('ok'); }
+  await new Promise((r) => ui.menuSheet(s, (a, x, y) => {
+    if (a === 'use') result(R.use(s, x)); else if (a === 'swap') result(R.swapKey(s, x, y), 'door'); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else { s.sound = x; setVolume(x); sfx('ok'); }
   }, r));
   ui.closeSheet(); input.enabled = true; mode = 'walk'; save();
 };
@@ -258,7 +264,7 @@ function tick(dt) {
     const name = areaName(hero.p.x, hero.p.z); if (name !== areaNow) { areaNow = name; ui.area(name); }
     autoT += dt; if (autoT > 20) { autoT = 0; save(); }
   } else { if (mode !== 'title') foes.update(dt, hero.p, false); if (focus) hero.rot = turn(hero.rot, Math.atan2(focus.d.x - hero.p.x, focus.d.z - hero.p.z), Math.min(1, dt * 9)); }
-  train.show(mode !== 'title' && s.quest.orbs.step > 0 && !focus && !wheelShot); if (mode !== 'title') train.update(dt, hero.p);
+  train.show(mode !== 'title' && !focus && !wheelShot); if (mode !== 'title') train.update(dt, hero.p);
   const y = heightAt(hero.p.x, hero.p.z), o = hero.obj.position;
   o.set(hero.p.x, o.y + (y - o.y) * Math.min(1, dt * 16), hero.p.z); hero.obj.rotation.y = hero.rot; hero.obj.visible = mode !== 'title'; hero.update(dt);
   for (const p of npcs) {

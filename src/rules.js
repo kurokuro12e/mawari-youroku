@@ -1,14 +1,15 @@
 // 画面に関係しない決まりごと（お金・道具・クエスト）。すべて { ok, msg } を返す
-import { ITEMS, SHOP, INN_PRICE, QUEST, UNITS, FOES } from './data.js';
+import { ITEMS, SHOP, INN_PRICE, QUEST, UNITS, FOES, KEYS } from './data.js';
 
 export const START = { x: 0, z: 9.5, rot: Math.PI };
 
-// 隊の並び（輪の順）と、体力の割合。主人公の体力は hp に持つ
-export const newParty = () => ({ order: ['hero', 'tomori', 'dotema', 'tsuyuha', 'kazane', 'rinne'], hp: { tomori: 1, dotema: 1, tsuyuha: 1, kazane: 1, rinne: 1 } });
+// 鍵を持つ仲間は party.hp に体力の割合で入る（鍵＝約束の証。1体に1本）。order は輪に通した6本の順
+export const FIRST = ['tomori', 'dotema', 'tsuyuha', 'kazane', 'rinne', 'fuwari'];
+export const newParty = () => ({ order: [...FIRST], hp: Object.fromEntries(FIRST.map((k) => [k, 1])), met: {} });
 
 export function newState() {
   return {
-    v: 2, lv: 1, exp: 0, gold: 60, hp: 17, maxHp: 30, atk: 5, def: 3,
+    v: 3, lv: 1, exp: 0, gold: 60,
     items: { kizu: 1 }, equip: { weapon: null, armor: null, charm: null },
     quest: { orbs: { step: 0, got: [], claimed: false } },
     party: newParty(), wins: 0,
@@ -22,8 +23,9 @@ export function add(s, id, n = 1) {
   if (s.items[id] <= 0) delete s.items[id];
 }
 
+// 輪につけた飾りの合計。隊みんなに効く
 export function stats(s) {
-  let atk = s.atk, def = s.def;
+  let atk = 0, def = 0;
   for (const id of Object.values(s.equip)) if (id) { atk += ITEMS[id].atk || 0; def += ITEMS[id].def || 0; }
   return { atk, def };
 }
@@ -41,11 +43,11 @@ export function buy(s, id) {
 export function use(s, id) {
   const it = ITEMS[id];
   if (it?.kind !== 'use' || !count(s, id)) return { ok: false, msg: 'つかえません。' };
-  if (s.hp >= s.maxHp) return { ok: false, msg: 'HPはまんたんです。' };
-  const v = Math.min(it.heal, s.maxHp - s.hp);
-  s.hp += v;
+  const weak = keysOf(s).filter((k) => s.party.hp[k] < 1).sort((a, b) => s.party.hp[a] - s.party.hp[b])[0];
+  if (!weak) return { ok: false, msg: 'みんな元気です。' };
+  s.party.hp[weak] = Math.min(1, s.party.hp[weak] + it.heal / unitStats(s, weak).max);
   add(s, id, -1);
-  return { ok: true, msg: `HPが${v}かいふくした！` };
+  return { ok: true, msg: `${UNITS[weak].name}が元気になった！` };
 }
 
 // 同じものをもう一度えらぶと外す。品物は持ち物に残し、数は変えない
@@ -54,15 +56,14 @@ export function equip(s, id) {
   if (!it || !(it.kind in s.equip) || !count(s, id)) return { ok: false, msg: 'そうびできません。' };
   const on = s.equip[it.kind] !== id;
   s.equip[it.kind] = on ? id : null;
-  return { ok: true, msg: on ? `${it.name}をそうびした！` : `${it.name}をはずした。` };
+  return { ok: true, msg: on ? `${it.name}を輪につけた！` : `${it.name}をはずした。` };
 }
 
 export function rest(s) {
   if (s.gold < INN_PRICE) return { ok: false, msg: 'お金が足りません。' };
   s.gold -= INN_PRICE;
-  s.hp = s.maxHp;
   healParty(s);
-  return { ok: true, msg: 'ぐっすりねむった！ HPまんたん！' };
+  return { ok: true, msg: 'ぐっすりねむった！ みんな元気いっぱい！' };
 }
 
 export function accept(s) {
@@ -98,16 +99,15 @@ export function healParty(s) { for (const k of Object.keys(s.party.hp)) s.party.
 export function gainExp(s, n) {
   s.exp += n;
   let up = 0;
-  while (s.lv < 99 && s.exp >= needExp(s.lv)) { s.lv++; up++; s.maxHp += 6; s.atk += 2; s.def += 1; s.hp = s.maxHp; healParty(s); }
+  while (s.lv < 99 && s.exp >= needExp(s.lv)) { s.lv++; up++; healParty(s); }
   return up;
 }
 export function unitStats(s, id) {
-  if (id === 'hero') { const t = stats(s); return { max: s.maxHp, atk: t.atk + 1, def: t.def }; }
-  const u = UNITS[id], n = s.lv - 1;
-  return { max: Math.round(u.hp + u.hpUp * n), atk: u.atk + u.atkUp * n, def: u.def + u.defUp * n };
+  const u = UNITS[id], n = s.lv - 1, b = stats(s);
+  return { max: Math.round(u.hp + u.hpUp * n), atk: u.atk + u.atkUp * n + b.atk, def: u.def + u.defUp * n + b.def };
 }
 export function battleParty(s) {
-  return s.party.order.map((id) => { const t = unitStats(s, id); return { id, ...t, hp: Math.max(1, Math.round(id === 'hero' ? s.hp : t.max * s.party.hp[id])) }; });
+  return s.party.order.map((id) => { const t = unitStats(s, id); return { id, ...t, hp: Math.max(1, Math.round(t.max * s.party.hp[id])) }; });
 }
 // allies: 戦闘が終わったときの [{id, hp, max}]。1つの戦闘につき一度だけ呼ぶ（token で二重取得を防ぐ）
 export function finishBattle(s, { result, allies, foes, order, token }, rnd = Math.random) {
@@ -116,13 +116,34 @@ export function finishBattle(s, { result, allies, foes, order, token }, rnd = Ma
   if (order) s.party.order = [...order];
   if (result === 'lose') {
     const lost = Math.floor(s.gold * 0.1);
-    s.gold -= lost; s.hp = s.maxHp; healParty(s);
+    s.gold -= lost; healParty(s);
     return { ok: true, lost };
   }
-  for (const a of allies) { const r = Math.max(0.1, a.hp / a.max); if (a.id === 'hero') s.hp = Math.max(1, Math.round(r * s.maxHp)); else s.party.hp[a.id] = r; }
+  for (const a of allies) s.party.hp[a.id] = Math.max(0.1, a.hp / a.max);
   if (result !== 'win') return { ok: true };
   let gold = 0, exp = 0; const drops = [];
   for (const id of foes) { const f = FOES[id]; gold += f.gold; exp += f.exp; if (rnd() < f.drop[1]) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
   s.gold += gold; s.wins++;
-  return { ok: true, gold, exp, drops, up: gainExp(s, exp) };
+  const friend = befriend(s, foes, rnd);
+  return { ok: true, gold, exp, drops, friend, up: gainExp(s, exp) };
+}
+
+// ---- 鍵と約束
+export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);
+export const teamHp = (s) => s.party.order.reduce((t, k) => t + s.party.hp[k], 0) / 6;
+// 勝ったあと、まだ鍵のない妖と心が通うことがある。3度目には必ず。鍵は1体に1本だけ
+function befriend(s, foes, rnd) {
+  for (const id of new Set(foes)) {
+    if (!UNITS[id]?.friend || id in s.party.hp) continue;
+    s.party.met[id] = (s.party.met[id] || 0) + 1;
+    if (s.party.met[id] >= 3 || rnd() < 0.35) { s.party.hp[id] = 1; return id; }
+  }
+  return null;
+}
+// 輪の鍵を入れかえる。out の場所に put が入る。どちらも輪にあれば、場所を交換
+export function swapKey(s, put, out) {
+  const o = s.party.order, a = o.indexOf(put), b = o.indexOf(out);
+  if (b < 0 || put === out || !(put in s.party.hp)) return { ok: false, msg: '入れかえできません。' };
+  o[b] = put; if (a >= 0) o[a] = out;
+  return { ok: true, msg: a >= 0 ? '輪の順をかえた！' : `${KEYS[put].name}を輪に通した！` };
 }

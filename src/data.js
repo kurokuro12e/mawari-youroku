@@ -1,13 +1,13 @@
 // 物語・人・品物のデータ。文章はすべてオリジナル
 export const ITEMS = {
-  kizu: { name: 'きずぐすり', kind: 'use', price: 12, heal: 20, text: 'HPを20かいふくする。' },
-  dango: { name: 'よもぎだんご', kind: 'use', price: 6, heal: 8, text: 'HPを8かいふくする。ミオの大好物。' },
-  kinoken: { name: 'かしの木刀', kind: 'weapon', price: 45, atk: 4, text: 'こうげき+4。手になじむ重さ。' },
-  tabifuku: { name: 'あつでの旅衣', kind: 'armor', price: 38, def: 3, text: 'しゅび+3。夜風にもつよい。' },
-  udewa: { name: 'めぐりの腕輪', kind: 'charm', price: 0, atk: 1, def: 2, text: 'こうげき+1 しゅび+2。六つ輪の光がやどる。' },
+  kizu: { name: 'きずぐすり', kind: 'use', price: 12, heal: 20, text: '仲間ひとりのHPを20かいふく。' },
+  dango: { name: 'よもぎだんご', kind: 'use', price: 6, heal: 8, text: '仲間ひとりのHPを8かいふく。ミオの大好物。' },
+  kinoken: { name: 'いさみの鈴', kind: 'weapon', price: 45, atk: 4, text: '輪につけると、隊みんなのこうげき+4。' },
+  tabifuku: { name: 'まもりの組ひも', kind: 'armor', price: 38, def: 3, text: '輪につけると、隊みんなのしゅび+3。' },
+  udewa: { name: 'めぐりの腕輪', kind: 'charm', price: 0, atk: 1, def: 2, text: '隊みんなのこうげき+1 しゅび+2。六つ輪の光がやどる。' },
 };
 export const SHOP = ['kizu', 'dango', 'kinoken', 'tabifuku'];
-export const SLOTS = { weapon: 'ぶき', armor: 'ふく', charm: 'かざり' };
+export const SLOTS = { weapon: '鈴', armor: 'ひも', charm: 'かざり' };
 export const INN_PRICE = 8;
 
 export const QUEST = {
@@ -37,7 +37,7 @@ export function talk(id, s) {
   switch (id) {
     case 'elder':
       if (q.step === 0) return {
-        lines: ['おお、目をさましたか、めぐり手よ。', '広場の「六つ輪」を見たかの。ゆうべの大風で、赤い玉が三つ、野に飛ばされてしもうた。', '輪が欠けると、里の灯りも人の縁もまわらなくなる。どうか、ひろい集めてくれんか。', '野には気の荒い妖もおる。里の妖五体が力を貸すと言うておる。いっしょに行くとよい。'],
+        lines: ['おお、目をさましたか、めぐり手よ。', '広場の「六つ輪」を見たかの。ゆうべの大風で、赤い玉が三つ、野に飛ばされてしもうた。', '輪が欠けると、里の灯りも人の縁もまわらなくなる。どうか、ひろい集めてくれんか。', 'その腰の輪……六本の鍵は、妖とかわした約束の証じゃな。', '野には気の荒い妖もおる。おぬしは輪をまわし、鍵をひねればよい。扉がひらき、仲間が力を貸してくれる。'],
         ask: { text: '玉さがしを引き受けますか？', yes: 'accept', yesLabel: '引き受ける', noLabel: 'あとで', no: ['むりにとは言わん。気が向いたら、また声をかけておくれ。'] },
       };
       if (q.step === 1) return n < 3
@@ -45,7 +45,7 @@ export function talk(id, s) {
         : { lines: ['おお……三つともそろっておる！', 'さっそく六つ輪へもどすとしよう。'], done: 'claim' };
       return { lines: ['見なさい、六つ輪がまわりはじめた。', '塔のほうから、よくない気配がする。つぎの旅のしたくをしておくのじゃぞ。'] };
     case 'mio':
-      if (q.step === 0) return { lines: ['ねえねえ、その羽、ほんもの？ さわってもいい？', '長老さまが、あなたをさがしてたよ。むらさきの屋根のおうち！'] };
+      if (q.step === 0) return { lines: ['ねえねえ、腰の大きな輪っか、なあに？ 鍵がじゃらじゃら！', '長老さまが、あなたをさがしてたよ。むらさきの屋根のおうち！'] };
       if (q.step === 1) return { lines: [q.got.includes('hana') ? 'お花の丘の玉、見つけたんだね！ すごーい！' : 'あのね、赤いのがひゅーんって、東のお花の丘に落ちるの見たよ！'] };
       return { lines: ['六つ輪、きらきらしてる！ ありがとう！'] };
     case 'guard':
@@ -60,14 +60,27 @@ export function talk(id, s) {
   return { lines: ['……'] };
 }
 
-// ---- 戦闘。強さは「はじめの値 + レベルごとの伸び」
+// ---- 仲間。1体に鍵1本。強さは「はじめの値 + レベルごとの伸び」。主人公は戦わず、輪をまわして指揮する
 export const UNITS = {
-  hero: { name: 'めぐり手', role: 'attack', roleName: 'こうげき', hp: 30, hpUp: 6, atk: 6, atkUp: 1.6, def: 3, defUp: 0.8, spd: 1.0, waza: { name: '六輪ざん', kind: 'all', power: 2.3, game: 'time' } },
   tomori: { name: 'トモリ', role: 'attack', roleName: 'こうげき', hp: 24, hpUp: 4.5, atk: 8, atkUp: 2, def: 2, defUp: 0.5, spd: 0.95, waza: { name: 'おおほむら', kind: 'one', power: 4.6, game: 'mash' } },
   dotema: { name: 'ドテマ', role: 'guard', roleName: 'たて', hp: 44, hpUp: 8, atk: 5, atkUp: 1, def: 6, defUp: 1.3, spd: 0.7, waza: { name: '土手がまえ', kind: 'shield', power: 1, game: 'mash' } },
   tsuyuha: { name: 'ツユハ', role: 'heal', roleName: 'いやし', hp: 26, hpUp: 5, atk: 4, atkUp: 1, def: 3, defUp: 0.6, spd: 0.85, waza: { name: 'あさつゆ', kind: 'heal', power: 0.55, game: 'time' } },
   kazane: { name: 'カザネ', role: 'attack', roleName: 'はやわざ', hp: 22, hpUp: 4, atk: 5, atkUp: 1.4, def: 2, defUp: 0.5, spd: 1.6, waza: { name: 'つむじ羽', kind: 'all', power: 2.0, game: 'mash' } },
   rinne: { name: 'リンネ', role: 'cheer', roleName: 'はげまし', hp: 27, hpUp: 5, atk: 4, atkUp: 1.1, def: 3, defUp: 0.7, spd: 0.9, waza: { name: 'めぐりの音', kind: 'cheer', power: 1, game: 'time' } },
+  fuwari: { model: 'fuwagumo', name: 'フワリ', role: 'attack', roleName: 'こうげき', hp: 27, hpUp: 5, atk: 6, atkUp: 1.7, def: 3, defUp: 0.7, spd: 1.0, waza: { name: 'ころころ雷', kind: 'all', power: 2.3, game: 'time' } },
+  kinoko: { name: 'ハラペコダケ', role: 'heal', roleName: 'いやし', hp: 34, hpUp: 6, atk: 5, atkUp: 1.2, def: 3, defUp: 0.7, spd: 0.75, waza: { name: 'おすそわけ', kind: 'heal', power: 0.6, game: 'mash' }, friend: 'おなか、いっぱいになった……。ともだちになって！' },
+  togemari: { name: 'トゲマリ', role: 'guard', roleName: 'たて', hp: 38, hpUp: 7, atk: 7, atkUp: 1.4, def: 5, defUp: 1.1, spd: 0.75, waza: { name: 'いがぐり返し', kind: 'one', power: 4.0, game: 'time' }, friend: 'おまえ、なかなかやるな。ついていってやる！' },
+};
+// 鍵。形と色が仲間ごとに違う。promise はかわした約束
+export const KEYS = {
+  tomori: { name: 'ともしびの鍵', color: '#e8552f', promise: '「くらい道は、ぼくが先に歩くよ」' },
+  dotema: { name: 'どての鍵', color: '#6cc24f', promise: '「つかれたら、背中でひとやすみしな」' },
+  tsuyuha: { name: 'あさつゆの鍵', color: '#4cc4dc', promise: '「いたいときは、すぐ言うこと！」' },
+  kazane: { name: 'かぜきりの鍵', color: '#8a6fd6', promise: '「呼ばれたら、いちばんに飛んでいく」' },
+  rinne: { name: 'すずなりの鍵', color: '#f2b638', promise: '「さみしい夜は、鈴を鳴らしてね」' },
+  fuwari: { name: 'くもまの鍵', color: '#c3cdf4', promise: '「雨の日は、かさのかわりになるよ」' },
+  kinoko: { name: 'はらぺこの鍵', color: '#d8478a', promise: '「おやつは、かならずはんぶんこ」' },
+  togemari: { name: 'いがぐりの鍵', color: '#a4b23a', promise: '「せなかは、まかせておけ」' },
 };
 export const FOES = {
   kinoko: { name: 'ハラペコダケ', hp: 280, atk: 11, def: 2, spd: 0.62, exp: 5, gold: 9, drop: ['dango', 0.3], big: ['fog', 'lock'], curse: 0.3 },

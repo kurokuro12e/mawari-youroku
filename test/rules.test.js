@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../src/rules.js';
-import { talk, QUEST, NPCS } from '../src/data.js';
+import { talk, QUEST, NPCS, KEYS, UNITS } from '../src/data.js';
 import { Saver, encode, decode } from '../src/save.js';
 
 class Mem { constructor() { this.m = new Map(); } getItem(k) { return this.m.get(k) ?? null; } setItem(k, v) { this.m.set(k, String(v)); } }
@@ -19,20 +19,21 @@ test('買い物: お金が減り、足りなければ何も変わらない', () 
 
 test('道具と装備', () => {
   const s = R.newState();
+  assert.ok(!R.use(s, 'kizu').ok, 'みんな元気なら減らない'); s.party.hp.dotema = 0.5; s.party.hp.tomori = 0.1;
   assert.ok(R.use(s, 'kizu').ok);
-  assert.equal(s.hp, 30); assert.equal(s.items.kizu, undefined);
+  assert.ok(s.party.hp.tomori > 0.9 && s.party.hp.dotema === 0.5); assert.equal(s.items.kizu, undefined);
   assert.ok(!R.use(s, 'kizu').ok);
   assert.ok(!R.equip(s, 'kinoken').ok);
   R.add(s, 'kinoken');
-  R.equip(s, 'kinoken'); assert.equal(R.stats(s).atk, 9);
-  R.equip(s, 'kinoken'); assert.equal(R.stats(s).atk, 5);
+  R.equip(s, 'kinoken'); assert.equal(R.stats(s).atk, 4);
+  R.equip(s, 'kinoken'); assert.equal(R.stats(s).atk, 0);
 });
 
 test('宿屋: お金がないと泊まれない', () => {
   const s = R.newState();
-  assert.ok(R.rest(s).ok); assert.equal(s.hp, 30); assert.equal(s.gold, 52);
-  s.gold = 7; s.hp = 3;
-  assert.ok(!R.rest(s).ok); assert.equal(s.hp, 3);
+  s.party.hp.rinne = 0.2; assert.ok(R.rest(s).ok); assert.equal(R.teamHp(s), 1); assert.equal(s.gold, 52);
+  s.gold = 7; s.party.hp.rinne = 0.2;
+  assert.ok(!R.rest(s).ok); assert.equal(s.party.hp.rinne, 0.2);
 });
 
 test('クエスト: 引き受ける前は拾えず、報酬は一度だけ', () => {
@@ -77,4 +78,15 @@ test('セーブ: 失敗は知らせる・おかしな値は書かない', () => 
   const m = new Mem(), s = R.newState(); s.gold = NaN;
   assert.ok(!new Saver(m).save(s).ok); assert.equal(m.getItem('mawari.save'), null);
   assert.ok(new Saver({ getItem() { throw new Error('x'); } }).load().blocked);
+});
+
+test('鍵: 仲間1体に1本、形と色がすべて違う。3度目には必ず心が通い、二重にはもらえない', () => {
+  assert.deepEqual(Object.keys(KEYS).sort(), Object.keys(UNITS).sort()); assert.equal(new Set(Object.values(KEYS).map((k) => k.color)).size, 8);
+  const s = R.newState(); assert.equal(R.keysOf(s).length, 6); assert.ok(!('hero' in UNITS), '主人公は戦わない');
+  const win = () => R.finishBattle(s, { result: 'win', allies: [], foes: ['kinoko', 'fuwagumo'], token: {} }, () => 0.99).friend;
+  assert.equal(win(), null); assert.equal(win(), null); assert.equal(win(), 'kinoko'); assert.equal(win(), null); assert.equal(R.keysOf(s).length, 7);
+  assert.ok(!R.swapKey(s, 'togemari', 'tomori').ok, '持っていない鍵は通せない');
+  assert.ok(R.swapKey(s, 'kinoko', 'tsuyuha').ok); assert.deepEqual(s.party.order, ['tomori', 'dotema', 'kinoko', 'kazane', 'rinne', 'fuwari']);
+  assert.ok(R.swapKey(s, 'fuwari', 'tomori').ok); assert.equal(s.party.order[0], 'fuwari'); assert.equal(s.party.order[5], 'tomori');
+  assert.equal(R.keysOf(decode(encode(s))).length, 7);
 });

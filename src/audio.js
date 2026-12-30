@@ -33,6 +33,7 @@ export function sfx(name, x = 0) {
     else if (name === 'clear') { v.pad.triggerAttackRelease(['D4', 'A4', 'E5'], 0.9, t + 0.45); seq(v.bell, ['A4', 'D5', 'E5', 'A5', 'B5', 'E6'], 0.11, 0.4); }
     else if (name === 'inn') { v.pad.triggerAttackRelease(['G3', 'D4', 'B4'], 1.2, t); seq(v.bell, ['B5', 'G5', 'A5', 'D5'], 0.32, 0.6); }
     else if (name === 'turn') v.ui.triggerAttackRelease(x > 0 ? 'A4' : 'F#4', 0.03, t);
+    else if (name === 'door') { v.ui.triggerAttackRelease('C6', 0.02, t); v.thud.triggerAttackRelease('G2', 0.06, t + 0.09); v.bell.triggerAttackRelease(['A5', 'E6'], 0.2, t + 0.16); }
     else if (name === 'tick') v.ui.triggerAttackRelease(300 + x * 45, 0.03, t);
     else if (name === 'hit') v.thud.triggerAttackRelease('A2', 0.05, t);
     else if (name === 'hurt') v.thud.triggerAttackRelease('D2', 0.08, t);

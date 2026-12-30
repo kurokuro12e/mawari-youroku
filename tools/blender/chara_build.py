@@ -17,7 +17,7 @@ from glb import Glb, Writer, to_y, to_z  # noqa: E402
 J = {
     "Hips": (None, (0, 0, .720)), "Spine": ("Hips", (0, 0, .775)), "Spine1": ("Spine", (0, 0, .850)), "Spine2": ("Spine1", (0, 0, .925)),
     "Neck": ("Spine2", (0, .012, 1.055)), "Head": ("Neck", (0, .012, 1.150)),
-    "Halo": ("Head", (0, .06, 1.66)), "LeftWing": ("Spine2", (.035, .085, .985)), "RightWing": ("Spine2", (-.035, .085, .985)),
+    "Keys": ("Hips", (.086, -.100, .752)),          # 腰の鍵束。歩くと揺れる
 }
 for s, n in ((1, "Left"), (-1, "Right")):
     J.update({f"{n}Shoulder": ("Spine2", (.022 * s, .010, 1.010)), f"{n}Arm": (f"{n}Shoulder", (.104 * s, .010, 1.000)),
@@ -54,7 +54,9 @@ def load_base(path):
 
 
 def head_map(b, p):
-    return POS["Head"] + (p - b["bind"]["J_Bip_C_Head"]) * HEAD_K
+    q = POS["Head"] + (p - b["bind"]["J_Bip_C_Head"]) * HEAD_K
+    q[..., 0] *= 1 + .11 * sm(1.150, 1.105, q[..., 2]) * sm(.0, -.05, q[..., 1])      # あご先だけ、わずかに丸く。顔の縦横比は変えない
+    return q
 
 
 def compact(P, T, *extra):
@@ -174,10 +176,8 @@ def weights(tag, p):
         add("Head", one)
     elif base == "neck":
         chain(["Spine2", "Neck", "Head"], [1.045, 1.115], p[:, 2], .03)
-    elif base == "halo":
-        add("Halo", one)
-    elif base == "wing":
-        add(S + "Wing", one)
+    elif base == "keys":
+        add("Keys", one)
     elif base == "hand":
         add(S + "Hand", one)
     elif base == "chest":
@@ -252,7 +252,7 @@ def clips():
         r = arms(68 + 1.5 * s(p), 3 * s(p), 3 * s(p), 16 + 2 * s(p), 16 + 2 * s(p))
         r |= {"Spine1": [("x", 1.2 * s(p))], "Head": [("x", -1.2 * s(p - .4)), ("z", 2 * s(p))], "Hips": [("z", 0)],
               "LeftUpLeg": [("y", -4), ("x", 0)], "RightUpLeg": [("y", 4)], "LeftFoot": [("y", 4), ("z", 9)], "RightFoot": [("y", -4), ("z", -9)],
-              "LeftWing": [("z", 5 * s(p))], "RightWing": [("z", -5 * s(p))], "Halo": [("y", 3 * s(p))]}
+              "Keys": [("x", 2 * s(p))]}
         return r, {"Hips": (0 * p, 0 * p, .003 * s(p) - .003)}
 
     def gait(A_leg, A_arm, bend, lean, bob, knee, el):
@@ -266,7 +266,7 @@ def clips():
                   "LeftLeg": [("x", kl)], "RightLeg": [("x", kr)],
                   "LeftFoot": [("x", -hl * .3 - kl * .2)], "RightFoot": [("x", -hr * .3 - kr * .2)],
                   "Spine": [("x", lean), ("z", -5 * L)], "Spine2": [("z", 9 * L)], "Head": [("x", -lean * .8), ("z", -5 * L)], "Hips": [("z", 5 * L)],
-                  "LeftWing": [("z", 7 * s(2 * p) + lean)], "RightWing": [("z", -7 * s(2 * p) - lean)], "Halo": [("x", 3 * s(2 * p))]}
+                  "Keys": [("x", -(14 + lean * 2.4) + 7 * s(p - .6)), ("y", 6 * s(2 * p))]}
             return r, {"Hips": (0 * p, 0 * p, bob * np.abs(c(p)) - bob * .7)}
         return f
 
@@ -282,7 +282,14 @@ def clips():
         r = arms(68 - 120 * sm(0, .5, k), 0 * p, 0 * p, 20 + 30 * k, 20 + 30 * k)
         r |= {"LeftLeg": [("x", 10 * k)], "RightLeg": [("x", 10 * k)], "Head": [("x", -8 * k)]}
         return r, {"Hips": (0 * p, 0 * p, .10 * np.abs(s(p)))}
-    return [mk("idle", 3.0, 13, idle), mk("walk", .82, 17, gait(27, 24, 12, 2, .020, 42, 24)), mk("run", .56, 17, gait(42, 40, 40, 11, .040, 78, 72)),
+    def call(p, t):                                             # 指揮: 右手を前へ突き出し、鍵をひねる
+        k = sm(0, .22, t) * (1 - sm(.62, .85, t))
+        r, l = idle(0 * p, t)
+        r["RightArm"] = [("z", 84 * k), ("y", -(68 - 60 * k))]
+        r["RightForeArm"] = [("z", 16 * (1 - k)), ("x", -80 * sm(.26, .48, t) * k)]
+        r["Spine1"], r["Head"] = [("z", 10 * k)], [("z", -10 * k), ("x", -3 * k)]
+        return r, l
+    return [mk("call", .85, 18, call), mk("idle", 3.0, 13, idle), mk("walk", .82, 17, gait(27, 24, 12, 2, .020, 42, 24)), mk("run", .56, 17, gait(42, 40, 40, 11, .040, 78, 72)),
             mk("talk", 2.4, 17, talk), mk("cheer", 1.1, 15, cheer)]
 
 
@@ -302,7 +309,7 @@ def build(name, cfg, base, outdir):
             k = (sm(-.02, -.075, P[:, 1]) * .82)[:, None]
             lips = (np.abs(P[:, 0]) < .055) & (np.abs(P[:, 2] - 1.128) < .034) & (P[:, 1] < -.05)
             k[lips] = 1                                            # くちびるの凹みに影の線を出さない
-            N = nrm(N * (1 - k) + nrm((P - c) * [1, 1, .7]) * k)
+            N = nrm(N * (1 - k) + nrm((P - c) * [.9, 1, .16]) * k)   # 口もとが影で黒ずまないよう、下向きを弱める
         w = {"face": .75, "neck": .55}.get(tag, .72)
         lw = np.full(len(P), w)
         if tag == "face":                                          # 口の内側の線は出さない（口は絵で描く）
@@ -347,7 +354,7 @@ def build(name, cfg, base, outdir):
     P, N, T, C, Jn, W = map(np.vstack, (PP, NN, TT, CC, JJ, WW))
     scale = cfg.get("scale", 1.0)
     drop = np.zeros(len(NAMES))                                    # 首を短く見せる
-    drop[[IDX["Head"], IDX["Halo"]]], drop[IDX["Neck"]] = .024, .006
+    drop[IDX["Head"]], drop[IDX["Neck"]] = .024, .006
     P[:, 2] -= (W * drop[Jn]).sum(1)
     pos = {n: POS[n] - [0, 0, drop[IDX[n]]] for n in NAMES}
 

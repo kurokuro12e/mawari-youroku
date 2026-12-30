@@ -1,6 +1,7 @@
 // 妖の見た目と動き。骨は使わず、跳ねる・伸び縮みする・傾く動きで見せる（仮の姿。見本の承認後に詰める）
 import * as THREE from 'three';
 import { toonMaterial, addOutline } from './toon.js';
+import { UNITS } from './data.js';
 
 const mat = toonMaterial({ vertexColors: true });
 const base = {};
@@ -17,7 +18,7 @@ function build(id) {
   return m.clone();
 }
 export class Youkai {
-  constructor(id) { this.id = id; this.obj = new THREE.Group(); this.body = build(id); this.obj.add(this.body); this.t = Math.random() * 6; this.lunge = this.shake = this.fall = this.pop = 0; this.move = 0; this.down = false; this.float = id === 'fuwagumo' || id === 'kazane' ? 0.16 : 0; }
+  constructor(name) { const id = UNITS[name]?.model || name; this.id = id; this.obj = new THREE.Group(); this.body = build(id); this.obj.add(this.body); this.t = Math.random() * 6; this.lunge = this.shake = this.fall = this.pop = 0; this.move = 0; this.down = false; this.float = id === 'fuwagumo' || id === 'kazane' ? 0.16 : 0; }
   attack() { this.lunge = 1; }
   hurt() { this.shake = 1; }
   cheer() { this.pop = 1; }

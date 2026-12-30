@@ -1,9 +1,11 @@
 // 文字と操作盤。ゲームの状態は変えず、押されたことだけ main.js へ伝える
-import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST } from './data.js';
-import { count, stats } from './rules.js';
+import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST, UNITS, KEYS } from './data.js';
+import { keySvg } from './keys.js';
+import { count, stats, teamHp, keysOf, unitStats } from './rules.js';
 import { sfx } from './audio.js';
 import { MAP, streamZ } from './world.js';
 
+export const art = { faces: {} };
 export const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const btn = (text, fn, cls) => { const b = el('button', cls, text); b.onclick = fn; return b; };
@@ -25,8 +27,8 @@ export function goalText(s) {
   return 'つぎの章をお楽しみに';
 }
 export function hud(s) {
-  set('lv', String(s.lv)); set('hp', `${s.hp}／${s.maxHp}`); set('gold', String(s.gold));
-  $('hpbar').style.width = `${s.hp / s.maxHp * 100}%`;
+  set('lv', String(s.lv)); set('hp', `${Math.round(teamHp(s) * 100)}%`); set('gold', String(s.gold));
+  $('hpbar').style.width = `${teamHp(s) * 100}%`;
   const g = $('goal'), t = goalText(s);
   if (g.dataset.t !== t) { g.dataset.t = t; g.replaceChildren(el('b', '', 'もくてき'), el('span', '', t)); }
 }
@@ -86,21 +88,39 @@ export function shopSheet(s, onBuy, close) {
   draw();
 }
 
-export function menuSheet(s, act, close, first = 'もちもの') {
-  let tab = first;
+export function menuSheet(s, act, close, first = 'かぎ') {
+  let tab = first, sel = s.party.order[0], pick = false;
   const draw = () => {
     const tabs = el('div', 'tabs'), l = el('div', 'list');
-    for (const t of ['もちもの', 'そうび', 'やくそく', 'せってい']) tabs.append(btn(t, () => { sfx('ok'); tab = t; draw(); }, t === tab ? 'on' : ''));
+    for (const t of ['かぎ', 'もちもの', 'かざり', 'やくそく', 'せってい']) tabs.append(btn(t, () => { sfx('ok'); tab = t; draw(); }, t === tab ? 'on' : ''));
     const st = stats(s);
-    if (tab === 'もちもの') {
+    if (tab === 'かぎ') {
+      const have = keysOf(s), g = el('div', 'keys'), all = Object.keys(KEYS);
+      for (const id of [...s.party.order, ...all.filter((k) => !s.party.order.includes(k))]) {
+        const own = have.includes(id), on = s.party.order.includes(id);
+        const b = btn('', () => {
+          if (pick && on && id !== sel) { const a = sel; pick = false; act('swap', a, id); draw(); return; }
+          sfx('ok'); pick = false; sel = id; draw();
+        }, `key${own ? '' : ' none'}${id === sel ? ' on' : ''}${pick && on && id !== sel ? ' pick' : ''}`);
+        b.innerHTML = keySvg(id); b.append(el('small', '', own ? UNITS[id].name : '？？？')); if (on) b.append(el('i', '', String(s.party.order.indexOf(id) + 1)));
+        b.setAttribute('aria-label', own ? KEYS[id].name : 'まだ出会っていない鍵'); b.disabled = !own && pick; g.append(b);
+      }
+      const own = have.includes(sel), c = el('div', 'card kinfo');
+      if (own) {
+        const u = UNITS[sel], t = unitStats(s, sel), im = el('img'); im.src = art.faces[sel] || ''; im.alt = u.name;
+        const d = el('div', '', KEYS[sel].name); d.append(el('p', '', KEYS[sel].promise), el('small', '', `${u.roleName}　わざ「${u.waza.name}」`), el('small', '', `HP${Math.round(t.max * s.party.hp[sel])}／${t.max}　こうげき${Math.round(t.atk)}　しゅび${Math.round(t.def)}`));
+        c.append(im, d); const w = btn(pick ? 'やめる' : s.party.order.includes(sel) ? '順をかえる' : '輪に通す', () => { sfx('ok'); pick = !pick; draw(); }); c.append(w);
+      } else c.append(el('div', '', 'まだ出会っていない妖の鍵。野で心が通うと、約束の証にもらえる。'));
+      l.append(el('div', 'khead', pick ? '光っている鍵のどれと入れかえる？' : `あつめた鍵 ${have.length}／${all.length}本　数字は輪の順`), g, c);
+    } else if (tab === 'もちもの') {
       const ids = Object.keys(s.items).filter((i) => ITEMS[i]);
       for (const id of ids) { const it = ITEMS[id]; l.append(row(`${it.name} ×${s.items[id]}`, it.text, it.kind === 'use' ? btn('つかう', () => { act('use', id); draw(); }) : null)); }
       if (!ids.length) l.append(el('div', 'card', '何も持っていない。道具屋へ行ってみよう。'));
-    } else if (tab === 'そうび') {
-      const c = el('div', 'card', `こうげき ${st.atk}　しゅび ${st.def}`); l.append(c);
+    } else if (tab === 'かざり') {
+      const c = el('div', 'card', `輪のかざり（隊みんなに効く）　こうげき+${st.atk}　しゅび+${st.def}`); l.append(c);
       let n = 0;
       for (const [slot, label] of Object.entries(SLOTS)) for (const id of Object.keys(s.items)) if (ITEMS[id]?.kind === slot) { n++; const on = s.equip[slot] === id; l.append(row(ITEMS[id].name, `${label}　${bonus(ITEMS[id])}`, btn(on ? 'はずす' : 'つける', () => { act('equip', id); draw(); }), on)); }
-      if (!n) l.append(el('div', 'card', 'そうびできる品を持っていない。'));
+      if (!n) l.append(el('div', 'card', '輪につけるかざりを持っていない。'));
     } else if (tab === 'やくそく') {
       const q = s.quest.orbs, c = el('div', 'card', q.step === 0 ? 'まだ、やくそくはない。' : `${QUEST.name}${q.step === 2 ? '　たっせい！' : ''}`);
       if (q.step) c.append(el('p', '', q.step === 2 ? '六つ輪がまわりはじめた。' : `大風で飛ばされた赤い玉を三つ集めて、長老にとどける。${QUEST.orbs.map((o) => `${q.got.includes(o.id) ? '●' : '○'}${o.where}`).join('　')}`));
@@ -115,7 +135,7 @@ export function menuSheet(s, act, close, first = 'もちもの') {
   };
   draw();
 }
-export const innText = `一晩 ${INN_PRICE}G。HPがまんたんになり、ここまでを記録します。`;
+export const innText = `一晩 ${INN_PRICE}G。仲間みんなが元気になり、ここまでを記録します。`;
 
 // ---- 周辺の地図（地面の絵を切り出して使う）
 export function drawMap(ground, p, rot, marks) {

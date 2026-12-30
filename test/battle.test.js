@@ -6,14 +6,14 @@ import { SPAWNS } from '../src/data.js';
 import { Saver, encode, decode } from '../src/save.js';
 
 const rng = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-const make = (foes = ['kinoko'], seed = 1, lv = 1) => { const s = R.newState(); s.hp = s.maxHp; if (lv > 1) R.gainExp(s, R.needExp(lv - 1)); return new Battle({ allies: R.battleParty(s), foes, rnd: rng(seed) }); };
+const make = (foes = ['kinoko'], seed = 1, lv = 1) => { const s = R.newState(); if (lv > 1) R.gainExp(s, R.needExp(lv - 1)); return new Battle({ allies: R.battleParty(s), foes, rnd: rng(seed) }); };
 
 test('回転: 6回で元にもどり、前衛と後衛が入れ替わる', () => {
   const b = make();
-  assert.deepEqual(b.front.map((a) => a.id), ['hero', 'tomori', 'dotema']);
-  b.rotate(1); assert.deepEqual(b.front.map((a) => a.id), ['rinne', 'hero', 'tomori']);
-  b.rotate(-1); b.rotate(3); assert.deepEqual(b.front.map((a) => a.id), ['tsuyuha', 'kazane', 'rinne']);
-  b.rotate(3); assert.equal(b.at(0).id, 'hero');
+  assert.deepEqual(b.front.map((a) => a.id), ['tomori', 'dotema', 'tsuyuha']);
+  b.rotate(1); assert.deepEqual(b.front.map((a) => a.id), ['fuwari', 'tomori', 'dotema']);
+  b.rotate(-1); b.rotate(3); assert.deepEqual(b.front.map((a) => a.id), ['kazane', 'rinne', 'fuwari']);
+  b.rotate(3); assert.equal(b.at(0).id, 'tomori');
   for (let k = -13; k < 13; k++) { b.rot = k; for (let i = 0; i < 6; i++) assert.equal(b.at(b.slotOf(i)).i, i); }
 });
 
@@ -22,7 +22,7 @@ test('大技: 避け方が3種類で違う', () => {
   let [b, f] = big('lock'); b.strike(f); assert.ok(b.allies[0].hp < b.allies[0].max);
   [b, f] = big('lock'); b.rotate(3); b.strike(f); assert.ok(b.allies.every((a) => a.hp === a.max), '印の仲間を後ろへ');
   [b, f] = big('slam'); b.strike(f); const hurt = b.allies[0].max - b.allies[0].hp;
-  [b, f] = big('slam'); b.rotate(-2); assert.equal(b.at(0).id, 'dotema'); b.strike(f); assert.ok(b.allies[2].max - b.allies[2].hp < hurt * 0.5, '盾で受ける');
+  [b, f] = big('slam'); b.rotate(-1); assert.equal(b.at(0).id, 'dotema'); b.strike(f); assert.ok(b.allies[1].max - b.allies[1].hp < hurt * 0.5, '盾で受ける');
   [b, f] = big('fog'); b.strike(f); assert.equal(b.front.filter((a) => a.curse).length, 3);
   [b, f] = big('fog'); b.rotate(1); b.rotate(1); assert.ok(f.wind); b.rotate(1); assert.equal(f.wind, null); assert.ok(b.allies.every((a) => !a.curse), '3回まわして吹きはらう');
 });
@@ -47,13 +47,15 @@ test('勝敗のあと: 報酬は一度だけ、負けても進行は残る', () 
   const o = { result: 'win', allies: b.allies, foes: ['kinoko', 'fuwagumo'], token: b.token };
   const r = R.finishBattle(s, o, () => 0.99); assert.equal(r.gold, 27); assert.equal(s.gold, 87); assert.equal(s.lv, 2);
   assert.ok(!R.finishBattle(s, o).ok); assert.equal(s.gold, 87);
-  const l = R.finishBattle(s, { ...o, result: 'lose', token: {} }); assert.equal(l.lost, 8); assert.equal(s.hp, s.maxHp);
+  const l = R.finishBattle(s, { ...o, result: 'lose', token: {} }); assert.equal(l.lost, 8); assert.equal(R.teamHp(s), 1);
 });
 
 test('前の版のセーブを読みこめる', () => {
   const s = R.newState(); delete s.party; delete s.wins; s.v = 1; s.gold = 77;
   const e = JSON.parse(encode(s)); e.v = 1; const d = decode(JSON.stringify(e));
   assert.equal(d.gold, 77); assert.equal(d.party.order.length, 6);
+  const o = { ...R.newState(), v: 2, hp: 9, maxHp: 30, atk: 5, def: 3, gold: 55, party: { order: ['hero', 'tomori', 'dotema', 'tsuyuha', 'kazane', 'rinne'], hp: { tomori: 1 } } }, f = JSON.parse(encode(o)); f.v = 2;
+  const g = decode(JSON.stringify(f)); assert.equal(g.gold, 55); assert.ok(!g.party.order.includes('hero') && !('atk' in g));
 });
 
 // 手ざわりの確認: 何もしないと苦しく、予告に応じて回せば勝てる
@@ -67,7 +69,7 @@ export function play(foes, seed, lv, skill) {
     if (w && r() < skill) {
       if (w.kind === 'fog') { b.rotate(1); wait = 0.3; continue; }
       if (w.kind === 'lock') { if (b.isFront(b.allies[w.unit])) b.rotate(b.slotOf(w.unit) === 2 ? 1 : -1); continue; }
-      const k = b.slotOf(2); if (k !== w.slot) b.rotate(((w.slot - k + 6) % 6) <= 3 ? 1 : -1); continue;
+      const k = b.slotOf(1); if (k !== w.slot) b.rotate(((w.slot - k + 6) % 6) <= 3 ? 1 : -1); continue;
     }
     const i = b.allies.findIndex((a) => b.ready(a.i)); if (i >= 0) { b.waza(i, 0.4 + r() * 0.5); wait = 3; continue; }
     const c = b.allies.find((a) => a.curse); if (c && b.harai(c.i)) continue;
