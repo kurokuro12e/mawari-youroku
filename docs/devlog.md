@@ -22,3 +22,8 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.
 npm install && npm run dev                            # 確認画面
 npm run shots                                         # スクリーンショット（Playwrightが必要）
 ```
+
+## 2026-12-30 Mixamoへ渡すTポーズ版を用意
+- 作者の指示で、人型の骨と動きはMixamo基準に確定。`hero_tpose.fbx` と予備の `hero_tpose_obj.zip` を `tools/blender/out/` に書き出した（以前のAポーズ版と入れ替え）。
+- FBXをBlenderで読み直し、骨なし・1メッシュ・テクスチャ込みを確認（`tools/blender/check_tpose.py`）。Mixamoの自動リグが通るかは未確認。
+- 次の一手: 作者側でMixamoのリグと動き6種を取得 → 会話に添付 → 差し替え。並行して見た目の承認待ち。

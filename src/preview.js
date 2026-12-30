@@ -45,7 +45,7 @@ scene.add(hero);
 let mixer, clips = {}, current;
 
 function play(name) {
-  if (!mixer || current === name) return;
+  if (!mixer || !clips[name] || current === name) return;
   mixer.stopAllAction();
   mixer.clipAction(clips[name]).play();
   current = name;
@@ -104,7 +104,7 @@ for (const [v, label] of [['front', '正面'], ['side', '横'], ['back', '後ろ
 }
 
 try {
-  const gltf = await new GLTFLoader().loadAsync(q.has('far') ? 'models/hero_far.glb' : 'models/hero.glb');
+  const gltf = await new GLTFLoader().loadAsync(import.meta.env.DEV && q.has('tpose') ? 'work/tpose_check.glb' : q.has('far') ? 'models/hero_far.glb' : 'models/hero.glb');
   let tris = 0;
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;

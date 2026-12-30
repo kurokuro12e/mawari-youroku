@@ -1,7 +1,7 @@
 """主人公を組み立て、質感を焼き、骨と動きを付けて書き出す。
 
 使い方:  python tools/blender/hero_build.py [--size 2048] [--fast]
-出力:    public/models/hero.glb, hero_far.glb / tools/blender/out/hero_apose.fbx（Mixamoへ渡す骨なし版）
+出力:    public/models/hero.glb, hero_far.glb / tools/blender/out/hero_tpose.fbx と hero_tpose_obj.zip（Mixamoへ渡すTポーズ・骨なし版）
 """
 import sys, os, math
 import numpy as np
@@ -209,6 +209,8 @@ for k, (nm, tag, p) in enumerate(items):
         g = ob.vertex_groups.new(name=B + b)
         for i in np.nonzero(w > .004)[0]:
             g.add([int(i)], float(w[i]), "REPLACE")
+    if tag in ("back", "strap"):           # 巻物とひも: Mixamoへ渡す版からは外す
+        ob.vertex_groups.new(name="prop").add(list(range(len(me.vertices))), 1.0, "REPLACE")
     if nm == "head":
         ob.vertex_groups.new(name="keep").add(list(range(len(me.vertices))), 1.0, "REPLACE")
     me.shade_smooth()
@@ -386,16 +388,6 @@ gn.node_tree = g
 nt.links.new(sp.outputs[0], gn.inputs[0])
 hero.data.attributes.remove(hero.data.attributes["info"])
 
-# Mixamoへ渡す骨なし版
-vg = hero.copy(); vg.data = hero.data.copy(); col.objects.link(vg)
-vg.vertex_groups.clear()
-bpy.ops.object.select_all(action="DESELECT")
-vg.select_set(True)
-bpy.context.view_layer.objects.active = vg
-bpy.ops.export_scene.fbx(filepath=os.path.join(HERE, "out", "hero_apose.fbx"), use_selection=True,
-                         path_mode="COPY", embed_textures=not FAST, add_leaf_bones=False, bake_anim=False)
-bpy.data.objects.remove(vg)
-
 # 遠景用: 同じテクスチャのまま面だけ減らす
 far = hero.copy(); far.data = hero.data.copy(); col.objects.link(far); far.name = "HeroFar"
 # 目と口の絵がゆがまないよう、顔の面は減らさない
@@ -478,6 +470,42 @@ def walk(t):
     return p, (0, 0, .010 * abs(c) - .004)
 
 
+def export_tpose():
+    """腕を水平に上げて形を確定し、骨・小道具なしの1メッシュで書き出す。"""
+    import zipfile, shutil
+    key({"LeftShoulder": [(Y, -9)], "RightShoulder": [(Y, 9)], "LeftArm": [(Y, -34)], "RightArm": [(Y, 34)]}, 1)
+    rig.animation_data_clear()
+    bpy.context.view_layer.update()
+    t = hero.copy(); t.data = hero.data.copy(); col.objects.link(t); t.name = t.data.name = "HeroTPose"
+    bpy.ops.object.select_all(action="DESELECT")
+    t.select_set(True)
+    bpy.context.view_layer.objects.active = t
+    bpy.ops.object.modifier_apply(modifier="Armature")
+    t.parent = None
+    t.vertex_groups.active_index = t.vertex_groups["prop"].index
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="DESELECT")
+    bpy.ops.object.vertex_group_select()
+    bpy.ops.mesh.delete(type="VERT")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    t.vertex_groups.clear()
+    co = np.zeros(len(t.data.vertices) * 3); t.data.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+    print("Tポーズ 三角形", tri(t), "最小", co.min(0).round(3), "最大", co.max(0).round(3))
+    o = os.path.join(HERE, "out")
+    bpy.ops.export_scene.fbx(filepath=os.path.join(o, "hero_tpose.fbx"), use_selection=True, object_types={"MESH"},
+                             path_mode="COPY", embed_textures=True, bake_anim=False)
+    d = os.path.join(WORK, "obj"); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+    bpy.ops.wm.obj_export(filepath=os.path.join(d, "hero_tpose.obj"), export_selected_objects=True, path_mode="COPY",
+                          export_triangulated_mesh=True)
+    with zipfile.ZipFile(os.path.join(o, "hero_tpose_obj.zip"), "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(os.listdir(d)):
+            z.write(os.path.join(d, f), f)
+    bpy.data.objects.remove(t)
+
+
+export_tpose()
+for o in (hero, far):
+    o.vertex_groups.remove(o.vertex_groups["prop"])
 sc.render.fps = 30
 action("idle", 72, idle)
 action("walk", 22, walk)
