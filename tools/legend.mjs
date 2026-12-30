@@ -4,7 +4,7 @@ const { chromium } = createRequire(import.meta.url)('playwright'), [out = 'docs/
 const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await br.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: +sc }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(40000);
 const G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/legend-${n}.png` }), idle = (ms) => p.waitForTimeout(ms), line = () => p.locator('#line').textContent();
-const tap = () => G(() => { if (!document.getElementById('talk').hidden) document.getElementById('talk').dispatchEvent(new Event('pointerdown', { bubbles: true })); });
+const tap = () => G(() => { document.getElementById('result')?.dispatchEvent(new Event('pointerdown', { bubbles: true })); if (!document.getElementById('talk').hidden) document.getElementById('talk').dispatchEvent(new Event('pointerdown', { bubbles: true })); });
 const until = async (re, n = 300) => { for (let i = 0; i < n; i++) { if (re.test(await line())) return true; await tap(); await idle(90); } return false; };
 const walk = async () => { for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(90); } };
 await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.game?.ready'); await begin(p); await G(() => game.foes.calm(1e9));
