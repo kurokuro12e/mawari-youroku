@@ -102,7 +102,7 @@ export class Battle {
         continue;
       }
       if (front) {
-        a.gauge = clamp(a.gauge + dt * (a.curse ? 0 : 1), 0, 100);
+        a.gauge = clamp(a.gauge + dt * (a.curse ? 0 : a.pal ? 2 : 1), 0, 100);   // 相棒は、前でもわざの光がたまりやすい
         if (a.curse) { a.poison = (a.poison || 0) + dt; if (a.poison > 2.5) { a.poison = 0; if (a.hp > 1) { a.hp = Math.max(1, a.hp - Math.ceil(a.max * 0.04)); this.push('ache', { a: a.i }); } } }
         a.act -= dt * a.u.spd * (a.curse ? 0.7 : 1);
         if (a.act <= 0) { a.act = 2.1 + this.rnd() * 0.3; this.allyAct(a); if (this.result) return; }

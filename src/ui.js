@@ -1,5 +1,5 @@
 // 文字と操作盤。ゲームの状態は変えず、押されたことだけ main.js へ伝える
-import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST, UNITS, KEYS } from './data.js';
+import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST, UNITS, KEYS, STARTERS } from './data.js';
 import { keySvg } from './keys.js';
 import { count, stats, teamHp, keysOf, unitStats } from './rules.js';
 import { sfx } from './audio.js';
@@ -90,7 +90,7 @@ export function shopSheet(s, onBuy, close) {
 }
 
 export function menuSheet(s, act, close, first = 'かぎ') {
-  let tab = first, sel = s.party.order[0], pick = false;
+  let tab = first, sel = s.party.order.includes(s.partner) ? s.partner : s.party.order[0], pick = false;
   const draw = () => {
     const tabs = el('div', 'tabs'), l = el('div', 'list');
     for (const t of ['かぎ', 'もちもの', 'かざり', 'やくそく', 'せってい']) tabs.append(btn(t, () => { sfx('ok'); tab = t; draw(); }, t === tab ? 'on' : ''));
@@ -109,7 +109,7 @@ export function menuSheet(s, act, close, first = 'かぎ') {
       const own = have.includes(sel), c = el('div', 'card kinfo');
       if (own) {
         const u = UNITS[sel], t = unitStats(s, sel), im = el('img'); im.src = art.faces[sel] || ''; im.alt = u.name;
-        const d = el('div', '', KEYS[sel].name); d.append(el('p', '', KEYS[sel].promise), el('small', '', `${u.roleName}　わざ「${u.waza.name}」`), el('small', '', `HP${Math.round(t.max * s.party.hp[sel])}／${t.max}　こうげき${Math.round(t.atk)}　しゅび${Math.round(t.def)}`));
+        const d = el('div', '', KEYS[sel].name); d.append(el('p', '', KEYS[sel].promise), el('small', '', `${sel === s.partner ? '相棒・' : ''}${u.roleName}　わざ「${u.waza.name}」`), el('small', '', `HP${Math.round(t.max * s.party.hp[sel])}／${t.max}　こうげき${Math.round(t.atk)}　しゅび${Math.round(t.def)}`));
         c.append(im, d); const w = btn(pick ? 'やめる' : s.party.order.includes(sel) ? '順をかえる' : '輪に通す', () => { sfx('ok'); pick = !pick; draw(); }); c.append(w);
       } else c.append(el('div', '', 'まだ出会っていない妖の鍵。野で心が通うと、約束の証にもらえる。'));
       l.append(el('div', 'khead', pick ? '光っている鍵のどれと入れかえる？' : `あつめた鍵 ${have.length}／${all.length}本　数字は輪の順`), g, c);
@@ -136,6 +136,27 @@ export function menuSheet(s, act, close, first = 'かぎ') {
     sheet(head('旅のしたく', s, close), tabs, l);
   };
   draw();
+}
+// ---- 最初の相棒えらび。onSel で上画面の3体が動く
+export function starterSheet(onSel) {
+  return new Promise((done) => {
+    let sel = null;
+    const draw = () => {
+      const g = el('div', 'picks'), c = el('div', 'card pinfo');
+      for (const [id, d] of Object.entries(STARTERS)) {
+        const b = btn('', () => { sfx('turn', 1); sel = id; onSel(id); draw(); }, `pick${sel === id ? ' on' : ''}`); b.style.setProperty('--c', d.color);
+        b.innerHTML = keySvg(id); b.append(el('b', '', UNITS[id].name), el('small', '', `${d.elem}・${UNITS[id].roleName}`)); b.setAttribute('aria-pressed', sel === id); g.append(b);
+      }
+      if (sel) {
+        const u = UNITS[sel], d = STARTERS[sel], m = el('div', 'dots');
+        ['こうげき', 'まもり', 'いやし'].forEach((t, i) => { const r = el('span', '', t), k = el('i'); k.style.setProperty('--n', d.dots[i]); k.style.setProperty('--c', d.color); r.append(k); m.append(r); });
+        c.append(el('p', '', d.line), el('small', '', `わざ「${u.waza.name}」`), m);
+      } else c.append(el('p', '', '3本の鍵から、1本をえらぼう。鍵にふれると、その子が前に出てくるよ。'));
+      const go = btn(sel ? `${UNITS[sel].name}にする` : '鍵をえらんでね', () => { sfx('ok'); done(sel); }, 'go'); go.disabled = !sel;
+      const w = el('div', 'starter'); w.append(g, c, go); sheet(w);
+    };
+    draw();
+  });
 }
 export const innText = `一晩 ${INN_PRICE}G。仲間みんなが元気になり、ここまでを記録します。`;
 

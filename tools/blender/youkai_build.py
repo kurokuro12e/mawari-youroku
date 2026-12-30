@@ -11,7 +11,7 @@ from chara_build import bl_apply, bl_mesh, lin, vnormals  # noqa: E402
 from chara_parts import CREAM, GOLD, INK, NAVY, RED, TEAL, ball, hexc, part  # noqa: E402
 from geo import A, axis_loft, nrm, path, spline, sweep  # noqa: E402
 from glb import Writer  # noqa: E402
-from tomori_build import tomori  # noqa: E402
+from starters_build import dotema, kazenushi, tomori, tsuyuha  # noqa: E402
 
 WHITE = hexc("fffdf6")
 
@@ -54,32 +54,6 @@ def mouth(y, z, w=.07, up=.025, col=INK):
 
 def feet(x, y, col, r=.10):
     return [ball((s * x, y, r * .55), (r, r * 1.35, r * .62), "b", col, .9, 7, 12) for s in (1, -1)]
-
-
-def dotema():
-    """ドテマ: 土手の石がめ。背中にこけと若木。味方の盾"""
-    P = [body([(.08, .22), (.16, .40), (.34, .46), (.54, .38), (.68, .20), (.73, .03)], hexc("a7a2b8"), sq=.92), body([(.42, .43), (.54, .40), (.70, .23), (.76, .03)], hexc("6cc24f"), sq=.93)]
-    P.append(body([(.07, .34), (.12, .44), (.20, .47), (.26, .44)], hexc("7f7a96"), sq=.93, line=.9))
-    P += [ball((0, -.44, .30), (.24, .20, .21), "b", hexc("e8c48c"), 1.1, 9, 16)] + eyes(.095, -.625, .345, .050, hexc("5b4630"), sleepy=.5) + [mouth(-.652, .235, .06, .012)]
-    P += [ball((s * .33, y, .10), (.12, .13, .12), "b", hexc("e8c48c"), .9, 7, 12) for s in (1, -1) for y in (-.24, .22)]
-    P += [horn([(.06, .05, .70), (.07, .05, .86), (.06, .05, .96)], .032, hexc("96603c"), 1), ball((.06, .05, 1.02), (.15, .14, .12), "b", hexc("8adb58"), 1, 8, 14)]
-    for a in (-60, 0, 60, 120, 240):
-        t = np.radians(a)
-        P.append(ball((.36 * np.sin(t), .33 * np.cos(t), .47), (.085, .085, .05), "b", hexc("8adb58"), .5, 5, 10))
-    return P
-
-
-def tsuyuha():
-    """ツユハ: 葉のかさをかぶった露の精。いやし役"""
-    P = [body([(.09, .08), (.16, .21), (.32, .29), (.48, .26), (.62, .15), (.70, .04)], hexc("7fdcea")), body([(.12, .08), (.17, .15), (.27, .19), (.36, .15), (.42, .03)], hexc("d9f8fb"), line=0)]
-    P[-1]["P"] = P[-1]["P"] + A([0, -.112, 0])
-    for k in range(5):
-        t = np.radians(72 * k + 36)
-        d = A([np.sin(t), -np.cos(t), 0])
-        g = sweep(path([(0, 0, .72), d * .20 + A([0, 0, .74]), d * .43 + A([0, 0, .58])], 9), [0, 0, 1], .16 * A([.3, .6, .85, 1, 1, .9, .7, .4, .03]), .022, 8)
-        P.append(part(g, "b", hexc("57b84a") if k % 2 else hexc("74cf55"), 1))
-    P += [horn([(0, 0, .72), (.03, 0, .84), (.12, -.02, .92)], .030, hexc("3f9a45"), 1), ball((.14, -.02, .93), .055, "b", hexc("c6f5ff"), .8, 7, 12)]
-    return P + eyes(.100, -.272, .42, .058, hexc("1f6f92")) + [mouth(-.305, .295, .045, .020)] + feet(.10, -.03, hexc("4cb6cf"), .075) + [horn([(s * .25, 0, .36), (s * .36, -.05, .33), (s * .42, -.08, .25)], .045, hexc("7fdcea")) for s in (1, -1)]
 
 
 def kazane():
@@ -142,18 +116,6 @@ def fuwagumo():
     return P + [horn([(.10, 0, .86), (.12, 0, .96), (.24, -.02, 1.00)], .05, hexc("f4f1ff"), 1)]
 
 
-def kazenushi():
-    """大風のヌシ（第一章のボス・仮の姿）: 風をためこむ大きなふくろの妖"""
-    P = [body([(.05, .20), (.10, .36), (.28, .47), (.50, .46), (.70, .32), (.80, .20), (.84, .17)], hexc("5f7fc4"), m=26), body([(.80, .16), (.82, .235), (.87, .235), (.89, .16)], hexc("f2b638"), line=.9)]
-    for a, h, w in ((-.16, 1.10, .09), (0, 1.26, .11), (.17, 1.08, .09)):
-        P.append(horn([(a * .5, 0, .86), (a * 1.1, .02, (h + .86) / 2), (a * 1.6 + .10, .02, h)], w, hexc("dbe8ff"), .6))
-    P += eyes(.150, -.425, .600, .070, hexc("8a1f1f"), angry=1) + [ball((0, -.452, .365), (.175, .050, .105), "b", hexc("4a1f3a"), .9, 10, 24), ball((0, -.476, .320), (.105, .040, .050), "b", hexc("d8566a"), 0, 8, 18)]
-    for s in (1, -1):
-        P.append(horn([(s * .40, 0, .46), (s * .62, -.05, .56), (s * .70, -.10, .38), (s * .56, -.14, .30)], .095, hexc("7f9de0"), .8, n=12))
-        P += [horn([(s * .30, .10, .80), (s * .52, .14, .92), (s * .60, .12, 1.06)], .07, hexc("f2b638"), .5)]
-    return P + feet(.20, -.06, hexc("3f558f"), .13)
-
-
 CAST = [tomori, dotema, tsuyuha, kazane, rinne, kinoko, togemari, fuwagumo, kazenushi]
 
 
@@ -166,7 +128,7 @@ def main(path_):
         for P, N, T, col, line in chunks:
             if not len(T):
                 continue
-            PP.append(P); NN.append(N); TT.append(T + o); CC.append(np.tile([*lin(col), line], (len(P), 1)))
+            PP.append(P); NN.append(N); TT.append(T + o); CC.append(np.c_[np.broadcast_to(lin(np.asarray(col)), (len(P), 3)), np.full(len(P), line)])
             o += len(P)
         P, N, T, C = map(np.vstack, (PP, NN, TT, CC))
         u, inv = np.unique(T, return_inverse=True)                      # 使っていない頂点を捨てる
@@ -178,7 +140,7 @@ def main(path_):
         if isinstance(got, dict):                                        # 見本の作り方: 色ごとの面が、もとの丸みの陰影を分け合う
             for name, ps in got.items():
                 full = {}
-                for P, T, *_ in ps:
+                for P, T, *_ in (q for q in ps if len(q) == 4):
                     full.setdefault(id(P), (P, []))[1].append(T)
                 N = {}
                 for k, (P, t) in full.items():                               # 影の境目がなめらかになるよう、面の向きを周りとならす
@@ -191,7 +153,7 @@ def main(path_):
                             np.add.at(m, t[:, b], n[t[:, a]])
                         n = m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)
                     N[k] = n
-                add(name, [(P, N[id(P)], T, col, line) for P, T, col, line in ps])
+                add(name, [(q[0], q[4] if len(q) > 4 else N[id(q[0])], *q[1:4]) for q in ps])           # 5つ目があれば、面ごとの向き
             continue
         out = []
         for p in got:

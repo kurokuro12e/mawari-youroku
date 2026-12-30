@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { toonLights, toonMaterial, addOutline } from './toon.js';
 import { Youkai } from './youkai.js';
 import { FRONT } from './battle.js';
-import { BIGS, ITEMS, UNITS, KEYS } from './data.js';
+import { BIGS, ITEMS, UNITS, KEYS, STARTERS } from './data.js';
 import { keySvg, Door } from './keys.js';
 import { sfx } from './audio.js';
 import { $ } from './ui.js';
@@ -45,7 +45,7 @@ export class Stage {
     for (const id of Object.keys(UNITS)) {
       const o = this.allies[id].obj, back = o.parent, p = o.position.clone(), ro = o.rotation.y, k = o.scale.x, v = o.visible;
       sc.background = new THREE.Color(col[UNITS[id].role]); sc.add(o); o.position.set(0, 0, 0); o.scale.setScalar(1); o.rotation.y = 0; o.visible = true;
-      const [y, d] = [0.56, ['dotema', 'kazane', 'kinoko', 'togemari'].includes(id) ? 3.2 : 2.75];
+      const [y, d] = id in STARTERS ? [0.47, id === 'tomori' ? 2.35 : 2.5] : [0.56, ['kazane', 'kinoko', 'togemari'].includes(id) ? 3.2 : 2.75];
       cam.position.set(-d * 0.28, y + 0.12, d * 0.96); cam.lookAt(0, y, 0); renderer.render(sc, cam);
       const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(renderer.domElement, 0, 0, 192, 192); out[id] = c.toDataURL();
       back.add(o); o.position.copy(p); o.rotation.y = ro; o.scale.setScalar(k); o.visible = v;
@@ -69,7 +69,7 @@ export class BattleView {
     $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); return d; }));
     for (const y of this.st.foes) this.st.scene.remove(y.obj);
     const n = b.foes.length;
-    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.2 + 0.55 : 0.35, 0, -1.7); y.size = f.f.boss ? 2.65 : n > 1 ? 1.95 : 2.55; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
+    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.2 + 0.55 : 0.35, 0, -1.7); y.size = f.f.boss ? 2.1 : n > 1 ? 1.95 : 2.55; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
     $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', 'foe'); d.append(el('b', '', f.name), el('i')); d.lastChild.append(el('u')); d.onclick = () => b.aim(i) && sfx('ok'); return d; }));
     const o = this.hero.obj; this.back = { parent: o.parent, p: o.position.clone(), r: o.rotation.y, s: o.scale.x }; this.st.scene.add(o); o.scale.setScalar(1.12); o.visible = true; o.position.set(-2.05, 0, -1.5); o.rotation.y = 2.2; this.call();
     for (const y of Object.values(this.st.allies)) y.obj.visible = false;
@@ -220,11 +220,11 @@ export class BattleView {
       const now = b.isFront(a), D = st.doors[a.id];
       if (now !== this.front[i]) { this.front[i] = now; if (now && this.time > 0.1) { D.start(0, 0.62); sfx('door'); } else D.stop(); }
       if (D.on && !D.rung && D.u > 0) { D.rung = true; this.twist(i); if (this.time < 2) sfx('door'); }
-      const o = this.body(i).obj, vis = Math.min(1, Math.max(0, (0.12 - y) / 0.42)), L = this.hk || {};
-      o.visible = vis > 0.02; o.position.set(x * 1.62, 0, 2.75 + y * 1.55); o.scale.setScalar(0.92 * vis); o.rotation.y = Math.PI + x * 0.22;
+      const K = a.id in STARTERS ? 1.24 : 1, o = this.body(i).obj, vis = Math.min(1, Math.max(0, (0.12 - y) / 0.42)), L = this.hk || {};
+      o.visible = vis > 0.02; o.position.set(x * 1.62, 0, 2.75 + y * 1.55); o.scale.setScalar(0.92 * K * vis); o.rotation.y = Math.PI + x * 0.22;
       if (D.on) {                                              // 鍵がひねられ、扉がひらいて、仲間が飛び出す
         const t2 = ang(b.slotOf(i)), dx = Math.cos(t2) * 1.62, dz = 2.75 + Math.sin(t2) * 1.55, k = D.update(dt, dx, dz - 0.42);
-        o.visible = k > 0.02; o.position.set(dx, Math.sin(Math.min(1, k) * Math.PI) * 0.55, dz - 0.5 * (1 - k)); o.scale.setScalar(0.92 * (0.25 + 0.75 * k)); o.rotation.y = Math.PI * k + dx * 0.14;
+        o.visible = k > 0.02; o.position.set(dx, Math.sin(Math.min(1, k) * Math.PI) * 0.55, dz - 0.5 * (1 - k)); o.scale.setScalar(0.92 * K * (0.25 + 0.75 * k)); o.rotation.y = Math.PI * k + dx * 0.14;
       }
       this.body(i).down = a.down; this.body(i).update(dt);
     });

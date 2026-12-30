@@ -7,9 +7,10 @@ import { Input } from './input.js';
 import { NPCS, QUEST, NUSHI, talk } from './data.js';
 import { setYoukai } from './youkai.js';
 import { Foes, Train } from './foes.js';
+import { Pick } from './pick.js';
 import { Battle } from './battle.js';
 import { Stage, BattleView } from './battleview.js';
-import { UNITS, ITEMS, KEYS } from './data.js';
+import { UNITS, ITEMS, KEYS, STARTERS } from './data.js';
 import { keySvg } from './keys.js';
 import * as R from './rules.js';
 import { Saver } from './save.js';
@@ -19,7 +20,7 @@ import * as ui from './ui.js';
 const { $ } = ui;
 let store; try { store = localStorage; } catch { store = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } }; }
 const saver = new Saver(store);
-let s = R.newState(), mode = 'load', near = null, areaNow = '', world, hero, input, foes, train, stage, view;
+let s = R.newState(), mode = 'load', near = null, areaNow = '', world, hero, input, foes, train, stage, view, pick;
 const npcs = [], spare = [];
 
 // ---- 画面
@@ -38,6 +39,7 @@ function resize() {
   const b = $('top').getBoundingClientRect();
   renderer.setSize(b.width, b.height, false);
   cam.aspect = b.width / b.height; cam.updateProjectionMatrix();
+  if (pick) pick.resize(cam.aspect);
   if (stage) { stage.cam.aspect = cam.aspect; stage.cam.updateProjectionMatrix(); view.resize(); }
   outlineUniforms.uRes.value.set(b.width, b.height);
 }
@@ -95,7 +97,7 @@ async function boot() {
   $('loading').remove();
   place(R.START); title();
   let last = performance.now();
-  renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
+  renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); mode === 'pick' ? renderer.render(stage.scene, pick.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
   Object.assign(window, { game: { foes, train, view, stage, fight, get s() { return s; }, get mode() { return mode; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, ready: true } });
 }
 
@@ -115,13 +117,29 @@ async function title() {
     startAudio();
     if (c === 'load') { s = r.data; break; }
     if (r.data && !(await ui.choose('いまの記録に上書きして、はじめからにしますか？', [['やめておく', false, true], ['はじめからにする', true]]))) continue;
-    s = R.newState(); break;
+    s = R.newState(await starter()); break;
   }
   $('titlebox').hidden = true; ui.closeSheet(); setVolume(s.sound);
   place(s.pos); foes.calm(3); world.setOrbs(s.quest.orbs, QUEST.orbs); refresh(); mode = 'walk'; areaNow = '';
 }
 
-const refresh = () => { ui.hud(s); train.set(s.party.order); foes.boss = s.quest.nushi.step === 1; };
+// ---- 最初の相棒を3体から選ぶ
+async function starter() {
+  $('titlebox').hidden = true; $('fade').className = 'on quick'; await wait(260);
+  pick = new Pick(stage, Object.keys(STARTERS)); pick.resize(cam.aspect); mode = 'pick'; $('fade').className = 'quick';
+  const h = Object.assign(document.createElement('div'), { id: 'pickhead', textContent: 'さいしょの相棒を、えらぼう' }); $('top').append(h);
+  let id;
+  for (;;) {
+    id = await ui.starterSheet((k) => pick.select(k)); pick.select(id);
+    if (await ui.choose(`${UNITS[id].name}を、さいしょの相棒にしますか？`, [['いっしょに行く', true, true], ['もうすこし見る', false]])) break;
+  }
+  h.remove(); ui.sheet(); pick.cheer(); const g = $('keyget'); g.innerHTML = keySvg(id); g.hidden = false; sfx('clear');
+  await ui.say('', `約束の証に「${KEYS[id].name}」をもらった！`); g.hidden = true;
+  await ui.say(UNITS[id].name, KEYS[id].promise.slice(1, -1)); await ui.say('', '里の仲間の鍵も5本。あわせて6本を、輪に通した。');
+  ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); pick.close(); pick = null; $('fade').className = 'quick'; return id;
+}
+
+const refresh = () => { ui.hud(s); train.set([...s.party.order].sort((a, b) => (b === s.partner) - (a === s.partner))); foes.boss = s.quest.nushi.step === 1; };
 let saveBad = false, autoT = 0;
 function save(backup, loud) {
   s.pos = { x: hero.p.x, z: hero.p.z, rot: hero.rot };
@@ -255,6 +273,7 @@ function goals() {
 }
 
 function tick(dt) {
+  if (mode === 'pick') { ui.talkTick(dt); pick.tick(dt); return; }
   if (mode === 'battle') { ui.talkTick(dt); view.tick(dt); return; }
   world.update(dt, cam.position, mode === 'title' ? null : hero.p); ui.talkTick(dt);
   if (mode === 'walk') {

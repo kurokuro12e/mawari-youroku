@@ -17,10 +17,11 @@ const idle = (ms) => p.waitForTimeout(ms);
 const tap = (t) => p.getByRole('button', { name: t, exact: true }).click();
 async function talkThrough() { for (let i = 0; i < 40 && await p.locator('#talk').isVisible(); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); await idle(70); if (await p.locator('.choices').isVisible()) return; } }
 async function meet(id, dx = 0.2, dz = 1.4) { await G(([i, x, z]) => { const n = game.npcs.find((q) => q.d.id === i); game.go(n.d.x + x, n.d.z + z, Math.PI); }, [id, dx, dz]); await p.waitForFunction(() => !document.getElementById('act').disabled); }
+async function begin(id = 'トモリ') { await p.getByRole('button', { name: '冒険をはじめる' }).click(); await p.locator('.pick', { hasText: id }).click(); await p.locator('.go').click(); await p.getByRole('button', { name: 'いっしょに行く' }).click(); for (let i = 0; i < 40 && await p.evaluate(() => game.mode === 'pick'); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); await p.waitForTimeout(90); } await p.waitForFunction(() => game.mode === 'walk'); }
 await p.goto('http://localhost:5611/');
 await p.waitForFunction('window.game?.ready', null, { timeout: 90000 });
 await idle(700); await shot('game-title');
-await tap('冒険をはじめる'); await G(() => game.foes.calm(1e9));   // 戦闘は tools/battle.mjs で確かめる
+await begin(); await G(() => game.foes.calm(1e9));   // 戦闘は tools/battle.mjs で確かめる
  await idle(900); await shot('game-town');
 // スティックを指で動かす
 const st = await p.locator('#stick').boundingBox(), cx = st.x + st.width / 2, cy = st.y + st.height / 2;

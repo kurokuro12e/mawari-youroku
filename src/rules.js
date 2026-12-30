@@ -1,18 +1,20 @@
 // 画面に関係しない決まりごと（お金・道具・クエスト）。すべて { ok, msg } を返す
-import { ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, UNITS, FOES, KEYS } from './data.js';
+import { ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS } from './data.js';
 
 export const START = { x: 0, z: 9.5, rot: Math.PI };
 
 // 鍵を持つ仲間は party.hp に体力の割合で入る（鍵＝約束の証。1体に1本）。order は輪に通した6本の順
-export const FIRST = ['tomori', 'dotema', 'tsuyuha', 'kazane', 'rinne', 'fuwari'];
-export const newParty = () => ({ order: [...FIRST], hp: Object.fromEntries(FIRST.map((k) => [k, 1])), met: {} });
+// はじめの6本 = 選んだ相棒（前の真ん中）＋里の仲間5体。選ばなかった2体とは、旅の途中で出会える
+export const firstRing = (partner) => ['togemari', partner, 'kinoko', 'kazane', 'rinne', 'fuwari'];
+export const newParty = (partner = 'tomori') => { const o = firstRing(partner); return { order: o, hp: Object.fromEntries(o.map((k) => [k, 1])), met: {} }; };
 
-export function newState() {
+export function newState(partner = 'tomori') {
+  if (!(partner in STARTERS)) throw new Error('partner');
   return {
-    v: 4, lv: 1, exp: 0, gold: 60,
+    v: 5, partner, lv: 1, exp: 0, gold: 60,
     items: { kizu: 1 }, equip: { weapon: null, armor: null, charm: null },
     quest: { orbs: { step: 0, got: [], claimed: false }, nushi: { step: 0, claimed: false } },
-    party: newParty(), wins: 0,
+    party: newParty(partner), wins: 0,
     pos: { ...START }, sound: 0.8, time: 0,
   };
 }
@@ -118,10 +120,10 @@ export function gainExp(s, n) {
 }
 export function unitStats(s, id) {
   const u = UNITS[id], n = s.lv - 1, b = stats(s);
-  return { max: Math.round(u.hp + u.hpUp * n), atk: u.atk + u.atkUp * n + b.atk, def: u.def + u.defUp * n + b.def };
+  return { max: Math.round((u.hp + u.hpUp * n) * (id === s.partner ? 1.3 : 1)), atk: u.atk + u.atkUp * n + b.atk, def: u.def + u.defUp * n + b.def };
 }
 export function battleParty(s) {
-  return s.party.order.map((id) => { const t = unitStats(s, id); return { id, ...t, hp: Math.max(1, Math.round(t.max * s.party.hp[id])) }; });
+  return s.party.order.map((id) => { const t = unitStats(s, id); return { id, ...t, pal: id === s.partner, hp: Math.max(1, Math.round(t.max * s.party.hp[id])) }; });
 }
 // allies: 戦闘が終わったときの [{id, hp, max}]。1つの戦闘につき一度だけ呼ぶ（token で二重取得を防ぐ）
 export function finishBattle(s, { result, allies, foes, order, token }, rnd = Math.random) {
@@ -147,7 +149,8 @@ export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);
 export const teamHp = (s) => s.party.order.reduce((t, k) => t + s.party.hp[k], 0) / 6;
 // 勝ったあと、まだ鍵のない妖と心が通うことがある。3度目には必ず。鍵は1体に1本だけ
 function befriend(s, foes, rnd) {
-  for (const id of new Set(foes)) {
+  const next = Object.keys(STARTERS).find((k) => !(k in s.party.hp));   // 選ばなかった相棒候補も、旅を見ていて声をかけてくる
+  for (const id of new Set([...foes, ...(next ? [next] : [])])) {
     if (!UNITS[id]?.friend || id in s.party.hp) continue;
     s.party.met[id] = (s.party.met[id] || 0) + 1;
     if (s.party.met[id] >= 3 || rnd() < 0.35) { s.party.hp[id] = 1; return id; }

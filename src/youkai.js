@@ -1,4 +1,4 @@
-// 妖の見た目と動き。骨は使わず、跳ねる・伸び縮みする・傾く動きで見せる（仮の姿。見本の承認後に詰める）
+// 妖の見た目と動き。骨は使わず、跳ねる・伸び縮みする・傾く動きで見せる（最初の相棒3体は承認待ちの見本、ほかは仮の姿）
 import * as THREE from 'three';
 import { toonMaterial, addOutline } from './toon.js';
 import { UNITS } from './data.js';
@@ -20,7 +20,7 @@ function build(id) {
 export class Youkai {
   constructor(name) { const id = UNITS[name]?.model || name; this.id = id; this.obj = new THREE.Group(); this.body = build(id); this.obj.add(this.body);
     // 見本の作り方の妖は、目・閉じた目・炎が別の部品
-    for (const k of ['eye', 'shut', 'flame']) if (base[`${id}@${k}`]) { const p = build(`${id}@${k}`); this.body.add(p); this[k] = p; if (k === 'flame') { p.geometry.boundingBox || p.geometry.computeBoundingBox(); this.root = 0.70; } }
+    for (const k of ['eye', 'shut', 'flame']) if (base[`${id}@${k}`]) { const p = build(`${id}@${k}`); this.body.add(p); this[k] = p; if (k === 'flame') { p.geometry.boundingBox || p.geometry.computeBoundingBox(); this.root = 0.655; } }
     this.blink = 1 + Math.random() * 3; this.t = Math.random() * 6; this.lunge = this.shake = this.fall = this.pop = 0; this.move = 0; this.down = false; this.float = id === 'fuwagumo' || id === 'kazane' ? 0.16 : 0; }
   attack() { this.lunge = 1; }
   hurt() { this.shake = 1; }

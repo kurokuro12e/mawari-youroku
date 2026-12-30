@@ -70,10 +70,16 @@ export function talk(id, s) {
 }
 
 // ---- 仲間。1体に鍵1本。強さは「はじめの値 + レベルごとの伸び」。主人公は戦わず、輪をまわして指揮する
+// 最初に選ぶ相棒。属性と役割がそれぞれ違う。まだ進化前
+export const STARTERS = {
+  tomori: { elem: 'ひ', color: '#ff7a2f', line: '元気いっぱいの火の子。提灯の口輪から、うれしいと炎がのびる。', dots: [5, 2, 3] },
+  dotema: { elem: 'つち', color: '#8f83cf', line: 'のんびりやの石の子獅子。みんなの前に立つと、たのもしい。', dots: [2, 5, 2] },
+  tsuyuha: { elem: 'みず', color: '#35b8ee', line: 'やさしいひなの水竜。しっぽのしずくで、いたいのを治す。', dots: [2, 3, 5] },
+};
 export const UNITS = {
-  tomori: { name: 'トモリ', role: 'attack', roleName: 'こうげき', hp: 24, hpUp: 4.5, atk: 8, atkUp: 2, def: 2, defUp: 0.5, spd: 0.95, waza: { name: 'おおほむら', kind: 'one', power: 4.6, game: 'mash' } },
-  dotema: { name: 'ドテマ', role: 'guard', roleName: 'たて', hp: 44, hpUp: 8, atk: 5, atkUp: 1, def: 6, defUp: 1.3, spd: 0.7, waza: { name: '土手がまえ', kind: 'shield', power: 1, game: 'mash' } },
-  tsuyuha: { name: 'ツユハ', role: 'heal', roleName: 'いやし', hp: 26, hpUp: 5, atk: 4, atkUp: 1, def: 3, defUp: 0.6, spd: 0.85, waza: { name: 'あさつゆ', kind: 'heal', power: 0.55, game: 'time' } },
+  tomori: { name: 'トモリ', role: 'attack', roleName: 'こうげき', hp: 24, hpUp: 4.5, atk: 8, atkUp: 2, def: 2, defUp: 0.5, spd: 0.95, waza: { name: 'おおほむら', kind: 'one', power: 4.6, game: 'mash' }, friend: 'みつけた！ ぼくも、いっしょに行きたいな！' },
+  dotema: { name: 'ドテマ', role: 'guard', roleName: 'たて', hp: 44, hpUp: 8, atk: 5, atkUp: 1, def: 6, defUp: 1.3, spd: 0.7, waza: { name: '土手がまえ', kind: 'shield', power: 1, game: 'mash' }, friend: '……まってた。となりを、あるいてもいい？' },
+  tsuyuha: { name: 'ツユハ', role: 'heal', roleName: 'いやし', hp: 26, hpUp: 5, atk: 4, atkUp: 1, def: 3, defUp: 0.6, spd: 0.85, waza: { name: 'あさつゆ', kind: 'heal', power: 0.55, game: 'time' }, friend: '鍵の音、きこえたの！ わたしも、つれていって？' },
   kazane: { name: 'カザネ', role: 'attack', roleName: 'はやわざ', hp: 22, hpUp: 4, atk: 5, atkUp: 1.4, def: 2, defUp: 0.5, spd: 1.6, waza: { name: 'つむじ羽', kind: 'all', power: 2.0, game: 'mash' } },
   rinne: { name: 'リンネ', role: 'cheer', roleName: 'はげまし', hp: 27, hpUp: 5, atk: 4, atkUp: 1.1, def: 3, defUp: 0.7, spd: 0.9, waza: { name: 'めぐりの音', kind: 'cheer', power: 1, game: 'time' } },
   fuwari: { model: 'fuwagumo', name: 'フワリ', role: 'attack', roleName: 'こうげき', hp: 27, hpUp: 5, atk: 6, atkUp: 1.7, def: 3, defUp: 0.7, spd: 1.0, waza: { name: 'ころころ雷', kind: 'all', power: 2.3, game: 'time' } },
