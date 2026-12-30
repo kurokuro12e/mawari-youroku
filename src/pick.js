@@ -27,3 +27,29 @@ export class Pick {
   }
   close() { this.st.scene.remove(this.all); }
 }
+
+// 隊編成の上画面: 選んだ妖を1体、石の台の上に大きく見せる
+const SIZE = { tomori: [0.86, 0.50], dotema: [0.92, 0.50], tsuyuha: [0.95, 0.50], kazane: [0.80, 0.55], rinne: [0.90, 0.55], fuwari: [0.86, 0.52], kinoko: [0.76, 0.58], togemari: [0.78, 0.52] };
+export class Show {
+  constructor(stage) {
+    this.st = stage; this.t = 0; this.pop = 0; this.root = new THREE.Group(); this.list = {};
+    this.hid = [...Object.values(stage.allies).map((y) => y.obj), ...Object.values(stage.doors).map((d) => d.obj), ...stage.foes.map((f) => f.obj || f.y?.obj), stage.mark].filter((o) => o?.visible); this.hid.forEach((o) => { o.visible = false; });
+    this.cam = new THREE.PerspectiveCamera(30, 1, 0.2, 120); this.cam.position.set(0, 1.28, 4.75); this.cam.lookAt(0, 0.72, 0);
+    for (const [r, h, y, c] of [[1.02, 0.18, 0.09, 0xb9b2d6], [0.86, 0.07, 0.21, 0xffc02e], [0.78, 0.04, 0.26, 0xf3ecff]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r, h, 36), toonMaterial({ color: c })); m.position.y = y; m.castShadow = m.receiveShadow = true; addOutline(m, 2); this.root.add(m); }
+    this.root.position.y = -0.10; stage.scene.add(this.root);
+  }
+  resize(a) { this.cam.aspect = a; this.cam.updateProjectionMatrix(); }
+  select(id) {
+    if (id === this.id) return;
+    this.id = id; this.pop = 0;
+    if (!this.list[id]) { const y = new Youkai(id); y.obj.position.y = 0.28; y.obj.scale.setScalar(1.36 * SIZE[id][0]); this.root.add(y.obj); this.list[id] = y; }
+    for (const [k, y] of Object.entries(this.list)) y.obj.visible = k === id;
+    this.list[id].cheer();
+  }
+  tick(dt) {
+    const y = this.list[this.id]; if (!y) return;
+    this.t += dt; this.pop = Math.min(1, this.pop + dt * 5); const k = 1 - (1 - this.pop) ** 3;
+    y.obj.rotation.y = Math.sin(this.t * 0.7) * 0.42 - 0.12; y.update(dt); this.root.scale.setScalar(0.86 + 0.14 * k);
+  }
+  close() { this.st.scene.remove(this.root); this.hid.forEach((o) => { o.visible = true; }); }
+}

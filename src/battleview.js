@@ -4,13 +4,13 @@ import { toonLights, toonMaterial, addOutline } from './toon.js';
 import { Youkai } from './youkai.js';
 import { FRONT } from './battle.js';
 import { BIGS, ITEMS, UNITS, KEYS, STARTERS } from './data.js';
-import { keySvg, Door } from './keys.js';
+import { keySvg, rankSvg, Door } from './keys.js';
 import { sfx, music } from './audio.js';
 import { $ } from './ui.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const ang = (slot) => (-150 + slot * 60) * Math.PI / 180;
-const WAZA = { one: 'ねらった敵に\n大きなダメージ', all: '敵ぜんぶに\nダメージ', heal: 'みんなのHPを\nかいふく', shield: 'みんなの\nダメージをへらす', cheer: 'みんなを\n強くする' };
+export const WAZA = { one: 'ねらった敵に\n大きなダメージ', all: '敵ぜんぶに\nダメージ', heal: 'みんなのHPを\nかいふく', shield: 'みんなの\nダメージをへらす', cheer: 'みんなを\n強くする' };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const cls = (e, k, v) => { if (e.classList.contains(k) !== v) e.classList.toggle(k, v); };
 const near = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -70,11 +70,11 @@ export class BattleView {
       const e = el('div', 'slot ' + a.u.role), im = el('img'); im.src = this.faces[a.id]; im.alt = a.u.name; im.draggable = false;
       const kv = el('div', 'kv'); kv.innerHTML = keySvg(a.id, true); e.style.setProperty('--key', KEYS[a.id].color); e.append(kv); const g = el('i', 'gauge'), h = el('i', 'mini'), u = el('u'); h.append(u); const tag = el('b', 'tag'); e.append(g, im, h, tag); this.slots.append(e); return { e, g, u, tag, kv };
     });
-    $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); return d; }));
+    $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); d.append(el('span', 'rk')); return d; }));
     for (const y of this.st.foes) this.st.scene.remove(y.obj);
     const n = b.foes.length;
     this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.45 : 0, 0, -1.7); y.size = f.f.boss ? 2.2 : n > 1 ? 2.05 : 2.75; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
-    $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', f.f.boss ? 'foe boss' : 'foe'); d.append(el('b', '', f.name), el('i')); d.lastChild.append(el('u')); d.onclick = () => b.aim(i) && sfx('ok'); return d; }));
+    $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', f.f.boss ? 'foe boss' : 'foe'); d.append(el('b', '', f.name), el('i')); d.lastChild.append(el('u')); d.insertAdjacentHTML('beforeend', rankSvg(f.f.rank)); d.onclick = () => b.aim(i) && sfx('ok'); return d; }));
     for (const y of Object.values(this.st.allies)) y.obj.visible = false;
     for (const [id, d] of Object.entries(this.st.doors)) { d.stop(); const k = b.allies.findIndex((a) => a.id === id); if (k >= 0 && b.isFront(b.allies[k])) d.start(0.35 + b.slotOf(k) * 0.32, 1.25); }
     this.front = b.allies.map((a) => b.isFront(a));
@@ -152,7 +152,7 @@ export class BattleView {
       put(foot, note());
       this.b.front.forEach((a, k) => {
         const { on, tag, fill, color, name, text, go } = card(a), { e, im, u, t } = cards[k];
-        if (e.dataset.n !== a.id) { e.dataset.n = a.id; im.src = this.faces[a.id]; e.style.setProperty('--key', KEYS[a.id].color); }
+        if (e.dataset.n !== a.id) { e.dataset.n = a.id; im.src = this.faces[a.id]; e.style.setProperty('--key', KEYS[a.id].color); e.querySelector('.rank')?.remove(); e.insertAdjacentHTML('beforeend', rankSvg(a.u.rank)); }
         [a.u.name, tag, name, text].forEach((x, i) => put(t[i], x)); u.style.width = fill + '%'; u.style.background = color;
         cls(e, 'on', on); if (e.disabled === on) e.disabled = !on; e.onclick = () => { g.hidden = true; this.live = null; go(); };
       });
@@ -276,7 +276,7 @@ export class BattleView {
     // 文字
     const wn = $('warn'); if (w) { wn.className = 'on'; const n = `${wind.name}の${BIGS[w.kind].name}`; if (wn.dataset.n !== n) { wn.dataset.n = n; wn.children[0].textContent = n; } wn.children[1].textContent = w.kind === 'fog' ? `輪をまわして、はらえ！ あと${3 - w.spun}回` : w.kind === 'gale' ? `${BIGS.gale.hint}（あと${Math.max(0, w.need - w.spun)}）` : BIGS[w.kind].hint; wn.children[2].firstChild.style.width = w.t / w.max * 100 + '%'; } else wn.className = '';
     const pt = $('point'); pt.hidden = w?.kind !== 'slam'; if (w?.kind === 'slam') { const t = ang(w.slot); pt.style.transform = `translate(${this.cx + Math.cos(t) * this.R}px,${this.cy + Math.sin(t) * this.R}px)`; }
-    [...$('fronts').children].forEach((d, k) => { const a = b.at(k); if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.u.name; d.style.setProperty('--key', KEYS[a.id].color); } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
+    [...$('fronts').children].forEach((d, k) => { const a = b.at(k); if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.u.name; d.lastChild.innerHTML = rankSvg(a.u.rank); d.style.setProperty('--key', KEYS[a.id].color); } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
     const r = this.hud.getBoundingClientRect(), v = new THREE.Vector3();
     [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0; if (d.hidden) return; v.copy(this.fspot(i, 1.16)).project(st.cam); if (!f.f.boss) d.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${Math.max(122, (1 - v.y) / 2 * r.height)}px) translate(-50%,-100%)`; d.children[1].firstChild.style.width = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
     const hp = b.foes.reduce((t, f) => t + f.hp, 0), mx = b.foes.reduce((t, f) => t + f.max, 0); const td = $('tide'), go = (1 - hp / mx) * 100 + '%'; if (this.go !== go) { this.go = go; td.style.setProperty('--go', go); } const fid = (b.foes.find((f) => f.hp > 0) || b.foes[0]).id; if (td.dataset.f !== fid) { td.dataset.f = fid; $('tideF').src = this.faces[fid]; }

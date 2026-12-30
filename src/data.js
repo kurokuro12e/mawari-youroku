@@ -76,15 +76,17 @@ export const STARTERS = {
   dotema: { elem: 'つち', color: '#8f83cf', line: 'のんびりやの石の子獅子。みんなの前に立つと、たのもしい。', dots: [2, 5, 2] },
   tsuyuha: { elem: 'みず', color: '#35b8ee', line: 'やさしいひなの水竜。しっぽのしずくで、いたいのを治す。', dots: [2, 3, 5] },
 };
+// rank: E→D→C→B→A→S。最初の相棒は進化前なのでE。mag=ようりょく（わざと、いやしの強さ）
+export const RANKS = ['E', 'D', 'C', 'B', 'A', 'S'];
 export const UNITS = {
-  tomori: { name: 'トモリ', role: 'attack', roleName: 'こうげき', hp: 24, hpUp: 4.5, atk: 8, atkUp: 2, def: 2, defUp: 0.5, spd: 0.95, waza: { name: 'おおほむら', kind: 'one', power: 4.6, game: 'mash' }, friend: 'みつけた！ ぼくも、いっしょに行きたいな！' },
-  dotema: { name: 'ドテマ', role: 'guard', roleName: 'たて', hp: 44, hpUp: 8, atk: 5, atkUp: 1, def: 6, defUp: 1.3, spd: 0.7, waza: { name: '土手がまえ', kind: 'shield', power: 1, game: 'mash' }, friend: '……まってた。となりを、あるいてもいい？' },
-  tsuyuha: { name: 'ツユハ', role: 'heal', roleName: 'いやし', hp: 26, hpUp: 5, atk: 4, atkUp: 1, def: 3, defUp: 0.6, spd: 0.85, waza: { name: 'あさつゆ', kind: 'heal', power: 0.55, game: 'time' }, friend: '鍵の音、きこえたの！ わたしも、つれていって？' },
-  kazane: { name: 'カザネ', role: 'attack', roleName: 'はやわざ', hp: 22, hpUp: 4, atk: 5, atkUp: 1.4, def: 2, defUp: 0.5, spd: 1.6, waza: { name: 'つむじ羽', kind: 'all', power: 2.0, game: 'mash' } },
-  rinne: { name: 'リンネ', role: 'cheer', roleName: 'はげまし', hp: 27, hpUp: 5, atk: 4, atkUp: 1.1, def: 3, defUp: 0.7, spd: 0.9, waza: { name: 'めぐりの音', kind: 'cheer', power: 1, game: 'time' } },
-  fuwari: { model: 'fuwagumo', name: 'フワリ', role: 'attack', roleName: 'こうげき', hp: 27, hpUp: 5, atk: 6, atkUp: 1.7, def: 3, defUp: 0.7, spd: 1.0, waza: { name: 'ころころ雷', kind: 'all', power: 2.3, game: 'time' } },
-  kinoko: { name: 'ハラペコダケ', role: 'heal', roleName: 'いやし', hp: 34, hpUp: 6, atk: 5, atkUp: 1.2, def: 3, defUp: 0.7, spd: 0.75, waza: { name: 'おすそわけ', kind: 'heal', power: 0.6, game: 'mash' }, friend: 'おなか、いっぱいになった……。ともだちになって！' },
-  togemari: { name: 'トゲマリ', role: 'guard', roleName: 'たて', hp: 38, hpUp: 7, atk: 7, atkUp: 1.4, def: 5, defUp: 1.1, spd: 0.75, waza: { name: 'いがぐり返し', kind: 'one', power: 4.0, game: 'time' }, friend: 'おまえ、なかなかやるな。ついていってやる！' },
+  tomori: { name: 'トモリ', rank: 'E', role: 'attack', roleName: 'こうげき', hp: 24, hpUp: 4.5, atk: 8, atkUp: 2, mag: 8, magUp: 2, def: 2, defUp: 0.5, spd: 0.95, waza: { name: 'おおほむら', kind: 'one', power: 4.6, game: 'mash' }, friend: 'みつけた！ ぼくも、いっしょに行きたいな！' },
+  dotema: { name: 'ドテマ', rank: 'E', role: 'guard', roleName: 'たて', hp: 44, hpUp: 8, atk: 5, atkUp: 1, mag: 4, magUp: 1, def: 6, defUp: 1.3, spd: 0.7, waza: { name: '土手がまえ', kind: 'shield', power: 1, game: 'mash' }, friend: '……まってた。となりを、あるいてもいい？' },
+  tsuyuha: { name: 'ツユハ', rank: 'E', role: 'heal', roleName: 'いやし', hp: 26, hpUp: 5, atk: 4, atkUp: 1, mag: 9, magUp: 2, def: 3, defUp: 0.6, spd: 0.85, waza: { name: 'あさつゆ', kind: 'heal', power: 0.55, game: 'time' }, friend: '鍵の音、きこえたの！ わたしも、つれていって？' },
+  kazane: { name: 'カザネ', rank: 'C', role: 'attack', roleName: 'はやわざ', hp: 22, hpUp: 4, atk: 5, atkUp: 1.4, mag: 5, magUp: 1.4, def: 2, defUp: 0.5, spd: 1.6, waza: { name: 'つむじ羽', kind: 'all', power: 2.0, game: 'mash' } },
+  rinne: { name: 'リンネ', rank: 'C', role: 'cheer', roleName: 'はげまし', hp: 27, hpUp: 5, atk: 4, atkUp: 1.1, mag: 9, magUp: 2, def: 3, defUp: 0.7, spd: 0.9, waza: { name: 'めぐりの音', kind: 'cheer', power: 1, game: 'time' } },
+  fuwari: { model: 'fuwagumo', name: 'フワリ', rank: 'C', role: 'attack', roleName: 'こうげき', hp: 27, hpUp: 5, atk: 6, atkUp: 1.7, mag: 6, magUp: 1.7, def: 3, defUp: 0.7, spd: 1.0, waza: { name: 'ころころ雷', kind: 'all', power: 2.3, game: 'time' } },
+  kinoko: { name: 'ハラペコダケ', rank: 'D', role: 'heal', roleName: 'いやし', hp: 34, hpUp: 6, atk: 5, atkUp: 1.2, mag: 8, magUp: 1.8, def: 3, defUp: 0.7, spd: 0.75, waza: { name: 'おすそわけ', kind: 'heal', power: 0.6, game: 'mash' }, friend: 'おなか、いっぱいになった……。ともだちになって！' },
+  togemari: { name: 'トゲマリ', rank: 'D', role: 'guard', roleName: 'たて', hp: 38, hpUp: 7, atk: 7, atkUp: 1.4, mag: 7, magUp: 1.4, def: 5, defUp: 1.1, spd: 0.75, waza: { name: 'いがぐり返し', kind: 'one', power: 4.0, game: 'time' }, friend: 'おまえ、なかなかやるな。ついていってやる！' },
 };
 // 鍵。形と色が仲間ごとに違う。promise はかわした約束
 export const KEYS = {
@@ -98,10 +100,10 @@ export const KEYS = {
   togemari: { name: 'いがぐりの鍵', color: '#a4b23a', promise: '「せなかは、まかせておけ」' },
 };
 export const FOES = {
-  kinoko: { name: 'ハラペコダケ', hp: 280, atk: 11, def: 2, spd: 0.62, exp: 5, gold: 9, drop: ['dango', 0.3], big: ['fog', 'lock'], curse: 0.3 },
-  togemari: { name: 'トゲマリ', hp: 235, atk: 12, def: 3, spd: 0.75, exp: 6, gold: 11, drop: ['kizu', 0.25], big: ['slam', 'lock'], curse: 0 },
-  fuwagumo: { name: 'フワグモ', hp: 185, atk: 10, def: 1, spd: 0.8, exp: 9, gold: 18, drop: ['kizu', 0.4], big: ['fog', 'slam'], curse: 0.45 },
-  kazenushi: { name: '大風のヌシ', boss: true, hp: 1150, atk: 15, def: 4, spd: 0.85, exp: 0, gold: 0, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15 },
+  kinoko: { name: 'ハラペコダケ', rank: 'D', hp: 280, atk: 11, def: 2, spd: 0.62, exp: 5, gold: 9, drop: ['dango', 0.3], big: ['fog', 'lock'], curse: 0.3 },
+  togemari: { name: 'トゲマリ', rank: 'D', hp: 235, atk: 12, def: 3, spd: 0.75, exp: 6, gold: 11, drop: ['kizu', 0.25], big: ['slam', 'lock'], curse: 0 },
+  fuwagumo: { name: 'フワグモ', rank: 'C', hp: 185, atk: 10, def: 1, spd: 0.8, exp: 9, gold: 18, drop: ['kizu', 0.4], big: ['fog', 'slam'], curse: 0.45 },
+  kazenushi: { name: '大風のヌシ', rank: 'A', boss: true, hp: 1150, atk: 15, def: 4, spd: 0.85, exp: 0, gold: 0, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15 },
 };
 // 予告つきの大技。避け方がそれぞれ違う
 export const BIGS = {

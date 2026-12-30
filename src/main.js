@@ -7,7 +7,8 @@ import { Input } from './input.js';
 import { NPCS, QUEST, NUSHI, talk } from './data.js';
 import { setYoukai } from './youkai.js';
 import { Foes } from './foes.js';
-import { Pick } from './pick.js';
+import { Pick, Show } from './pick.js';
+import { plate } from './team.js';
 import { Battle } from './battle.js';
 import { Stage, BattleView } from './battleview.js';
 import { UNITS, ITEMS, KEYS, STARTERS } from './data.js';
@@ -21,7 +22,7 @@ import * as ui from './ui.js';
 const { $ } = ui;
 let store; try { store = localStorage; } catch { store = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } }; }
 const saver = new Saver(store);
-let s = R.newState(), mode = 'load', near = null, areaNow = '', world, hero, input, foes, stage, view, pick;
+let s = R.newState(), mode = 'load', near = null, areaNow = '', world, hero, input, foes, stage, view, pick, show;
 const npcs = [], spare = [];
 
 // ---- 画面
@@ -40,7 +41,7 @@ function resize() {
   const b = $('top').getBoundingClientRect();
   renderer.setSize(b.width, b.height, false);
   cam.aspect = b.width / b.height; cam.updateProjectionMatrix();
-  if (pick) pick.resize(cam.aspect);
+  if (pick) pick.resize(cam.aspect); if (show) show.resize(cam.aspect);
   if (stage) { stage.cam.aspect = cam.aspect; stage.cam.updateProjectionMatrix(); view.resize(); }
   outlineUniforms.uRes.value.set(b.width, b.height); renderer.getDrawingBufferSize(heroCut.uFB.value);
 }
@@ -100,7 +101,7 @@ async function boot() {
   $('loading').remove();
   place(R.START); title();
   let last = performance.now();
-  renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); mode === 'pick' ? renderer.render(stage.scene, pick.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
+  renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
   Object.assign(window, { game: { wet, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, ready: true } });
 }
 
@@ -227,13 +228,18 @@ $('talk').addEventListener('pointerdown', (e) => { e.stopPropagation(); ui.talkN
 $('bottom').addEventListener('pointerdown', (e) => { if ((mode === 'battle' || (mode === 'talk' && !$('play').hidden)) && !$('talk').hidden) { e.preventDefault(); ui.talkNext(); } });
 $('mapbox').onclick = () => { if (mode !== 'walk') return; const on = $('play').classList.toggle('big'); sfx(on ? 'ok' : 'back'); $('mapbox').setAttribute('aria-label', on ? '地図をとじる' : '地図を大きくする'); input.reset(); mapT = 1; };
 $('act').onclick = () => { if (mode === 'walk' && near) speak(near); };
+// 隊編成の間だけ、上画面を選んだ妖の姿にかえる
+function present(id) {
+  if (id && !show) { show = new Show(stage); show.resize(cam.aspect); } else if (!id && show) { show.close(); show = null; }
+  if (show) show.select(id); plate(s, id); $('area').hidden = !!id;
+}
 $('menu').onclick = async () => {
   if (mode !== 'walk') return;
   sfx('ok'); mode = 'menu'; input.enabled = false; input.reset();
   await new Promise((r) => ui.menuSheet(s, (a, x, y) => {
-    if (a === 'use') result(R.use(s, x)); else if (a === 'swap') result(R.swapKey(s, x, y), 'door'); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else { s.sound = x; setVolume(x); sfx('ok'); }
+    if (a === 'show') present(x); else if (a === 'use') result(R.use(s, x)); else if (a === 'swap') result(R.swapKey(s, x, y), 'door'); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else { s.sound = x; setVolume(x); sfx('ok'); }
   }, r));
-  ui.closeSheet(); input.enabled = true; mode = 'walk'; save();
+  present(null); ui.closeSheet(); input.enabled = true; mode = 'walk'; save();
 };
 addEventListener('keydown', (e) => { if (['Enter', 'Space'].includes(e.code) && !e.repeat && document.activeElement?.tagName !== 'BUTTON') { if (!ui.talkNext() && mode === 'walk' && near) speak(near); } });
 addEventListener('visibilitychange', () => pauseAudio(document.hidden)); addEventListener('pointerdown', () => pauseAudio(false), true);
@@ -284,6 +290,7 @@ function goals() {
 }
 
 function tick(dt) {
+  if (show) { show.tick(dt); return; }
   if (mode === 'pick') { ui.talkTick(dt); pick.tick(dt); return; }
   if (mode === 'battle') { ui.talkTick(dt); view.tick(dt); return; }
   world.update(dt, cam.position, mode === 'title' ? null : hero.p, look); ui.talkTick(dt);

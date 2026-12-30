@@ -52,7 +52,7 @@ export class Battle {
     const pw = (a.cheer > 0 ? 1.35 : 1) * (a.curse ? 0.6 : 1);
     if (a.u.role === 'heal') {
       const w = this.front.filter((x) => !x.down && x.hp < x.max * 0.75).sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
-      if (w) { this.push('cast', { a: a.i }); this.heal(w, (5 + a.atk * 1.1) * pw); a.gauge = clamp(a.gauge + 7, 0, 100); return; }
+      if (w) { this.push('cast', { a: a.i }); this.heal(w, (5 + a.mag * 0.55) * pw); a.gauge = clamp(a.gauge + 7, 0, 100); return; }
     }
     if (a.u.role === 'cheer' && this.rnd() < 0.35) { this.push('cast', { a: a.i }); for (const x of this.front) if (!x.down) x.gauge = clamp(x.gauge + 8, 0, 100); return; }
     this.push('attack', { a: a.i, f: this.foe.i });
@@ -142,11 +142,11 @@ export class Battle {
     this.allies[i].cast = false;
     const a = this.allies[i], w = a.u.waza, k = 0.55 + 0.45 * clamp(score, 0, 1);
     a.gauge = 0; this.push('waza', { a: i, name: w.name, good: score > 0.75 });
-    if (w.kind === 'all') for (const f of this.foes) this.hit(f, this.dmg(a.atk, f.f.def, w.power * k), a, true);
-    else if (w.kind === 'one') this.hit(this.foe, this.dmg(a.atk, this.foe.f.def, w.power * k), a, true);
-    else if (w.kind === 'heal') for (const x of this.allies) this.heal(x, x.max * w.power * k);
-    else if (w.kind === 'shield') for (const x of this.allies) x.shield = 6 + 8 * k;
-    else for (const x of this.allies) { x.cheer = 6 + 10 * k; if (x !== a && !x.down) x.gauge = clamp(x.gauge + 25 * k, 0, 100); }
+    if (w.kind === 'all') for (const f of this.foes) this.hit(f, this.dmg(a.mag, f.f.def, w.power * k), a, true);
+    else if (w.kind === 'one') this.hit(this.foe, this.dmg(a.mag, this.foe.f.def, w.power * k), a, true);
+    else if (w.kind === 'heal') for (const x of this.allies) this.heal(x, x.max * w.power * k * (0.85 + a.mag * 0.015));
+    else if (w.kind === 'shield') for (const x of this.allies) x.shield = 5.4 + 8 * k + a.mag * 0.15;
+    else for (const x of this.allies) { x.cheer = 4.8 + 10 * k + a.mag * 0.13; if (x !== a && !x.down) x.gauge = clamp(x.gauge + 25 * k, 0, 100); }
     return true;
   }
   harai(i) {

@@ -120,7 +120,7 @@ export function gainExp(s, n) {
 }
 export function unitStats(s, id) {
   const u = UNITS[id], n = s.lv - 1, b = stats(s);
-  return { max: Math.round((u.hp + u.hpUp * n) * (id === s.partner ? 1.3 : 1)), atk: u.atk + u.atkUp * n + b.atk, def: u.def + u.defUp * n + b.def };
+  return { rank: u.rank, max: Math.round((u.hp + u.hpUp * n) * (id === s.partner ? 1.3 : 1)), atk: u.atk + u.atkUp * n + b.atk, mag: u.mag + u.magUp * n + b.atk, spd: u.spd * 20, def: u.def + u.defUp * n + b.def };
 }
 export function battleParty(s) {
   return s.party.order.map((id) => { const t = unitStats(s, id); return { id, ...t, pal: id === s.partner, hp: Math.max(1, Math.round(t.max * s.party.hp[id])) }; });

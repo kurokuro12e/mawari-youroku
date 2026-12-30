@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../src/battle.js';
 import * as R from '../src/rules.js';
-import { SPAWNS, STARTERS, UNITS } from '../src/data.js';
+import { FOES, RANKS, SPAWNS, STARTERS, UNITS } from '../src/data.js';
 import { Saver, encode, decode } from '../src/save.js';
 
 const rng = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -135,4 +135,17 @@ test('最初の相棒: 3体で属性と役割が違い、選んだ1体だけ持�
   }
   assert.throws(() => R.newState('kazane'));
   const o = R.newState(); delete o.partner; o.v = 4; const e = JSON.parse(encode(o)); e.v = 4; assert.equal(decode(JSON.stringify(e)).partner, 'tomori');
+});
+
+test('ランク: 相棒3体は低め、ヌシは高く、全員に決まっている。能力もそろっている', () => {
+  const n = (r) => RANKS.indexOf(r); assert.deepEqual(RANKS, ['E', 'D', 'C', 'B', 'A', 'S']);
+  for (const u of [...Object.values(UNITS), ...Object.values(FOES)]) assert.ok(n(u.rank) >= 0, u.name);
+  for (const id of Object.keys(STARTERS)) assert.equal(UNITS[id].rank, 'E');
+  assert.ok(n(FOES.kazenushi.rank) >= n('A')); assert.ok(Object.values(FOES).every((f) => f.boss || n(f.rank) < n(FOES.kazenushi.rank)));
+  const s = R.newState(); for (const id of Object.keys(UNITS)) { const t = R.unitStats(s, id); for (const k of ['max', 'atk', 'mag', 'def', 'spd']) assert.ok(t[k] > 0, id + k); }
+  const a = R.unitStats(s, 'tsuyuha').mag; s.lv = 5; assert.ok(R.unitStats(s, 'tsuyuha').mag > a, 'レベルで、ようりょくものびる');
+});
+test('ようりょくが高いほど、わざがよく効く', () => {
+  const go = (mag) => { const b = make(['kazenushi']), i = b.allies.findIndex((a) => a.u.waza.kind === 'one'); while (!b.isFront(b.allies[i])) b.rotate(1); b.rnd = () => 0.5; b.allies[i].mag = mag; b.allies[i].gauge = 100; const h = b.foes[0].hp; b.waza(i, 1); return h - b.foes[0].hp; };
+  assert.ok(go(20) > go(8));
 });

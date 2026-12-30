@@ -1,13 +1,14 @@
 // 文字と操作盤。ゲームの状態は変えず、押されたことだけ main.js へ伝える
 import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST, UNITS, KEYS, STARTERS } from './data.js';
 import { keySvg } from './keys.js';
-import { count, stats, keysOf, unitStats } from './rules.js';
+import { count, stats } from './rules.js';
+import { teamPane } from './team.js';
 import { sfx } from './audio.js';
 
 export const art = { faces: {} };
 export const $ = (id) => document.getElementById(id);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-const btn = (text, fn, cls) => { const b = el('button', cls, text); b.onclick = fn; return b; };
+export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+export const btn = (text, fn, cls) => { const b = el('button', cls, text); b.onclick = fn; return b; };
 const set = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 
 let toastT;
@@ -87,30 +88,15 @@ export function shopSheet(s, onBuy, close) {
   draw();
 }
 
-export function menuSheet(s, act, close, first = 'かぎ') {
-  let tab = first, sel = s.party.order.includes(s.partner) ? s.partner : s.party.order[0], pick = false;
+export function menuSheet(s, act, close, first = 'なかま') {
+  let tab = first; const team = { sel: s.party.order.includes(s.partner) ? s.partner : s.party.order[0], pick: false };
   const draw = () => {
-    const tabs = el('div', 'tabs'), l = el('div', 'list');
-    for (const t of ['かぎ', 'もちもの', 'かざり', 'やくそく', 'せってい']) tabs.append(btn(t, () => { sfx('ok'); tab = t; draw(); }, t === tab ? 'on' : ''));
-    const st = stats(s);
-    if (tab === 'かぎ') {
-      const have = keysOf(s), g = el('div', 'keys'), all = Object.keys(KEYS);
-      for (const id of [...s.party.order, ...all.filter((k) => !s.party.order.includes(k))]) {
-        const own = have.includes(id), on = s.party.order.includes(id);
-        const b = btn('', () => {
-          if (pick && on && id !== sel) { const a = sel; pick = false; act('swap', a, id); draw(); return; }
-          sfx('ok'); pick = false; sel = id; draw();
-        }, `key${own ? '' : ' none'}${id === sel ? ' on' : ''}${pick && on && id !== sel ? ' pick' : ''}`);
-        b.innerHTML = keySvg(id); b.append(el('small', '', own ? UNITS[id].name : '？？？')); if (on) b.append(el('i', '', String(s.party.order.indexOf(id) + 1)));
-        b.setAttribute('aria-label', own ? KEYS[id].name : 'まだ出会っていない鍵'); b.disabled = !own && pick; g.append(b);
-      }
-      const own = have.includes(sel), c = el('div', 'card kinfo');
-      if (own) {
-        const u = UNITS[sel], t = unitStats(s, sel), im = el('img'); im.src = art.faces[sel] || ''; im.alt = u.name;
-        const d = el('div', '', KEYS[sel].name); d.append(el('p', '', KEYS[sel].promise), el('small', '', `${sel === s.partner ? '相棒・' : ''}${u.roleName}　わざ「${u.waza.name}」`), el('small', '', `HP${Math.round(t.max * s.party.hp[sel])}／${t.max}　こうげき${Math.round(t.atk)}　しゅび${Math.round(t.def)}`));
-        c.append(im, d); const w = btn(pick ? 'やめる' : s.party.order.includes(sel) ? '順をかえる' : '輪に通す', () => { sfx('ok'); pick = !pick; draw(); }); c.append(w);
-      } else c.append(el('div', '', 'まだ出会っていない妖の鍵。野で心が通うと、約束の証にもらえる。'));
-      l.append(el('div', 'khead', pick ? '光っている鍵のどれと入れかえる？' : `あつめた鍵 ${have.length}／${all.length}本　数字は輪の順`), g, c);
+    const tabs = el('div', 'tabs'), l = el('div', 'list'), mine = tab === 'なかま';
+    for (const t of ['なかま', 'もちもの', 'かざり', 'やくそく', 'せってい']) tabs.append(btn(t, () => { sfx('ok'); tab = t; team.pick = false; draw(); }, t === tab ? 'on' : ''));
+    const st = stats(s); act('show', mine ? team.sel : null);
+    if (mine) {                                                 // 隊編成は、上下の画面をぜんぶ使う
+      const x = btn('とじる', () => { sfx('back'); close(); }, 'x'); tabs.append(x); tabs.classList.add('wide');
+      sheet(tabs, teamPane(s, team, act, draw)); return;
     } else if (tab === 'もちもの') {
       const ids = Object.keys(s.items).filter((i) => ITEMS[i]);
       for (const id of ids) { const it = ITEMS[id]; l.append(row(`${it.name} ×${s.items[id]}`, it.text, it.kind === 'use' ? btn('つかう', () => { act('use', id); draw(); }) : null)); }

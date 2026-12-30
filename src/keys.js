@@ -61,3 +61,10 @@ export class Door {
     return this.on ? s(0.48, 0.80) : 1;
   }
 }
+
+// ランクの印。六つ輪にちなんだ、角の丸い六角の札
+const RANK = { E: ['#9a94ad', '#c4bfd3'], D: ['#3f9d5c', '#7ed08e'], C: ['#2f7fd0', '#79b9f2'], B: ['#8a4fc8', '#bf92ee'], A: ['#e0492f', '#ff8f68'], S: ['#e9a400', '#ffe27a'] };
+export function rankSvg(r) {
+  const [c, l] = RANK[r];
+  return `<svg class="rank" viewBox="0 0 44 48" role="img" aria-label="ランク${r}"><path d="M22 4 39 13.500V34.500L22 44 5 34.500V13.500z" fill="${c}" stroke="#2a1626" stroke-width="7" stroke-linejoin="round"/><path d="M22 4 39 13.500V34.500L22 44 5 34.500V13.500z" fill="${c}" stroke="${l}" stroke-width="2.500" stroke-linejoin="round"/><path d="M22 7 36.500 15v6C28 17 16 17 7.500 21v-6z" fill="${l}" opacity=".55"/><text x="22" y="33.500" text-anchor="middle" font-family="Mawari" font-weight="900" font-size="28" fill="#fff" stroke="#2a1626" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${r}</text></svg>`;
+}
