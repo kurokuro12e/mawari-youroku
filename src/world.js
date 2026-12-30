@@ -255,6 +255,16 @@ export class World {
   }
 
   // 玉: 野に落ちているものと、六つ輪に戻したもの
+  // 野のきらきら。星の形の光を点で描く（1回の描画でぜんぶ）
+  setGlints(list) {
+    if (!this.glint) {
+      const c = document.createElement('canvas'), n = c.width = c.height = 96, g = c.getContext('2d'), halo = g.createRadialGradient(n / 2, n / 2, 2, n / 2, n / 2, n / 2); halo.addColorStop(0, '#fff3a8'); halo.addColorStop(0.35, '#ffd24a88'); halo.addColorStop(1, '#ffc93a00'); g.fillStyle = halo; g.fillRect(0, 0, n, n);
+      g.fillStyle = '#fffdf0'; g.strokeStyle = '#f0a52a'; g.lineWidth = 3; g.beginPath(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, p = (r, t) => [n / 2 + Math.sin(t) * r, n / 2 - Math.cos(t) * r]; if (!k) g.moveTo(...p(37, a)); g.quadraticCurveTo(...p(7, a + 0.6), ...p(37, a + Math.PI / 2)); } g.closePath(); g.fill(); g.stroke();
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      this.glint = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: t, size: 1.75, transparent: true, depthWrite: false, fog: false, alphaTest: 0.02 })); this.glint.frustumCulled = false; this.scene.add(this.glint);
+    }
+    this.glint.geometry.dispose(); this.glint.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap((o) => [o.x, heightAt(o.x, o.z) + 0.7, o.z]), 3)); this.glint.visible = list.length > 0;
+  }
   setOrbs(quest, defs) {
     const want = new Map();
     if (quest.step === 1) for (const o of defs) if (!quest.got.includes(o.id)) want.set(o.id, [o.x, heightAt(o.x, o.z) + 0.62, o.z, 1]);
@@ -299,6 +309,7 @@ export class World {
   }
 
   update(dt, cam, hero, look) {
+    if (this.glint) { this.glint.material.size = 1.75 + 0.35 * Math.sin((this.gt = (this.gt || 0) + dt) * 3.4); this.glint.position.y = 0.07 * Math.sin(this.gt * 2.1); }
     this.t += dt;
     // 少し動くか、向きが変わった時だけ、描く木や草を選びなおす
     const dx = look.x - cam.x, dz = look.z - cam.z, l = Math.hypot(dx, dz) || 1, a = Math.atan2(dx, dz), o = this.at;

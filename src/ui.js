@@ -1,7 +1,7 @@
 // 文字と操作盤。ゲームの状態は変えず、押されたことだけ main.js へ伝える
 import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST, UNITS, KEYS, STARTERS } from './data.js';
 import { keySvg, rankSvg } from './keys.js';
-import { count, formOf, stats, unitOf } from './rules.js';
+import { count, expRate, formOf, stats, unitOf } from './rules.js';
 import { faceKey } from './youkai.js';
 import { listPane, teamPane } from './team.js';
 import { sfx } from './audio.js';
@@ -63,6 +63,25 @@ export function choose(text, opts) {
     const c = el('div', 'choices'); if (text) c.append(el('p', '', text));
     opts.forEach(([label, val, main]) => c.append(btn(label, () => { sfx(main ? 'ok' : 'back'); r(val); }, main ? 'main' : '')));
     sheet(c);
+  });
+}
+
+// ---- 勝ったあとの画面。ゴールド・ひろった物・けいけんを一度に見せる。どこかにふれると、早送り→つぎへ
+export function resultPanel(s, r, was) {
+  return new Promise((done) => {
+    const p = el('div'); p.id = 'result'; const g = el('div', 'rgot'), six = el('div', 'dsix'), x = el('div', 'rexp'), lv = el('b', '', String(was.lv)), bar = el('i'), fill = el('u'), up = el('em', '', 'レベルアップ！'); up.hidden = true;
+    const got = (t, v) => { const d = el('div', '', t); d.append(el('b', '', v)); g.append(d); }; got('ゴールド', `+${r.gold}`); got('けいけん', `+${r.exp}`);
+    for (const [id, n] of Object.entries(r.drops.reduce((o, k) => ({ ...o, [k]: (o[k] || 0) + 1 }), {}))) got('ひろった', `${ITEMS[id].name}${n > 1 ? ` ×${n}` : ''}`);
+    for (const id of s.party.order) { const k = el('div', id ? 'dface' : 'dface none'); if (id) { const im = el('img'); im.src = art.faces[faceKey(id, formOf(s, id))]; im.alt = unitOf(s, id).name; k.style.setProperty('--key', KEYS[id].color); k.append(im); } six.append(k); }
+    const l = el('span', '', '隊のレベル '); l.append(lv); bar.append(fill); x.append(l, up, bar); p.append(el('div', 'rays'), el('h2', '', 'しょうり！'), g, six, x, el('p', '', 'ふれて、つぎへ')); $('app').append(p);
+    const to = s.lv + expRate(s.lv, s.exp), from = was.lv + expRate(was.lv, was.exp), t0 = performance.now(), long = 700 + 500 * Math.min(3, s.lv - was.lv); let skip = false, over = false, now = was.lv;
+    const step = () => {
+      const k = skip ? 1 : Math.min(1, Math.max(0, (performance.now() - t0 - 250) / long)), v = from + (to - from) * k, n = Math.min(s.lv, Math.floor(v + 1e-9));
+      if (n > now) { now = n; lv.textContent = n; up.hidden = false; sfx('quest'); six.classList.remove('hop'); void six.offsetWidth; six.classList.add('hop'); }
+      fill.style.width = `${Math.min(100, (v - n) * 100)}%`; if (k < 1) requestAnimationFrame(step); else over = true;
+    };
+    const tap = (e) => { if (e.type === 'keydown' && !['Enter', 'Space'].includes(e.code) || performance.now() - t0 < 350) return; if (!over) { skip = true; return; } for (const t of ['pointerdown', 'keydown']) removeEventListener(t, tap, true); sfx('ok'); p.remove(); done(); };
+    for (const t of ['pointerdown', 'keydown']) addEventListener(t, tap, true); step();
   });
 }
 

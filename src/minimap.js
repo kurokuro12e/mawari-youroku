@@ -24,6 +24,12 @@ function you(g, x, y, rot, yaw, u) {                                // 主人公
   g.rotate(-rot + Math.PI); g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -15 * u); g.lineTo(11 * u, 11 * u); g.lineTo(0, 5 * u); g.lineTo(-11 * u, 11 * u); g.closePath();
   g.lineWidth = 9 * u; g.strokeStyle = INK; g.stroke(); g.lineWidth = 5 * u; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#ffb400'; g.fill(); g.restore();
 }
+// 大きい地図の、ふれた所にある名所
+export function markAt(c, x, y) {
+  const b = c.getBoundingClientRect(), sc = Math.min(b.width / 252, b.height / 252); let best = 26, r = null;
+  for (const m of MARKS) { const d = Math.hypot(b.left + b.width / 2 + m.x * sc - x, b.top + b.height / 2 + (m.z + 66) * sc - y); if (d < best) { best = d; r = m; } }
+  return r;
+}
 export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
   const b = c.getBoundingClientRect(), u = Math.min(devicePixelRatio || 1, 2), W = Math.round(b.width * u), H = Math.round(b.height * u); if (!W || !H) return;
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
@@ -33,13 +39,14 @@ export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
   g.drawImage(img, X(G.x0), Z(G.z0), img.width / K * sc, img.height / K * sc);
   const dot = (x, z, col, r) => { g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = 2.4 * u; g.beginPath(); g.arc(X(x), Z(z), r * u, 0, 7); g.fill(); g.stroke(); };
   if (!big) { for (const q of marks.blocks) { g.fillStyle = q.c; g.strokeStyle = INK; g.lineWidth = 2 * u; g.beginPath(); if (q.r) g.arc(X(q.x), Z(q.z), q.r * sc, 0, 7); else g.rect(X(q.x - q.w / 2), Z(q.z - q.d / 2), q.w * sc, q.d * sc); g.fill(); g.stroke(); } for (const n of marks.people) dot(n.x, n.z, '#fff', 3.6); }
+  for (const o of marks.glints || []) { g.fillStyle = '#fff27a'; g.strokeStyle = '#c47a12'; g.lineWidth = u; g.beginPath(); g.arc(X(o.x), Z(o.z), (big ? 1.9 : 3.4) * u, 0, 7); g.fill(); g.stroke(); }
   for (const f of marks.foes) dot(f.x, f.z, '#a03be0', big ? 2.6 : 4.6);
   const edge = (x, z, m) => { const px = X(x), pz = Z(z), cx = Math.min(W - m, Math.max(m, px)), cz = Math.min(H - m, Math.max(m + (px > W - 36 * u && m < 36 * u ? 22 * u : 0), pz)); return [cx, cz, cx !== px || cz !== pz]; };
   const names = [];
   for (const m of MARKS) {
     const near = Math.hypot(m.x - p.x, m.z - p.z), [x, z, off] = edge(m.x, m.z, 15 * u);
     if (!big && ((off && m.id !== 'town' && m.id !== 'tower') || (m.id === 'town' && near < 26))) continue;     // 見えない所にある里と塔は、ふちに出す
-    mark(g, m.id, x, z, (big ? 12 : off ? 11 : 14) * u); if (big) names.push([m.name, x, z, m.id]);
+    const known = !big || m.id === 'town' || marks.seen?.includes(m.id); g.globalAlpha = known ? 1 : 0.42; mark(g, m.id, x, z, (big ? 12 : off ? 11 : 14) * u); g.globalAlpha = 1; if (big) names.push([m.name, x, z, m.id]);
   }
   for (const o of marks.goals) { const [x, z, off] = edge(o.x, o.z, (big ? 14 : 36) * u); star(g, x, z, (big ? 8 : off ? 9 : 11) * u, t); }
   g.font = `900 ${12 * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round';

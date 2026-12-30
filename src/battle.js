@@ -1,5 +1,5 @@
 // サークル回転戦闘の決まり。画面も時計も持たず、tick(秒) で進み、起きたことを ev にためる
-import { UNITS, FOES, BIGS } from './data.js';
+import { UNITS, FOES, BIGS, LIKES } from './data.js';
 
 // 枠 0=前左 1=前中 2=前右 3=後右 4=後中 5=後左（時計回り）
 export const FRONT = [0, 1, 2];
@@ -162,6 +162,14 @@ export class Battle {
     if (this.result || this.cool.harai > 0 || !a?.curse) return false;
     a.curse = false; this.cool.harai = 5; this.push('clean', { a: i }); return true;
   }
+  // ねらっている敵に食べものをあげる。1体に1回。大好物なら夢中になって、しばらく手が止まる
+  feed(food) {
+    const f = this.foe; if (this.result || this.cool.item > 0 || !f || f.love || f.f.boss || f.f.legend) return false;
+    const like = LIKES[f.id] === food; f.love = like ? 1 : 0.35; this.cool.item = 6;
+    if (!f.wind) f.stun = Math.max(f.stun || 0, like ? 3.5 : 1.2);
+    this.push('feed', { f: f.i, food, like }); return true;
+  }
+  get love() { return Object.fromEntries(this.foes.filter((f) => f.love).map((f) => [f.id, f.love])); }
   item(i, heal) {
     const a = this.allies[i];
     if (this.result || this.cool.item > 0 || !a || a.down || a.hp >= a.max || !this.isFront(a)) return false;   // 道具がとどくのも前衛だけ

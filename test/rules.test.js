@@ -108,3 +108,11 @@ test('日記は3冊。たがいに混ざらず、前からの記録は日記1に
   b.gold = 8; sv.save(b, true); m.setItem('mawari.save3', 'x'); assert.equal(sv.load().data.gold, 7); assert.equal(sv.load(1).data.gold, a.gold);
   const o = full(); delete o.name; o.v = 9; const j = JSON.parse(encode(o)); j.v = 9; assert.equal(decode(JSON.stringify(j)).name, '');
 });
+
+test('野のきらきら: 陸の上に散らばり、拾うと10分は光らない。開き直しても二重に取れない', async () => {
+  const { GLINTS, lit, pickGlint, BACK } = await import('../src/glints.js'), { wet, coast } = await import('../src/land.js');
+  assert.ok(GLINTS.length >= 40); for (const g of GLINTS) assert.ok(wet(g.x, g.z) < 0.03 && coast(g.x, g.z) > 4);
+  assert.ok(new Set(GLINTS.map((g) => g.item)).size >= 5);
+  const s = full(), g = GLINTS.find((q) => q.item !== 'gold'), n = R.count(s, g.item); assert.equal(pickGlint(s, g, R.add).item, g.item); assert.equal(pickGlint(s, g, R.add), null); assert.equal(R.count(s, g.item), n + 1);
+  const d = decode(encode(s)); assert.ok(!lit(d, g)); d.time += BACK; assert.ok(lit(d, g));
+});

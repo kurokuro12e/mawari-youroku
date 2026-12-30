@@ -34,7 +34,7 @@ for (const to of [[0, 40], [0, -30], [32, -8], [-32, -8]]) { const e = await wal
 ok(!bad.length, `里の四方へ出られ、どの目印へも道なしで歩いて行ける ${bad.join(' ')}`);
 const seas = await G(() => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const a = k * Math.PI / 4, q = { x: 0, z: -66 }; let d = 0; q.x += Math.sin(a) * 92; q.z += Math.cos(a) * 92; for (let i = 0; i < 1400; i++) { q.x += Math.sin(a) * 0.12; q.z += Math.cos(a) * 0.12; game.world.resolve(q); d = Math.max(d, game.wet(q.x, q.z)); } return +d.toFixed(2); }));
 console.log('歩いて入れた水の深さ', seas); ok(seas.every((d) => d > 0.5 && d < 1.05), '島のどの向きも、海へ入れて、深くなると止まる');
-await G(() => game.go(4, 34)); await p.locator('#mapbox').click(); await idle(300); await shot('game-map'); const innerH = p.viewportSize().height, big = (await p.locator('#map').boundingBox()).height; await p.locator('#mapbox').click(); await idle(150);
+await G(() => game.go(4, 34)); await p.locator('#mapbox').click(); await idle(300); await shot('game-map'); const innerH = p.viewportSize().height, big = (await p.locator('#map').boundingBox()).height; await p.locator('#mapx').click(); await idle(150);
 ok(big > innerH * 0.38 && (await p.locator('#map').boundingBox()).height < big * 0.75, '地図にふれると大きくなり、もう一度でもどる');
 ok(!/Lv|レベル/.test(await p.locator('#play, #goal').first().textContent()) && !await p.locator('#lv').count(), '野の画面に主人公のレベルは出ない');
 for (const [n, x, z, y] of [['ring', 56, -52, -1.06], ['tree', -64, -30, 0.06], ['river', 20, -44.5, 1.35], ['lake', 42, 9, -1.4], ['cape', -46, 13, 1.45], ['wood', -46, -88, 0.5], ['view', 66, -55, 1.05], ['rocks', 38, -116, -0.79], ['tower', 1, -62, 0]]) { await G(([a, c, w]) => { game.camState.yaw = w; game.go(a, c, w + Math.PI); }, [x, z, y]); await idle(900); await shot(`field-${n}`); }

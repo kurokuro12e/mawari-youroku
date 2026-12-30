@@ -1,13 +1,19 @@
 // 物語・人・品物のデータ。文章はすべてオリジナル
 export const ITEMS = {
   kizu: { name: 'きずぐすり', kind: 'use', price: 12, heal: 20, text: '仲間ひとりのHPを20かいふく。' },
-  dango: { name: 'よもぎだんご', kind: 'use', price: 6, heal: 8, text: '仲間ひとりのHPを8かいふく。ミオの大好物。' },
+  dango: { name: 'よもぎだんご', kind: 'use', price: 6, heal: 8, text: '仲間ひとりのHPを8かいふく。戦いであげると、ドングリンとハニウサがよろこぶ。' },
+  imo: { name: 'ほくほく焼きいも', kind: 'food', price: 10, text: '戦いであげる。カレバクとチョウチコの大好物。' },
+  niboshi: { name: 'にぼしせんべい', kind: 'food', price: 10, text: '戦いであげる。デンチウナギ、コゼニガニ、カサクラの大好物。' },
+  ringo: { name: 'りんごあめ', kind: 'food', price: 14, text: '戦いであげる。カゼコウモリ、カキグマ、カギッチョの大好物。' },
   kinoken: { name: 'いさみの鈴', kind: 'weapon', price: 45, atk: 4, text: '輪につけると、隊みんなのこうげき+4。' },
   tabifuku: { name: 'まもりの組ひも', kind: 'armor', price: 38, def: 3, text: '輪につけると、隊みんなのしゅび+3。' },
   udewa: { name: 'めぐりの腕輪', kind: 'charm', price: 0, atk: 1, def: 2, text: '隊みんなのこうげき+1 しゅび+2。六つ輪の光がやどる。' },
   soyokaze: { name: 'そよかぜの羽根', kind: 'charm', price: 0, atk: 5, def: 3, text: '隊みんなのこうげき+5 しゅび+3。ヌシが残した、やさしい風。' },
 };
-export const SHOP = ['kizu', 'dango', 'kinoken', 'tabifuku'];
+// 妖の大好物。あげると、勝ったあとに心が通いやすい
+export const LIKES = { dongurin: 'dango', haniusa: 'dango', karebaku: 'imo', chochiko: 'imo', denchi: 'niboshi', kozenigani: 'niboshi', kasakura: 'niboshi', kazekomori: 'ringo', kakiguma: 'ringo', kagitcho: 'ringo' };
+export const isFood = (id) => id === 'dango' || ITEMS[id]?.kind === 'food';
+export const SHOP = ['kizu', 'dango', 'imo', 'niboshi', 'ringo', 'kinoken', 'tabifuku'];
 export const SLOTS = { weapon: '鈴', armor: 'ひも', charm: 'かざり' };
 export const INN_PRICE = 8;
 

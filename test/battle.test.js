@@ -211,3 +211,12 @@ test('レジェンド3体の強さ: きたえて予告に応じれば勝てる�
     assert.ok(row[2][0] >= 0.85 && row[2][1] > 25 && row[2][1] < 130, k); assert.ok(row[0][0] < 0.5, k + ' 早すぎ'); assert.ok(row[3][0] < row[2][0], k + ' 放置');
   }
 });
+
+test('食べもの: 大好物は敵の手を止め、仲間になりやすい。1体に1回、ヌシとレジェンドには効かない', () => {
+  const s = R.newState(); R.chooseStarter(s, 'chochiko'); for (const k of ['haniusa', 'kasakura', 'denchi']) { s.party.hp[k] = 1; }
+  const go = (food) => { const b = new Battle({ allies: R.battleParty(s), foes: ['karebaku'] }); assert.ok(b.feed(food)); assert.ok(!b.feed(food)); return b; };
+  assert.ok(go('imo').foes[0].stun > 3); assert.equal(go('imo').love.karebaku, 1); assert.ok(go('ringo').love.karebaku < 0.5);
+  for (const id of ['kazenushi', 'gouga']) assert.ok(!new Battle({ allies: R.battleParty(s), foes: [id] }).feed('imo'));
+  const win = (love) => R.finishBattle(structuredClone(s), { result: 'win', allies: [], foes: ['karebaku'], token: {}, love }, () => 0.6).friend;
+  assert.equal(win({}), null); assert.equal(win({ karebaku: 1 }), 'karebaku');
+});
