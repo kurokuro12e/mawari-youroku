@@ -161,7 +161,7 @@ async function speak(n) {
   let t = talk(n.d.id, s); n.busy = true; n.play('talk'); focus = n;
   for (const l of t.lines) await ui.say(n.d.name, l);
   if (t.starter) {                                              // はじめての仲間を、長老からもらう
-    result(R.chooseStarter(s, await starter()), 'quest'); save(true); await ui.say(n.d.name, `ふぉっふぉ、${UNITS[s.partner].name}もうれしそうじゃ。なかよくのう。`);
+    result(R.chooseStarter(s, await starter()), 'quest'); save(true); await ui.say(n.d.name, `ふぉっふぉ、${R.unitOf(s, s.partner).name}もうれしそうじゃ。なかよくのう。`);
     t = talk(n.d.id, s); for (const l of t.lines) await ui.say(n.d.name, l);
   }
   if (t.ask) {
@@ -232,10 +232,22 @@ $('talk').addEventListener('pointerdown', (e) => { e.stopPropagation(); ui.talkN
 $('bottom').addEventListener('pointerdown', (e) => { if ((mode === 'battle' || (mode === 'talk' && !$('play').hidden)) && !$('talk').hidden) { e.preventDefault(); ui.talkNext(); } });
 $('mapbox').onclick = () => { if (mode !== 'walk') return; const on = $('play').classList.toggle('big'); sfx(on ? 'ok' : 'back'); $('mapbox').setAttribute('aria-label', on ? '地図をとじる' : '地図を大きくする'); input.reset(); mapT = 1; };
 $('act').onclick = () => { if (mode === 'walk' && near) speak(near); };
+// ---- 進化。レベルがとどいた子から、野か里に立っている時に1段ずつ
+async function evolve() {
+  mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; $('play').classList.remove('big');
+  $('fade').className = 'on quick'; await wait(260); music(null);
+  for (let id; (id = R.readyToEvolve(s));) {
+    const old = R.unitOf(s, id), n = R.nextForm(s, id); present(id); show.frame(false, R.formOf(s, id) + 1); $('unit').querySelector('.uword').remove(); ui.sheet(); $('fade').className = 'quick'; sfx('quest');
+    await ui.say('', `${old.name}の灯りが、どんどん大きくなっていく……！`); ui.talkEnd(); sfx('warn');
+    await show.evolve(R.formOf(s, id) + 1); R.evolve(s, id); save(true); sfx('clear'); plate(s, id); $('unit').querySelector('.uword').remove();
+    await ui.say('', `${old.name}は「${n.name}」に進化した！`); await ui.say('', `ランクが ${old.rank} から ${n.rank} に上がった！`); if (n.waza) await ui.say('', `わざが「${n.waza.name}」にかわった！`);
+  }
+  ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); present(null); ui.closeSheet(); $('menu').disabled = false; input.enabled = true; snap = true; mode = 'walk'; areaNow = ''; refresh(); $('fade').className = 'quick';
+}
 // 隊編成の間だけ、上画面を選んだ妖の姿にかえる
 function present(id, list) {
   if (id && !show) { show = new Show(stage); show.resize(cam.aspect); } else if (!id && show) { show.close(); show = null; }
-  if (show) { show.select(id); show.frame(list); } plate(s, id, list); $('area').hidden = !!id;
+  if (show) { show.select(id, R.formOf(s, id)); show.frame(list, R.formOf(s, id)); } plate(s, id, list); $('area').hidden = !!id;
 }
 $('menu').onclick = async () => {
   if (mode !== 'walk') return;
@@ -294,7 +306,7 @@ function goals() {
 }
 
 function tick(dt) {
-  if (show) { show.tick(dt); return; }
+  if (show) { ui.talkTick(dt); show.tick(dt); return; }
   if (mode === 'pick') { ui.talkTick(dt); pick.tick(dt); return; }
   if (mode === 'battle') { ui.talkTick(dt); view.tick(dt); return; }
   world.update(dt, cam.position, mode === 'title' ? null : hero.p, look); ui.talkTick(dt);
@@ -310,6 +322,7 @@ function tick(dt) {
       const run = hero.speed > 4.6; hero.play(run ? 'run' : 'walk', 0.14); hero.acts?.[run ? 'run' : 'walk']?.setEffectiveTimeScale(run ? hero.speed / 7.2 : 0.6 + hero.speed * 0.2);
       stepT += dt; if (stepT > (run ? 0.25 : 0.36)) { stepT = 0; sfx('step'); }
     } else { hero.speed = 0; hero.play('idle'); }
+    if (R.readyToEvolve(s)) { evolve(); return; }
     if (!s.partner) foes.calm(1);                                // 仲間がいない間は、妖もそっとしておいてくれる
     const hit = foes.update(dt, hero.p, true); if (hit) { fight(hit.foe, hit.first); return; }
     near = null; let best = 1.9;

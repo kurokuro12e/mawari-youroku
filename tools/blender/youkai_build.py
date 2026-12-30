@@ -11,7 +11,8 @@ from chara_build import bl_apply, bl_mesh, lin, vnormals  # noqa: E402
 from chara_parts import CREAM, GOLD, INK, NAVY, RED, TEAL, ball, hexc, part  # noqa: E402
 from geo import A, axis_loft, nrm, path, spline, sweep  # noqa: E402
 from glb import Writer  # noqa: E402
-from starters_build import dotema, kazenushi, tomori, tsuyuha  # noqa: E402
+from starters_build import dotema, kazenushi, tsuyuha
+from chochi_build import chochiko, chochiko2, chochiko3  # noqa: E402
 
 WHITE = hexc("fffdf6")
 
@@ -116,7 +117,7 @@ def fuwagumo():
     return P + [horn([(.10, 0, .86), (.12, 0, .96), (.24, -.02, 1.00)], .05, hexc("f4f1ff"), 1)]
 
 
-CAST = [tomori, dotema, tsuyuha, kazane, rinne, kinoko, togemari, fuwagumo, kazenushi]
+CAST = [chochiko, chochiko2, chochiko3, dotema, tsuyuha, kazane, rinne, kinoko, togemari, fuwagumo, kazenushi]
 
 
 def main(path_):
@@ -135,7 +136,7 @@ def main(path_):
         w.j["meshes"].append({"name": name, "primitives": [w.prim(P[u], N[u], inv.reshape(-1, 3), mat, C[u])]})
         w.j["scenes"][0]["nodes"].append(w.node(name=name, mesh=len(w.j["meshes"]) - 1))
         print(name, "三角形", len(T), "高さ", round(P[u][:, 2].max(), 2))
-    for f in CAST:
+    for f in [f for f in CAST if len(sys.argv) < 3 or f.__name__ in sys.argv[2:]]:   # 名前を足すと、その子だけ作る（試し用）
         got = f()
         if isinstance(got, dict):                                        # 見本の作り方: 色ごとの面が、もとの丸みの陰影を分け合う
             for name, ps in got.items():

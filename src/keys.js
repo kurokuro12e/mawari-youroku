@@ -8,7 +8,7 @@ const D = Math.PI / 180, near = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), M
 const peak = (a, at, w, h) => h * Math.max(0, 1 - near(a, at * D) / (w * D));
 // 頭の輪郭。a=0 が上、時計回り
 const BOW = {
-  tomori: polar((a) => 0.86 + peak(a, 0, 30, 0.42) + peak(a, 52, 24, 0.28) + peak(a, -52, 24, 0.28)),                 // 炎
+  chochiko: polar((a) => 0.86 + peak(a, 0, 30, 0.42) + peak(a, 52, 24, 0.28) + peak(a, -52, 24, 0.28)),                 // 炎
   dotema: polar((a) => 0.90 / Math.cos(((a + Math.PI / 6) % (Math.PI / 3)) - Math.PI / 6)),                            // 甲ら
   tsuyuha: polar((a) => 0.90 + peak(a, 0, 62, 0.40) ** 1.5),                                                          // しずく
   kazane: polar((a) => 0.80 + [58, 88, 118].reduce((t, k, i) => t + peak(a, k, 17, 0.52 - i * 0.12) + peak(a, -k, 17, 0.52 - i * 0.12), 0)), // 羽
@@ -17,7 +17,7 @@ const BOW = {
   kinoko: polar((a) => (Math.cos(a) > -0.12 ? 1.10 - 0.12 * Math.cos(a) : 0.80)),                                      // きのこ
   togemari: polar((a) => 0.88 + 0.30 * Math.abs(((a * 11 / Math.PI) % 2) - 1), 88),                                    // いが
 };
-const TEETH = { tomori: [[-1, 14], [-13, 20]], dotema: [[-1, 18], [-13, 18], [-25, 12]], tsuyuha: [[-4, 20]], kazane: [[-1, 12], [-11, 16], [-21, 20]], rinne: [[-1, 20], [-17, 20]], fuwari: [[-1, 16], [-13, 10], [-25, 16]], kinoko: [[-2, 22], [-20, 12]], togemari: [[-1, 12], [-10, 20], [-22, 12]] };
+const TEETH = { chochiko: [[-1, 14], [-13, 20]], dotema: [[-1, 18], [-13, 18], [-25, 12]], tsuyuha: [[-4, 20]], kazane: [[-1, 12], [-11, 16], [-21, 20]], rinne: [[-1, 20], [-17, 20]], fuwari: [[-1, 16], [-13, 10], [-25, 16]], kinoko: [[-2, 22], [-20, 12]], togemari: [[-1, 12], [-10, 20], [-22, 12]] };
 
 // 歯が上、頭が下（輪に通すと外向きに開く向き）。頭の中心は (40,118)、全体は 80×160
 export function keySvg(id, short = false) {

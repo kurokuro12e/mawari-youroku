@@ -20,15 +20,18 @@ def tube(pts, r, n=12, m=12, flat=1.0, out=(0, -1, 0), exact=False):
     return tri(sweep(path(pts, n), out, np.maximum(k, .004), np.maximum(k * flat, .004), m))
 
 
-def melt(parts, voxel, smooth, faces):
+def melt(parts, voxel, smooth, faces, turns=8):
     """重なった部品をひとつの面にまとめ、継ぎ目をなじませてから、指定の面数まで減らす"""
     P = np.vstack([p for p, _ in parts])
     o = np.cumsum([0] + [len(p) for p, _ in parts])[:-1]
     T = np.vstack([t + k for (_, t), k in zip(parts, o)])
     P, T = bl_apply(bl_mesh(P, T), ("REMESH", {"mode": "VOXEL", "voxel_size": voxel}), ("SMOOTH", {"factor": .5, "iterations": smooth}))
     low = bl_apply(bl_mesh(P, T), ("DECIMATE", {"ratio": min(1, faces / len(T))}))
-    FINE.append((low[0], (P, T, soft(P, T, 8), BVHTree.FromPolygons(P.tolist(), T.tolist()))))
+    FINE.append((low[0], (P, T, soft(P, T, turns), BVHTree.FromPolygons(P.tolist(), T.tolist()))))
     return low
+
+
+FINER = [False]                                                 # True の間は、塗りの境目と丸を細かく作る
 
 
 def cut(P, T, f):
@@ -42,6 +45,14 @@ def cut(P, T, f):
         if k not in memo:
             memo[k] = len(P)
             t = v[a] / (v[a] - v[b])
+            if FINER[0]:                                         # 境目の線にぴったり乗る場所を、辺の上でさがす
+                lo, hi = 0., 1.
+                for _ in range(9):
+                    if (f((P[a] * (1 - t) + P[b] * t)[None])[0] < 0) == (v[a] < 0):
+                        lo = t
+                    else:
+                        hi = t
+                    t = (lo + hi) / 2
             P.append(P[a] * (1 - t) + P[b] * t)
         return memo[k]
     for t in T:
@@ -81,6 +92,7 @@ def decal(bvh, c, outline, lift, col, face=-1, rings=3):
 
 
 def oval(a, b, n=36, top=1.0):
+    n = round(n * 1.7) if FINER[0] else n
     t = np.linspace(0, 2 * np.pi, n, endpoint=False)
     return np.c_[a * np.sin(t), b * np.cos(t) * np.where(np.cos(t) > 0, top, 1)]
 

@@ -13,7 +13,7 @@ const EMPTY = { empty: true, id: null, u: { name: '', role: 'none', roleName: ''
 export class Battle {
   constructor({ allies, foes, rnd = Math.random, first = false }) {
     this.rnd = rnd; this.ev = []; this.result = null; this.time = 0; this.rot = 0; this.spin = 0; this.token = { used: false };
-    this.allies = allies.map((a, i) => (!a ? { ...EMPTY, i, gauge: 0, act: 9, curse: false, down: true, rise: 0, cheer: 0, shield: 0 } : { ...a, u: UNITS[a.id], i, gauge: 15 + 10 * (i % 3), act: 0.4 + i * 0.17, curse: false, down: false, rise: 0, cheer: 0, shield: 0 }));
+    this.allies = allies.map((a, i) => (!a ? { ...EMPTY, i, gauge: 0, act: 9, curse: false, down: true, rise: 0, cheer: 0, shield: 0 } : { ...a, u: a.u || UNITS[a.id], i, gauge: 15 + 10 * (i % 3), act: 0.4 + i * 0.17, curse: false, down: false, rise: 0, cheer: 0, shield: 0 }));
     const team = this.allies.filter((a) => !a.empty), size = team.length;
     // ひとりきりの時は、その子の攻めの力に合わせる。たて役・いやし役を選んでも、長引かないように
     const solo = size === 1 ? Math.min(1, (team[0].u.atk * 1.5 - 2) * team[0].u.spd / 9.5) : 1;

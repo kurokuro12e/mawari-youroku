@@ -29,7 +29,7 @@ export class Pick {
 }
 
 // 隊編成の上画面: 選んだ妖を1体、石の台の上に大きく見せる
-const SIZE = { tomori: [0.86, 0.50], dotema: [0.92, 0.50], tsuyuha: [0.95, 0.50], kazane: [0.80, 0.55], rinne: [0.90, 0.55], fuwari: [0.86, 0.52], kinoko: [0.76, 0.58], togemari: [0.78, 0.52] };
+const SIZE = { chochiko: [0.80, 0.50], dotema: [0.92, 0.50], tsuyuha: [0.95, 0.50], kazane: [0.80, 0.55], rinne: [0.90, 0.55], fuwari: [0.86, 0.52], kinoko: [0.76, 0.58], togemari: [0.78, 0.52] };
 export class Show {
   constructor(stage) {
     this.st = stage; this.t = 0; this.pop = 0; this.root = new THREE.Group(); this.list = {};
@@ -38,16 +38,29 @@ export class Show {
     for (const [r, h, y, c] of [[1.02, 0.18, 0.09, 0xb9b2d6], [0.86, 0.07, 0.21, 0xffc02e], [0.78, 0.04, 0.26, 0xf3ecff]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r, h, 36), toonMaterial({ color: c })); m.position.y = y; m.castShadow = m.receiveShadow = true; addOutline(m, 2); this.root.add(m); }
     this.root.position.y = -0.10; stage.scene.add(this.root);
   }
-  frame(list) { this.cam.position.set(0, list ? 1.1 : 1.28, list ? 6.7 : 4.75); this.cam.lookAt(0, list ? 0.34 : 0.72, 0); }   // 一覧では、能力の札の上に全身が入るように引く
+  frame(list, form = 0) { const k = (list ? [1, 1.27, 1.58] : [1, 1.25, 1.52])[form]; this.cam.position.set(0, (list ? 1.1 : 1.28) * k, (list ? 6.7 : 4.9) * k); this.cam.lookAt(0, (list ? 0.34 : 0.76) * k, 0); }   // 一覧では、能力の札の上に全身が入るように引く。進化して背がのびた分も引く
   resize(a) { this.cam.aspect = a; this.cam.updateProjectionMatrix(); }
-  select(id) {
-    if (id === this.id) return;
+  select(id, form = 0) {
+    this.list[id]?.setForm(form); if (id === this.id) return;
     this.id = id; this.pop = 0;
-    if (!this.list[id]) { const y = new Youkai(id); y.obj.position.y = 0.28; y.obj.scale.setScalar(1.36 * SIZE[id][0]); this.root.add(y.obj); this.list[id] = y; }
+    if (!this.list[id]) { const y = new Youkai(id); y.obj.position.y = 0.28; y.obj.scale.setScalar(1.36 * SIZE[id][0]); this.root.add(y.obj); this.list[id] = y.setForm(form); }
     for (const [k, y] of Object.entries(this.list)) y.obj.visible = k === id;
     this.list[id].cheer();
   }
+  // 進化: 光の姿になってふるえ、狐火の玉が集まり、はじけて新しい姿に
+  evolve(form) {
+    const y = this.list[this.id], lit = new THREE.MeshBasicMaterial({ color: 0xfffbe0 }), keep = []; y.obj.traverse((m) => { if (m.isMesh && m.name !== 'line') { keep.push([m, m.material]); m.material = lit; } });
+    const wisp = [0x4fa8f0, 0xffb53e, 0xfff0c0].map((c) => new THREE.MeshBasicMaterial({ color: c })), geo = new THREE.SphereGeometry(0.055, 12, 10), g = new THREE.Group(); for (let i = 0; i < 18; i++) g.add(new THREE.Mesh(geo, wisp[i % 3])); this.root.add(g);
+    return new Promise((done) => { this.evo = { t: 0, g, y, end: () => { y.setForm(form); y.cheer(); keep.forEach(([m, k]) => { m.material = k; }); }, off: () => { this.root.remove(g); geo.dispose(); [lit, ...wisp].forEach((m) => m.dispose()); done(); } }; });
+  }
+  glow(dt) {
+    const e = this.evo, T = 2.4; e.t += dt; const u = Math.min(1, e.t / T), v = Math.max(0, (e.t - T) / 0.7);
+    if (u >= 1 && e.end) { e.end(); e.end = null; }
+    e.g.children.forEach((m, i) => { const a = i * 2.399 + e.t * (2 + 5 * u), r = v ? 0.3 + 2.2 * v : 1.35 - 1.0 * u, h = v ? 0.8 + (i % 5 - 1.5) * 0.4 * v : 0.35 + (i % 6) * 0.2; m.position.set(Math.cos(a) * r, h, Math.sin(a) * r); m.scale.setScalar(v ? 1.7 * (1 - Math.min(1, v)) + 0.001 : 0.5 + 1.1 * u); });
+    e.y.obj.position.x = v ? 0 : Math.sin(e.t * 34) * 0.025 * u; if (v >= 1) { this.evo = null; e.off(); }
+  }
   tick(dt) {
+    if (this.evo) this.glow(dt);
     const y = this.list[this.id]; if (!y) return;
     this.t += dt; this.pop = Math.min(1, this.pop + dt * 5); const k = 1 - (1 - this.pop) ** 3;
     y.obj.rotation.y = Math.sin(this.t * 0.7) * 0.42 - 0.12; y.update(dt); this.root.scale.setScalar(0.86 + 0.14 * k);

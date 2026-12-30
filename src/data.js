@@ -74,14 +74,17 @@ export function talk(id, s) {
 // ---- 仲間。1体に鍵1本。強さは「はじめの値 + レベルごとの伸び」。主人公は戦わず、輪をまわして指揮する
 // 最初に選ぶ相棒。属性と役割がそれぞれ違う。まだ進化前
 export const STARTERS = {
-  tomori: { elem: 'ひ', color: '#ff7a2f', line: '元気いっぱいの火の子。提灯の口輪から、うれしいと炎がのびる。', dots: [5, 2, 3] },
+  chochiko: { elem: 'ひ', color: '#ff7a2f', line: 'ひとつ目の提灯のお化けと、狐火がひとつになった子。うれしいと舌がぺろり。', dots: [5, 2, 3] },
   dotema: { elem: 'つち', color: '#8f83cf', line: 'のんびりやの石の子獅子。みんなの前に立つと、たのもしい。', dots: [2, 5, 2] },
   tsuyuha: { elem: 'みず', color: '#35b8ee', line: 'やさしいひなの水竜。しっぽのしずくで、いたいのを治す。', dots: [2, 3, 5] },
 };
-// rank: E→D→C→B→A→S。最初の相棒は進化前なのでE。mag=ようりょく（わざと、いやしの強さ）
+// rank: E→D→C→B→A→S。チョウチコは進化で D→B→S。ほかの相棒は進化前なのでE。mag=ようりょく（わざと、いやしの強さ）
 export const RANKS = ['E', 'D', 'C', 'B', 'A', 'S'];
 export const UNITS = {
-  tomori: { name: 'トモリ', rank: 'E', role: 'attack', roleName: 'こうげき', hp: 24, hpUp: 4.5, atk: 8, atkUp: 2, mag: 8, magUp: 2, def: 2, defUp: 0.5, spd: 0.95, waza: { name: 'おおほむら', kind: 'one', power: 4.6, game: 'mash' }, friend: 'みつけた！ ぼくも、いっしょに行きたいな！' },
+  chochiko: { name: 'チョウチコ', rank: 'D', role: 'attack', roleName: 'こうげき', hp: 24, hpUp: 4.5, atk: 8, atkUp: 2, mag: 8, magUp: 2, def: 2, defUp: 0.5, spd: 0.95, waza: { name: 'ちょうちん火', kind: 'one', power: 4.6, game: 'mash' }, friend: 'みつけた！ ぼくも、いっしょに行きたいな！',
+    // 進化: lv になると、その姿へ。k は能力の倍率。書いていないものは前のまま
+    evo: [{ lv: 8, name: 'バケチョウ', rank: 'B', k: 1.3, waza: { name: 'おおほむら', kind: 'one', power: 5, game: 'mash' } },
+      { lv: 20, name: 'ダイカエン', rank: 'S', k: 1.75, waza: { name: '大火炎ぐるま', kind: 'all', power: 3.4, game: 'mash' } }] },
   dotema: { name: 'ドテマ', rank: 'E', role: 'guard', roleName: 'たて', hp: 44, hpUp: 8, atk: 5, atkUp: 1, mag: 4, magUp: 1, def: 6, defUp: 1.3, spd: 0.7, waza: { name: '土手がまえ', kind: 'shield', power: 1, game: 'mash' }, friend: '……まってた。となりを、あるいてもいい？' },
   tsuyuha: { name: 'ツユハ', rank: 'E', role: 'heal', roleName: 'いやし', hp: 26, hpUp: 5, atk: 4, atkUp: 1, mag: 9, magUp: 2, def: 3, defUp: 0.6, spd: 0.85, waza: { name: 'あさつゆ', kind: 'heal', power: 0.55, game: 'time' }, friend: '鍵の音、きこえたの！ わたしも、つれていって？' },
   kazane: { name: 'カザネ', rank: 'C', role: 'attack', roleName: 'はやわざ', hp: 22, hpUp: 4, atk: 5, atkUp: 1.4, mag: 5, magUp: 1.4, def: 2, defUp: 0.5, spd: 1.6, waza: { name: 'つむじ羽', kind: 'all', power: 2.0, game: 'mash' }, friend: '風よりはやいきみ、気にいった！ いっしょに飛ぼう！' },
@@ -92,7 +95,7 @@ export const UNITS = {
 };
 // 鍵。形と色が仲間ごとに違う。promise はかわした約束
 export const KEYS = {
-  tomori: { name: 'ともしびの鍵', color: '#e8552f', promise: '「くらい道は、ぼくが先に歩くよ」' },
+  chochiko: { name: 'ともしびの鍵', color: '#e8552f', promise: '「くらい道は、ぼくが先に歩くよ」' },
   dotema: { name: 'どての鍵', color: '#6cc24f', promise: '「つかれたら、背中でひとやすみしな」' },
   tsuyuha: { name: 'あさつゆの鍵', color: '#4cc4dc', promise: '「いたいときは、すぐ言うこと！」' },
   kazane: { name: 'かぜきりの鍵', color: '#8a6fd6', promise: '「呼ばれたら、いちばんに飛んでいく」' },

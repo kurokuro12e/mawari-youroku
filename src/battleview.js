@@ -1,7 +1,7 @@
 // 戦闘の画面。上=妖と前衛の後ろ姿、下=回す輪。決まりごとは battle.js にあり、ここは見せ方と指の操作だけ
 import * as THREE from 'three';
 import { toonLights, toonMaterial, addOutline } from './toon.js';
-import { Youkai } from './youkai.js';
+import { Youkai, faceKey } from './youkai.js';
 import { FRONT } from './battle.js';
 import { BIGS, ITEMS, UNITS, KEYS, STARTERS } from './data.js';
 import { keySvg, rankSvg, Door } from './keys.js';
@@ -43,13 +43,14 @@ export class Stage {
     const out = {}, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20), size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio();
     toonLights(sc).key.position.set(-1.6, 2.6, 5); renderer.setPixelRatio(1); renderer.setSize(192, 192, false);
     const col = { attack: 0xffc9a8, guard: 0xcfcbe2, heal: 0xc4f0d0, cheer: 0xffe9a0 };
-    for (const id of [...Object.keys(UNITS), 'fuwagumo', 'kazenushi']) {
-      const foe = !(id in this.allies), o = foe ? new Youkai(id).obj : this.allies[id].obj, back = o.parent, p = o.position.clone(), ro = o.rotation.y, k = o.scale.x, v = o.visible;
+    const forms = Object.entries(UNITS).flatMap(([id, u]) => (u.evo || []).map((_, i) => [id, i + 1]));
+    for (const [id, form] of [...Object.keys(UNITS).map((k) => [k, 0]), ...forms, ['fuwagumo', 0], ['kazenushi', 0]]) {
+      const foe = !(id in this.allies), own = foe || form, o = own ? new Youkai(id, form).obj : this.allies[id].obj, back = o.parent, p = o.position.clone(), ro = o.rotation.y, k = o.scale.x, v = o.visible;
       sc.background = new THREE.Color(foe ? 0xf2b3a4 : col[UNITS[id].role]); sc.add(o); o.position.set(0, 0, 0); o.scale.setScalar(1); o.rotation.y = 0; o.visible = true;
-      const [y, d] = id === 'kazenushi' ? [1.12, 2.9] : id in STARTERS ? [0.47, id === 'tomori' ? 2.35 : 2.5] : [0.56, ['kazane', 'kinoko', 'togemari'].includes(id) ? 3.2 : 2.75];
+      const [y, d] = form ? [[0.86, 2.6], [1.26, 2.35]][form - 1] : id === 'kazenushi' ? [1.12, 2.9] : id in STARTERS ? [id === 'chochiko' ? 0.56 : 0.47, id === 'chochiko' ? 3.0 : 2.5] : [0.56, ['kazane', 'kinoko', 'togemari'].includes(id) ? 3.2 : 2.75];
       cam.position.set(-d * 0.28, y + 0.12, d * 0.96); cam.lookAt(0, y, 0); renderer.render(sc, cam);
-      const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(renderer.domElement, 0, 0, 192, 192); out[id] = c.toDataURL();
-      if (foe) { sc.remove(o); continue; }
+      const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(renderer.domElement, 0, 0, 192, 192); out[faceKey(id, form)] = c.toDataURL();
+      if (own) { sc.remove(o); continue; }
       back.add(o); o.position.copy(p); o.rotation.y = ro; o.scale.setScalar(k); o.visible = v;
     }
     renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); return out;
@@ -68,7 +69,7 @@ export class BattleView {
     $('play').hidden = true; this.root.hidden = this.hud.hidden = false; document.body.classList.add('fight');
     this.slots.replaceChildren(); this.cards = b.allies.map((a) => {
       if (a.empty) { const e = el('div', 'slot none'); this.slots.append(e); return { e }; }
-      const e = el('div', 'slot ' + a.u.role), im = el('img'); im.src = this.faces[a.id]; im.alt = a.u.name; im.draggable = false;
+      const e = el('div', 'slot ' + a.u.role), im = el('img'); im.src = this.faces[faceKey(a.id, a.form)]; im.alt = a.u.name; im.draggable = false;
       const kv = el('div', 'kv'); kv.innerHTML = keySvg(a.id, true); e.style.setProperty('--key', KEYS[a.id].color); e.append(kv); const g = el('i', 'gauge'), h = el('i', 'mini'), u = el('u'); h.append(u); const tag = el('b', 'tag'); e.append(g, im, h, tag); this.slots.append(e); return { e, g, u, tag, kv };
     });
     $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); d.append(el('small'), el('span', 'rk')); return d; }));
@@ -80,7 +81,8 @@ export class BattleView {
     for (const [id, d] of Object.entries(this.st.doors)) { d.stop(); const k = b.allies.findIndex((a) => a.id === id); if (k >= 0 && b.isFront(b.allies[k])) d.start(0.35 + b.slotOf(k) * 0.32, 1.25); }
     this.front = b.allies.map((a) => b.isFront(a));
     for (const y of Object.values(this.st.allies)) { y.down = false; y.fall = 0; }
-    $('tideA').src = this.faces[(b.allies.find((a) => a.pal) || b.allies.find((a) => !a.empty)).id]; this.go = null;   // 進み具合: 相棒の顔が、敵の顔まで上がっていく
+    for (const a of b.allies) if (!a.empty) { const y = this.st.allies[a.id].setForm(a.form || 0); y.obj.scale.setScalar(a.id === 'chochiko' ? [0.90, 0.82, 0.70][y.form] : 0.95); }   // 背の高い姿でも、敵が見えるように
+    $('tideA').src = this.faces[((a) => faceKey(a.id, a.form))(b.allies.find((a) => a.pal) || b.allies.find((a) => !a.empty))]; this.go = null;   // 進み具合: 相棒の顔が、敵の顔まで上がっていく
     $('warn').className = ''; $('quiz').hidden = $('bag').hidden = true; this.resize();
     return new Promise((r) => (this.done = r));
   }
@@ -179,7 +181,7 @@ export class BattleView {
   async quiz(a) {
     const b = this.b; if (!b.begin(a.i)) return; this.caster = a.i; const cut = new Promise((r) => { this.stop = r; });   // cut=打つ前に中断
     const q = $('quiz'), w = a.u.waza, box = el('button', 'pad ' + w.game); q.hidden = false; sfx('ready');
-    const im = el('img'); im.src = this.faces[a.id]; im.alt = ''; const top = el('div', 'qhead'); top.append(im, el('b', '', w.name), el('span', '', w.game === 'mash' ? '光るまで連打！' : '輪が重なった時に押せ！'));
+    const im = el('img'); im.src = this.faces[faceKey(a.id, a.form)]; im.alt = ''; const top = el('div', 'qhead'); top.append(im, el('b', '', w.name), el('span', '', w.game === 'mash' ? '光るまで連打！' : '輪が重なった時に押せ！'));
     q.replaceChildren(top, box); let score = 0;
     if (w.game === 'mash') {
       const bar = el('i', 'fill'), t = el('em', '', '連打！'); box.append(bar, t); let n = 0; const need = 14;

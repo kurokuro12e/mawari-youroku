@@ -250,3 +250,4 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* とても短い画面では、重ねずに上下へ送る */
 @container sheet (max-height:248px){.team{overflow-y:auto;align-content:start;padding-top:8px;scrollbar-width:none}}
 .tabs.wide button{font-size:clamp(10px,3.4cqw,13px)}
+.tevo{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 5px;margin-top:6px;font-size:12px;font-weight:700}.tevo em{background:#23a99d!important;margin:0!important}#unit .tskill .tevo b{display:inline;margin:0;font-size:14px}

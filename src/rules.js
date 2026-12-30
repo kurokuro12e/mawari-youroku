@@ -6,6 +6,15 @@ export const START = { x: 0, z: 9.5, rot: Math.PI };
 // 鍵を持つ仲間は party.hp に体力の割合で入る（鍵＝約束の証。1体に1本）。order は輪に通した6本の順
 // はじめは誰もいない（輪の6枠は null）。長老から相棒を1体もらい、旅で出会った妖で枠をうめていく
 const FILL = [1, 0, 2, 4, 3, 5];                                // あいた枠をうめる順: 前の真ん中から
+// いまの姿。form は進化した回数（0=はじめの姿）
+export const formOf = (s, id) => s.party.form[id] || 0;
+export function unitOf(s, id) { const u = UNITS[id], f = formOf(s, id); return f ? { ...u, ...u.evo[f - 1] } : u; }
+export const nextForm = (s, id) => UNITS[id].evo?.[formOf(s, id)] || null;
+export const readyToEvolve = (s) => Object.keys(s.party.hp).find((id) => s.lv >= (nextForm(s, id)?.lv ?? Infinity)) || null;
+export function evolve(s, id) {                                 // 1段ずつ。レベルが足りなければ何も変えない
+  const n = nextForm(s, id); if (!(id in s.party.hp) || !n || s.lv < n.lv) return { ok: false };
+  const from = unitOf(s, id); s.party.form[id] = formOf(s, id) + 1; s.party.hp[id] = 1; return { ok: true, from, to: unitOf(s, id) };
+}
 export const teamSize = (s) => s.party.order.filter(Boolean).length;
 export function join(s, id) {                                   // 仲間になる。枠があいていれば、そのまま隊に入る
   if (!(id in UNITS) || id in s.party.hp) return null;
@@ -20,10 +29,10 @@ export function chooseStarter(s, id) {                          // 一度だけ
 
 export function newState() {
   return {
-    v: 6, partner: null, lv: 1, exp: 0, gold: 60,
+    v: 7, partner: null, lv: 1, exp: 0, gold: 60,
     items: { kizu: 1 }, equip: { weapon: null, armor: null, charm: null },
     quest: { orbs: { step: 0, got: [], claimed: false }, nushi: { step: 0, claimed: false } },
-    party: { order: [null, null, null, null, null, null], hp: {}, met: {} }, wins: 0,
+    party: { order: [null, null, null, null, null, null], hp: {}, met: {}, form: {} }, wins: 0,
     pos: { ...START }, sound: 0.8, time: 0,
   };
 }
@@ -58,7 +67,7 @@ export function use(s, id) {
   if (!weak) return { ok: false, msg: 'みんな元気です。' };
   s.party.hp[weak] = Math.min(1, s.party.hp[weak] + it.heal / unitStats(s, weak).max);
   add(s, id, -1);
-  return { ok: true, msg: `${UNITS[weak].name}が元気になった！` };
+  return { ok: true, msg: `${unitOf(s, weak).name}が元気になった！` };
 }
 
 // 同じものをもう一度えらぶと外す。品物は持ち物に残し、数は変えない
@@ -128,11 +137,11 @@ export function gainExp(s, n) {
   return up;
 }
 export function unitStats(s, id) {
-  const u = UNITS[id], n = s.lv - 1, b = stats(s);
-  return { rank: u.rank, max: Math.round((u.hp + u.hpUp * n) * (id === s.partner ? 1.3 : 1)), atk: u.atk + u.atkUp * n + b.atk, mag: u.mag + u.magUp * n + b.atk, spd: u.spd * 20, def: u.def + u.defUp * n + b.def };
+  const u = unitOf(s, id), k = u.k || 1, n = s.lv - 1, b = stats(s);
+  return { rank: u.rank, max: Math.round((u.hp + u.hpUp * n) * k * (id === s.partner ? 1.3 : 1)), atk: (u.atk + u.atkUp * n) * k + b.atk, mag: (u.mag + u.magUp * n) * k + b.atk, spd: u.spd * 20, def: (u.def + u.defUp * n) * k + b.def };
 }
 export function battleParty(s) {
-  return s.party.order.map((id) => { if (!id) return null; const t = unitStats(s, id); return { id, ...t, pal: id === s.partner, hp: Math.max(1, Math.round(t.max * s.party.hp[id])) }; });
+  return s.party.order.map((id) => { if (!id) return null; const t = unitStats(s, id); return { id, u: unitOf(s, id), form: formOf(s, id), ...t, pal: id === s.partner, hp: Math.max(1, Math.round(t.max * s.party.hp[id])) }; });
 }
 // allies: 戦闘が終わったときの [{id, hp, max}]。1つの戦闘につき一度だけ呼ぶ（token で二重取得を防ぐ）
 export function finishBattle(s, { result, allies, foes, order, token }, rnd = Math.random) {
@@ -179,5 +188,5 @@ export function placeKey(s, id, slot) {
   const o = s.party.order, a = o.indexOf(id), was = o[slot];
   if (!(id in s.party.hp) || !(slot >= 0 && slot < 6) || was === id) return { ok: false, msg: '入れかえできません。' };
   o[slot] = id; if (a >= 0) o[a] = was;
-  return { ok: true, msg: a >= 0 ? '輪の順をかえた！' : `${UNITS[id].name}を隊に入れた！` };
+  return { ok: true, msg: a >= 0 ? '輪の順をかえた！' : `${unitOf(s, id).name}を隊に入れた！` };
 }

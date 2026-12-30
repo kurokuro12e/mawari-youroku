@@ -72,6 +72,6 @@ ok(await G(() => game.foes.list[0].dead > 0 && game.hero.obj.parent && game.hero
 // 2体と、敗北
 await G(() => { const f = game.foes.list.find((q) => q.d.foes.length > 1); game.fight(f, false); }); await p.waitForFunction(() => game.mode === 'battle'); await idle(2600); await shot('two'); await p.locator('#bAim').click(); ok(await G(() => game.view.b.target) === 1, 'ねらいを変える');
 await G(() => { game.view.b.allies.forEach((a, i) => i && game.view.b.hurt(a, 999)); game.view.b.hurt(game.view.b.allies[0], 999); }); await p.waitForFunction(() => game.mode === 'walk', null, { timeout: 15000 }); await idle(400);
-ok(await G(() => game.s.party.hp.tomori === 1 && game.hero.p.z > -5), '負けると里へもどる'); await shot('lose');
+ok(await G(() => game.s.party.hp.chochiko === 1 && game.hero.p.z > -5), '負けると里へもどる'); await shot('lose');
 await G(() => { game.fight(game.foes.list[2], false); }); await p.waitForFunction(() => game.mode === 'battle'); await idle(900); await G(() => { Math.random = () => 0.1; }); await p.locator('#flee').click(); await p.waitForFunction(() => game.mode === 'walk', null, { timeout: 9000 }); ok(true, '逃げられる');
 ok(!errs.length, 'エラーなし ' + errs.slice(0, 3).join(' | ')); await br.close(); await srv.close();

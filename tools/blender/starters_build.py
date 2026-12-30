@@ -7,7 +7,7 @@ from mathutils.bvhtree import BVHTree
 from chara_parts import INK, hexc
 from geo import A, path, spline, sweep
 from chara_parts import tri
-from youkai_kit import cheek, decal, eyes, flame_mark, gem, melt, orb, oval, out, paint, ring, smile, tube
+from youkai_kit import cheek, decal, eyes, flame_mark, gem, melt, orb, oval, out, paint, ring, smile, stroke, tube
 
 GOLD, IVORY = hexc("ffc02e"), hexc("fff3d6")
 
@@ -30,41 +30,6 @@ def curl_mark(c, d, q, turns=1.7):
     r, a = q * (.10 + .62 * k), k * turns * 2 * np.pi - 1.2
     p = c + x * (r * np.cos(a))[:, None] + y * (r * np.sin(a))[:, None] + d * (np.sqrt(q * q - r * r) * .97)[:, None]
     return gem(tri(sweep(p, d, .013 * np.minimum(1, (1.05 - k) * 4), .012, 4)), hexc("b9f05a"), 0)
-
-
-def tomori():
-    """トモリ: 提灯の口輪から炎がのぼる火の子。攻め。→ 進化したら、炎と金の輪が大きく育つ"""
-    BODY, FIRE, CORE, DARK = hexc("ff7a2f"), hexc("f2452b"), hexc("ffd23e"), hexc("6a2f58")
-    S = [orb((0, 0, .435), (.305, .270, .250), 14, 22), orb((0, .010, .185), (.195, .175, .165), 12, 18)]
-    for s in (1, -1):
-        S += [tube([(.13 * s, -.01, .245), (.215 * s, -.05, .200), (.250 * s, -.085, .165)], [.060, .060, .062]), orb((.258 * s, -.092, .158), (.066, .066, .062)),
-              orb((.105 * s, -.040, .062), (.088, .120, .062), 9, 14), tube([(.185 * s, .02, .575), (.275 * s, .035, .680), (.315 * s, .030, .775)], [.085, .072, .010], flat=.62)]
-    S.append(tube([(0, .12, .13), (0, .235, .150), (.030, .285, .235), (0, .270, .315)], [.060, .062, .045, .006]))
-    P, T = melt(S, .0125, 9, 3200)
-    b = bv(P, T)
-    main = paint(P, T, BODY, [
-        (lambda p: np.minimum(p[:, 2] - .085, .062 - (.74 * np.abs(p[:, 0]) - .60 * p[:, 2]) + 3 * np.maximum(0, p[:, 2] - .30)), DARK),
-        (lambda p: np.where(p[:, 1] < -.02, (p[:, 0] / .125) ** 2 + ((p[:, 2] - .175) / .105) ** 2 - 1, 1.), IVORY),
-        (lambda p: np.where((np.abs(p[:, 0]) < .12) & (p[:, 1] > .10), np.linalg.norm(p - A([.012, .300, .306]), axis=1) - .062, np.where(np.abs(p[:, 0]) > .22, .695 - p[:, 2], 1.)), CORE)])
-    for s in (1, -1):
-        main += claws((.105 * s, -.150, .050), .040, .019) + claws((.270 * s, -.150, .150), .030, .015, ln=.036, k=(-.5, .5))
-    main += [gem(ring((0, .015, .672), .150, .026, .032, n=14), GOLD, .9), gem(orb((0, -.150, .668), (.040, .024, .046), 5, 8), hexc("ff4a3a"), .7)]
-    main += [decal(b, (0, .420), flame_mark(.105), .005, DARK, 1), decal(b, (0, .420), flame_mark(.084), .009, CORE, 1), decal(b, (0, .408), flame_mark(.044), .013, FIRE, 1)]
-    main += smile(b, .345, .050, .014) + [decal(b, (.030, .338), A([(-.012, .006), (.012, .008), (.002, -.022)]), .010, hexc("ffffff"), rings=1)]
-    main += [cheek(b, (.200 * s, .355), oval(.036, .021), hexc("ff4f4a")) for s in (1, -1)]
-    eye, shut = eyes(b, .118, .435, .076, .096, hexc("e8502e"), CORE, brow=(.565, .044, .010, hexc("8a2a2a")), dark=DARK)
-    curl = path([(0, .020, .640), (-.055, .050, .790), (-.030, .060, .930), (.070, .050, 1.010), (.155, .030, .960), (.140, .015, .885), (.085, .012, .890)], 24)
-    k = np.linspace(0, 1, 24)
-    F = [tri(sweep(curl, [0, -1, 0], spline([0, .16, .36, .58, .80, 1], [.120, .150, .118, .080, .050, .006], k), spline([0, .16, .36, .58, .80, 1], [.120, .130, .100, .068, .044, .006], k), 14)),
-         tube([(.09, .02, .66), (.165, .03, .760), (.165, .035, .850)], [.075, .056, .006]), tube([(-.10, .02, .66), (-.190, .035, .755), (-.215, .035, .850)], [.080, .058, .006]), tube([(.01, .10, .66), (.02, .155, .75), (0, .175, .85)], [.080, .060, .006])]
-    P, T = melt(F, .0115, 7, 1300)
-
-    def gold(p):                                                       # 巻いた先だけ金色に。まっすぐな線で切る
-        x, z = p[:, 0], p[:, 2]
-        return np.maximum.reduce([-((x + .02) * .94 + (z - 1.08) * .34), np.minimum(.905 - z, .078 - x), np.minimum(.857 - z, x - .150), .80 - z])
-    flame = paint(P, T, FIRE, [(gold, CORE),
-                               (lambda p: np.where(p[:, 1] < .05, np.abs(p[:, 0] + .020 + .25 * (p[:, 2] - .70)) - .30 * (.850 - p[:, 2]), 1.), hexc("ff9a2e"))], 1.15)
-    return {"tomori": main, "tomori@eye": eye, "tomori@shut": shut, "tomori@flame": flame}
 
 
 def dotema():
