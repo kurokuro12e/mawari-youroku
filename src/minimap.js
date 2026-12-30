@@ -1,0 +1,49 @@
+// 地図。小さい地図は主人公のまわり、ふれると島ぜんぶを大きく出す
+import { G, MARKS } from './land.js';
+
+const INK = '#2a1626', K = 4;                                      // K = 地図の絵の細かさ（1mあたり）
+const badge = { town: '#e2573f', tower: '#6a56b8', tree: '#1f8a4c', ring: '#8a7d9c', light: '#1f8f98', lake: '#2f7fd0', rocks: '#7d7a94', mill: '#c07a35', flower: '#e0609a' };
+// 目印の絵。24×24の中に白で描く
+const ICON = {
+  town: 'M12 3 2.500 11h3v9h13v-9h3zM10 20v-5h4v5z', tower: 'M12 1l6 6H6zM8 8h8l1.500 14h-11zM10.800 12v4h2.400v-4z', tree: 'M12 2a6 6 0 0 1 5.500 8A5 5 0 0 1 15 18h-1.500v4h-3v-4H9a5 5 0 0 1-2.500-8A6 6 0 0 1 12 2z',
+  ring: 'M12 2a9.500 9.500 0 1 0 .01 0zM12 7a4.700 4.700 0 1 1-.01 0z', light: 'M9 2h6l1 4H8zM8.800 7.500h6.400L17 22H7zM1.500 3l5 1.500v1L1.500 7zM22.500 3l-5 1.500v1l5 1.500z', lake: 'M2 8c3-4 5 3 9 0s6 3 11 0v4c-5 3-7-3-11 0s-6-3-9 0zM2 15c3-4 5 3 9 0s6 3 11 0v4c-5 3-7-3-11 0s-6-3-9 0z',
+  rocks: 'M2 21 6 11l3-2 2 3 2-10 5 2 4 17z', mill: 'M10.800 11 4 5l3-3 5 7.500L18 2l3 3-6.500 6 6.500 6-3 3-6-7.500L7 20l-3-3z', flower: 'M12 8.500a4 4 0 1 1 3.300 2.400 4 4 0 1 1-1.300 4.200 4 4 0 1 1-4 0 4 4 0 1 1-1.300-4.200A4 4 0 1 1 12 8.500z',
+};
+const path = {}; const icon = (id) => (path[id] ??= new Path2D(ICON[id]));
+function mark(g, id, x, y, r) {
+  g.save(); g.translate(x, y); g.lineWidth = r * 0.24; g.fillStyle = badge[id]; g.strokeStyle = INK; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.stroke();
+  g.lineWidth = r * 0.12; g.strokeStyle = '#fff'; g.beginPath(); g.arc(0, 0, r * 0.88, 0, 7); g.stroke();
+  const s = r * 1.24 / 24; g.scale(s, s); g.translate(-12, -12); g.fillStyle = '#fff'; g.fill(icon(id), 'evenodd'); g.restore();
+}
+function star(g, x, y, r, t) {                                     // もくてきの場所
+  const q = r * (1 + 0.10 * Math.sin(t * 5)); g.save(); g.translate(x, y); g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? q * 0.5 : q; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.closePath();
+  g.lineJoin = 'round'; g.lineWidth = r * 0.62; g.strokeStyle = INK; g.stroke(); g.lineWidth = r * 0.26; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#ff3b30'; g.fill(); g.restore();
+}
+function you(g, x, y, rot, yaw, u) {                                // 主人公: 見ている方の扇と、体の向きの矢印
+  g.save(); g.translate(x, y); g.save(); g.rotate(-yaw); const f = g.createRadialGradient(0, 0, 0, 0, 0, 46 * u); f.addColorStop(0, '#fffc'); f.addColorStop(1, '#fff0'); g.fillStyle = f; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 46 * u, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5); g.fill(); g.restore();
+  g.rotate(-rot + Math.PI); g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -15 * u); g.lineTo(11 * u, 11 * u); g.lineTo(0, 5 * u); g.lineTo(-11 * u, 11 * u); g.closePath();
+  g.lineWidth = 9 * u; g.strokeStyle = INK; g.stroke(); g.lineWidth = 5 * u; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#ffb400'; g.fill(); g.restore();
+}
+export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
+  const b = c.getBoundingClientRect(), u = Math.min(devicePixelRatio || 1, 2), W = Math.round(b.width * u), H = Math.round(b.height * u); if (!W || !H) return;
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const g = c.getContext('2d'), sc = big ? Math.min(W / 252, H / 252) : W / 62, ox = big ? 0 : p.x, oz = big ? -66 : p.z;   // 小さい地図は横62m分
+  const X = (x) => W / 2 + (x - ox) * sc, Z = (z) => H / 2 + (z - oz) * sc;
+  g.fillStyle = '#2c74c8'; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = true;
+  g.drawImage(img, X(G.x0), Z(G.z0), img.width / K * sc, img.height / K * sc);
+  const dot = (x, z, col, r) => { g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = 2.4 * u; g.beginPath(); g.arc(X(x), Z(z), r * u, 0, 7); g.fill(); g.stroke(); };
+  if (!big) { for (const q of marks.blocks) { g.fillStyle = q.c; g.strokeStyle = INK; g.lineWidth = 2 * u; g.beginPath(); if (q.r) g.arc(X(q.x), Z(q.z), q.r * sc, 0, 7); else g.rect(X(q.x - q.w / 2), Z(q.z - q.d / 2), q.w * sc, q.d * sc); g.fill(); g.stroke(); } for (const n of marks.people) dot(n.x, n.z, '#fff', 3.6); }
+  for (const f of marks.foes) dot(f.x, f.z, '#a03be0', big ? 2.6 : 4.6);
+  const edge = (x, z, m) => { const px = X(x), pz = Z(z), cx = Math.min(W - m, Math.max(m, px)), cz = Math.min(H - m, Math.max(m + (px > W - 36 * u && m < 36 * u ? 22 * u : 0), pz)); return [cx, cz, cx !== px || cz !== pz]; };
+  const names = [];
+  for (const m of MARKS) {
+    const near = Math.hypot(m.x - p.x, m.z - p.z), [x, z, off] = edge(m.x, m.z, 15 * u);
+    if (!big && ((off && m.id !== 'town' && m.id !== 'tower') || (m.id === 'town' && near < 26))) continue;     // 見えない所にある里と塔は、ふちに出す
+    mark(g, m.id, x, z, (big ? 12 : off ? 11 : 14) * u); if (big) names.push([m.name, x, z, m.id]);
+  }
+  for (const o of marks.goals) { const [x, z, off] = edge(o.x, o.z, (big ? 14 : 36) * u); star(g, x, z, (big ? 8 : off ? 9 : 11) * u, t); }
+  g.font = `900 ${12 * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round';
+  for (const [n, x, z, id] of names) { const w = g.measureText(n).width / 2 + 4 * u, tx = id === 'mill' ? x - w - 15 * u : Math.min(W - w, Math.max(w, x)), dy = id === 'mill' ? 4 : 25; g.lineWidth = 4.5 * u; g.strokeStyle = '#fff'; g.strokeText(n, tx, z + dy * u); g.fillStyle = INK; g.fillText(n, tx, z + dy * u); }
+  you(g, X(p.x), Z(p.z), rot, yaw, u * (big ? 0.85 : 1.1));
+  g.font = `900 ${11 * u}px Mawari, sans-serif`; g.fillStyle = INK; g.beginPath(); g.arc(W - 14 * u, 14 * u, 10 * u, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText('北', W - 14 * u, 18 * u);
+}

@@ -3,7 +3,6 @@ import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST, UNITS, KEYS, STARTERS } from './d
 import { keySvg } from './keys.js';
 import { count, stats, keysOf, unitStats } from './rules.js';
 import { sfx } from './audio.js';
-import { MAP, streamZ } from './world.js';
 
 export const art = { faces: {} };
 export const $ = (id) => document.getElementById(id);
@@ -28,7 +27,7 @@ export function goalText(s) {
   return b === 0 ? '長老トウジと話す' : b === 1 ? '塔のふもとで、大風のヌシをしずめる' : '第一章おしまい（つづきは制作中）';
 }
 export function hud(s) {
-  set('lv', String(s.lv)); set('gold', String(s.gold));
+  set('gold', String(s.gold));
   const g = $('goal'), t = goalText(s);
   if (g.dataset.t !== t) { g.dataset.t = t; g.replaceChildren(el('b', '', 'もくてき'), el('span', '', t)); }
 }
@@ -158,24 +157,3 @@ export function starterSheet(onSel) {
   });
 }
 export const innText = `一晩 ${INN_PRICE}G。仲間みんなが元気になり、ここまでを記録します。`;
-
-// ---- 周辺の地図（地面の絵を切り出して使う）
-export function drawMap(ground, p, rot, marks) {
-  const c = $('map'), g = c.getContext('2d'), W = c.width, H = c.height, k = 20, view = 30, sc = W / view;
-  const sx = (p.x - view / 2 - MAP.x0) * k, sz = (p.z - view * H / W / 2 - MAP.z0) * k;
-  g.fillStyle = '#5fae52'; g.fillRect(0, 0, W, H);
-  g.drawImage(ground, sx, sz, view * k, view * k * H / W, 0, 0, W, H);
-  const X = (x) => W / 2 + (x - p.x) * sc, Z = (z) => H / 2 + (z - p.z) * sc;
-  g.strokeStyle = '#4fb6e6'; g.lineWidth = 4.4 * sc; g.beginPath(); for (let x = p.x - 18; x <= p.x + 18; x += 2) g.lineTo(X(x), Z(streamZ(x))); g.stroke();
-  for (const b of marks.blocks) { g.fillStyle = b.c; g.strokeStyle = '#2a1626'; g.lineWidth = 4; g.beginPath(); if (b.r) g.arc(X(b.x), Z(b.z), b.r * sc, 0, 7); else g.rect(X(b.x - b.w / 2), Z(b.z - b.d / 2), b.w * sc, b.d * sc); g.fill(); g.stroke(); }
-  const pin = (x, z, col, r, clampTo) => {
-    let px = X(x), pz = Z(z);
-    if (clampTo) { const m = 20; px = Math.min(W - m, Math.max(m, px)); pz = Math.min(H - m, Math.max(m, pz)); }
-    g.fillStyle = col; g.strokeStyle = '#2a1626'; g.lineWidth = 5; g.beginPath(); g.arc(px, pz, r, 0, 7); g.stroke(); g.fill();
-  };
-  for (const n of marks.people) pin(n.x, n.z, '#fff6e0', 7);
-  for (const f of marks.foes || []) if (Math.abs(f.x - p.x) < view / 2 && Math.abs(f.z - p.z) < view / 2) pin(f.x, f.z, '#8a4fc0', 8);
-  for (const o of marks.goals) pin(o.x, o.z, '#e2573f', 12, true);
-  g.save(); g.translate(W / 2, H / 2); g.rotate(-rot + Math.PI);
-  g.fillStyle = '#f2b638'; g.strokeStyle = '#2a1626'; g.lineWidth = 6; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -17); g.lineTo(13, 13); g.lineTo(0, 6); g.lineTo(-13, 13); g.closePath(); g.stroke(); g.fill(); g.restore();
-}

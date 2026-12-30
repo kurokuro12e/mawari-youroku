@@ -51,7 +51,7 @@ export function talk(id, s) {
         lines: ['見なさい、六つ輪がまわりはじめた。……じゃが、風がまだおさまらん。', '大風のもとは、北の塔のふもとにおる「大風のヌシ」。胸の大ぶくろに風をためこむ、嵐の怪鳥じゃ。', 'ヌシが風を吸いこみはじめたら、わざをぶつけて、ふくろをしぼませるのじゃ。'],
         ask: { text: '大風のヌシをしずめに行きますか？', yes: 'nushi', yesLabel: '引き受ける', noLabel: 'したくする', no: ['うむ。鍵の順をととのえ、宿で休んでからでもよい。'] },
       };
-      if (s.quest.nushi.step === 1) return { lines: ['ヌシは塔のふもとじゃ。道なりに、北へ北へと進むのじゃぞ。', '風を吸いこんだら、わざじゃ。わすれるでないぞ。'] };
+      if (s.quest.nushi.step === 1) return { lines: ['ヌシは塔のふもとじゃ。遠くからでも見える、いちばん高い塔をめざすのじゃぞ。', '風を吸いこんだら、わざじゃ。わすれるでないぞ。'] };
       return { lines: ['風が、やさしくなったのう。おぬしと、六つの鍵のおかげじゃ。', '塔の上の灯りが、ひとつともっておった。……つぎの道が、ひらくのかもしれん。'] };
     case 'mio':
       if (q.step === 0) return { lines: ['ねえねえ、腰の大きな輪っか、なあに？ 鍵がじゃらじゃら！', '長老さまが、あなたをさがしてたよ。むらさきの屋根のおうち！'] };
@@ -59,7 +59,7 @@ export function talk(id, s) {
       return { lines: [s.quest.nushi.step === 2 ? 'そよ風、きもちいいね！ トモリの火も、ゆらゆらしてる！' : '六つ輪、きらきらしてる！ ありがとう！'] };
     case 'guard':
       if (q.step === 1) return { lines: ['玉さがしか、ごくろうさん。', q.got.includes('tou') ? '塔まで行って帰ってきたのか。たいした足だ。' : '道なりに橋をわたって、ずっと北へ行くと塔がある。ふもとで何か光っていたぞ。'] };
-      return { lines: ['ここから先は「そよぎ野」だ。', '道にそって行けば、まよわない。つかれたら宿で休めよ。'] };
+      return { lines: ['ここから先は「そよぎ野」だ。', '道からはずれて、草原も森も川の中も、好きに歩いていい。高い塔や千年樹が目じるしだ。つかれたら宿で休めよ。'] };
     case 'farmer':
       if (q.step === 1 && !q.got.includes('mori')) return { lines: ['風車の羽根に、赤い玉がこつんと当たってねえ。', '川向こうの、西の森のほうへころがっていったよ。'] };
       return { lines: ['いい風だねえ。今日は粉がよくひけるよ。'] };
@@ -119,5 +119,17 @@ export const SPAWNS = [
   { id: 't3', kind: 'togemari', x: -4, z: -76, move: 'chase', foes: ['togemari', 'togemari'] },
   { id: 'f1', kind: 'fuwagumo', x: -8, z: -40, move: 'flee', foes: ['fuwagumo'] },
   { id: 'f2', kind: 'fuwagumo', x: 17, z: -76, move: 'flee', foes: ['fuwagumo', 'fuwagumo'] },
+  { id: 'k3', kind: 'kinoko', x: -48, z: -78, move: 'roam', foes: ['kinoko', 'kinoko'] },
+  { id: 'k4', kind: 'kinoko', x: 30, z: 31, move: 'roam', foes: ['kinoko'] },
+  { id: 'k5', kind: 'kinoko', x: -26, z: -140, move: 'roam', foes: ['kinoko', 'togemari'] },
+  { id: 'k6', kind: 'kinoko', x: 82, z: -104, move: 'roam', foes: ['kinoko', 'kinoko'] },
+  { id: 't4', kind: 'togemari', x: -40, z: -30, move: 'chase', foes: ['togemari'] },
+  { id: 't5', kind: 'togemari', x: 46, z: -72, move: 'chase', foes: ['togemari', 'fuwagumo'] },
+  { id: 't6', kind: 'togemari', x: 40, z: -118, move: 'chase', foes: ['togemari', 'togemari'] },
+  { id: 't7', kind: 'togemari', x: -76, z: -44, move: 'chase', foes: ['togemari', 'kinoko'] },
+  { id: 'f3', kind: 'fuwagumo', x: 62, z: -46, move: 'flee', foes: ['fuwagumo', 'fuwagumo'] },
+  { id: 'f4', kind: 'fuwagumo', x: 38, z: 14, move: 'flee', foes: ['fuwagumo'] },
+  { id: 'f5', kind: 'fuwagumo', x: -58, z: 22, move: 'flee', foes: ['fuwagumo'] },
+  { id: 'f6', kind: 'fuwagumo', x: 12, z: -138, move: 'flee', foes: ['fuwagumo', 'kinoko'] },
   { id: 'nushi', kind: 'kazenushi', x: NUSHI.x, z: NUSHI.z, move: 'stay', foes: ['kazenushi'], boss: true },
 ];

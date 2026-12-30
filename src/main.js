@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { toonLights, toonMaterial, outlineUniforms } from './toon.js';
+import { toonLights, toonMaterial, outlineUniforms, heroCut } from './toon.js';
 import { dressCharacter } from './chara.js';
-import { World, heightAt, areaName } from './world.js';
+import { World, heightAt, areaName, wet, inTown } from './world.js';
 import { Input } from './input.js';
 import { NPCS, QUEST, NUSHI, talk } from './data.js';
 import { setYoukai } from './youkai.js';
@@ -13,6 +13,7 @@ import { Stage, BattleView } from './battleview.js';
 import { UNITS, ITEMS, KEYS, STARTERS } from './data.js';
 import { keySvg } from './keys.js';
 import * as R from './rules.js';
+import { drawMap } from './minimap.js';
 import { Saver } from './save.js';
 import { startAudio, setVolume, sfx, music, musicState, pauseAudio } from './audio.js';
 import * as ui from './ui.js';
@@ -30,8 +31,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fdcf7);
-scene.fog = new THREE.Fog(0xb4e4f2, 42, 118);
-const cam = new THREE.PerspectiveCamera(39, 1, 0.3, 230);
+scene.fog = new THREE.Fog(0xb4e4f2, 70, 300);
+const cam = new THREE.PerspectiveCamera(39, 1, 0.3, 460);
 const { key } = toonLights(scene, 1024);
 Object.assign(key.shadow.camera, { left: -13, right: 13, top: 15, bottom: -11, near: 1, far: 50 });
 key.shadow.camera.updateProjectionMatrix();
@@ -41,7 +42,7 @@ function resize() {
   cam.aspect = b.width / b.height; cam.updateProjectionMatrix();
   if (pick) pick.resize(cam.aspect);
   if (stage) { stage.cam.aspect = cam.aspect; stage.cam.updateProjectionMatrix(); view.resize(); }
-  outlineUniforms.uRes.value.set(b.width, b.height);
+  outlineUniforms.uRes.value.set(b.width, b.height); renderer.getDrawingBufferSize(heroCut.uFB.value);
 }
 addEventListener('resize', resize);
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ui.toast('画面の表示が止まりました。ページを読み込み直してください', true); });
@@ -100,7 +101,7 @@ async function boot() {
   place(R.START); title();
   let last = performance.now();
   renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); mode === 'pick' ? renderer.render(stage.scene, pick.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
-  Object.assign(window, { game: { musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, ready: true } });
+  Object.assign(window, { game: { wet, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, ready: true } });
 }
 
 function place(p) {
@@ -169,7 +170,7 @@ async function speak(n) {
       world.setOrbs(s.quest.orbs, QUEST.orbs); place({ x: 0.6, z: 4.6, rot: Math.PI }); focus = null; wheelShot = true; save(true); refresh(); $('fade').className = ''; await wait(500);
       sfx('clear'); hero.play('cheer'); hero.mood = 2;
       await ui.say('', `六つ輪に玉がもどった！ ${r.msg}`);
-      if (r.up) await ui.say('', `レベルが${s.lv}に上がった！ 隊のみんなに力がわいてくる。`);
+      if (r.up) await ui.say('', `隊のみんなのレベルが${s.lv}に上がった！ 妖たちに力がわいてくる。`);
       hero.mood = 0; hero.play('idle'); wheelShot = false;
     }
   }
@@ -204,13 +205,13 @@ async function fight(f, first) {
   if (result === 'win' && boss) {
     foes.beaten(f); foes.calm(4); const c = R.claimNushi(s);
     await ui.say(NUSHI.name, 'プシュウウ……。……ああ、からだが、かるい。'); await ui.say(NUSHI.name, 'ひとりでためこんで、くるしかったんだ。風は、みんなに返すよ。');
-    if (c.ok) { sfx('clear'); await ui.say('', `大風がやんだ！ ${c.msg}`); if (c.up) await ui.say('', `レベルが${s.lv}に上がった！ 隊のみんなが強くなった。`); }
+    if (c.ok) { sfx('clear'); await ui.say('', `大風がやんだ！ ${c.msg}`); if (c.up) await ui.say('', `隊のみんなのレベルが${s.lv}に上がった！ 妖たちが強くなった。`); }
     await ui.say('', '第一章「大風と六つの鍵」　おしまい');
   } else if (result === 'win') {
     foes.beaten(f); foes.calm(2);
     await ui.say('', `${r.gold}ゴールドと、けいけん${r.exp}を手に入れた！`);
     for (const id of r.drops) await ui.say('', `${ITEMS[id].name}をひろった！`);
-    if (r.up) { sfx('quest'); await ui.say('', `レベルが${s.lv}に上がった！ 隊のみんなが強くなった。`); }
+    if (r.up) { sfx('quest'); await ui.say('', `隊のみんなのレベルが${s.lv}に上がった！ 妖たちが強くなった。`); }
     if (r.friend) {
       const k = r.friend, g = $('keyget'); await ui.say(UNITS[k].name, UNITS[k].friend);
       g.innerHTML = keySvg(k); g.hidden = false; sfx('clear'); await ui.say('', `約束の証に「${KEYS[k].name}」をもらった！`);
@@ -224,6 +225,7 @@ async function fight(f, first) {
 }
 $('talk').addEventListener('pointerdown', (e) => { e.stopPropagation(); ui.talkNext(); });
 $('bottom').addEventListener('pointerdown', (e) => { if ((mode === 'battle' || (mode === 'talk' && !$('play').hidden)) && !$('talk').hidden) { e.preventDefault(); ui.talkNext(); } });
+$('mapbox').onclick = () => { if (mode !== 'walk') return; const on = $('play').classList.toggle('big'); sfx(on ? 'ok' : 'back'); $('mapbox').setAttribute('aria-label', on ? '地図をとじる' : '地図を大きくする'); input.reset(); mapT = 1; };
 $('act').onclick = () => { if (mode === 'walk' && near) speak(near); };
 $('menu').onclick = async () => {
   if (mode !== 'walk') return;
@@ -238,23 +240,27 @@ addEventListener('visibilitychange', () => pauseAudio(document.hidden)); addEven
 for (const t of ['visibilitychange', 'pagehide']) addEventListener(t, () => { if (mode === 'walk' && (document.hidden || t === 'pagehide')) save(); });
 
 // ---- カメラ: 後ろ斜め上から追う。上画面を横になぞると見回せる
-const camState = { yaw: 0, pitch: 0.31, dist: 7.6 };
+const camState = { yaw: 0, tilt: 0, pitch: 0.31, dist: 7.6 };
 let snap = true, focus = null, wheelShot = false, titleT = 0;
-const look = new THREE.Vector3(), eye = new THREE.Vector3(), wantL = new THREE.Vector3(), wantE = new THREE.Vector3();
+const mid = new THREE.Vector3(), look = new THREE.Vector3(), eye = new THREE.Vector3(), wantL = new THREE.Vector3(), wantE = new THREE.Vector3();
 function camera(dt) {
   const h = hero.obj.position;
   if (mode === 'title') {
     titleT += dt; const a = 0.38 * Math.sin(titleT * 0.09);
     wantL.set(0, 4.3, -6); wantE.set(Math.sin(a) * 17, 4.6, 13.5 + Math.cos(a) * 3);
   } else if (wheelShot) { wantL.set(0.4, 0.95, 1); wantE.set(-2.6, 3.0, 13.2); } else {
-    camState.yaw -= input.look; input.look = 0;
+    camState.yaw -= input.look; camState.tilt = Math.min(0.5, Math.max(-0.3, camState.tilt + input.tilt)); input.look = input.tilt = 0;
     let { pitch } = camState, dist = camState.dist;
-    if (focus) { dist = 5.4; pitch = 0.27; }
+    let rise = 0;
+    if (!inTown(h.x, h.z, 1.5)) { const a = 15; rise = Math.min(0.42, Math.max(-0.22, (heightAt(h.x - Math.sin(camState.yaw) * a, h.z - Math.cos(camState.yaw) * a) - h.y) / a)); pitch = 0.19 - rise * 0.55; }
+    pitch += camState.tilt; // 野では、遠くの目印が見えるように低くかまえる
+    let up = 1.0 + (0.31 - Math.min(0.31, pitch + rise * 0.55)) * 6 + rise * 1.7;
+    if (focus) { up = 1.0; dist = 5.4; pitch = 0.27; }
     const at = (p) => [h.x + Math.sin(camState.yaw) * Math.cos(p) * dist, h.y + 1.0 + Math.sin(p) * dist, h.z + Math.cos(camState.yaw) * Math.cos(p) * dist];
     for (let i = 0; i < 6 && pitch < 1.3 && world.blocked(h.x, h.y + 1.2, h.z, ...at(pitch)); i++) pitch += 0.16;
     wantE.set(...at(pitch)); wantE.y = Math.max(wantE.y, heightAt(wantE.x, wantE.z) + 0.8);
     const f = pitch > 0.6 ? 0.4 : 2.3;
-    wantL.set(h.x - Math.sin(camState.yaw) * f, h.y + 1.0, h.z - Math.cos(camState.yaw) * f);
+    wantL.set(h.x - Math.sin(camState.yaw) * f, h.y + up, h.z - Math.cos(camState.yaw) * f);
     if (focus) {                                               // 二人が並んで見える横から。手前がふさがっていない側を選ぶ
       const o = focus.obj.position, mx = (h.x + o.x) / 2, mz = (h.z + o.z) / 2, a = Math.atan2(h.x - o.x, h.z - o.z);
       const spots = [0.95, -0.95, 0.5, -0.5].map((k) => [mx + Math.sin(a + k) * 5.3, h.y + 2.0, mz + Math.cos(a + k) * 5.3]);
@@ -263,13 +269,14 @@ function camera(dt) {
     }
   }
   const k = snap ? 1 : 1 - Math.exp(-dt * 6); snap = false;
-  look.lerp(wantL, k); eye.lerp(wantE, k); cam.position.copy(eye); cam.lookAt(look);
+  look.lerp(wantL, k); eye.lerp(wantE, k); cam.position.copy(eye); cam.lookAt(look); cam.updateMatrixWorld();
+  mid.set(h.x, h.y + 0.75, h.z).project(cam); heroCut.uHC.value.set(mid.x / 2 + 0.5, mid.y / 2 + 0.5);
   const c = mode === 'title' || wheelShot ? look : h;
   key.target.position.set(c.x, c.y, c.z - 2); key.position.set(c.x - 9, c.y + 19, c.z + 11);
 }
 
 let mapT = 0, stepT = 0;
-const BLOCKS = [{ x: -10.5, z: -6.6, w: 5.6, d: 4.4, c: '#e2573f' }, { x: 10.8, z: -6, w: 4.8, d: 4, c: '#4b7fc4' }, { x: -11.5, z: 9, r: 2.7, c: '#7d62b8' }, { x: 12, z: 7, w: 3.8, d: 3.4, c: '#35a29a' }, { x: -6, z: -13.6, w: 3.4, d: 3.8, c: '#7d62b8' }, { x: 7.2, z: -13.6, w: 3.8, d: 3.4, c: '#35a29a' }, { x: 0, z: 0, r: 1.6, c: '#f2b638' }, { x: 2, z: -91, r: 3.4, c: '#a19db8' }, { x: -14, z: -34, r: 1.8, c: '#fff0cf' }, { x: -1.5, z: -49, w: 2.8, d: 6, c: '#c98a52' }];
+const BLOCKS = [{ x: -10.5, z: -6.6, w: 5.6, d: 4.4, c: '#e2573f' }, { x: 10.8, z: -6, w: 4.8, d: 4, c: '#4b7fc4' }, { x: -11.5, z: 9, r: 2.7, c: '#7d62b8' }, { x: 12, z: 7, w: 3.8, d: 3.4, c: '#35a29a' }, { x: -6, z: -13.6, w: 3.4, d: 3.8, c: '#7d62b8' }, { x: 7.2, z: -13.6, w: 3.8, d: 3.4, c: '#35a29a' }, { x: 0, z: 0, r: 1.6, c: '#f2b638' }];
 function goals() {
   const q = s.quest.orbs;
   if (q.step === 1 && q.got.length < 3) return QUEST.orbs.filter((o) => !q.got.includes(o.id));
@@ -279,13 +286,14 @@ function goals() {
 function tick(dt) {
   if (mode === 'pick') { ui.talkTick(dt); pick.tick(dt); return; }
   if (mode === 'battle') { ui.talkTick(dt); view.tick(dt); return; }
-  world.update(dt, cam.position, mode === 'title' ? null : hero.p); ui.talkTick(dt);
+  world.update(dt, cam.position, mode === 'title' ? null : hero.p, look); ui.talkTick(dt);
   if (mode === 'walk') {
     s.time += dt;
     const [mx, my] = input.move, m = Math.hypot(mx, my);
     if (m > 0.05) {
       const c = Math.cos(camState.yaw), n = Math.sin(camState.yaw), dx = mx * c + my * n, dz = -mx * n + my * c;
-      hero.speed += ((input.dash ? 7.2 : m > 0.62 ? 3.8 : 2.2) - hero.speed) * Math.min(1, dt * 10);   // ふつうは歩き、ダッシュを押している間だけ走る
+      const w = wet(hero.p.x, hero.p.z), slow = w > 0.12 ? 1 - 0.42 * Math.min(1, w / 0.8) : 1;   // 水の中は少しゆっくり
+      hero.speed += ((input.dash ? 7.2 : m > 0.62 ? 3.8 : 2.2) * slow - hero.speed) * Math.min(1, dt * 10);   // ふつうは歩き、ダッシュを押している間だけ走る
       hero.rot = turn(hero.rot, Math.atan2(dx, dz), Math.min(1, dt * 13));
       const v = hero.speed * dt / m; hero.p.x += dx * v; hero.p.z += dz * v; world.resolve(hero.p);
       const run = hero.speed > 4.6; hero.play(run ? 'run' : 'walk', 0.14); hero.acts?.[run ? 'run' : 'walk']?.setEffectiveTimeScale(run ? hero.speed / 7.2 : 0.6 + hero.speed * 0.2);
@@ -307,6 +315,6 @@ function tick(dt) {
     p.rot = turn(p.rot, p.busy ? Math.atan2(hero.p.x - p.d.x, hero.p.z - p.d.z) : p.d.rot, Math.min(1, dt * 7)); p.obj.rotation.y = p.rot; p.update(dt);
   }
   camera(dt);
-  if ((mapT += dt) > 0.1 && !$('play').hidden) { mapT = 0; ui.drawMap(world.map, hero.p, hero.rot, { blocks: BLOCKS, people: NPCS, foes: foes.list.filter((f) => f.dead <= 0 && foes.open(f)).map((f) => f.p), goals: goals() }); }
+  if ((mapT += dt) > 0.1 && !$('play').hidden) { mapT = 0; drawMap($('map'), world.map, hero.p, hero.rot, camState.yaw, { blocks: BLOCKS, people: NPCS, foes: foes.list.filter((f) => f.dead <= 0 && foes.open(f)).map((f) => f.p), goals: goals() }, $('play').classList.contains('big'), world.t); }
 }
 boot().catch((e) => { $('loading')?.replaceChildren(Object.assign(document.createElement('p'), { textContent: `はじめられませんでした（${e.message}）。読み込み直してください` })); console.error(e); });

@@ -80,6 +80,23 @@ export function addOutline(mesh, px, widthOf) {
   return o;
 }
 
+// 主人公の手前にかぶさる葉は、網目に抜いて姿を見せる
+export const heroCut = { uCut: { value: 0 }, uFB: { value: new THREE.Vector2(780, 928) }, uHC: { value: new THREE.Vector2(0.5, 0.4) } };
+export function seeThrough(m, from) {
+  const before = from?.onBeforeCompile || m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    before?.call(m, s, r); Object.assign(s.uniforms, heroCut);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vC;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvC = -(modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0)).z;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vC; uniform float uCut; uniform vec2 uFB; uniform vec2 uHC;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      { float vd = 1.0 / gl_FragCoord.w; vec2 q = (gl_FragCoord.xy / uFB - uHC) * vec2(1.0, 0.9);
+        float k = smoothstep(0.66, 0.48, length(q)) * step(vC, uCut + 0.5); k = max(k, smoothstep(3.4, 1.8, vd));
+        ivec2 b = ivec2(gl_FragCoord.xy) & 3; float t = float((b.x * 5 + b.y * 7 + b.x * b.y * 3) & 15) / 16.0;
+        ${from ? 'if (k > 0.03 || vC < 3.6) discard;' : 'if (k > t + 0.03) discard;'} }`);
+  };
+  m.customProgramCacheKey = () => 'see' + (from ? 'line' : 'mat');
+  return m;
+}
+
 export function toonLights(scene, shadowSize = 1024) {
   const hemi = new THREE.HemisphereLight(0xdfe6ff, 0xc9b4d8, 1.75);
   const key = new THREE.DirectionalLight(0xfff3dc, 2.1);

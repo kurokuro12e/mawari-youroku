@@ -454,6 +454,136 @@ def grass(a):
         a.add(bm, LEAF3 if i % 2 else LEAF, (x, y, 0), (0, t, 0), line=0)
 
 
+# 遠くの木。近くへ来ると上の細かい木に入れかわる
+@asset
+def tree_mid(a):
+    a.cyl(.22, .15, 1.3, TRUNK, (0, 0, 0), n=6)
+    a.blob(1.13, LEAF, (0, 0, 2.05), (1, 1, .92), .12, 2, 1, LEAF3)
+    a.blob(.62, LEAF, (.72, -.25, 1.55), (1, 1, .9), .1, 1, 2)
+    a.blob(.55, LEAF, (-.70, -.15, 1.62), (1, 1, .9), .1, 1, 3)
+
+
+@asset
+def tree2_mid(a):
+    a.cyl(.24, .17, 1.1, TRUNK, (0, 0, 0), n=6)
+    for z, r, k in ((1.65, 1.12, 4), (2.55, .84, 5), (3.25, .53, 6)):
+        a.blob(r, LEAF2, (0, 0, z), (1, 1, .78), .10, 1 if r < .6 else 2, k, LEAF)
+
+
+@asset
+def tree_far(a):
+    a.cyl(.2, .16, 1.3, TRUNK, (0, 0, 0), n=4)
+    a.blob(1.24, LEAF, (0, 0, 1.98), (1.12, 1.05, .92), .08, 1, 1, LEAF3)
+
+
+@asset
+def tree2_far(a):
+    a.cyl(.2, .17, 1.0, TRUNK, (0, 0, 0), n=4)
+    a.blob(1.16, LEAF2, (0, 0, 1.7), (1, 1, .8), .08, 1, 4)
+    a.blob(.80, LEAF2, (0, 0, 2.85), (1, 1, .95), .08, 1, 5, LEAF)
+
+
+# ---------------------------------------------------------------- 遠くから目ざす目印
+def limb(a, pts, r0, r1, col, n=12, m=10, line=1.0):
+    """なめらかに曲がって細くなる枝や根"""
+    pts = np.array(pts, float)
+    t = np.linspace(0, 1, len(pts))
+    u = np.linspace(0, 1, n)
+    c = np.stack([np.polyval(np.polyfit(t, pts[:, i], len(pts) - 1), u) for i in range(3)], 1)
+    d = np.gradient(c, axis=0)
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    ref = np.array([.31, .95, .05])
+    bm = bmesh.new()
+    rows = []
+    for i in range(n):
+        x = np.cross(d[i], ref)
+        x /= np.linalg.norm(x)
+        y = np.cross(d[i], x)
+        r = r0 + (r1 - r0) * u[i]
+        rows.append([bm.verts.new(c[i] + r * (np.cos(b) * x + np.sin(b) * y)) for b in np.linspace(0, 2 * np.pi, m, endpoint=False)])
+    for i in range(n - 1):
+        for j in range(m):
+            bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][(j + 1) % m], rows[i][(j + 1) % m]))
+    bm.faces.new(rows[-1])
+    bm.faces.new(rows[0][::-1])
+    return a.add(bm, col, angle=80, line=line)
+
+
+@asset
+def bigtree(a):
+    """千年樹。高さ約20m。根もとにしめ縄ふうの輪と灯り"""
+    limb(a, [(0, 0, -.6), (.25, .1, 4), (-.2, 0, 8.5), (.1, .1, 13)], 1.75, .8, TRUNK, 14, 16)
+    for i in range(7):
+        t = 2 * np.pi * i / 7 + .2
+        c, s = np.cos(t), np.sin(t)
+        limb(a, [(.9 * c, .9 * s, 2.0), (1.8 * c, 1.8 * s, .8), (3.3 * c, 3.3 * s, -.35)], .72, .22, TRUNK, 8, 8)
+    for i, (z, l, u) in enumerate(((7.2, 5.2, 3.2), (8.0, 5.0, 3.6), (8.8, 4.8, 3.4), (7.7, 5.0, 3.0), (9.4, 4.0, 3.8))):
+        t = 2 * np.pi * i / 5
+        c, s = np.cos(t), np.sin(t)
+        limb(a, [(.4 * c, .4 * s, z - 1), (l * .5 * c, l * .5 * s, z + u * .35), (l * c, l * s, z + u)], .62, .28, TRUNK, 9, 8)
+        a.blob(3.5, LEAF2, (l * 1.02 * c, l * 1.02 * s, z + u + .7), (1.05, 1.05, .74), .16, 3, 20 + i, LEAF)
+    a.blob(4.7, LEAF, (0, 0, 15.2), (1.1, 1.1, .78), .16, 4, 31, LEAF3)
+    a.blob(3.0, LEAF, (2.6, -2.6, 12.9), (1.1, 1.1, .7), .14, 3, 32, LEAF3)
+    a.blob(3.0, LEAF, (-2.9, 1.9, 12.7), (1.1, 1.1, .7), .14, 3, 33, LEAF3)
+    a.tube(1.62, .20, CREAM, (.08, .05, 2.75), n=28, m=8)
+    a.tube(1.62, .10, RED, (.08, .05, 3.02), n=28, m=6, line=.6)
+    for i in range(6):
+        t = np.radians(60 * i)
+        a.blob(.24, GLASS if i % 2 else RED, (.08 + 1.85 * np.sin(t), .05 - 1.85 * np.cos(t), 2.35), sub=2, bump=0, line=.7)
+    for x, y, z, k in ((3.6, -3.2, 9.4, 0), (-4.2, -1.6, 9.1, 1), (.4, -4.9, 10.2, 0), (4.6, 2.2, 9.6, 1), (-2.4, 4.2, 9.2, 0)):
+        a.cyl(.035, .035, 1.5, WOOD_D, (x, y, z), n=5, line=.3)
+        a.blob(.42, RED if k else GLASS, (x, y, z), (1, 1, 1.15), sub=2, bump=0, line=.8)
+
+
+@asset
+def ringstone(a):
+    """見晴らしの丘の石の輪。くぐれる"""
+    a.cyl(5.2, 5.0, .35, STONE_D, (0, 0, -.12), n=36, bevel=.08)
+    a.cyl(4.2, 4.1, .16, STONE, (0, 0, .2), n=36, bevel=.05)
+    bm_n = 12
+    for i in range(bm_n):
+        t = 2 * np.pi * (i + .5) / bm_n - np.pi / 2
+        a.box((1.72, 1.15, 1.25), STONE if i % 2 else C("d9d6e4"), (3.1 * np.cos(t), 0, 3.45 + 3.1 * np.sin(t)), (0, -np.degrees(t) - 90, 0), .16, seg=3)
+    a.tube(3.86, .13, GOLD, (0, 0, 3.45), (90, 0, 0), n=44, m=8)
+    for i in range(6):
+        t = np.radians(60 * i + 30)
+        a.blob(.36, RED if i % 2 else CREAM, (3.92 * np.cos(t), 0, 3.45 + 3.92 * np.sin(t)), sub=3, bump=0, line=.8)
+    for s in (1, -1):
+        a.box((1.5, 1.7, 1.1), STONE_D, (s * 2.35, 0, .6), bevel=.18, seg=3)
+        a.box((1.3, .8, .62), STONE, (s * 4.0, -2.0, .4), (0, 0, s * 24), bevel=.16, seg=3)
+
+
+@asset
+def lighthouse(a):
+    """みさきの灯台。高さ約14m"""
+    a.cyl(3.0, 2.9, .7, STONE_D, (0, 0, -.2), n=28, bevel=.1)
+    zs, rs = np.linspace(.4, 9.6, 6), np.linspace(2.05, 1.38, 6)
+    for i in range(5):
+        a.cyl(rs[i], rs[i + 1], zs[i + 1] - zs[i], CREAM if i % 2 == 0 else TEAL, (0, 0, zs[i]), n=28)
+    a.cyl(2.05, 2.05, .32, WOOD, (0, 0, 9.55), n=28, bevel=.07)
+    a.tube(1.95, .06, WOOD_D, (0, 0, 10.45), n=28, m=6, line=.6)
+    for i in range(10):
+        t = 2 * np.pi * i / 10
+        a.cyl(.05, .05, .65, WOOD_D, (1.95 * np.cos(t), 1.95 * np.sin(t), 9.82), n=6, line=.5)
+    a.cyl(1.05, 1.05, 1.7, GLASS, (0, 0, 9.85), n=20)
+    for i in range(6):
+        t = 2 * np.pi * i / 6
+        a.box((.12, .12, 1.7), WOOD_D, (1.07 * np.cos(t), 1.07 * np.sin(t), 10.7), (0, 0, np.degrees(t)), .03, line=.5)
+    a.cyl(1.65, .08, 1.7, RED, (0, 0, 11.5), n=28)
+    a.blob(.26, GOLD, (0, 0, 13.25), sub=2, bump=0)
+    door(a, 0, -2.02, C("4b7fc4"), 1.0, 1.7)
+    for z, r in ((4.2, 1.80), (7.2, 1.58)):
+        a.box((.66, .3, .9), GLASS, (0, -r, z), bevel=.07)
+
+
+@asset
+def boulder(a):
+    """立ち岩"""
+    a.blob(1.0, STONE, (0, 0, 1.5), (1.1, .95, 2.1), .30, 4, 41, C("e2e0ec"))
+    a.blob(.75, STONE_D, (1.0, -.35, .7), (1.1, 1, 1.5), .28, 3, 42, STONE)
+    a.blob(.6, STONE, (-.95, -.3, .5), (1.1, 1, 1.2), .28, 3, 43, C("e2e0ec"))
+
+
 def main(path):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     w = Writer()

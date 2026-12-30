@@ -26,16 +26,16 @@
     </div>
     <div id="keyget" hidden></div>
     <div id="talk" hidden><b id="who"></b><p id="line"></p><i id="next" aria-hidden="true"></i></div>
+    <div id="goal"></div>
     <div id="toast" role="status"></div>
     <div id="fade"></div>
     <div id="loading"><div class="ring"></div><p>読み込み中… <span id="pct">0</span>%</p></div>
   </section>
   <section id="bottom">
     <div id="play">
-      <div id="status"><span class="lv">Lv<b id="lv">1</b></span><span class="gold"><b id="gold"></b>G</span></div>
-      <div id="goal"></div>
+      <div id="status"><span class="gold"><b id="gold"></b>G</span></div>
       <div id="stick" aria-label="移動スティック"><div class="stick-base"><div class="stick-knob"></div></div></div>
-      <canvas id="map" width="280" height="232" aria-label="周辺の地図"></canvas>
+      <button id="mapbox" aria-label="地図を大きくする"><canvas id="map"></canvas></button>
       <button id="act" disabled>しらべる</button>
       <button id="menu">メニュー</button>
       <button id="dash" aria-label="ダッシュ（押している間、走る）"><svg viewBox="0 0 48 32" aria-hidden="true"><path class="w" d="M2 8h10M1 16h9M4 24h8"/><path d="M18 4c3 4 6 4 9 1l4 8c4 4 9 4 13 6 3 2 3 7 1 9H18c-3 0-4-2-4-5z"/><path class="w" d="M15 23.500h30M29 14l4-3M33 17l4-3"/></svg><span>ダッシュ</span></button>

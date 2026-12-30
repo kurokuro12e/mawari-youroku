@@ -183,7 +183,7 @@ export class BattleView {
     q.replaceChildren(top, box); let score = 0;
     if (w.game === 'mash') {
       const bar = el('i', 'fill'), t = el('em', '', '連打！'); box.append(bar, t); let n = 0; const need = 14;
-      await Promise.race([cut, new Promise((r) => { const T = setTimeout(r, 3200); box.onpointerdown = (e) => { e.preventDefault(); n++; sfx('tick', n); bar.style.height = Math.min(100, n / need * 100) + '%'; if (n >= need) { clearTimeout(T); r(); } }; })]); score = Math.min(1, n / need);
+      await Promise.race([cut, new Promise((r) => { const t0 = this.b.time, w0 = performance.now(), T = setInterval(() => { if (!this.b || this.b.time - t0 > 3.2 || performance.now() - w0 > 12000) { clearInterval(T); r(); } }, 60);   /* 重い端末でも損をしないよう、戦闘の時間で数える */ box.onpointerdown = (e) => { e.preventDefault(); n++; sfx('tick', n); bar.style.height = Math.min(100, n / need * 100) + '%'; if (n >= need) { clearInterval(T); r(); } }; })]); score = Math.min(1, n / need);
     } else {
       const goal = el('i', 'goal'), mv = el('i', 'mv'); box.append(goal, mv); const t0 = performance.now(), T = 1150; let live = true;
       await Promise.race([cut, new Promise((r) => {
