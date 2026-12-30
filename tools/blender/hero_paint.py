@@ -8,7 +8,7 @@ def hexc(h):
     return A([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 
 
-CLOTH, CLOTH_D, CLOTH_L = hexc("#674a9e"), hexc("#41306b"), hexc("#8a6cbc")     # 上着: すみれ色の布
+CLOTH, CLOTH_D, CLOTH_L = hexc("#60449a"), hexc("#392a62"), hexc("#8a6cbc")     # 上着: すみれ色の布
 IVORY, IVORY_D = hexc("#fff0d2"), hexc("#d8bd8c")                                # 生成りの厚布
 NAVY = hexc("#474a5e")                                                          # ズボン
 LEATHER, LEATHER_D, LEATHER_L = hexc("#93552b"), hexc("#4f2a17"), hexc("#c98a50")
@@ -65,24 +65,25 @@ def eye(x, z, s):
     """縦長の丸い目。形を単純にし、遠くでも黒目と白目が読めるようにする。"""
     ex, ez = (x - s * H.EYE_X) * s, z - H.EYE_Z
     aa = .0008
-    W, HT = .0335, .0440
-    top = HT * (1 - .10 * sm(.0, -.03, ex))
-    q = (np.abs(ex / W) ** 2.4 + np.abs(ez / np.where(ez > 0, top, HT * .96)) ** 2.4) ** (1 / 2.4)
+    W, HT = .0350, .0370
+    # きりっとした目: 上まぶたは外上がりの直線に近く、下は丸い
+    top = HT * (.92 + .16 * sm(-.03, .03, ex))
+    q = (np.abs(ex / W) ** 2.6 + np.abs(ez / np.where(ez > 0, top, HT)) ** np.where(ez > 0, 3.0, 2.2)) ** (1 / 2.5)
     d = (q - 1) * .035
     inside = seg(d, 0, aa)
     c = mix(hexc("#ffffff"), hexc("#c9c4d8"), sm(.012, .044, ez) * .8)
     ix, iz = ex + .0055, ez + .001
-    r = (np.abs(ix / .0225) ** 2.1 + np.abs(iz / .0365) ** 2.1) ** (1 / 2.1)
+    r = (np.abs(ix / .0225) ** 2.1 + np.abs(iz / .0340) ** 2.1) ** (1 / 2.1)
     iris = mix(hexc("#43c39a"), hexc("#12645f"), sm(-.026, .014, iz))
     iris = mix(iris, hexc("#0b2f38"), sm(.80, .96, r))
-    iris = mix(iris, hexc("#0a1d26"), 1 - sm(.50, .60, np.hypot(ix / .0225, (iz - .004) / .0365)))
+    iris = mix(iris, hexc("#0a1d26"), 1 - sm(.50, .60, np.hypot(ix / .0225, (iz - .004) / .0340)))
     iris = mix(iris, hexc("#a8f0c4"), gauss(iz + .0255, .0065) * gauss(ix, .010) * .85)
     c = mix(c, iris, 1 - sm(.97, 1.03, r))
     absx = ix * s
     for hx, hz, hr in ((-.0065, .0155, .0082), (.0080, -.0120, .0035)):
         c = mix(c, np.ones(3), 1 - sm(hr - aa, hr + aa, np.hypot(absx - hx, (iz - hz) * .85)))
     col = mix(np.zeros(x.shape + (3,)) + SKIN, c, inside)
-    lw = .0036 + .0030 * sm(-.03, .030, ex)                       # 太い上まぶたの線
+    lw = .0044 + .0036 * sm(-.03, .030, ex)                       # 太い上まぶたの線
     m = seg(np.abs(d - .0015), lw, aa) * sm(.000, .014, ez + .16 * np.maximum(ex, 0))
     col = mix(col, hexc("#3b1a14"), m)
     low = seg(np.abs(d - .0008), .0012, aa) * sm(-.020, -.034, ez)
@@ -96,20 +97,20 @@ def paint_head(p, L):
     f = sm(-.03, -.10, y)
     c = mix(c, hexc("#ffc49c"), sm(.575, .505, z) * .7)
     for s in (1, -1):
-        c = mix(c, BLUSH, gauss(x - s * .122, .036) * gauss(z - .577, .024) * f * .50)
+        c = mix(c, BLUSH, gauss(x - s * .112, .034) * gauss(z - .582, .022) * f * .34)
     c = mix(c, hexc("#ffb08c"), gauss(x, .017) * gauss(z - .600, .013) * f * .6)
     front = y < -.04
     for s in (1, -1):
         m = front & (x * s > 0)
         ec, ea = eye(x[m], z[m], s)
         c[m] = mix(c[m], ec, ea)
-        ex, ez = (x - s * .080) * s, z - .7185                  # 太く、外へ細くなる眉
+        ex, ez = (x - s * .080) * s, z - .7095                  # 太く、外へ細くなる眉
         on = sm(-.0345, -.0315, ex) * sm(.0395, .034, ex)
-        d = np.abs(ez - (.0045 + .10 * ex - 5.5 * ex ** 2))
+        d = np.abs(ez - (0.0010 + .15 * ex - 5.0 * ex ** 2))
         c = mix(c, HAIR_D * .82, seg(d, .0066 * (1 - .60 * sm(-.012, .038, ex))) * on * f)
     # 口: 片方だけ少し上がった笑み
-    d = np.abs(z - (.5520 + 13 * x ** 2 + .10 * x))
-    c = mix(c, hexc("#8e2f22"), seg(d, .0030 - 3.0 * x ** 2) * seg(np.abs(x), .0245) * f)
+    d = np.abs(z - (.5530 + 10 * x ** 2 + .12 * x))
+    c = mix(c, hexc("#8e2f22"), seg(d, .0030 - 3.0 * x ** 2) * seg(np.abs(x), .0205) * f)
     c = mix(c, hexc("#f39a7c"), gauss(x, .012) * gauss(z - .5405, .0030) * f * .6)
     return c, np.zeros(len(p)), np.full(len(p), .50)
 
@@ -203,6 +204,29 @@ def paint(names, sizes, pid, p, L):
             c = mix(c, IVORY * tone[:, None], pat)
             c[~out] = (CLOTH_D * tone[:, None])[~out]
             h = cloth + pat * .0007
+        elif name == "hat":
+            rel = q - H.HAT_C
+            up = rel @ H.HAT_N
+            a = np.arctan2(rel @ np.cross(H.HAT_N, H.HAT_X), rel @ H.HAT_X)
+            c = mix(CLOTH_D * 1.18, CLOTH, sm(.01, .10, up)) * tone[:, None]
+            fold = np.cos(a * 9 + 1) * sm(.075, .02, up)
+            c = c * (1 + .10 * fold)[:, None]
+            sm8 = seg(np.abs(((a / (2 * np.pi) * 6) % 1) - .5) * 2 * np.pi / 6 * np.hypot(rel @ H.HAT_X, rel @ np.cross(H.HAT_N, H.HAT_X)), .0013) * (up > .03)
+            c = mix(c, CLOTH_D * .8, sm8 * .8)                   # 6枚はぎの縫い目
+            h = cloth - .0012 * sm8 + .0010 * fold
+        elif name == "feather":
+            w = (l[:, 0] * 2) % 1 - .5
+            barb = np.sin(2 * np.pi * (l[:, 1] * 34 + np.abs(w) * 5))
+            c = mix(IVORY, CLOTH_L, sm(.62, .80, l[:, 1])) * (1 + .06 * barb)[:, None]
+            c = mix(c, IVORY_D * .8, seg(np.abs(w), .03, .01) * .8)
+            h, r = barb * .0004, np.full(len(q), .8)
+        elif name == "wood":
+            g = noise(u * 260, v * 12, 3) + .5 * noise(u * 500, v * 20, 5)
+            c = LEATHER_D * 1.35 * (1 + .16 * g)[:, None]
+            h, r = g * .0004, np.full(len(q), .55)
+        elif name == "gem":
+            c = mix(hexc("#8d5be0"), hexc("#3a1f7a"), sm(.7, .1, l[:, 1]))
+            h, r = np.zeros(len(q)), np.full(len(q), .12)
         elif name in ("cowl", "under"):
             rib = np.sin(2 * np.pi * u / .0115)                  # 厚手の編み地
             kn = rib * (.65 + .35 * np.sin(2 * np.pi * v / .0080 + np.pi * (np.floor(u / .0115) % 2)))
@@ -217,8 +241,8 @@ def paint(names, sizes, pid, p, L):
             sd = np.abs(a) * .065
             c = mix(c, NAVY * .6, seg(sd, .0011))
             c = mix(c, IVORY_D, (stitch(z, sd - .0045)) * .55)
-        elif name in ("belt", "strap", "bracer", "leather", "flap", "shaft", "cuff"):
-            base = {"belt": LEATHER * .80, "strap": LEATHER * .80, "cuff": LEATHER_L * 1.0, "flap": LEATHER * 1.12, "bracer": LEATHER * 1.0}.get(name)
+        elif name in ("belt", "strap", "bracer", "leather", "flap", "shaft", "cuff", "hatband"):
+            base = {"belt": LEATHER * .80, "strap": LEATHER * .80, "cuff": LEATHER_L * 1.0, "flap": LEATHER * 1.12, "hatband": LEATHER * .95, "bracer": LEATHER * 1.0}.get(name)
             c, h, r = leather(u, v, k, base)
             if name == "belt":
                 e = np.minimum(np.abs(l[:, 1] - .27), np.abs(l[:, 1] - .73)) * sv
@@ -232,6 +256,8 @@ def paint(names, sizes, pid, p, L):
                 h = h - .0009 * seg(np.abs(t - .1385), .0010)
             elif name == "cuff":
                 st = stitch(np.arctan2(y, x - s * H.LEG_X) * .068, z - .1085)
+            elif name == "hatband":
+                st = stitch(u, np.abs((q - H.HAT_C) @ H.HAT_N) - .0105)
             elif name == "flap":
                 st = stitch(u, l[:, 1] * sv - .020)
             else:
@@ -259,6 +285,14 @@ def paint(names, sizes, pid, p, L):
             me[:] = 1
         elif name in ("brass", "stud"):
             c, h, r = metal(q[:, 0] + q[:, 2], q[:, 1] + q[:, 2], k, BRASS)
+            me[:] = 1
+        elif name == "badge":
+            y2 = np.cross(H.HAT_N, H.HAT_X)
+            cc = q.mean(0)
+            e1 = nrm(np.cross(H.HAT_N, nrm(cc - H.HAT_C)))
+            c, h, r = metal(q[:, 0], q[:, 2], k, BRASS)
+            sw = swirl((q - cc) @ e1, (q - cc) @ H.HAT_N, .019, .0018, 1.8)
+            c, h = mix(c, BRASS_D * .7, sw), h - .0012 * sw
             me[:] = 1
         elif name == "disc":
             rel = q - H.DISC_C

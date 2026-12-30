@@ -98,6 +98,8 @@ def weights(tag, p):
         return {"Spine2": .8 * one, "Neck": .2 * one}
     if tag in ("hips", "pouch", "buckle"):
         return {"Hips": .6 * one, "Spine": .4 * one}
+    if tag == "staff":
+        return {"RightHand": one}
     if tag == "back":
         return {"Spine2": .5 * one, "Spine1": .5 * one}
     if tag == "pauldron":
@@ -238,7 +240,7 @@ for k, (nm, tag, p) in enumerate(items):
         g = ob.vertex_groups.new(name=B + b)
         for i in np.nonzero(w > .004)[0]:
             g.add([int(i)], float(w[i]), "REPLACE")
-    if tag in H.PROPS:           # 巻物とひも: Mixamoへ渡す版からは外す
+    if tag in H.PROPS or nm == "feather":           # 巻物とひも: Mixamoへ渡す版からは外す
         ob.vertex_groups.new(name="prop").add(list(range(len(me.vertices))), 1.0, "REPLACE")
     if nm == "head":
         ob.vertex_groups.new(name="keep").add(list(range(len(me.vertices))), 1.0, "REPLACE")
@@ -364,7 +366,7 @@ headmask = np.isin(pid, [k for k, n in enumerate(names) if n == "head"])
 occ = (1 - np.clip(ao * 1.10, 0, 1))
 occ = np.where(headmask, occ * .55, occ)
 tint = np.array([.52, .36, .42])
-base = base * (1 - occ[..., None] * .5) + base * tint * occ[..., None] * .5
+base = base * (1 - occ[..., None] * .62) + base * tint * occ[..., None] * .62
 
 # 島の外側へ色を伸ばす（つなぎ目の線を防ぐ）
 arr = np.concatenate([base, N, ao[..., None], rough[..., None], metal[..., None]], 2)
@@ -485,9 +487,10 @@ def action(name, n, f):
 def idle(t):
     s, c = math.sin(t), math.sin(t - .7)
     p = {"Spine1": [(X, 1.2 * s)], "Spine2": [(X, 1.0 * s)], "Neck": [(X, -1.0 * c)], "Head": [(X, -1.2 * c), (Y, 1.6 * math.sin(t))],
-         "LeftArm": [(X, -4), (Y, 23 + 1.2 * c)], "RightArm": [(X, -4), (Y, -23 - 1.2 * c)],
-         "LeftForeArm": [(X, -14)], "RightForeArm": [(X, -14)],
-         "LeftUpLeg": [(X, 1.0 * s)], "RightUpLeg": [(X, 1.0 * s)], "LeftLeg": [(X, -1.0 * s)], "RightLeg": [(X, -1.0 * s)]}
+         "LeftArm": [(X, -4), (Y, 23 + 1.2 * c)], "RightArm": [(X, H.HOLD[1]), (Y, H.HOLD[0])], "RightHand": [(X, H.HOLD[3])],
+         "LeftFoot": [(Y, 5)], "RightFoot": [(Y, -5)],
+         "LeftForeArm": [(X, -14)], "RightForeArm": [(X, H.HOLD[2])],
+         "LeftUpLeg": [(X, 1.0 * s), (Y, -5)], "RightUpLeg": [(X, 1.0 * s), (Y, 5)], "LeftLeg": [(X, -1.0 * s)], "RightLeg": [(X, -1.0 * s)]}
     return p, (0, 0, .002 * s - .001)
 
 
@@ -498,8 +501,8 @@ def walk(t):
          "LeftUpLeg": [(X, -30 * s)], "RightUpLeg": [(X, 30 * s)],
          "LeftLeg": [(X, 6 + 38 * up(c))], "RightLeg": [(X, 6 + 38 * up(-c))],
          "LeftFoot": [(X, -9 * s + 4)], "RightFoot": [(X, 9 * s + 4)],
-         "LeftArm": [(Y, 22), (X, 30 * s)], "RightArm": [(Y, -22), (X, -30 * s)],
-         "LeftForeArm": [(X, -24 - 10 * -s)], "RightForeArm": [(X, -24 - 10 * s)]}
+         "LeftArm": [(Y, 22), (X, 30 * s)], "RightArm": [(X, H.HOLD[1] - 9 * s), (Y, H.HOLD[0])], "RightHand": [(X, H.HOLD[3])],
+         "LeftForeArm": [(X, -24 - 10 * -s)], "RightForeArm": [(X, H.HOLD[2] + 5 * s)]}
     return p, (0, 0, .010 * abs(c) - .004)
 
 

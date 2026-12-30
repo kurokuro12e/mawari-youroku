@@ -74,8 +74,8 @@ function setView(v) {
     hero.rotation.y = VIEWS[v] ?? 0;
     camera.fov = 22;
     const face = v === 'face', hand = v === 'hand';      // 寄りの確認用
-    const y = face ? 0.885 : hand ? 0.48 : 0.535;
-    const need = face ? 0.48 : hand ? 0.62 : 1.18;
+    const y = face ? 0.90 : hand ? 0.50 : 0.56;
+    const need = face ? 0.48 : hand ? 0.62 : 1.24;
     const d = need / 2 / Math.tan(THREE.MathUtils.degToRad(11)) / Math.min(1, wide / 0.8);
     camera.position.set(0, y + d * 0.05, d);
     controls.target.set(0, y, 0);
