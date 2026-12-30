@@ -42,17 +42,20 @@ export class Stage {
     const out = {}, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20), size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio();
     toonLights(sc).key.position.set(-1.6, 2.6, 5); renderer.setPixelRatio(1); renderer.setSize(192, 192, false);
     const col = { attack: 0xffc9a8, guard: 0xcfcbe2, heal: 0xc4f0d0, cheer: 0xffe9a0 };
-    for (const id of Object.keys(UNITS)) {
-      const o = this.allies[id].obj, back = o.parent, p = o.position.clone(), ro = o.rotation.y, k = o.scale.x, v = o.visible;
-      sc.background = new THREE.Color(col[UNITS[id].role]); sc.add(o); o.position.set(0, 0, 0); o.scale.setScalar(1); o.rotation.y = 0; o.visible = true;
-      const [y, d] = id in STARTERS ? [0.47, id === 'tomori' ? 2.35 : 2.5] : [0.56, ['kazane', 'kinoko', 'togemari'].includes(id) ? 3.2 : 2.75];
+    for (const id of [...Object.keys(UNITS), 'fuwagumo', 'kazenushi']) {
+      const foe = !(id in this.allies), o = foe ? new Youkai(id).obj : this.allies[id].obj, back = o.parent, p = o.position.clone(), ro = o.rotation.y, k = o.scale.x, v = o.visible;
+      sc.background = new THREE.Color(foe ? 0xf2b3a4 : col[UNITS[id].role]); sc.add(o); o.position.set(0, 0, 0); o.scale.setScalar(1); o.rotation.y = 0; o.visible = true;
+      const [y, d] = id === 'kazenushi' ? [1.12, 2.9] : id in STARTERS ? [0.47, id === 'tomori' ? 2.35 : 2.5] : [0.56, ['kazane', 'kinoko', 'togemari'].includes(id) ? 3.2 : 2.75];
       cam.position.set(-d * 0.28, y + 0.12, d * 0.96); cam.lookAt(0, y, 0); renderer.render(sc, cam);
       const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(renderer.domElement, 0, 0, 192, 192); out[id] = c.toDataURL();
+      if (foe) { sc.remove(o); continue; }
       back.add(o); o.position.copy(p); o.rotation.y = ro; o.scale.setScalar(k); o.visible = v;
     }
     renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); return out;
   }
 }
+
+const lane = (y) => 2.4 + y * 0.45;                        // 前衛3体は、ほぼ横一列に並ぶ
 
 export class BattleView {
   constructor(stage, faces) {
@@ -75,14 +78,15 @@ export class BattleView {
     for (const [id, d] of Object.entries(this.st.doors)) { d.stop(); const k = b.allies.findIndex((a) => a.id === id); if (k >= 0 && b.isFront(b.allies[k])) d.start(0.35 + b.slotOf(k) * 0.32, 1.25); }
     this.front = b.allies.map((a) => b.isFront(a));
     for (const y of Object.values(this.st.allies)) { y.down = false; y.fall = 0; }
+    $('tideA').src = this.faces[(b.allies.find((a) => a.pal) || b.allies[0]).id]; this.go = null;   // 進み具合: 相棒の顔が、敵の顔まで上がっていく
     $('warn').className = ''; $('quiz').hidden = $('bag').hidden = true; this.resize();
     return new Promise((r) => (this.done = r));
   }
   resize() {
     if (!this.b) return;
-    const r = this.root.getBoundingClientRect(), size = Math.min(70, r.height * 0.182); this.size = size;
-    this.R = Math.min(r.height / 2 - size * 1.16 - 3, r.width * 0.29); this.cx = r.width / 2; this.cy = r.height / 2;
-    this.root.style.setProperty('--slot', size + 'px'); this.root.style.setProperty('--rr', this.R * 2 + 'px'); this.root.style.setProperty('--hub', this.R * 2 - size - 6 + 'px');
+    const r = this.root.getBoundingClientRect(), disc = Math.min(r.height / 2 - 7, r.width * 0.422), size = disc * 0.5; this.size = size;
+    this.R = disc * 0.675; this.cx = r.width / 2; this.cy = r.height / 2;
+    this.root.style.setProperty('--slot', size + 'px'); this.root.style.setProperty('--rr', disc * 2 + 'px'); this.root.style.setProperty('--hub', this.R * 2 - size - 8 + 'px');
   }
   busy() { return !this.b || this.b.result || this.pause || !$('quiz').hidden || !$('bag').hidden; }
   turn(n) { if (this.busy()) return; this.b.rotate(n); }
@@ -208,7 +212,6 @@ export class BattleView {
     b.allies.forEach((a, i) => {
       const c = this.cards[i], t = ang(i + this.vis), x = Math.cos(t), y = Math.sin(t), front = b.isFront(a);
       c.e.style.transform = `translate(${this.cx + x * this.R - this.size / 2}px,${this.cy + y * this.R - this.size / 2}px)`;
-      c.kv.style.transform = `rotate(${t + Math.PI / 2}rad)`;
       cls(c.e, 'front', front); cls(c.e, 'down', a.down); cls(c.e, 'curse', a.curse); cls(c.e, 'ready', b.ready(i)); cls(c.e, 'aimed', w?.kind === 'lock' && w.unit === i); cls(c.e, 'shield', a.shield > 0);
       const g = Math.round(a.down ? a.rise * 100 : a.gauge); if (c.gv !== g) { c.gv = g; c.g.style.setProperty('--g', g + '%'); }
       const h = Math.round(a.hp / a.max * 100); if (c.hv !== h) { c.hv = h; c.u.style.width = h + '%'; cls(c.u, 'low', h < 35); }
@@ -218,22 +221,22 @@ export class BattleView {
       if (now !== this.front[i]) { this.front[i] = now; if (now && this.time > 0.1) { D.start(0, 0.62); sfx('door'); } else D.stop(); }
       if (D.on && !D.rung && D.u > 0) { D.rung = true; this.twist(i); if (this.time < 2) sfx('door'); }
       const K = a.id in STARTERS ? 1.24 : 1, o = this.body(i).obj, vis = Math.min(1, Math.max(0, (0.12 - y) / 0.42)), L = this.hk || {};
-      o.visible = vis > 0.02; o.position.set(x * 1.62, 0, 2.75 + y * 1.55); o.scale.setScalar(0.92 * K * vis); o.rotation.y = Math.PI + x * 0.22;
+      o.visible = vis > 0.02; o.position.set(x * 1.6, 0, lane(y)); o.scale.setScalar(0.96 * K * vis); o.rotation.y = Math.PI + x * 0.22;
       if (D.on) {                                              // 鍵がひねられ、扉がひらいて、仲間が飛び出す
-        const t2 = ang(b.slotOf(i)), dx = Math.cos(t2) * 1.62, dz = 2.75 + Math.sin(t2) * 1.55, k = D.update(dt, dx, dz - 0.42);
-        o.visible = k > 0.02; o.position.set(dx, Math.sin(Math.min(1, k) * Math.PI) * 0.55, dz - 0.5 * (1 - k)); o.scale.setScalar(0.92 * K * (0.25 + 0.75 * k)); o.rotation.y = Math.PI * k + dx * 0.14;
+        const t2 = ang(b.slotOf(i)), dx = Math.cos(t2) * 1.6, dz = lane(Math.sin(t2)), k = D.update(dt, dx, dz - 0.42);
+        o.visible = k > 0.02; o.position.set(dx, Math.sin(Math.min(1, k) * Math.PI) * 0.55, dz - 0.5 * (1 - k)); o.scale.setScalar(0.96 * K * (0.25 + 0.75 * k)); o.rotation.y = Math.PI * k + dx * 0.14;
       }
       this.body(i).down = a.down; this.body(i).update(dt);
     });
     st.foes.forEach((y, i) => { const f = b.foes[i]; y.update(dt); if (f.wind) y.body.position.x += Math.sin(this.time * 40) * 0.025; y.puff = (y.puff || 0) + ((f.wind?.kind === 'gale' ? 1 - f.wind.spun / f.wind.need * 0.7 : f.stun > 0 && f.f.boss ? -0.7 : 0) - (y.puff || 0)) * Math.min(1, dt * 5); y.obj.scale.setScalar(y.size * (f.hp > 0 ? 1 : Math.max(0.001, 1 - (y.gone = (y.gone || 0) + dt * 1.3)))); });
-    st.mark.visible = w?.kind === 'slam'; if (st.mark.visible) { const t = ang(w.slot); st.mark.position.set(Math.cos(t) * 1.62, 0.03, 2.75 + Math.sin(t) * 1.55); st.mark.scale.setScalar(1.1 + 0.15 * Math.sin(this.time * 10)); }
+    st.mark.visible = w?.kind === 'slam'; if (st.mark.visible) { const t = ang(w.slot); st.mark.position.set(Math.cos(t) * 1.6, 0.03, lane(Math.sin(t))); st.mark.scale.setScalar(1.1 + 0.15 * Math.sin(this.time * 10)); }
     // 文字
     const wn = $('warn'); if (w) { wn.className = 'on'; const n = `${wind.name}の${BIGS[w.kind].name}`; if (wn.dataset.n !== n) { wn.dataset.n = n; wn.children[0].textContent = n; } wn.children[1].textContent = w.kind === 'fog' ? `${BIGS.fog.hint}（あと${3 - w.spun}回）` : w.kind === 'gale' ? `${BIGS.gale.hint}（あと${Math.max(0, w.need - w.spun)}）` : BIGS[w.kind].hint; wn.children[2].firstChild.style.width = w.t / w.max * 100 + '%'; } else wn.className = '';
     const pt = $('point'); pt.hidden = w?.kind !== 'slam'; if (w?.kind === 'slam') { const t = ang(w.slot); pt.style.transform = `translate(${this.cx + Math.cos(t) * this.R}px,${this.cy + Math.sin(t) * this.R}px)`; }
-    [...$('fronts').children].forEach((d, k) => { const a = b.at(k); if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.u.name; } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
+    [...$('fronts').children].forEach((d, k) => { const a = b.at(k); if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.u.name; d.style.setProperty('--key', KEYS[a.id].color); } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
     const r = this.hud.getBoundingClientRect(), v = new THREE.Vector3();
     [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0; if (d.hidden) return; v.copy(this.fspot(i, 1.16)).project(st.cam); if (!f.f.boss) d.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${Math.max(122, (1 - v.y) / 2 * r.height)}px) translate(-50%,-100%)`; d.children[1].firstChild.style.width = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
-    const hp = b.foes.reduce((t, f) => t + f.hp, 0), mx = b.foes.reduce((t, f) => t + f.max, 0); $('tide').firstChild.style.height = (1 - hp / mx) * 100 + '%';
+    const hp = b.foes.reduce((t, f) => t + f.hp, 0), mx = b.foes.reduce((t, f) => t + f.max, 0); const td = $('tide'), go = (1 - hp / mx) * 100 + '%'; if (this.go !== go) { this.go = go; td.style.setProperty('--go', go); } const fid = (b.foes.find((f) => f.hp > 0) || b.foes[0]).id; if (td.dataset.f !== fid) { td.dataset.f = fid; $('tideF').src = this.faces[fid]; }
     $('bWaza').classList.toggle('glow', b.allies.some((a) => b.ready(a.i))); $('bHarai').classList.toggle('glow', b.allies.some((a) => a.curse) && b.cool.harai <= 0);
     st.kick = Math.max(0, st.kick - dt * 3); const k = st.kick * 0.09;
     st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, 3.15 + (Math.random() - 0.5) * k, 9.6); st.cam.lookAt(0, 1.42, 0);

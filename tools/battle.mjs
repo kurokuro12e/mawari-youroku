@@ -29,6 +29,7 @@ await p.locator('#turnL').click(); ok(await G(() => game.view.b.rot) === r0, '�
 const force = (kind, x = {}) => G(([k, o]) => { const f = game.view.b.foes[0]; f.stun = 0; f.wind = { kind: k, t: 60, max: 60, spun: 0, ...o }; }, [kind, x]);
 await force('lock', { unit: 0 }); await idle(500); await shot('lock'); ok(!(await cut()).length, '予告の文字切れなし ' + await cut());
 await force('slam', { slot: 1 }); await idle(500); await shot('slam');
+await G(() => { game.view.b.foes[0].wind = null; game.view.b.foes[0].stun = 9; game.view.b.allies.forEach((a, i) => (a.gauge = [100, 100, 60, 40, 100, 20][i])); }); await idle(450); await shot('ready'); ok(await G(() => document.querySelectorAll('.slot.ready').length) === 3 && !(await cut()).length, 'わざOKの表示 ' + await cut()); await G(() => game.view.b.allies.forEach((a) => (a.gauge = 0)));
 await force('fog'); for (let i = 0; i < 3; i++) await p.locator('#turnR').click(); ok(await G(() => !game.view.b.foes[0].wind), '3回まわすと霧が消える');
 await G(() => { const b = game.view.b; b.foes[0].big = 99; b.allies[1].hp = 9; b.allies[0].curse = true; }); await p.locator('#bHarai').click(); ok(await G(() => !game.view.b.allies[0].curse), 'おはらい');
 await p.locator('#bItem').click(); await idle(150); await shot('item'); await p.getByRole('button', { name: 'つかう' }).first().click(); ok(await G(() => game.s.items.kizu) === 1, '道具を使うと減る');

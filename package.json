@@ -8,6 +8,7 @@
     "build": "vite build",
     "test": "node --test \"test/*.test.js\"",
     "play": "vite build && node tools/play.mjs",
+    "single": "node tools/single.mjs && node tools/single-check.mjs",
     "bgm": "node tools/bgm.mjs"
   },
   "dependencies": {

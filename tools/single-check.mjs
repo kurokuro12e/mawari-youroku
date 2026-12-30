@@ -1,0 +1,18 @@
+// 1ファイル版を、通信を切った状態でファイルとして直接開き、通しで確かめる。node tools/single-check.mjs [出力先]
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+const { chromium } = createRequire(import.meta.url)('playwright'), out = process.argv[2];
+const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const cx = await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, offline: true }), p = await cx.newPage(), errs = [], net = [];
+p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300))); p.on('request', (r) => /^https?:/.test(r.url()) && net.push(r.url()));
+const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, G = (f, a) => p.evaluate(f, a), open = async () => { const t = Date.now(); await p.goto(pathToFileURL('play/mawari-youroku.html').href); await p.waitForFunction('window.game?.ready', null, { timeout: 60000 }); return Date.now() - t; };
+console.log('起動', await open(), 'ms（この機械での値。スマホの値ではない）'); if (out) await p.screenshot({ path: `${out}/single-title.png` });
+await p.getByRole('button', { name: '冒険をはじめる' }).tap(); await p.locator('.pick', { hasText: 'ドテマ' }).tap(); await p.locator('.go').tap(); await p.getByRole('button', { name: 'いっしょに行く' }).tap();
+for (let i = 0; i < 40 && await G(() => game.mode === 'pick'); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); await p.waitForTimeout(90); }
+await p.waitForFunction(() => game.mode === 'walk'); ok(await G(() => game.s.partner === 'dotema'), '相棒を選んで始まる'); ok(await G(() => document.fonts.check('700 16px Mawari')), '文字の形も中に入っている');
+const z = await G(() => ({ ...game.hero.p })), k = await p.locator('#stick').boundingBox(); await p.mouse.move(k.x + k.width / 2, k.y + k.height / 2); await p.mouse.down(); await p.mouse.move(k.x + k.width / 2, k.y + k.height / 2 - 45, { steps: 4 }); await p.waitForTimeout(700); await p.mouse.up();
+ok(await G((a) => Math.hypot(game.hero.p.x - a.x, game.hero.p.z - a.z) > 0.5, z), 'スティックで歩ける');
+await G(() => { game.fight(game.foes.list[0], false); }); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 3); const r = await G(() => game.view.b.rot); await p.locator('#turnR').tap(); ok(await G(() => game.view.b.rot) === r + 1, '戦闘で輪が回る');
+await G(() => { game.view.b.foes[0].hp = 1; }); for (let i = 0; i < 200 && await G(() => game.mode === 'battle'); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); await p.waitForTimeout(100); } const g = await G(() => game.s.gold); ok(g > 60, '勝って報酬をもらう');
+await open(); await p.getByRole('button', { name: /つづき/ }).tap(); await p.waitForFunction(() => game.mode === 'walk'); ok(await G(() => game.s.gold) === g, '閉じて開き直しても、つづきから遊べる');
+ok(!net.length, '通信なし ' + net.slice(0, 2)); ok(!errs.length, 'エラーなし ' + errs.slice(0, 3).join(' | ')); await br.close();

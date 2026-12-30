@@ -48,10 +48,12 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ui.toas
 
 // ---- 読み込み。1つ失敗しても遊べるようにし、そのことは画面に出す
 const loader = new GLTFLoader(), failed = [];
+// 1ファイル版（tools/single.mjs）では、モデルがページの中に圧縮して入っている
+const unpack = async (e) => { const b = Uint8Array.from(atob(e.textContent.trim()), (c) => c.charCodeAt(0)); e.remove(); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
 let done = 0;
 const total = 3 + new Set(NPCS.map((n) => n.model)).size;
 async function load(name) {
-  try { return await loader.loadAsync(`models/${name}.glb`); } catch { failed.push(name); return null; } finally { $('pct').textContent = Math.round(++done / total * 100); }
+  try { const box = document.getElementById(`glb-${name}`); return await (box ? unpack(box).then((b) => loader.parseAsync(b, '')) : loader.loadAsync(`models/${name}.glb`)); } catch { failed.push(name); return null; } finally { $('pct').textContent = Math.round(++done / total * 100); }
 }
 
 class Person {
