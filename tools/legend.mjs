@@ -27,7 +27,7 @@ if (+part !== 2) {                                              // 1: はじめ�
   for (let j = 0; j < 80 && await p.locator('#burst').isHidden(); j++) { await tap(); await idle(90); } await idle(1700); await shot('unlock-2'); await p.waitForFunction(() => /解放された/.test(document.getElementById('line').textContent)); await idle(1500); await shot('unlock-3');
   const u = await p.locator('#unit').textContent(); ok(u.includes('ゴクウテンセイ') && await p.locator('#unit [aria-label=ランクSS]').count() === 1, 'ゴクウテンセイの名前と、SSの印'); await walk();
   ok(await G(() => game.mode === 'walk' && game.s.party.hp.tenshou === 1 && game.s.party.order.every(Boolean)), '仲間に入って、野へもどる（輪が満員なら、ひかえに）'); await idle(600);
-  await p.reload(); await p.waitForFunction('window.game?.ready'); await p.getByRole('button', { name: 'つづきから' }).click(); await p.getByRole('button', { name: 'この日記でつづける' }).click(); await p.waitForFunction(() => game.mode === 'walk'); ok(await G(() => 'tenshou' in game.s.party.hp), '閉じて開き直しても、仲間のまま'); await idle(1500); ok(await G(() => game.mode === 'walk'), '解放の演出は、くり返さない');
+  await p.reload(); await p.waitForFunction('window.game?.ready'); await p.getByRole('button', { name: 'つづきから' }).click(); await p.getByRole('button', { name: 'けってい' }).click(); await p.waitForFunction(() => game.mode === 'walk'); ok(await G(() => 'tenshou' in game.s.party.hp), '閉じて開き直しても、仲間のまま'); await idle(1500); ok(await G(() => game.mode === 'walk'), '解放の演出は、くり返さない');
   }
 } else {
   await team(['gouga', 'haniusa', null, null, null, null], {}, 8); await p.locator('#menu').click(); await p.getByRole('button', { name: 'いちらん', exact: true }).click(); await G(() => { document.querySelector('.zlist').scrollTop = 1e4; }); await idle(900); await shot('hint');

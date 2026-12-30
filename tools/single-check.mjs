@@ -17,5 +17,5 @@ const d = await p.locator('#dash').boundingBox(); await p.keyboard.down('ArrowDo
 await G(() => { game.fight(game.foes.list[0], false); }); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 3); await p.waitForFunction(() => game.musicState().playing === 'started', null, { timeout: 20000 }); ok(true, '戦闘の曲が鳴る');
 const r = await G(() => game.view.b.rot); await p.locator('#turnR').tap(); ok(await G(() => game.view.b.rot) === r + 1, '戦闘で輪が回る');
 await G(() => { game.view.b.foes[0].hp = 1; }); for (let i = 0; i < 200 && await G(() => game.mode === 'battle'); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); await p.waitForTimeout(100); } const g = await G(() => game.s.gold); ok(g > 60, '勝って報酬をもらう');
-await open(); await p.getByRole('button', { name: 'つづきから' }).tap(); await p.getByRole('button', { name: 'この日記でつづける' }).tap(); await p.waitForFunction(() => game.mode === 'walk'); ok(await G(() => game.s.gold) === g, '閉じて開き直しても、つづきから遊べる');
+await open(); await p.getByRole('button', { name: 'つづきから' }).tap(); await p.getByRole('button', { name: 'けってい' }).tap(); await p.waitForFunction(() => game.mode === 'walk'); ok(await G(() => game.s.gold) === g, '閉じて開き直しても、つづきから遊べる');
 ok(!net.length, '通信なし ' + net.slice(0, 2)); ok(!errs.length, 'エラーなし ' + errs.slice(0, 3).join(' | ')); await br.close();

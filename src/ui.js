@@ -92,7 +92,7 @@ export function resultPanel(s, r, was) {
 // ---- 日記（セーブ）を選ぶ。上の画面に選んだ日記の中身、下の画面に日記1・2・3
 const two = (n) => String(n).padStart(2, '0');
 export const playTime = (t) => { const m = Math.floor((t || 0) / 60); return m >= 60 ? `${Math.floor(m / 60)}時間${two(m % 60)}分` : `${m}分`; };
-const day = (at) => { const d = new Date(at); return Number.isFinite(at) ? `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日　${d.getHours()}:${two(d.getMinutes())}` : 'わからない'; };
+const day = (at) => { const d = new Date(at); return Number.isFinite(at) ? `${d.getFullYear()}/${two(d.getMonth() + 1)}/${two(d.getDate())}　${two(d.getHours())}:${two(d.getMinutes())}` : 'わからない'; };
 function diaryPage(d, place) {
   const p = el('div'); p.id = 'diary'; const c = el('div', 'dpage'), s = d.data; p.append(c); c.append(el('i', 'dtag', `日記${d.n}`));
   if (!s) { c.classList.add('none'); c.append(el('p', '', d.broken ? 'この日記は、こわれていて読めない' : 'まだ、なにも書かれていない')); return p; }
@@ -102,17 +102,26 @@ function diaryPage(d, place) {
     if (id) { const u = unitOf(s, id), im = el('img'); im.src = art.faces[faceKey(id, formOf(s, id))]; im.alt = u.name; k.style.setProperty('--key', KEYS[id].color); k.append(im); k.insertAdjacentHTML('beforeend', rankSvg(u.rank)); k.append(el('small', '', `Lv${lvOf(s, id)}`)); }
     six.append(k);
   }
-  c.append(el('h2', '', s.name || 'なまえなし'), line('記録した場所', place(s.pos.x, s.pos.z)), six, line('あそんだ時間', playTime(s.time)), line('日記をつけた日', day(d.at)));
+  c.append(el('h2', '', s.name || 'なまえなし'), el('p', 'dkey', '記録した場所'), el('p', 'dval', `「${place(s.pos.x, s.pos.z)}」`), el('p', 'dkey', '手持ちの妖怪'), six, line('あそんだ時間', playTime(s.time)), line('日記をつけた日', day(d.at)));
   return p;
 }
+const CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#fff6e0" stroke="#2a1626" stroke-width="3"/><path d="M12 6.500V12l4 2.500" fill="none" stroke="#2a1626" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const SEAL = `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="12" fill="none" stroke="#2a1626" stroke-width="7"/><circle cx="20" cy="20" r="12" fill="none" stroke="#f2b638" stroke-width="3"/>${[0, 1, 2, 3, 4, 5].map((k) => `<circle cx="${20 + 12 * Math.cos(k * Math.PI / 3)}" cy="${20 + 12 * Math.sin(k * Math.PI / 3)}" r="4.600" fill="${k % 2 ? '#fbeed0' : '#e2573f'}" stroke="#2a1626" stroke-width="2.200"/>`).join('')}</svg>`;
 export function diarySheet(all, first, fresh, place) {
   return new Promise((done) => {
     let n = first; const end = (v) => { $('diary')?.remove(); done(v); };
     const draw = () => {
       const d = all[n - 1], w = el('div', 'dpick'), g = el('div', 'dbooks'); $('diary')?.remove(); $('top').append(diaryPage(d, place));
-      for (const q of all) { const b = btn('', () => { sfx('turn', 1); n = q.n; draw(); }, `dbook${q.n === n ? ' on' : ''}${q.data ? '' : ' none'}`); b.append(el('b', '', `日記${q.n}`), el('small', '', q.data ? q.data.name || 'なまえなし' : q.broken ? 'よめない' : 'あき')); b.setAttribute('aria-pressed', q.n === n); g.append(b); }
-      const go = btn(fresh ? 'この日記ではじめる' : 'この日記でつづける', () => { sfx('ok'); end(n); }, 'main'); go.disabled = !fresh && !d.data;
-      w.append(el('p', '', fresh ? 'どの日記に、書きはじめますか？' : 'どの日記を、つづけますか？'), g, go, btn('もどる', () => { sfx('back'); end(0); })); sheet(w);
+      for (const q of all) {                                     // 1冊1段。番号・顔・名前・あそんだ時間・章をおえたしるし
+        const s = q.data, b = btn('', () => { sfx('turn', 1); n = q.n; draw(); }, `dbook${q.n === n ? ' on' : ''}${s ? '' : ' none'}`), no = el('span', 'dno', '日記'), t = el('span', 'dwho');
+        no.append(el('b', '', String(q.n))); b.append(no); if (s) { const im = el('img'); im.src = art.faces.hero; im.alt = ''; b.append(im); }
+        t.append(el('b', '', s ? s.name || 'なまえなし' : q.broken ? 'こわれていて読めない' : 'まだ書かれていない')); b.append(t);
+        if (s) { const m = Math.floor((s.time || 0) / 60), c = el('span', 'dtime'); c.innerHTML = CLOCK; c.append(`${Math.floor(m / 60)}:${two(m % 60)}`); b.append(c); if (s.quest.nushi.claimed) { const z = el('span', 'dseal'); z.innerHTML = SEAL; z.setAttribute('aria-label', '第一章をおえた'); b.append(z); } }
+        b.setAttribute('aria-pressed', q.n === n); b.setAttribute('aria-label', `日記${q.n} ${t.textContent}`); g.append(b);
+      }
+      const go = btn('けってい', () => { sfx('ok'); end(n); }, 'main'), foot = el('div', 'dfoot'); go.disabled = !fresh && !d.data;
+      foot.append(btn('もどる', () => { sfx('back'); end(0); }), go);
+      w.append(el('h2', '', '日記をえらぶ'), g, el('p', '', fresh ? (d.data ? '前の記録を消して、書きなおします' : 'この日記に、新しく書きはじめます') : d.data ? 'この日記のつづきから、旅に出ます' : 'つづきの記録がありません'), foot); sheet(w);
     };
     draw();
   });
