@@ -27,7 +27,7 @@ for s, n in ((1, "Left"), (-1, "Right")):
 NAMES = list(J)
 IDX = {n: i for i, n in enumerate(NAMES)}
 POS = {n: A(p, float) for n, (_, p) in J.items()}
-HEAD_K = A([1.28, 1.22, 1.17])
+HEAD_K = A([1.16, 1.16, 1.16])           # 顔がつぶれないよう、縦・横・奥行きは必ず同じ倍率にする
 HAND_K = 1.12
 
 
@@ -54,11 +54,7 @@ def load_base(path):
 
 
 def head_map(b, p):
-    q = POS["Head"] + (p - b["bind"]["J_Bip_C_Head"]) * HEAD_K
-    f = sm(1.215, 1.120, q[..., 2]) * sm(.02, -.05, q[..., 1])     # とがったあごを丸く、ほおをふっくらさせる
-    q[..., 0] *= 1 + .17 * f * (1 - .5 * sm(1.120, 1.085, q[..., 2]))
-    q[..., 2] += .012 * sm(1.130, 1.085, q[..., 2]) * sm(.02, -.05, q[..., 1])
-    return q
+    return POS["Head"] + (p - b["bind"]["J_Bip_C_Head"]) * HEAD_K
 
 
 def compact(P, T, *extra):
@@ -304,11 +300,14 @@ def build(name, cfg, base, outdir):
         if tag == "face":                                          # 顔の影をきれいに見せるため、法線をなめらかな丸に寄せる
             c = A([0, .010, POS["Head"][2] + .12])
             k = (sm(-.02, -.075, P[:, 1]) * .82)[:, None]
+            lips = (np.abs(P[:, 0]) < .055) & (np.abs(P[:, 2] - 1.128) < .034) & (P[:, 1] < -.05)
+            k[lips] = 1                                            # くちびるの凹みに影の線を出さない
             N = nrm(N * (1 - k) + nrm((P - c) * [1, 1, .7]) * k)
         w = {"face": .75, "neck": .55}.get(tag, .72)
         lw = np.full(len(P), w)
         if tag == "face":                                          # 口の内側の線は出さない（口は絵で描く）
-            lw[(np.abs(P[:, 0]) < .055) & (np.abs(P[:, 2] - 1.128) < .030) & (P[:, 1] < -.06)] = 0
+            lw[lips] = 0
+            lw[(np.abs(P[:, 0]) < .022) & (np.abs(P[:, 2] - 1.180) < .024) & (P[:, 1] < -.10)] = .25   # 鼻先の線は細く
         chunks.append((P, N, T, np.c_[np.tile(skin, (len(P), 1)), lw], tag))
     face_P, face_T = chunks[0][0], chunks[0][2]
     for part in make_parts(cfg):

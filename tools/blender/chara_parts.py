@@ -15,8 +15,8 @@ GOLD, GOLD_D = hexc("f2b638"), hexc("c97f22")
 CREAM, NAVY, RED = hexc("fbeed0"), hexc("34407c"), hexc("e0483a")
 BROWN, BROWN_L, TEAL = hexc("8b5433"), hexc("d59a58"), hexc("3fa9a6")
 
-HC = A([0, .006, 1.280])                       # 頭の中心と半径
-HR = A([.132, .138, .143])
+HC = A([0, .006, 1.282])                       # 頭の中心と半径
+HR = A([.121, .132, .143])
 
 
 def tri(grid, closed=True, cap=True):

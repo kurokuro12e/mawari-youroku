@@ -66,3 +66,7 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.
 .venv/bin/python tools/blender/chara_build.py work/base.vrm public/models   # 人物（作者のVRMを work/base.vrm に置く）
 .venv/bin/python tools/blender/world_build.py public/models/world.glb       # 町と草原の部品
 ```
+
+## 2026-12-30 主人公 第6版（顔の比率を直した・承認待ち）
+- 第5版は「顔が縦につぶれて見える」で不承認。頭の拡大を縦横同じ倍率に戻し、あごを広げて持ち上げる変形をやめた。目の間隔・目からあごまでの距離・口の位置を土台に合わせた。町の人も同じ土台なので一緒に直した。
+- 髪の大きな房と装備の方向はそのまま。Mixamo用Tポーズも入れ替えた。
