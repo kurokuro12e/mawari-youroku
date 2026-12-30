@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.blend
+*.blend1
+__pycache__/
+.venv/
+/work/
+# Mixamo素材は再配布不可のため入れない
+/mixamo/
+*.fbm/
