@@ -49,8 +49,8 @@ for s, n in ((1, "Left"), (-1, "Right")):
     bone(n + "Arm", arm_at(s, 0), arm_at(s, .095), n + "Shoulder")
     bone(n + "ForeArm", arm_at(s, .095), arm_at(s, H.HAND_T), n + "Arm")
     bone(n + "Hand", arm_at(s, H.HAND_T), arm_at(s, H.HAND_T + .080), n + "ForeArm")
-    bone(n + "UpLeg", [x * .95, .003, .228], [x, -.002, .135], "Hips")
-    bone(n + "Leg", [x, -.002, .135], [x, .010, .052], n + "UpLeg")
+    bone(n + "UpLeg", [x * .95, .003, .228], [x, -.002, .152], "Hips")
+    bone(n + "Leg", [x, -.002, .152], [x, .010, .052], n + "UpLeg")
     bone(n + "Foot", [x, .010, .052], [x * 1.12, -.070, .018], n + "Leg")
     bone(n + "ToeBase", [x * 1.12, -.070, .018], [x * 1.22, -.130, .016], n + "Foot")
 
@@ -58,8 +58,13 @@ for s, n in ((1, "Left"), (-1, "Right")):
 def bone_tag(n):
     if n in ("Head",):
         return "head"
+    s = "1" if n.startswith("Left") else "-1"
     if n.endswith(("Arm", "Hand")):
-        return "arm1" if n.startswith("Left") else "arm-1"
+        return "arm" + s
+    if n.endswith(("UpLeg", "Leg")):
+        return "leg" + s
+    if n.endswith(("Foot", "ToeBase")):
+        return "foot" + s
     return ""
 
 
@@ -69,6 +74,10 @@ for n, (h, t, par) in list(BONES.items()):
         t2 = H.warp("head", t)
     if n.endswith("Shoulder"):
         t2 = H.warp("arm1" if n.startswith("Left") else "arm-1", t)
+    if n.endswith("Hand"):
+        t2 = H.warp("hand1" if n.startswith("Left") else "hand-1", t)
+    if n.endswith("Leg") and "Up" not in n:
+        t2 = H.warp("foot1" if n.startswith("Left") else "foot-1", t)
     BONES[n] = (h2, t2, par)
 
 
@@ -95,7 +104,7 @@ def weights(tag, p):
         return {"LeftShoulder": .45 * one, "LeftArm": .55 * one}
     if tag in ("tunic", "strap"):
         w = spine(z)
-        k = sm(.270, .195, z) * .55
+        k = sm(.285, .195, z) * .72
         l = sm(-.06, .06, x)
         w = {n: v * (1 - k) for n, v in w.items()}
         w["LeftUpLeg"], w["RightUpLeg"] = k * l, k * (1 - l)
@@ -115,7 +124,7 @@ def weights(tag, p):
         a, f = sm(H.HAND_T - .012, H.HAND_T + .016, t), sm(.070, .120, t)
         return {n + "Arm": 1 - f, n + "ForeArm": f * (1 - a), n + "Hand": f * a}
     if tag.startswith("leg"):
-        a, k = sm(.250, .195, z), sm(.165, .110, z)
+        a, k = sm(.250, .195, z), sm(.172, .138, z)
         return {"Hips": 1 - a, n + "UpLeg": a * (1 - k), n + "Leg": a * k}
     if tag.startswith("shin"):
         a = sm(.070, .045, z)
@@ -476,7 +485,7 @@ def action(name, n, f):
 def idle(t):
     s, c = math.sin(t), math.sin(t - .7)
     p = {"Spine1": [(X, 1.2 * s)], "Spine2": [(X, 1.0 * s)], "Neck": [(X, -1.0 * c)], "Head": [(X, -1.2 * c), (Y, 1.6 * math.sin(t))],
-         "LeftArm": [(X, -4), (Y, 13 + 1.6 * c)], "RightArm": [(X, -4), (Y, -13 - 1.6 * c)],
+         "LeftArm": [(X, -4), (Y, 23 + 1.2 * c)], "RightArm": [(X, -4), (Y, -23 - 1.2 * c)],
          "LeftForeArm": [(X, -14)], "RightForeArm": [(X, -14)],
          "LeftUpLeg": [(X, 1.0 * s)], "RightUpLeg": [(X, 1.0 * s)], "LeftLeg": [(X, -1.0 * s)], "RightLeg": [(X, -1.0 * s)]}
     return p, (0, 0, .002 * s - .001)
@@ -489,7 +498,7 @@ def walk(t):
          "LeftUpLeg": [(X, -30 * s)], "RightUpLeg": [(X, 30 * s)],
          "LeftLeg": [(X, 6 + 38 * up(c))], "RightLeg": [(X, 6 + 38 * up(-c))],
          "LeftFoot": [(X, -9 * s + 4)], "RightFoot": [(X, 9 * s + 4)],
-         "LeftArm": [(Y, 12), (X, 30 * s)], "RightArm": [(Y, -12), (X, -30 * s)],
+         "LeftArm": [(Y, 22), (X, 30 * s)], "RightArm": [(Y, -22), (X, -30 * s)],
          "LeftForeArm": [(X, -24 - 10 * -s)], "RightForeArm": [(X, -24 - 10 * s)]}
     return p, (0, 0, .010 * abs(c) - .004)
 
