@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { toonMaterial, addOutline } from './toon.js';
 import { Youkai } from './youkai.js';
+import { UNITS } from './data.js';
 
 export class Pick {
   constructor(stage, ids) {
@@ -25,11 +26,11 @@ export class Pick {
       o.y.obj.rotation.y = -o.g.position.x * 0.16 + (on ? Math.sin(this.t * 0.8) * 0.28 : 0); o.y.update(dt);
     }
   }
-  close() { this.st.scene.remove(this.all); }
+  close() { this.list.forEach((o) => o.y.sleep()); this.st.scene.remove(this.all); }
 }
 
 // 隊編成の上画面: 選んだ妖を1体、石の台の上に大きく見せる
-const SIZE = { chochiko: [0.80, 0.50], dotema: [0.92, 0.50], tsuyuha: [0.95, 0.50], kazane: [0.80, 0.55], rinne: [0.90, 0.55], fuwari: [0.86, 0.52], kinoko: [0.76, 0.58], togemari: [0.78, 0.52] };
+const SIZE = { chochiko: [0.80, 0.50], haniusa: [0.86, 0.50], kasakura: [0.86, 0.50],  kazekomori: [0.72, 0.5], denchi: [0.98, 0.5], karebaku: [0.94, 0.5], kakiguma: [0.80, 0.5], dongurin: [0.92, 0.5], kozenigani: [0.86, 0.5], kagitcho: [0.88, 0.5] };
 export class Show {
   constructor(stage) {
     this.st = stage; this.t = 0; this.pop = 0; this.root = new THREE.Group(); this.list = {};
@@ -44,13 +45,13 @@ export class Show {
     this.list[id]?.setForm(form); if (id === this.id) return;
     this.id = id; this.pop = 0;
     if (!this.list[id]) { const y = new Youkai(id); y.obj.position.y = 0.28; y.obj.scale.setScalar(1.36 * SIZE[id][0]); this.root.add(y.obj); this.list[id] = y.setForm(form); }
-    for (const [k, y] of Object.entries(this.list)) y.obj.visible = k === id;
+    for (const [k, y] of Object.entries(this.list)) { y.obj.visible = k === id; k === id ? y.wake() : y.sleep(); }
     this.list[id].cheer();
   }
   // 進化: 光の姿になってふるえ、狐火の玉が集まり、はじけて新しい姿に
   evolve(form) {
     const y = this.list[this.id], lit = new THREE.MeshBasicMaterial({ color: 0xfffbe0 }), keep = []; y.obj.traverse((m) => { if (m.isMesh && m.name !== 'line') { keep.push([m, m.material]); m.material = lit; } });
-    const wisp = [0x4fa8f0, 0xffb53e, 0xfff0c0].map((c) => new THREE.MeshBasicMaterial({ color: c })), geo = new THREE.SphereGeometry(0.055, 12, 10), g = new THREE.Group(); for (let i = 0; i < 18; i++) g.add(new THREE.Mesh(geo, wisp[i % 3])); this.root.add(g);
+    const wisp = UNITS[this.id].wisp.map((c) => new THREE.MeshBasicMaterial({ color: c })), geo = new THREE.SphereGeometry(0.055, 12, 10), g = new THREE.Group(); for (let i = 0; i < 18; i++) g.add(new THREE.Mesh(geo, wisp[i % 3])); this.root.add(g);
     return new Promise((done) => { this.evo = { t: 0, g, y, end: () => { y.setForm(form); y.cheer(); keep.forEach(([m, k]) => { m.material = k; }); }, off: () => { this.root.remove(g); geo.dispose(); [lit, ...wisp].forEach((m) => m.dispose()); done(); } }; });
   }
   glow(dt) {
@@ -65,5 +66,5 @@ export class Show {
     this.t += dt; this.pop = Math.min(1, this.pop + dt * 5); const k = 1 - (1 - this.pop) ** 3;
     y.obj.rotation.y = Math.sin(this.t * 0.7) * 0.42 - 0.12; y.update(dt); this.root.scale.setScalar(0.86 + 0.14 * k);
   }
-  close() { this.st.scene.remove(this.root); this.hid.forEach((o) => { o.visible = true; }); }
+  close() { Object.values(this.list).forEach((y) => y.sleep()); this.st.scene.remove(this.root); this.hid.forEach((o) => { o.visible = true; }); }
 }

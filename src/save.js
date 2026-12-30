@@ -1,7 +1,7 @@
 // セーブ。最新1つ＋バックアップ2つ。壊れていたら新しい順に復旧する
 import { UNITS } from './data.js';
 
-export const VERSION = 7;
+export const VERSION = 9;
 const KEYS = ['mawari.save', 'mawari.save.bak1', 'mawari.save.bak2'];
 
 function sum(t) {
@@ -12,11 +12,19 @@ function sum(t) {
 
 // 版3までの、はじめの6体
 const OLD = ['tomori', 'dotema', 'tsuyuha', 'kazane', 'rinne', 'fuwari'], oldParty = () => ({ order: [...OLD], hp: Object.fromEntries(OLD.map((k) => [k, 1])), met: {} });
+// 相棒の入れかわり。体力・親しさ・姿はそのまま引きつぐ
+function rename({ party: p, partner, ...d }, to) {
+  const n = (k) => to[k] || k, map = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, x]) => [n(k), x]));
+  return { ...d, partner: partner && n(partner), party: { ...p, order: p.order.map(n), hp: map(p.hp), met: map(p.met), form: map(p.form) } };
+}
 // 版が上がったら、1つ前の形から直す手順を足す
-const MIGRATE = { 1: (d) => ({ ...d, v: 2, party: oldParty(), wins: 0 }),
+const MIGRATE = {
+  8: (d) => rename({ ...d, v: 9 }, { kazane: 'kazekomori', rinne: 'dongurin', fuwari: 'denchi', kinoko: 'karebaku', togemari: 'kakiguma' }),   // 仮の姿だった5体を、役割の近い妖に入れかえ
+  1: (d) => ({ ...d, v: 2, party: oldParty(), wins: 0 }),
   2: ({ hp, maxHp, atk, def, ...d }) => ({ ...d, v: 3, party: oldParty() }),   // 主人公が戦わなくなり、鍵の仲間6体に
   3: (d) => ({ ...d, v: 4, quest: { ...d.quest, nushi: { step: 0, claimed: false } } }),   // 章ボスを追加
-  6: ({ party: p, ...d }) => { const n = (k) => (k === 'tomori' ? 'chochiko' : k), map = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, x]) => [n(k), x])); return { ...d, v: 7, partner: n(d.partner), party: { ...p, order: p.order.map(n), hp: map(p.hp), met: map(p.met), form: {} } }; },   // トモリがチョウチコに。進化を追加
+  7: (d) => rename({ ...d, v: 8 }, { dotema: 'haniusa', tsuyuha: 'kasakura' }),   // 土と水の相棒も、進化する子に
+  6: ({ party: p, ...d }) => rename({ ...d, v: 7, party: { ...p, form: {} } }, { tomori: 'chochiko' }),   // トモリがチョウチコに。進化を追加
   5: (d) => ({ ...d, v: 6 }),   // 仲間なしで始まる形に。前からの記録は、仲間も相棒もそのまま
   4: (d) => ({ ...d, v: 5, partner: 'tomori' }),   // 最初の相棒を3体から選ぶ形に。前からの記録はトモリが相棒
 };

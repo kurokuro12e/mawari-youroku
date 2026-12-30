@@ -7,7 +7,7 @@ const ang = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export class Foes {
   constructor(scene, world) {
     this.world = world;
-    this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind); y.obj.scale.setScalar(d.boss ? 1.6 : 1.15); scene.add(y.obj); return { d, y, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false }; });
+    this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind, 0, false); y.obj.scale.setScalar(d.boss ? 1.6 : 1.15); scene.add(y.obj); return { d, y, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false }; });
   }
   open(f) { return !f.d.boss || !!this.boss; }                 // ヌシは、引き受けている間だけ現れる
   beaten(f) { f.dead = 75; f.y.obj.visible = false; }
@@ -16,8 +16,9 @@ export class Foes {
   update(dt, hero, active) {
     let hit = null;
     for (const f of this.list) {
-      if (!this.open(f)) { f.y.obj.visible = false; continue; }
+      if (!this.open(f)) { f.y.obj.visible = false; f.y.sleep(); continue; }
       const dx = hero.x - f.p.x, dz = hero.z - f.p.z, d = Math.hypot(dx, dz);
+      if (d < (f.d.boss ? 90 : 56)) f.y.wake(); else if (d > (f.d.boss ? 110 : 72)) f.y.sleep();   // 見える前に読みはじめ、離れたら手放す
       if (f.dead > 0) { f.dead -= dt; if (f.dead <= 0 && d < 16) f.dead = 3; if (f.dead > 0) continue; f.p = { x: f.d.x, z: f.d.z }; }   // 目の前では現れない
       f.calm = Math.max(0, f.calm - dt);
       const seen = d < (f.d.boss ? 60 : 34); f.y.obj.visible = seen; if (!seen) continue;

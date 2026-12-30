@@ -9,15 +9,17 @@ const peak = (a, at, w, h) => h * Math.max(0, 1 - near(a, at * D) / (w * D));
 // 頭の輪郭。a=0 が上、時計回り
 const BOW = {
   chochiko: polar((a) => 0.86 + peak(a, 0, 30, 0.42) + peak(a, 52, 24, 0.28) + peak(a, -52, 24, 0.28)),                 // 炎
-  dotema: polar((a) => 0.90 / Math.cos(((a + Math.PI / 6) % (Math.PI / 3)) - Math.PI / 6)),                            // 甲ら
-  tsuyuha: polar((a) => 0.90 + peak(a, 0, 62, 0.40) ** 1.5),                                                          // しずく
-  kazane: polar((a) => 0.80 + [58, 88, 118].reduce((t, k, i) => t + peak(a, k, 17, 0.52 - i * 0.12) + peak(a, -k, 17, 0.52 - i * 0.12), 0)), // 羽
-  rinne: polar((a) => 0.84 + peak(a, 128, 34, 0.42) + peak(a, -128, 34, 0.42) + peak(a, 0, 16, 0.26)),                 // 鈴
-  fuwari: polar((a) => 0.90 + 0.17 * Math.abs(Math.cos(a * 2.5))),                                                    // 雲
-  kinoko: polar((a) => (Math.cos(a) > -0.12 ? 1.10 - 0.12 * Math.cos(a) : 0.80)),                                      // きのこ
-  togemari: polar((a) => 0.88 + 0.30 * Math.abs(((a * 11 / Math.PI) % 2) - 1), 88),                                    // いが
+  haniusa: polar((a) => 0.90 / Math.cos(((a + Math.PI / 6) % (Math.PI / 3)) - Math.PI / 6)),                            // 甲ら
+  kasakura: polar((a) => 0.90 + peak(a, 0, 62, 0.40) ** 1.5),                                                          // しずく
+  kazekomori: polar((a) => 0.74 + peak(a, 0, 44, 0.46) + peak(a, 180, 44, 0.30) + peak(a, 90, 44, 0.30) + peak(a, -90, 44, 0.30)),   // たこ
+  denchi: polar((a) => 0.84 + 0.34 * (((a * 3.5 / Math.PI) % 1 + 1) % 1), 84),                                          // いなずま
+  karebaku: polar((a) => 0.92 + peak(a, 72, 20, 0.36) + peak(a, -72, 20, 0.36) + peak(a, 0, 18, 0.24)),                 // なべ
+  kakiguma: polar((a) => 0.92 + peak(a, 40, 30, 0.42) ** 0.8 + peak(a, -40, 30, 0.42) ** 0.8),                          // くまの耳
+  dongurin: polar((a) => 0.90 + peak(a, 0, 14, 0.36) + 0.14 * Math.max(0, Math.cos(a)) + peak(a, 180, 50, 0.24) ** 1.3), // どんぐり
+  kozenigani: polar((a) => 0.90 + peak(a, 52, 16, 0.44) + peak(a, -52, 16, 0.44) + peak(a, 122, 12, 0.22) + peak(a, -122, 12, 0.22)), // かに
+  kagitcho: polar((a) => 0.72 + 0.42 * Math.abs(Math.cos(a * 1.5)) ** 0.6),                                             // 三つ葉の古鍵
 };
-const TEETH = { chochiko: [[-1, 14], [-13, 20]], dotema: [[-1, 18], [-13, 18], [-25, 12]], tsuyuha: [[-4, 20]], kazane: [[-1, 12], [-11, 16], [-21, 20]], rinne: [[-1, 20], [-17, 20]], fuwari: [[-1, 16], [-13, 10], [-25, 16]], kinoko: [[-2, 22], [-20, 12]], togemari: [[-1, 12], [-10, 20], [-22, 12]] };
+const TEETH = { kazekomori: [[-1, 20], [-11, 12], [-21, 20]], denchi: [[-1, 22], [-12, 22]], karebaku: [[-1, 14], [-12, 20], [-24, 14]], kakiguma: [[-3, 20], [-22, 20]], dongurin: [[-1, 16], [-20, 20]], kozenigani: [[-1, 20], [-10, 20], [-24, 12]], kagitcho: [[-1, 24], [-14, 14], [-26, 24]], chochiko: [[-1, 14], [-13, 20]], haniusa: [[-1, 18], [-13, 18], [-25, 12]], kasakura: [[-4, 20]] };
 
 // 歯が上、頭が下（輪に通すと外向きに開く向き）。頭の中心は (40,118)、全体は 80×160
 export function keySvg(id, short = false) {

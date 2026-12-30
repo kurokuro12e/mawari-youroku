@@ -29,7 +29,7 @@ export function chooseStarter(s, id) {                          // 一度だけ
 
 export function newState() {
   return {
-    v: 7, partner: null, lv: 1, exp: 0, gold: 60,
+    v: 9, partner: null, lv: 1, exp: 0, gold: 60,
     items: { kizu: 1 }, equip: { weapon: null, armor: null, charm: null },
     quest: { orbs: { step: 0, got: [], claimed: false }, nushi: { step: 0, claimed: false } },
     party: { order: [null, null, null, null, null, null], hp: {}, met: {}, form: {} }, wins: 0,
@@ -165,11 +165,10 @@ export function finishBattle(s, { result, allies, foes, order, token }, rnd = Ma
 // ---- 鍵と約束
 export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);
 // 勝ったあと、まだ鍵のない妖と心が通うことがある。3度目には必ず。仲間が3体になるまでは、1度目で必ず。鍵は1体に1本だけ
-const ALIAS = { fuwagumo: 'fuwari' };                          // 野での呼び名と、仲間になったときの名前
 function befriend(s, foes, rnd) {
   const next = Object.keys(STARTERS).find((k) => !(k in s.party.hp));   // 選ばなかった相棒候補も、旅を見ていて声をかけてくる
   const sure = keysOf(s).length < 3;
-  for (const id of new Set([...foes.map((k) => ALIAS[k] || k), ...(next ? [next] : [])])) {
+  for (const id of new Set([...foes, ...(next ? [next] : [])])) {
     if (!UNITS[id]?.friend || id in s.party.hp) continue;
     s.party.met[id] = (s.party.met[id] || 0) + 1;
     if (s.party.met[id] >= 3 || sure || rnd() < 0.35) { join(s, id); return id; }

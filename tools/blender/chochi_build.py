@@ -133,7 +133,11 @@ def brush(b, c, pts, w, lift, col, n=33):
     s = np.c_[-d[:, 1], d[:, 0]] * k
     P = []
     for x, z in np.vstack([q + s, q, q - s]) + A(c):
-        h = b.ray_cast((x, -2, z), (0, 1, 0))
+        for _ in range(40):                                             # 面の外へ出たら、まん中へ寄せて、ふちに沿わせる
+            h = b.ray_cast((x, -2, z), (0, 1, 0))
+            if h[0] is not None:
+                break
+            x, z = c[0] + (x - c[0]) * .96, c[1] + (z - c[1]) * .96
         P.append((x, h[0][1] - lift, z))
     T = A([t for i in range(n - 1) for a, e in ((0, n), (n, 2 * n)) for t in ([a + i, e + i + 1, a + i + 1], [a + i, e + i, e + i + 1])])
     P = A(P)

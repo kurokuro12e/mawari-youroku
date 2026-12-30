@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { toonLights, toonMaterial, addOutline } from './toon.js';
 import { Youkai, faceKey } from './youkai.js';
 import { FRONT } from './battle.js';
-import { BIGS, ITEMS, UNITS, KEYS, STARTERS } from './data.js';
+import { BIGS, FOES, ITEMS, UNITS, KEYS, STARTERS } from './data.js';
 import { keySvg, rankSvg, Door } from './keys.js';
 import { sfx, music } from './audio.js';
 import { $ } from './ui.js';
@@ -15,6 +15,19 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const cls = (e, k, v) => { if (e.classList.contains(k) !== v) e.classList.toggle(k, v); };
 const near = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
+// 相棒の姿ごとの見せ方。face: 顔の絵の [高さ, 近さ]、size: 戦闘での大きさ（背の高い姿でも、敵が見えるように）
+const LOOK = {
+  chochiko: { face: [[0.56, 3.0], [0.86, 2.6], [1.26, 2.35]], size: [0.90, 0.82, 0.70] },
+  haniusa: { face: [[0.54, 2.9], [0.86, 2.7], [1.24, 2.5]], size: [0.94, 0.76, 0.60] },
+  kasakura: { face: [[0.56, 3.0], [0.86, 2.9], [1.18, 2.6]], size: [0.94, 0.82, 0.60] },
+  kazekomori: { face: [[0.48, 3.0], [1.04, 2.9]], size: [0.86, 0.66] },
+  denchi: { face: [[0.60, 2.4], [1.40, 2.6]], size: [1.05, 0.62] },
+  karebaku: { face: [[0.46, 3.0], [1.14, 3.0]], size: [1.0, 0.66] },
+  kakiguma: { face: [[0.62, 3.0], [1.20, 2.9]], size: [0.92, 0.62] },
+  dongurin: { face: [[0.52, 2.9]], size: [0.95] },
+  kozenigani: { face: [[0.50, 2.7]], size: [0.95] },
+  kagitcho: { face: [[0.58, 2.6]], size: [0.95] },
+};
 export class Stage {
   constructor(parts, wmat) {
     const s = (this.scene = new THREE.Scene()); s.background = new THREE.Color(0x9fdcf7); s.fog = new THREE.Fog(0xb4e4f2, 24, 60);
@@ -34,24 +47,23 @@ export class Stage {
     put('tree', ring.filter((_, i) => i % 3)); put('tree2', ring.filter((_, i) => !(i % 3))); put('bush', [[-5.4, -5, 1], [5.8, -5.6, 1.2]]); put('rock', [[4.9, -3.2, 0.9]]);
     put('flower_r', [[-4.6, -2, 1.4], [3.9, -1.2, 1.3], [-3.6, -4.8, 1.3]]); put('grass', [[-3.2, 0.2, 1.4], [3.2, 0.9, 1.4], [-1.9, -5, 1.4], [2.2, -4.6, 1.4], [0.3, 0.1, 1.2]]);
     this.mark = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.62, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe2573f, transparent: true, opacity: 0.9 })); this.mark.position.y = 0.03; this.mark.visible = false; s.add(this.mark);
-    this.allies = {}; for (const id of Object.keys(UNITS)) { const y = new Youkai(id); y.obj.scale.setScalar(0.95); y.obj.visible = false; s.add(y.obj); this.allies[id] = y; }
+    this.allies = {}; for (const id of Object.keys(UNITS)) { const y = new Youkai(id, 0, false); y.obj.scale.setScalar(0.95); y.obj.visible = false; s.add(y.obj); this.allies[id] = y; }
     this.doors = {}; for (const id of Object.keys(UNITS)) { this.doors[id] = new Door(id); s.add(this.doors[id].obj); }
     this.foes = []; this.kick = 0;
   }
-  // 顔の絵を、3Dの姿から一度だけ撮る
+  // 顔の絵を3Dの姿から撮る。ゲーム中には使わず、tools/faces.mjs が前もって撮って public/faces に置く（先に ready で読んでおく）
   faces(renderer) {
     const out = {}, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20), size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio();
     toonLights(sc).key.position.set(-1.6, 2.6, 5); renderer.setPixelRatio(1); renderer.setSize(192, 192, false);
     const col = { attack: 0xffc9a8, guard: 0xcfcbe2, heal: 0xc4f0d0, cheer: 0xffe9a0 };
     const forms = Object.entries(UNITS).flatMap(([id, u]) => (u.evo || []).map((_, i) => [id, i + 1]));
-    for (const [id, form] of [...Object.keys(UNITS).map((k) => [k, 0]), ...forms, ['fuwagumo', 0], ['kazenushi', 0]]) {
-      const foe = !(id in this.allies), own = foe || form, o = own ? new Youkai(id, form).obj : this.allies[id].obj, back = o.parent, p = o.position.clone(), ro = o.rotation.y, k = o.scale.x, v = o.visible;
-      sc.background = new THREE.Color(foe ? 0xf2b3a4 : col[UNITS[id].role]); sc.add(o); o.position.set(0, 0, 0); o.scale.setScalar(1); o.rotation.y = 0; o.visible = true;
-      const [y, d] = form ? [[0.86, 2.6], [1.26, 2.35]][form - 1] : id === 'kazenushi' ? [1.12, 2.9] : id in STARTERS ? [id === 'chochiko' ? 0.56 : 0.47, id === 'chochiko' ? 3.0 : 2.5] : [0.56, ['kazane', 'kinoko', 'togemari'].includes(id) ? 3.2 : 2.75];
+    const foes = Object.keys(FOES).filter((k) => !UNITS[k]);
+    for (const [id, form] of [...Object.keys(UNITS).map((k) => [k, 0]), ...forms, ...foes.map((k) => [k, 0])]) {
+      const y0 = new Youkai(id, form), o = y0.obj; sc.background = new THREE.Color(UNITS[id] ? col[UNITS[id].role] : 0xf2b3a4); sc.add(o);
+      const [y, d] = LOOK[id]?.face[form] || (id === 'kazenushi' ? [1.12, 2.9] : [0.56, 2.9]);
       cam.position.set(-d * 0.28, y + 0.12, d * 0.96); cam.lookAt(0, y, 0); renderer.render(sc, cam);
       const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(renderer.domElement, 0, 0, 192, 192); out[faceKey(id, form)] = c.toDataURL();
-      if (own) { sc.remove(o); continue; }
-      back.add(o); o.position.copy(p); o.rotation.y = ro; o.scale.setScalar(k); o.visible = v;
+      sc.remove(o); y0.sleep();
     }
     renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); return out;
   }
@@ -73,7 +85,7 @@ export class BattleView {
       const kv = el('div', 'kv'); kv.innerHTML = keySvg(a.id, true); e.style.setProperty('--key', KEYS[a.id].color); e.append(kv); const g = el('i', 'gauge'), h = el('i', 'mini'), u = el('u'); h.append(u); const tag = el('b', 'tag'); e.append(g, im, h, tag); this.slots.append(e); return { e, g, u, tag, kv };
     });
     $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); d.append(el('small'), el('span', 'rk')); return d; }));
-    for (const y of this.st.foes) this.st.scene.remove(y.obj);
+    for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); }
     const n = b.foes.length;
     this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.45 : 0, 0, -1.7); y.size = f.f.boss ? 2.2 : n > 1 ? 2.05 : 2.75; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
     $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', f.f.boss ? 'foe boss' : 'foe'); d.append(el('b', '', f.name), el('i')); d.lastChild.append(el('u')); d.insertAdjacentHTML('beforeend', rankSvg(f.f.rank)); d.onclick = () => b.aim(i) && sfx('ok'); return d; }));
@@ -81,7 +93,7 @@ export class BattleView {
     for (const [id, d] of Object.entries(this.st.doors)) { d.stop(); const k = b.allies.findIndex((a) => a.id === id); if (k >= 0 && b.isFront(b.allies[k])) d.start(0.35 + b.slotOf(k) * 0.32, 1.25); }
     this.front = b.allies.map((a) => b.isFront(a));
     for (const y of Object.values(this.st.allies)) { y.down = false; y.fall = 0; }
-    for (const a of b.allies) if (!a.empty) { const y = this.st.allies[a.id].setForm(a.form || 0); y.obj.scale.setScalar(a.id === 'chochiko' ? [0.90, 0.82, 0.70][y.form] : 0.95); }   // 背の高い姿でも、敵が見えるように
+    for (const a of b.allies) if (!a.empty) { const y = this.st.allies[a.id].setForm(a.form || 0).wake(); y.obj.scale.setScalar(LOOK[a.id]?.size[y.form] ?? 0.95); }   // 背の高い姿でも、敵が見えるように
     $('tideA').src = this.faces[((a) => faceKey(a.id, a.form))(b.allies.find((a) => a.pal) || b.allies.find((a) => !a.empty))]; this.go = null;   // 進み具合: 相棒の顔が、敵の顔まで上がっていく
     $('warn').className = ''; $('quiz').hidden = $('bag').hidden = true; this.resize();
     return new Promise((r) => (this.done = r));
@@ -242,6 +254,7 @@ export class BattleView {
     this.say(r === 'win' ? 'しょうり！' : r === 'lose' ? 'みんな、たおれてしまった…' : 'うまく逃げきった！', r === 'lose'); await wait(r === 'win' ? 1500 : 1300); this.done(r);
   }
   close() {
+    for (const y of Object.values(this.st.allies)) y.sleep(); for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); } this.st.foes = [];
     this.root.hidden = this.hud.hidden = true; document.body.classList.remove('fight'); $('play').hidden = false; this.unask(); for (const e of this.hud.querySelectorAll('.num')) e.remove(); this.b = null; this.fleeAt = 0;
   }
 

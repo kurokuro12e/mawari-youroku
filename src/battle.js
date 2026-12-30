@@ -153,7 +153,7 @@ export class Battle {
     if (w.kind === 'all') for (const f of this.foes) this.hit(f, this.dmg(a.mag, f.f.def, w.power * k), a, true);
     else if (w.kind === 'one') this.hit(this.foe, this.dmg(a.mag, this.foe.f.def, w.power * k), a, true);
     else if (w.kind === 'heal') for (const x of this.allies) this.heal(x, x.max * w.power * k * (0.85 + a.mag * 0.015));
-    else if (w.kind === 'shield') for (const x of this.allies) x.shield = 5.4 + 8 * k + a.mag * 0.15;
+    else if (w.kind === 'shield') for (const x of this.allies) x.shield = 5.4 + 8 * k * w.power + a.mag * 0.15;
     else for (const x of this.allies) { x.cheer = 4.8 + 10 * k + a.mag * 0.13; if (x !== a && !x.down) x.gauge = clamp(x.gauge + 25 * k, 0, 100); }
     return true;
   }

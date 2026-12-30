@@ -1,6 +1,6 @@
 // 隊編成の画面。上=選んだ妖の大きな姿と名札、下=六つ輪（前3・後3）と能力、ひかえの仲間
 import { faceKey } from './youkai.js';
-import { KEYS } from './data.js';
+import { KEYS, UNITS } from './data.js';
 import { formOf, keysOf, nextForm, unitOf, unitStats } from './rules.js';
 import { keySvg, rankSvg } from './keys.js';
 import { WAZA } from './battleview.js';
@@ -13,7 +13,7 @@ function power(s, id, more) {
   const info = el('div', 'tinfo'), u = unitOf(s, id), t = unitStats(s, id), hp = Math.round(t.max * s.party.hp[id]), h = el('div', 'thp', 'HP'), bar = el('i'), fill = el('u'); fill.style.width = `${hp / t.max * 100}%`; bar.append(fill); h.append(el('b', '', `${hp}／${t.max}`), bar);
   const g = el('div', 'tstat'); for (const [n, v, m] of [['ちから', t.atk, 34], ['ようりょく', t.mag, 34], ['まもり', t.def, 26], ['すばやさ', t.spd, 40]]) { const r = el('div', '', n), k = el('i'), q = el('u'); q.style.width = `${Math.min(100, 8 + v / m * 92)}%`; k.append(q); r.append(el('b', '', String(Math.round(v))), k); g.append(r); }
   const w = el('div', 'tskill'); w.append(el('em', '', 'スキル'), el('b', '', u.waza.name), el('small', '', WAZA[u.waza.kind]));
-  const n = more && nextForm(s, id); if (n) { const e = el('div', 'tevo'); e.append(el('em', '', '進化'), `レベル${n.lv}で`, el('b', '', n.name)); w.append(e); }
+  const n = more && nextForm(s, id); if (n) { const e = el('div', 'tevo'); e.append(el('em', '', '進化'), `レベル${n.lv}で`, el('b', '', n.name)); w.append(e); } else if (more && !UNITS[id].evo) { const e = el('div', 'tevo seed'); e.append(el('em', '', 'タネ'), '進化しない妖'); w.append(e); }
   info.append(h, g, w); return info;
 }
 // 上画面の名札

@@ -6,24 +6,24 @@ import { FOES, RANKS, SPAWNS, STARTERS, UNITS } from '../src/data.js';
 import { Saver, encode, decode } from '../src/save.js';
 
 const rng = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-const all = (s, pal = 'chochiko') => { R.chooseStarter(s, pal); s.party.order = ['togemari', pal, 'kinoko', 'kazane', 'rinne', 'fuwari']; s.party.hp = Object.fromEntries(s.party.order.map((k) => [k, 1])); return s; };
-const make = (foes = ['kinoko'], seed = 1, lv = 1, pal) => { const s = all(R.newState(), pal); if (!pal) { s.party.order = ['chochiko', 'dotema', 'tsuyuha', 'kazane', 'rinne', 'fuwari']; s.party.hp = Object.fromEntries(s.party.order.map((k) => [k, 1])); } if (lv > 1) R.gainExp(s, R.needExp(lv - 1)); return new Battle({ allies: R.battleParty(s), foes, rnd: rng(seed) }); };
+const all = (s, pal = 'chochiko') => { R.chooseStarter(s, pal); s.party.order = ['kakiguma', pal, 'karebaku', 'kazekomori', 'dongurin', 'denchi']; s.party.hp = Object.fromEntries(s.party.order.map((k) => [k, 1])); return s; };
+const make = (foes = ['karebaku'], seed = 1, lv = 1, pal) => { const s = all(R.newState(), pal); if (!pal) { s.party.order = ['chochiko', 'haniusa', 'kasakura', 'kazekomori', 'dongurin', 'denchi']; s.party.hp = Object.fromEntries(s.party.order.map((k) => [k, 1])); } if (lv > 1) R.gainExp(s, R.needExp(lv - 1)); return new Battle({ allies: R.battleParty(s), foes, rnd: rng(seed) }); };
 
 test('回転: 6回で元にもどり、前衛と後衛が入れ替わる', () => {
   const b = make();
-  assert.deepEqual(b.front.map((a) => a.id), ['chochiko', 'dotema', 'tsuyuha']);
-  b.rotate(1); assert.deepEqual(b.front.map((a) => a.id), ['fuwari', 'chochiko', 'dotema']);
-  b.rotate(-1); b.rotate(3); assert.deepEqual(b.front.map((a) => a.id), ['kazane', 'rinne', 'fuwari']);
+  assert.deepEqual(b.front.map((a) => a.id), ['chochiko', 'haniusa', 'kasakura']);
+  b.rotate(1); assert.deepEqual(b.front.map((a) => a.id), ['denchi', 'chochiko', 'haniusa']);
+  b.rotate(-1); b.rotate(3); assert.deepEqual(b.front.map((a) => a.id), ['kazekomori', 'dongurin', 'denchi']);
   b.rotate(3); assert.equal(b.at(0).id, 'chochiko');
   for (let k = -13; k < 13; k++) { b.rot = k; for (let i = 0; i < 6; i++) assert.equal(b.at(b.slotOf(i)).i, i); }
 });
 
-const big = (kind) => { const b = make(['togemari']); const f = b.foes[0]; f.wind = { kind, t: 1, max: 1, spun: 0, unit: 0, slot: 0 }; return [b, f]; };
+const big = (kind) => { const b = make(['kakiguma']); const f = b.foes[0]; f.wind = { kind, t: 1, max: 1, spun: 0, unit: 0, slot: 0 }; return [b, f]; };
 test('大技: 避け方が3種類で違う', () => {
   let [b, f] = big('lock'); b.strike(f); assert.ok(b.allies[0].hp < b.allies[0].max);
   [b, f] = big('lock'); b.rotate(3); b.strike(f); assert.ok(b.allies.every((a) => a.hp === a.max), '印の仲間を後ろへ');
   [b, f] = big('slam'); b.strike(f); const hurt = b.allies[0].max - b.allies[0].hp;
-  [b, f] = big('slam'); b.rotate(-1); assert.equal(b.at(0).id, 'dotema'); b.strike(f); assert.ok(b.allies[1].max - b.allies[1].hp < hurt * 0.5, '盾で受ける');
+  [b, f] = big('slam'); b.rotate(-1); assert.equal(b.at(0).id, 'haniusa'); b.strike(f); assert.ok(b.allies[1].max - b.allies[1].hp < hurt * 0.5, '盾で受ける');
   [b, f] = big('fog'); b.strike(f); assert.equal(b.front.filter((a) => a.curse).length, 3);
   [b, f] = big('fog'); b.rotate(1); b.rotate(1); assert.ok(f.wind); b.rotate(1); assert.equal(f.wind, null); assert.ok(b.allies.every((a) => !a.curse), '3回まわして吹きはらう');
 });
@@ -44,10 +44,10 @@ test('必殺技・おはらい・道具の条件', () => {
 });
 
 test('勝敗のあと: 報酬は一度だけ、負けても進行は残る', () => {
-  const s = all(R.newState()), b = make(['kinoko', 'fuwagumo']); b.end('win');
-  const o = { result: 'win', allies: b.allies, foes: ['kinoko', 'fuwagumo'], token: b.token };
-  const r = R.finishBattle(s, o, () => 0.99); assert.equal(r.gold, 27); assert.equal(s.gold, 87); assert.equal(s.lv, 2);
-  assert.ok(!R.finishBattle(s, o).ok); assert.equal(s.gold, 87);
+  const s = all(R.newState()), b = make(['karebaku', 'kazekomori']); b.end('win');
+  const o = { result: 'win', allies: b.allies, foes: ['karebaku', 'kazekomori'], token: b.token };
+  const r = R.finishBattle(s, o, () => 0.99); assert.equal(r.gold, 26); assert.equal(s.gold, 86); assert.equal(s.lv, 2);
+  assert.ok(!R.finishBattle(s, o).ok); assert.equal(s.gold, 86);
   const l = R.finishBattle(s, { ...o, result: 'lose', token: {} }); assert.equal(l.lost, 8); assert.ok(Object.values(s.party.hp).every((v) => v === 1));
 });
 
@@ -72,7 +72,7 @@ test('前の版のセーブを読みこめる', () => {
   const s = all(R.newState()); delete s.party; delete s.wins; s.v = 1; s.gold = 77;
   const e = JSON.parse(encode(s)); e.v = 1; const d = decode(JSON.stringify(e));
   assert.equal(d.gold, 77); assert.equal(d.party.order.length, 6);
-  const o = { ...all(R.newState()), v: 2, hp: 9, maxHp: 30, atk: 5, def: 3, gold: 55, party: { order: ['hero', 'chochiko', 'dotema', 'tsuyuha', 'kazane', 'rinne'], hp: { chochiko: 1 } } }, f = JSON.parse(encode(o)); f.v = 2;
+  const o = { ...all(R.newState()), v: 2, hp: 9, maxHp: 30, atk: 5, def: 3, gold: 55, party: { order: ['hero', 'chochiko', 'haniusa', 'kasakura', 'kazekomori', 'dongurin'], hp: { chochiko: 1 } } }, f = JSON.parse(encode(o)); f.v = 2;
   const g = decode(JSON.stringify(f)); assert.equal(g.gold, 55); assert.ok(!g.party.order.includes('hero') && !('atk' in g));
 });
 
@@ -101,7 +101,7 @@ export function play(foes, seed, lv, skill, pal = 'chochiko', ready = null) {
 test('強さの調整: 300戦の勝率と長さ', () => {
   const run = (foes, lv, skill) => { let win = 0, t = 0; for (let i = 0; i < 50; i++) { const b = play(foes, i * 7 + 3, lv, skill); win += b.result === 'win'; t += b.time; } return { win: win / 50, t: t / 50 }; };
   const rows = {};
-  for (const [k, f, lv] of [['1体', ['kinoko'], 1], ['追う1体', ['togemari'], 1], ['2体', ['togemari', 'togemari'], 2]]) {
+  for (const [k, f, lv] of [['1体', ['karebaku'], 1], ['追う1体', ['kakiguma'], 1], ['2体', ['kakiguma', 'kakiguma'], 2]]) {
     const good = run(f, lv, 0.9), none = run(f, lv, 0); rows[k] = [good, none];
     console.log(k, 'まわす', good.win, good.t.toFixed(0) + '秒', '／放置', none.win, none.t.toFixed(0) + '秒');
     assert.ok(good.win >= 0.9, `${k} 予告に応じれば勝てる`); assert.ok(good.t > 14 && good.t < 80, `${k} 長さ`); assert.ok(good.t < none.t || none.win < good.win, `${k} 操作に意味がある`);
@@ -109,7 +109,7 @@ test('強さの調整: 300戦の勝率と長さ', () => {
   for (const lv of [2, 3, 4, 5]) { const a = run(['kazenushi'], lv, 0.9), z = run(['kazenushi'], lv, 0); rows['b' + lv] = [a, z]; console.log('ヌシ Lv' + lv, 'まわす', a.win, a.t.toFixed(0) + '秒', '／放置', z.win); }
   assert.ok(rows.b4[0].win >= 0.8 && rows.b4[1].win < 0.2 && rows.b4[0].t > 45 && rows.b4[0].t < 150, 'ヌシは、したくをして予告に応じれば勝てる');
   assert.ok(rows['2体'][1].win < 0.5, '2体を放置では勝ちにくい');
-  for (const pal of ['chochiko', 'dotema', 'tsuyuha']) { const r = [['kinoko'], ['togemari', 'togemari'], ['kazenushi']].map((f, i) => { let win = 0, t = 0; for (let k = 0; k < 30; k++) { const b = play(f, k * 11 + 5, [1, 2, 4][i], 0.9, pal); win += b.result === 'win'; t += b.time; } return [win / 30, t / 30]; }); console.log('相棒', pal, r.map((x) => `${x[0].toFixed(2)} ${x[1].toFixed(0)}秒`).join(' / ')); assert.ok(r.every((x) => x[0] >= 0.8 && x[1] < 150), `${pal} でも進める`); }
+  for (const pal of ['chochiko', 'haniusa', 'kasakura']) { const r = [['karebaku'], ['kakiguma', 'kakiguma'], ['kazenushi']].map((f, i) => { let win = 0, t = 0; for (let k = 0; k < 30; k++) { const b = play(f, k * 11 + 5, [1, 2, 4][i], 0.9, pal); win += b.result === 'win'; t += b.time; } return [win / 30, t / 30]; }); console.log('相棒', pal, r.map((x) => `${x[0].toFixed(2)} ${x[1].toFixed(0)}秒`).join(' / ')); assert.ok(r.every((x) => x[0] >= 0.8 && x[1] < 150), `${pal} でも進める`); }
   assert.equal(new Set(SPAWNS.filter((x) => !x.boss).map((x) => x.move)).size, 3);
 });
 
@@ -123,25 +123,25 @@ test('章ボスの報酬は一度だけ。順番どおりにしか進まない�
   const s = R.newState(); assert.ok(!R.acceptNushi(s).ok); assert.ok(!R.claimNushi(s).ok);
   s.quest.orbs.step = 2; assert.ok(R.acceptNushi(s).ok); assert.ok(!R.acceptNushi(s).ok);
   const g = s.gold; assert.ok(R.claimNushi(s).ok); assert.equal(s.gold, g + 300); assert.ok(!R.claimNushi(s).ok); assert.equal(s.gold, g + 300); assert.equal(s.items.soyokaze, 1);
-  const o = all(R.newState()); delete o.quest.nushi; o.v = 3; o.party.hp.kinoko = 0.5; const e = JSON.parse(encode(o)); e.v = 3; const d = decode(JSON.stringify(e));
-  assert.equal(d.quest.nushi.step, 0); assert.equal(d.party.hp.kinoko, 0.5);
+  const o = all(R.newState()); delete o.quest.nushi; o.v = 3; o.party.hp.karebaku = 0.5; const e = JSON.parse(encode(o)); e.v = 3; const d = decode(JSON.stringify(e));
+  assert.equal(d.quest.nushi.step, 0); assert.equal(d.party.hp.karebaku, 0.5);
 });
 
 test('最初の相棒: 3体で属性と役割が違い、選んだ1体だけ持つ。残りも旅で出会える', () => {
   const ids = Object.keys(STARTERS); assert.equal(ids.length, 3); assert.equal(new Set(ids.map((k) => STARTERS[k].elem)).size, 3); assert.equal(new Set(ids.map((k) => UNITS[k].role)).size, 3);
   for (const id of ids) {
     const s = R.newState(); assert.equal(s.partner, null); assert.equal(R.keysOf(s).length, 0, 'はじめは誰もいない'); assert.ok(decode(encode(s)), '仲間なしでも記録できる');
-    assert.ok(!R.chooseStarter(s, 'kazane').ok); assert.ok(R.chooseStarter(s, id).ok); assert.ok(!R.chooseStarter(s, ids.find((k) => k !== id)).ok, '一度だけ');
+    assert.ok(!R.chooseStarter(s, 'kazekomori').ok); assert.ok(R.chooseStarter(s, id).ok); assert.ok(!R.chooseStarter(s, ids.find((k) => k !== id)).ok, '一度だけ');
     assert.deepEqual(s.party.order, [null, id, null, null, null, null]); assert.deepEqual(R.keysOf(s), [id]); assert.ok(R.battleParty(s)[1].pal);
-    const got = []; for (let i = 0; i < 6; i++) { const f = R.finishBattle(s, { result: 'win', allies: [], foes: ['kinoko'], token: {} }, () => 0.99).friend; if (f) got.push(f); }
-    assert.deepEqual(got, ['kinoko', ...ids.filter((k) => k !== id)], '3体までは必ず仲間になる'); assert.deepEqual(s.party.order, ['kinoko', id, got[1], null, got[2], null], 'あいた枠に入る'); assert.equal(decode(encode(s)).partner, id);
+    const got = []; for (let i = 0; i < 6; i++) { const f = R.finishBattle(s, { result: 'win', allies: [], foes: ['karebaku'], token: {} }, () => 0.99).friend; if (f) got.push(f); }
+    assert.deepEqual(got, ['karebaku', ...ids.filter((k) => k !== id)], '3体までは必ず仲間になる'); assert.deepEqual(s.party.order, ['karebaku', id, got[1], null, got[2], null], 'あいた枠に入る'); assert.equal(decode(encode(s)).partner, id);
   }
   const o = all(R.newState()); delete o.partner; o.v = 4; const e = JSON.parse(encode(o)); e.v = 4; const d = decode(JSON.stringify(e)); assert.equal(d.partner, 'chochiko'); assert.equal(R.keysOf(d).length, 6, '前からの記録の仲間は、そのまま');
 });
 
 test('少ない仲間: 1〜3体でも、予告に応じれば勝てる。あいた枠は戦わない', () => {
   const run = (ids, foes, lv) => { let win = 0, t = 0; for (let i = 0; i < 40; i++) { const s = R.newState(); R.chooseStarter(s, ids[0]); ids.slice(1).forEach((k) => R.join(s, k)); if (lv > 1) R.gainExp(s, R.needExp(lv - 1)); const b = play(foes, i * 7 + 3, lv, 0.9, null, new Battle({ allies: R.battleParty(s), foes, rnd: rng(i * 7 + 3) })); win += b.result === 'win'; t += b.time; assert.ok(b.allies.every((a) => !a.empty || (a.hp === 0 && a.down))); } return [win / 40, t / 40]; };
-  for (const p of ['chochiko', 'dotema', 'tsuyuha']) for (const [ids, f, lv] of [[[p], ['kinoko'], 1], [[p], ['togemari'], 1], [[p], ['fuwagumo'], 1], [[p, 'kinoko'], ['togemari'], 1], [[p, 'kinoko', 'togemari'], ['togemari', 'kinoko'], 2], [[p, 'kinoko', 'togemari'], ['kazenushi'], 4]]) {
+  for (const p of ['chochiko', 'haniusa', 'kasakura']) for (const [ids, f, lv] of [[[p], ['karebaku'], 1], [[p], ['kakiguma'], 1], [[p], ['kazekomori'], 1], [[p, 'karebaku'], ['kakiguma'], 1], [[p, 'karebaku', 'kakiguma'], ['kakiguma', 'karebaku'], 2], [[p, 'karebaku', 'kakiguma'], ['kazenushi'], 4]]) {
     const [w, t] = run(ids, f, lv); console.log(ids.join('+'), f.join('+'), 'Lv' + lv, w.toFixed(2), t.toFixed(0) + '秒'); assert.ok(w >= 0.8 && t < 75, ids + ' ' + f);
   }
 });
@@ -149,10 +149,10 @@ test('少ない仲間: 1〜3体でも、予告に応じれば勝てる。あい�
 test('ランク: 相棒3体は低め、ヌシは高く、全員に決まっている。能力もそろっている', () => {
   const n = (r) => RANKS.indexOf(r); assert.deepEqual(RANKS, ['E', 'D', 'C', 'B', 'A', 'S']);
   for (const u of [...Object.values(UNITS), ...Object.values(FOES)]) assert.ok(n(u.rank) >= 0, u.name);
-  for (const id of Object.keys(STARTERS)) assert.equal(UNITS[id].rank, id === 'chochiko' ? 'D' : 'E');
+  for (const id of Object.keys(STARTERS)) assert.equal(UNITS[id].rank, 'D');
   assert.ok(n(FOES.kazenushi.rank) >= n('A')); assert.ok(Object.values(FOES).every((f) => f.boss || n(f.rank) < n(FOES.kazenushi.rank)));
   const s = R.newState(); for (const id of Object.keys(UNITS)) { const t = R.unitStats(s, id); for (const k of ['max', 'atk', 'mag', 'def', 'spd']) assert.ok(t[k] > 0, id + k); }
-  const a = R.unitStats(s, 'tsuyuha').mag; s.lv = 5; assert.ok(R.unitStats(s, 'tsuyuha').mag > a, 'レベルで、ようりょくものびる');
+  const a = R.unitStats(s, 'kasakura').mag; s.lv = 5; assert.ok(R.unitStats(s, 'kasakura').mag > a, 'レベルで、ようりょくものびる');
 });
 test('ようりょくが高いほど、わざがよく効く', () => {
   const go = (mag) => { const b = make(['kazenushi']), i = b.allies.findIndex((a) => a.u.waza.kind === 'one'); while (!b.isFront(b.allies[i])) b.rotate(1); b.rnd = () => 0.5; b.allies[i].mag = mag; b.allies[i].gauge = 100; const h = b.foes[0].hp; b.waza(i, 1); return h - b.foes[0].hp; };
@@ -166,9 +166,30 @@ test('進化: チョウチコは D→B→S。レベルがとどいた時だけ1�
   R.gainExp(s, R.needExp(e[0].lv - 1)); assert.equal(s.lv, e[0].lv); s.party.hp.chochiko = 0.4; const a = R.unitStats(s, 'chochiko');
   assert.equal(R.readyToEvolve(s), 'chochiko'); const r = R.evolve(s, 'chochiko'), b = R.unitStats(s, 'chochiko'); assert.ok(r.ok && r.to.rank === 'B'); assert.equal(s.party.hp.chochiko, 1);
   for (const k of ['max', 'atk', 'mag', 'def']) assert.ok(b[k] > a[k], k); assert.equal(R.readyToEvolve(s), null, '二重には進化しない'); assert.ok(!R.evolve(s, 'chochiko').ok);
-  const p = R.battleParty(s)[1]; assert.equal(p.u.name, 'バケチョウ'); assert.equal(new Battle({ allies: R.battleParty(s), foes: ['kinoko'] }).allies[1].u.waza.name, e[0].waza.name);
+  const p = R.battleParty(s)[1]; assert.equal(p.u.name, 'バケチョウ'); assert.equal(new Battle({ allies: R.battleParty(s), foes: ['karebaku'] }).allies[1].u.waza.name, e[0].waza.name);
   assert.equal(R.formOf(decode(encode(s)), 'chochiko'), 1, '記録に残る'); s.lv = e[1].lv; assert.ok(R.evolve(s, 'chochiko').ok); assert.equal(R.unitOf(s, 'chochiko').rank, 'S'); assert.equal(R.nextForm(s, 'chochiko'), null);
   s.party.form.chochiko = 9; assert.equal(decode(encode(s)), null, 'おかしな姿は読まない');
   const o = R.newState(); delete o.party.form; Object.assign(o, { v: 6, partner: 'tomori' }); o.party.order[1] = 'tomori'; o.party.hp = { tomori: 0.5 }; const j = JSON.parse(encode(o)); j.v = 6; const d = decode(JSON.stringify(j));
   assert.equal(d.partner, 'chochiko'); assert.equal(d.party.order[1], 'chochiko'); assert.equal(d.party.hp.chochiko, 0.5); assert.ok(!('tomori' in d.party.hp));
+});
+
+test('相棒3体とも、レベル15と30で D→B→S に進化する', () => {
+  const names = { chochiko: ['バケチョウ', 'ダイカエン'], haniusa: ['ドグウサ', 'シンツチオウ'], kasakura: ['バケカサ', 'アマノカイオウ'] };
+  for (const id of Object.keys(STARTERS)) {
+    const s = R.newState(); R.chooseStarter(s, id); s.lv = 14; assert.equal(R.readyToEvolve(s), null); s.lv = 15;
+    assert.deepEqual([R.readyToEvolve(s), R.evolve(s, id).to.name, R.unitOf(s, id).rank, R.readyToEvolve(s)], [id, names[id][0], 'B', null]);
+    s.lv = 29; assert.equal(R.readyToEvolve(s), null); s.lv = 30; assert.deepEqual([R.evolve(s, id).to.name, R.unitOf(s, id).rank], [names[id][1], 'S']); assert.equal(R.nextForm(s, id), null);
+  }
+});
+
+test('版7の記録: ドテマとツユハは、体力も親しさもそのままハニウサとカサクラになる', () => {
+  const o = R.newState(); Object.assign(o, { v: 7, partner: 'tsuyuha', lv: 9 }); o.party = { order: ['dotema', 'tsuyuha', null, null, null, 'chochiko'], hp: { dotema: 0.3, tsuyuha: 0.7, chochiko: 1 }, met: { dotema: 2 }, form: { chochiko: 1 } };
+  const j = JSON.parse(encode(o)); j.v = 7; const d = decode(JSON.stringify(j));
+  assert.equal(d.partner, 'kasakura'); assert.deepEqual(d.party, { order: ['haniusa', 'kasakura', null, null, null, 'chochiko'], hp: { haniusa: 0.3, kasakura: 0.7, chochiko: 1 }, met: { haniusa: 2 }, form: { chochiko: 1 } }, '進化ずみのチョウチコも、もどらない');
+});
+
+test('版8の記録: 仮の姿だった5体は、鍵の数も並びも体力もそのまま、役割の近い妖に入れかわる', () => {
+  const old = ['togemari', 'chochiko', 'kinoko', 'kazane', 'rinne', 'fuwari'], o = R.newState(); Object.assign(o, { v: 8, partner: 'chochiko', lv: 5 });
+  o.party = { order: old, hp: Object.fromEntries(old.map((k, i) => [k, (i + 1) / 10])), met: { rinne: 1 }, form: {} }; const j = JSON.parse(encode(o)); j.v = 8; const d = decode(JSON.stringify(j));
+  assert.deepEqual(d.party.order, ['kakiguma', 'chochiko', 'karebaku', 'kazekomori', 'dongurin', 'denchi']); assert.deepEqual(Object.values(d.party.hp), [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]); assert.deepEqual(d.party.met, { dongurin: 1 }); assert.equal(R.keysOf(d).length, 6);
 });

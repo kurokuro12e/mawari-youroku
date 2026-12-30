@@ -32,8 +32,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #toast.bad{background:var(--red);color:#fff}
 #fade{position:absolute;inset:0;background:#14122b;opacity:0;pointer-events:none;transition:opacity .6s}
 #fade.on{opacity:1}#fade.quick{transition-duration:.22s}
-#loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;background:var(--night);color:var(--paper)}
-.ring{width:56px;height:56px;border-radius:50%;border:7px dotted var(--gold);animation:spin 3s linear infinite}
+#loading{position:absolute;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:10px;padding:0 24px;text-align:center;background:radial-gradient(circle at 50% 44%,#3a3a78,var(--night) 62%);color:var(--paper)}
+#loading svg{width:min(46vw,190px)}#loading p{margin:0;font-size:18px}#loading .ltip{font-size:14px;color:#cfcbe8;min-height:3em;max-width:19em}#loading .arc{transition:stroke-dashoffset .25s}#loading .lamp{transition:opacity .25s}
+#call{position:absolute;left:50%;top:46%;width:44px;height:44px;margin:-22px;border-radius:50%;border:6px dotted var(--gold);animation:spin 3s linear infinite;pointer-events:none}
 
 #play{position:absolute;inset:10px 12px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template:minmax(0,1fr) 44px 74px/128px minmax(0,1fr) 110px;grid-template-areas:"m m m" "k s n" "k a d";gap:7px 8px}
 #status{grid-area:s;display:flex;align-items:center;gap:22px;padding-left:6px;color:var(--paper);font-size:17px}
@@ -76,7 +77,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .vol{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
 .vol button{padding:0;font-size:14px}.vol .on{background:var(--gold)}
 @media (max-height:700px){#play{grid-template-rows:minmax(0,1fr) 38px 62px;gap:6px 7px}#play{grid-template-columns:112px minmax(0,1fr) 104px}#menu{min-height:38px}#goal{height:30px;font-size:13px}#dash svg{height:26px}.stick-base{width:98px;height:98px}.stick-knob{width:50px;height:50px}#talk{min-height:96px}#line{font-size:16px}.choices{gap:9px}.choices button{min-height:48px}}
-@media (prefers-reduced-motion:reduce){.crest,.ring,#next.on{animation:none}}
+@media (prefers-reduced-motion:reduce){.crest,#call,#next.on{animation:none}}
 
 /* 戦闘 */
 #bhud{position:absolute;inset:0;pointer-events:none}
@@ -251,3 +252,4 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @container sheet (max-height:248px){.team{overflow-y:auto;align-content:start;padding-top:8px;scrollbar-width:none}}
 .tabs.wide button{font-size:clamp(10px,3.4cqw,13px)}
 .tevo{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 5px;margin-top:6px;font-size:12px;font-weight:700}.tevo em{background:#23a99d!important;margin:0!important}#unit .tskill .tevo b{display:inline;margin:0;font-size:14px}
+.tevo.seed em{background:#8a6a3a!important}

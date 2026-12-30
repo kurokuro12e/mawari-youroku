@@ -5,19 +5,20 @@ import { dressCharacter } from './chara.js';
 import { World, heightAt, areaName, wet, inTown } from './world.js';
 import { Input } from './input.js';
 import { NPCS, QUEST, NUSHI, talk } from './data.js';
-import { setYoukai } from './youkai.js';
+import { ready, missing, loaded, setFetcher, allKeys, modelKey, trim } from './youkai.js';
 import { Foes } from './foes.js';
 import { Pick, Show } from './pick.js';
 import { plate } from './team.js';
 import { Battle } from './battle.js';
 import { Stage, BattleView } from './battleview.js';
-import { UNITS, ITEMS, KEYS, STARTERS } from './data.js';
+import { UNITS, ITEMS, KEYS, STARTERS, SPAWNS } from './data.js';
 import { keySvg } from './keys.js';
 import * as R from './rules.js';
 import { drawMap } from './minimap.js';
 import { Saver } from './save.js';
 import { startAudio, setVolume, sfx, music, musicState, pauseAudio } from './audio.js';
 import * as ui from './ui.js';
+import * as loading from './loading.js';
 
 const { $ } = ui;
 let store; try { store = localStorage; } catch { store = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } }; }
@@ -51,12 +52,31 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ui.toas
 // ---- 読み込み。1つ失敗しても遊べるようにし、そのことは画面に出す
 const loader = new GLTFLoader(), failed = [];
 // 1ファイル版（tools/single.mjs）では、モデルがページの中に圧縮して入っている
-const unpack = async (e) => { const b = Uint8Array.from(atob(e.textContent.trim()), (c) => c.charCodeAt(0)); e.remove(); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
+const unpack = async (e, keep) => { const b = Uint8Array.from(atob(e.textContent.trim()), (c) => c.charCodeAt(0)); if (!keep) e.remove(); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
 let done = 0;
-const total = 3 + new Set(NPCS.map((n) => n.model)).size;
+const total = 2 + new Set(NPCS.map((n) => n.model)).size;
 async function load(name) {
-  try { const box = document.getElementById(`glb-${name}`); return await (box ? unpack(box).then((b) => loader.parseAsync(b, '')) : loader.loadAsync(`models/${name}.glb`)); } catch { failed.push(name); return null; } finally { $('pct').textContent = Math.round(++done / total * 100); }
+  try { return await glb(name); } catch { failed.push(name); return null; } finally { loading.paint(++done / total); }
 }
+const glb = (name, keep) => { const box = document.getElementById(`glb-${name}`); return box ? unpack(box, keep).then((b) => loader.parseAsync(b, '')) : loader.loadAsync(`models/${name}.glb`); };
+setFetcher((name) => glb(name, true));                         // 妖は手放してまた読むことがあるので、1ファイル版でも元を残す
+// 顔の絵は小さな画像（tools/faces.mjs が3Dから撮ったもの）。画面に出たときに初めて読まれる
+for (const k of allKeys()) ui.art.faces[k] = document.getElementById(`face-${k}`)?.textContent.trim() || `faces/${k}.webp`;
+// 妖がそろうまで待つ。すぐ終わるなら画面は出さない。読めなければ、もう一度ためせる
+async function call(keys) {
+  const list = [...new Set(keys)]; let n = 0, up = false;
+  const t = setTimeout(() => { up = true; loading.open(); loading.paint(n / list.length); }, 180);
+  for (;;) {
+    await ready(list, () => { n++; if (up) loading.paint(n / list.length); });
+    if (!missing(list).length) break;
+    clearTimeout(t); if (!up) { up = true; loading.open(); }
+    await loading.retry(); n = 0; loading.paint(0);
+  }
+  clearTimeout(t); if (up) { await wait(220); loading.close(); }
+}
+const keysAt = (p, r = 56) => SPAWNS.filter((d) => !d.boss && Math.hypot(d.x - p.x, d.z - p.z) < r).map((d) => modelKey(d.kind));
+const teamKeys = (st) => st.party.order.filter(Boolean).map((id) => modelKey(id, R.formOf(st, id)));
+const tidy = () => trim(teamKeys(s));                          // 使っていない妖を手放す（隊の子は残す）
 
 class Person {
   constructor(gltf, clips, color) {
@@ -79,9 +99,9 @@ class Person {
 const turn = (a, b, k) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
 
 async function boot() {
-  resize();
+  resize(); loading.open(true);
   const models = [...new Set(NPCS.map((n) => n.model))];
-  const [w, h, yk, ...rest] = await Promise.all([load('world'), load('hero'), load('youkai'), ...models.map(load)]);
+  const [w, h, ...rest] = await Promise.all([load('world'), load('hero'), ...models.map(load)]);
   const parts = {};
   w?.scene.traverse((o) => { if (o.isMesh) parts[o.name] = o.geometry; });
   await document.fonts?.ready;
@@ -94,15 +114,15 @@ async function boot() {
     p.d = n; p.rot = n.rot; p.obj.position.set(n.x, heightAt(n.x, n.z), n.z); p.obj.rotation.y = n.rot; p.play('idle'); npcs.push(p);
     world.rounds.push({ x: n.x, z: n.z, r: 0.34 });
   }
-  setYoukai(yk); foes = new Foes(scene, world);
-  stage = new Stage(parts, world.mat); hero.play('idle'); hero.update(0); view = new BattleView(stage, (ui.art.faces = stage.faces(renderer))); resize();
+  foes = new Foes(scene, world);
+  stage = new Stage(parts, world.mat); hero.play('idle'); hero.update(0); view = new BattleView(stage, ui.art.faces); resize();
   input = new Input($('stick'), document.querySelector('.stick-knob'), canvas, $('dash'));
   if (failed.length) ui.toast(`一部の絵を読み込めませんでした（${failed.join('・')}）。かんたんな形で表示しています`, true);
-  $('loading').remove();
+  loading.close();
   place(R.START); title();
   let last = performance.now();
   renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
-  Object.assign(window, { game: { wet, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, ready: true } });
+  Object.assign(window, { game: { wet, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer); }, ready: true } });
 }
 
 function place(p) {
@@ -114,6 +134,7 @@ function place(p) {
 async function title() {
   mode = 'title'; hero.play('idle'); $('titlebox').hidden = false;
   const r = saver.load();
+  if (r.data) ready([...teamKeys(r.data), ...keysAt(r.data.pos)]);   // はじまりの画面を見ている間に、つづきの分を読んでおく
   if (r.blocked) ui.toast('この端末では記録を残せません（保存がブロックされています）', true);
   else if (r.broken) ui.toast(r.data ? '記録がこわれていたため、バックアップから復旧しました' : '記録がこわれていて、読みこめませんでした', true);
   for (;;) {
@@ -123,13 +144,14 @@ async function title() {
     if (r.data && !(await ui.choose('いまの記録に上書きして、はじめからにしますか？', [['やめておく', false, true], ['はじめからにする', true]]))) continue;
     s = R.newState(); break;
   }
+  await call([...teamKeys(s), ...keysAt(s.pos)]);
   $('titlebox').hidden = true; ui.closeSheet(); setVolume(s.sound);
   place(s.pos); foes.calm(3); world.setOrbs(s.quest.orbs, QUEST.orbs); refresh(); mode = 'walk'; areaNow = '';
 }
 
 // ---- 最初の相棒を3体から選ぶ
 async function starter() {
-  $('fade').className = 'on quick'; await wait(260); ui.talkEnd(); $('area').hidden = true;
+  $('fade').className = 'on quick'; await wait(260); ui.talkEnd(); $('area').hidden = true; await call(Object.keys(STARTERS).map((k) => modelKey(k)));
   pick = new Pick(stage, Object.keys(STARTERS)); pick.resize(cam.aspect); mode = 'pick'; $('fade').className = 'quick';
   const h = Object.assign(document.createElement('div'), { id: 'pickhead', textContent: 'さいしょの相棒を、えらぼう' }); $('top').append(h);
   let id;
@@ -200,7 +222,7 @@ async function fight(f, first) {
     if (!go) { foes.calm(1); place({ x: NUSHI.x, z: NUSHI.z + 5, rot: 0 }); $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
     save(true);
   }
-  $('fade').className = 'on quick'; await wait(260);
+  $('fade').className = 'on quick'; await wait(260); await call([...teamKeys(s), ...f.d.foes.map((k) => modelKey(k))]);
   music(boss ? null : 'battle');                                 // 章ボスの曲は、まだない
   const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, first }), fresh = !s.wins;
   mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1) }); $('fade').className = 'quick';
@@ -223,7 +245,7 @@ async function fight(f, first) {
       await ui.say(UNITS[k].name, KEYS[k].promise.slice(1, -1)); await ui.say('', s.party.order.includes(k) ? '輪のあいた枠に、鍵を通した。いっしょに戦える！' : 'メニューの「へんせい」で、隊に入れられる。'); g.hidden = true;
     }
   }
-  ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); view.close();
+  ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); view.close(); tidy();
   if (result === 'lose') { place({ x: -7.6, z: 0.6, rot: 0.4 }); foes.calm(5); ui.toast(r.lost ? `里へ運ばれた。${r.lost}Gを落としてしまった` : '里へ運ばれた', true); }
   if (result === 'flee') foes.calm(5);
   snap = true; hero.play('idle'); $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh(); save(true); $('fade').className = 'quick';
@@ -237,8 +259,8 @@ async function evolve() {
   mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; $('play').classList.remove('big');
   $('fade').className = 'on quick'; await wait(260); music(null);
   for (let id; (id = R.readyToEvolve(s));) {
-    const old = R.unitOf(s, id), n = R.nextForm(s, id); present(id); show.frame(false, R.formOf(s, id) + 1); $('unit').querySelector('.uword').remove(); ui.sheet(); $('fade').className = 'quick'; sfx('quest');
-    await ui.say('', `${old.name}の灯りが、どんどん大きくなっていく……！`); ui.talkEnd(); sfx('warn');
+    const old = R.unitOf(s, id), n = R.nextForm(s, id), f = R.formOf(s, id); await call([modelKey(id, f), modelKey(id, f + 1)]); present(id); show.frame(false, R.formOf(s, id) + 1); $('unit').querySelector('.uword').remove(); ui.sheet(); $('fade').className = 'quick'; sfx('quest');
+    await ui.say('', `${old.name}${UNITS[id].grow}`); ui.talkEnd(); sfx('warn');
     await show.evolve(R.formOf(s, id) + 1); R.evolve(s, id); save(true); sfx('clear'); plate(s, id); $('unit').querySelector('.uword').remove();
     await ui.say('', `${old.name}は「${n.name}」に進化した！`); await ui.say('', `ランクが ${old.rank} から ${n.rank} に上がった！`); if (n.waza) await ui.say('', `わざが「${n.waza.name}」にかわった！`);
   }
@@ -246,7 +268,7 @@ async function evolve() {
 }
 // 隊編成の間だけ、上画面を選んだ妖の姿にかえる
 function present(id, list) {
-  if (id && !show) { show = new Show(stage); show.resize(cam.aspect); } else if (!id && show) { show.close(); show = null; }
+  if (id && !show) { show = new Show(stage); show.resize(cam.aspect); } else if (!id && show) { show.close(); show = null; tidy(); }
   if (show) { show.select(id, R.formOf(s, id)); show.frame(list, R.formOf(s, id)); } plate(s, id, list); $('area').hidden = !!id;
 }
 $('menu').onclick = async () => {
@@ -331,7 +353,7 @@ function tick(dt) {
     for (const o of QUEST.orbs) if (Math.hypot(o.x - hero.p.x, o.z - hero.p.z) < 1.05) { const r = R.pickOrb(s, o.id); if (r.ok) { result(r, 'orb'); world.setOrbs(s.quest.orbs, QUEST.orbs); save(true); } }
     const name = areaName(hero.p.x, hero.p.z); if (name !== areaNow) { areaNow = name; ui.area(name); }
     music(name === 'めぐり里' ? 'town' : 'field');
-    autoT += dt; if (autoT > 20) { autoT = 0; save(); }
+    autoT += dt; if (autoT > 20) { autoT = 0; tidy(); save(); }
   } else { if (mode !== 'title') foes.update(dt, hero.p, false); if (focus) hero.rot = turn(hero.rot, Math.atan2(focus.d.x - hero.p.x, focus.d.z - hero.p.z), Math.min(1, dt * 9)); }
   const y = heightAt(hero.p.x, hero.p.z), o = hero.obj.position;
   o.set(hero.p.x, o.y + (y - o.y) * Math.min(1, dt * 16), hero.p.z); hero.obj.rotation.y = hero.rot; hero.obj.visible = mode !== 'title'; hero.update(dt);

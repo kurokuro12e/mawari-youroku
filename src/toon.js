@@ -43,6 +43,19 @@ export function outlineMaterial(px = 2, { color = INK, skinned = false, instance
   return m;
 }
 
+// 16ビットで小さく書いてあるモデルを、ふつうの数にもどす（tools/blender/glb.py の small）
+export function unpack(mesh) {
+  const g = mesh.geometry, p = g.attributes.position;
+  if (p.array instanceof Float32Array) return g;
+  for (const k of ['position', 'normal']) {
+    const a = g.attributes[k], s = k === 'position' ? mesh.scale.x : 1, f = new Float32Array(a.count * 3);
+    for (let i = 0; i < a.count; i++) f.set([a.getX(i) * s, a.getY(i) * s, a.getZ(i) * s], i * 3);
+    g.setAttribute(k, new THREE.BufferAttribute(f, 3));
+  }
+  mesh.scale.setScalar(1); g.boundingBox = g.boundingSphere = null; g.computeBoundingSphere();
+  return g;
+}
+
 // 同じ位置の頂点の法線をならして、角で線が切れないようにする
 export function addLineAttribute(geo, widthOf) {
   if (geo.attributes.aLine) return geo;

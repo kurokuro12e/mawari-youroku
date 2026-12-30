@@ -6,7 +6,7 @@ import { Saver, encode, decode } from '../src/save.js';
 
 class Mem { constructor() { this.m = new Map(); } getItem(k) { return this.m.get(k) ?? null; } setItem(k, v) { this.m.set(k, String(v)); } }
 
-const full = () => { const s = R.newState(); R.chooseStarter(s, 'chochiko'); s.party.order = ['togemari', 'chochiko', 'kinoko', 'kazane', 'rinne', 'fuwari']; s.party.hp = Object.fromEntries(s.party.order.map((k) => [k, 1])); return s; };
+const full = () => { const s = R.newState(); R.chooseStarter(s, 'chochiko'); s.party.order = ['kakiguma', 'chochiko', 'karebaku', 'kazekomori', 'dongurin', 'denchi']; s.party.hp = Object.fromEntries(s.party.order.map((k) => [k, 1])); return s; };
 test('買い物: お金が減り、足りなければ何も変わらない', () => {
   const s = full();
   assert.ok(R.buy(s, 'kizu').ok);
@@ -20,9 +20,9 @@ test('買い物: お金が減り、足りなければ何も変わらない', () 
 
 test('道具と装備', () => {
   const s = full();
-  assert.ok(!R.use(s, 'kizu').ok, 'みんな元気なら減らない'); s.party.hp.kinoko = 0.5; s.party.hp.chochiko = 0.1;
+  assert.ok(!R.use(s, 'kizu').ok, 'みんな元気なら減らない'); s.party.hp.karebaku = 0.5; s.party.hp.chochiko = 0.1;
   assert.ok(R.use(s, 'kizu').ok);
-  assert.ok(s.party.hp.chochiko > 0.7 && s.party.hp.kinoko === 0.5); assert.equal(s.items.kizu, undefined);
+  assert.ok(s.party.hp.chochiko > 0.7 && s.party.hp.karebaku === 0.5); assert.equal(s.items.kizu, undefined);
   assert.ok(!R.use(s, 'kizu').ok);
   assert.ok(!R.equip(s, 'kinoken').ok);
   R.add(s, 'kinoken');
@@ -32,9 +32,9 @@ test('道具と装備', () => {
 
 test('宿屋: お金がないと泊まれない', () => {
   const s = full();
-  s.party.hp.rinne = 0.2; assert.ok(R.rest(s).ok); assert.ok(Object.values(s.party.hp).every((v) => v === 1)); assert.equal(s.gold, 52);
-  s.gold = 7; s.party.hp.rinne = 0.2;
-  assert.ok(!R.rest(s).ok); assert.equal(s.party.hp.rinne, 0.2);
+  s.party.hp.dongurin = 0.2; assert.ok(R.rest(s).ok); assert.ok(Object.values(s.party.hp).every((v) => v === 1)); assert.equal(s.gold, 52);
+  s.gold = 7; s.party.hp.dongurin = 0.2;
+  assert.ok(!R.rest(s).ok); assert.equal(s.party.hp.dongurin, 0.2);
 });
 
 test('クエスト: 引き受ける前は拾えず、報酬は一度だけ', () => {
@@ -82,12 +82,21 @@ test('セーブ: 失敗は知らせる・おかしな値は書かない', () => 
 });
 
 test('鍵: 仲間1体に1本、形と色がすべて違う。3度目には必ず心が通い、二重にはもらえない', () => {
-  assert.deepEqual(Object.keys(KEYS).sort(), Object.keys(UNITS).sort()); assert.equal(new Set(Object.values(KEYS).map((k) => k.color)).size, 8);
+  assert.deepEqual(Object.keys(KEYS).sort(), Object.keys(UNITS).sort()); assert.equal(new Set(Object.values(KEYS).map((k) => k.color)).size, Object.keys(KEYS).length);
   const s = full(); assert.equal(R.keysOf(s).length, 6); assert.ok(!('hero' in UNITS), '主人公は戦わない');
-  const win = () => R.finishBattle(s, { result: 'win', allies: [], foes: ['kinoko', 'fuwagumo'], token: {} }, () => 0.99).friend;
-  assert.equal(win(), null); assert.equal(win(), null); assert.equal(win(), 'dotema'); assert.equal(win(), null); assert.equal(R.keysOf(s).length, 7);
-  assert.ok(!R.swapKey(s, 'tsuyuha', 'chochiko').ok, '持っていない鍵は通せない');
-  assert.ok(R.swapKey(s, 'dotema', 'kinoko').ok); assert.deepEqual(s.party.order, ['togemari', 'chochiko', 'dotema', 'kazane', 'rinne', 'fuwari']);
-  assert.ok(R.swapKey(s, 'fuwari', 'togemari').ok); assert.equal(s.party.order[0], 'fuwari'); assert.equal(s.party.order[5], 'togemari');
+  const win = () => R.finishBattle(s, { result: 'win', allies: [], foes: ['karebaku', 'kazekomori'], token: {} }, () => 0.99).friend;
+  assert.equal(win(), null); assert.equal(win(), null); assert.equal(win(), 'haniusa'); assert.equal(win(), null); assert.equal(R.keysOf(s).length, 7);
+  assert.ok(!R.swapKey(s, 'kasakura', 'chochiko').ok, '持っていない鍵は通せない');
+  assert.ok(R.swapKey(s, 'haniusa', 'karebaku').ok); assert.deepEqual(s.party.order, ['kakiguma', 'chochiko', 'haniusa', 'kazekomori', 'dongurin', 'denchi']);
+  assert.ok(R.swapKey(s, 'denchi', 'kakiguma').ok); assert.equal(s.party.order[0], 'denchi'); assert.equal(s.party.order[5], 'kakiguma');
   assert.equal(R.keysOf(decode(encode(s))).length, 7);
+});
+
+test('7系統: 2段階はAかSまで進化し、タネは進化しない。古い段階の数が残っていても壊れない', () => {
+  const want = { kazekomori: ['D', 15, 'A'], denchi: ['C', 30, 'S'], karebaku: ['D', 15, 'A'], kakiguma: ['D', 30, 'S'] };
+  for (const [id, [a, lv, b]] of Object.entries(want)) {
+    const s = R.newState(); R.join(s, id); assert.equal(R.unitOf(s, id).rank, a); s.lv = lv - 1; assert.ok(!R.readyToEvolve(s));
+    s.lv = lv; assert.equal(R.readyToEvolve(s), id); assert.ok(UNITS[id].grow && UNITS[id].wisp.length === 3); R.evolve(s, id); assert.equal(R.unitOf(s, id).rank, b); s.lv = 50; assert.ok(!R.readyToEvolve(s));
+  }
+  for (const id of ['dongurin', 'kozenigani', 'kagitcho']) { const s = R.newState(); R.join(s, id); s.lv = 50; assert.ok(!R.readyToEvolve(s)); assert.ok(!R.nextForm(s, id)); }
 });

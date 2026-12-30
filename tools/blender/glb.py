@@ -5,6 +5,7 @@ import struct
 import numpy as np
 
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+SPAN = 2.5                                                       # 16ビットで書くときの、位置の幅（±2.5m）
 NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 
@@ -72,6 +73,14 @@ class Writer:
         self.j["accessors"].append(d)
         return len(self.j["accessors"]) - 1
 
+    def short(self, a):
+        q = np.zeros((len(a), 4), np.int16)
+        q[:, :3] = np.round(np.clip(a, -1, 1) * 32767)
+        d = {"bufferView": self.view(q.tobytes(), 34962), "componentType": 5122, "count": len(a), "type": "VEC3", "normalized": True, "min": q[:, :3].min(0).tolist(), "max": q[:, :3].max(0).tolist()}
+        self.j["bufferViews"][-1]["byteStride"] = 8
+        self.j["accessors"].append(d)
+        return len(self.j["accessors"]) - 1
+
     def node(self, **k):
         self.j["nodes"].append(k)
         return len(self.j["nodes"]) - 1
@@ -85,9 +94,15 @@ class Writer:
         self.j["materials"].append({"name": name, **k})
         return len(self.j["materials"]) - 1
 
-    def prim(self, pos, nor, tri, mat, col=None, uv=None, joints=None, weights=None):
+    def prim(self, pos, nor, tri, mat, col=None, uv=None, joints=None, weights=None, small=False):
         """col は線形RGB＋線の太さ(0〜1)。"""
-        at = {"POSITION": self.acc(to_y(pos).astype(np.float32), "VEC3", target=34962), "NORMAL": self.acc(to_y(nor).astype(np.float32), "VEC3", target=34962)}
+        if small:                                                        # 位置と向きを16ビットで書く。読む側で、ノードの scale=SPAN をかける
+            at = {"POSITION": self.short(to_y(pos) / SPAN), "NORMAL": self.short(to_y(nor))}
+            if "KHR_mesh_quantization" not in self.j.setdefault("extensionsUsed", []):
+                self.j["extensionsUsed"].append("KHR_mesh_quantization")
+                self.j["extensionsRequired"] = ["KHR_mesh_quantization"]
+        else:
+            at = {"POSITION": self.acc(to_y(pos).astype(np.float32), "VEC3", target=34962), "NORMAL": self.acc(to_y(nor).astype(np.float32), "VEC3", target=34962)}
         if col is not None:
             at["COLOR_0"] = self.acc((np.clip(col, 0, 1) * 255 + .5).astype(np.uint8), "VEC4", True, 34962)
         if uv is not None:
