@@ -1,13 +1,17 @@
 // 画面に関係しない決まりごと（お金・道具・クエスト）。すべて { ok, msg } を返す
-import { ITEMS, SHOP, INN_PRICE, QUEST } from './data.js';
+import { ITEMS, SHOP, INN_PRICE, QUEST, UNITS, FOES } from './data.js';
 
 export const START = { x: 0, z: 9.5, rot: Math.PI };
 
+// 隊の並び（輪の順）と、体力の割合。主人公の体力は hp に持つ
+export const newParty = () => ({ order: ['hero', 'tomori', 'dotema', 'tsuyuha', 'kazane', 'rinne'], hp: { tomori: 1, dotema: 1, tsuyuha: 1, kazane: 1, rinne: 1 } });
+
 export function newState() {
   return {
-    v: 1, lv: 1, exp: 0, gold: 60, hp: 17, maxHp: 30, atk: 5, def: 3,
+    v: 2, lv: 1, exp: 0, gold: 60, hp: 17, maxHp: 30, atk: 5, def: 3,
     items: { kizu: 1 }, equip: { weapon: null, armor: null, charm: null },
     quest: { orbs: { step: 0, got: [], claimed: false } },
+    party: newParty(), wins: 0,
     pos: { ...START }, sound: 0.8, time: 0,
   };
 }
@@ -57,6 +61,7 @@ export function rest(s) {
   if (s.gold < INN_PRICE) return { ok: false, msg: 'お金が足りません。' };
   s.gold -= INN_PRICE;
   s.hp = s.maxHp;
+  healParty(s);
   return { ok: true, msg: 'ぐっすりねむった！ HPまんたん！' };
 }
 
@@ -82,9 +87,42 @@ export function claim(s) {
   q.step = 2;
   const r = QUEST.reward;
   s.gold += r.gold;
-  s.exp += r.exp;
   add(s, r.item);
-  const up = s.lv === 1 && s.exp >= 10;
-  if (up) { s.lv = 2; s.maxHp += 6; s.hp = s.maxHp; s.atk += 2; s.def += 1; }
+  const up = gainExp(s, r.exp) > 0;
   return { ok: true, up, msg: `${r.gold}ゴールドと「${ITEMS[r.item].name}」をもらった！` };
+}
+
+// ---- 成長と戦闘のあと
+export const needExp = (lv) => 5 * lv * (lv + 1);              // 次のレベルに必要な合計
+export function healParty(s) { for (const k of Object.keys(s.party.hp)) s.party.hp[k] = 1; }
+export function gainExp(s, n) {
+  s.exp += n;
+  let up = 0;
+  while (s.lv < 99 && s.exp >= needExp(s.lv)) { s.lv++; up++; s.maxHp += 6; s.atk += 2; s.def += 1; s.hp = s.maxHp; healParty(s); }
+  return up;
+}
+export function unitStats(s, id) {
+  if (id === 'hero') { const t = stats(s); return { max: s.maxHp, atk: t.atk + 1, def: t.def }; }
+  const u = UNITS[id], n = s.lv - 1;
+  return { max: Math.round(u.hp + u.hpUp * n), atk: u.atk + u.atkUp * n, def: u.def + u.defUp * n };
+}
+export function battleParty(s) {
+  return s.party.order.map((id) => { const t = unitStats(s, id); return { id, ...t, hp: Math.max(1, Math.round(id === 'hero' ? s.hp : t.max * s.party.hp[id])) }; });
+}
+// allies: 戦闘が終わったときの [{id, hp, max}]。1つの戦闘につき一度だけ呼ぶ（token で二重取得を防ぐ）
+export function finishBattle(s, { result, allies, foes, order, token }, rnd = Math.random) {
+  if (token.used) return { ok: false };
+  token.used = true;
+  if (order) s.party.order = [...order];
+  if (result === 'lose') {
+    const lost = Math.floor(s.gold * 0.1);
+    s.gold -= lost; s.hp = s.maxHp; healParty(s);
+    return { ok: true, lost };
+  }
+  for (const a of allies) { const r = Math.max(0.1, a.hp / a.max); if (a.id === 'hero') s.hp = Math.max(1, Math.round(r * s.maxHp)); else s.party.hp[a.id] = r; }
+  if (result !== 'win') return { ok: true };
+  let gold = 0, exp = 0; const drops = [];
+  for (const id of foes) { const f = FOES[id]; gold += f.gold; exp += f.exp; if (rnd() < f.drop[1]) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
+  s.gold += gold; s.wins++;
+  return { ok: true, gold, exp, drops, up: gainExp(s, exp) };
 }

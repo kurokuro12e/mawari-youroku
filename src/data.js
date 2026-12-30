@@ -37,7 +37,7 @@ export function talk(id, s) {
   switch (id) {
     case 'elder':
       if (q.step === 0) return {
-        lines: ['おお、目をさましたか、めぐり手よ。', '広場の「六つ輪」を見たかの。ゆうべの大風で、赤い玉が三つ、野に飛ばされてしもうた。', '輪が欠けると、里の灯りも人の縁もまわらなくなる。どうか、ひろい集めてくれんか。'],
+        lines: ['おお、目をさましたか、めぐり手よ。', '広場の「六つ輪」を見たかの。ゆうべの大風で、赤い玉が三つ、野に飛ばされてしもうた。', '輪が欠けると、里の灯りも人の縁もまわらなくなる。どうか、ひろい集めてくれんか。', '野には気の荒い妖もおる。里の妖五体が力を貸すと言うておる。いっしょに行くとよい。'],
         ask: { text: '玉さがしを引き受けますか？', yes: 'accept', yesLabel: '引き受ける', noLabel: 'あとで', no: ['むりにとは言わん。気が向いたら、また声をかけておくれ。'] },
       };
       if (q.step === 1) return n < 3
@@ -59,3 +59,34 @@ export function talk(id, s) {
   }
   return { lines: ['……'] };
 }
+
+// ---- 戦闘。強さは「はじめの値 + レベルごとの伸び」
+export const UNITS = {
+  hero: { name: 'めぐり手', role: 'attack', roleName: 'こうげき', hp: 30, hpUp: 6, atk: 6, atkUp: 1.6, def: 3, defUp: 0.8, spd: 1.0, waza: { name: '六輪ざん', kind: 'all', power: 2.3, game: 'time' } },
+  tomori: { name: 'トモリ', role: 'attack', roleName: 'こうげき', hp: 24, hpUp: 4.5, atk: 8, atkUp: 2, def: 2, defUp: 0.5, spd: 0.95, waza: { name: 'おおほむら', kind: 'one', power: 4.6, game: 'mash' } },
+  dotema: { name: 'ドテマ', role: 'guard', roleName: 'たて', hp: 44, hpUp: 8, atk: 5, atkUp: 1, def: 6, defUp: 1.3, spd: 0.7, waza: { name: '土手がまえ', kind: 'shield', power: 1, game: 'mash' } },
+  tsuyuha: { name: 'ツユハ', role: 'heal', roleName: 'いやし', hp: 26, hpUp: 5, atk: 4, atkUp: 1, def: 3, defUp: 0.6, spd: 0.85, waza: { name: 'あさつゆ', kind: 'heal', power: 0.55, game: 'time' } },
+  kazane: { name: 'カザネ', role: 'attack', roleName: 'はやわざ', hp: 22, hpUp: 4, atk: 5, atkUp: 1.4, def: 2, defUp: 0.5, spd: 1.6, waza: { name: 'つむじ羽', kind: 'all', power: 2.0, game: 'mash' } },
+  rinne: { name: 'リンネ', role: 'cheer', roleName: 'はげまし', hp: 27, hpUp: 5, atk: 4, atkUp: 1.1, def: 3, defUp: 0.7, spd: 0.9, waza: { name: 'めぐりの音', kind: 'cheer', power: 1, game: 'time' } },
+};
+export const FOES = {
+  kinoko: { name: 'ハラペコダケ', hp: 280, atk: 11, def: 2, spd: 0.62, exp: 5, gold: 9, drop: ['dango', 0.3], big: ['fog', 'lock'], curse: 0.3 },
+  togemari: { name: 'トゲマリ', hp: 235, atk: 12, def: 3, spd: 0.75, exp: 6, gold: 11, drop: ['kizu', 0.25], big: ['slam', 'lock'], curse: 0 },
+  fuwagumo: { name: 'フワグモ', hp: 185, atk: 10, def: 1, spd: 0.8, exp: 9, gold: 18, drop: ['kizu', 0.4], big: ['fog', 'slam'], curse: 0.45 },
+};
+// 予告つきの大技。避け方がそれぞれ違う
+export const BIGS = {
+  lock: { name: 'ねらいうち', time: 4.2, hint: '印の仲間を、うしろへ回せ！' },
+  slam: { name: 'ずどんおとし', time: 4.4, hint: '印の場所へ、たて役を回せ！' },
+  fog: { name: 'のろいの霧', time: 4.6, hint: '輪を3回まわして、吹きはらえ！' },
+};
+// move: roam うろうろ / chase 近づくと追う / flee 近づくと逃げる
+export const SPAWNS = [
+  { id: 'k1', kind: 'kinoko', x: 9, z: -29.5, move: 'roam', foes: ['kinoko'] },
+  { id: 'k2', kind: 'kinoko', x: -8, z: -66, move: 'roam', foes: ['kinoko', 'fuwagumo'] },
+  { id: 't1', kind: 'togemari', x: 15.5, z: -45.5, move: 'chase', foes: ['togemari'] },
+  { id: 't2', kind: 'togemari', x: 10, z: -65, move: 'chase', foes: ['togemari', 'kinoko'] },
+  { id: 't3', kind: 'togemari', x: -4, z: -76, move: 'chase', foes: ['togemari', 'togemari'] },
+  { id: 'f1', kind: 'fuwagumo', x: -8, z: -40, move: 'flee', foes: ['fuwagumo'] },
+  { id: 'f2', kind: 'fuwagumo', x: 17, z: -76, move: 'flee', foes: ['fuwagumo', 'fuwagumo'] },
+];

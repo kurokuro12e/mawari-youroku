@@ -20,7 +20,8 @@ async function meet(id, dx = 0.2, dz = 1.4) { await G(([i, x, z]) => { const n =
 await p.goto('http://localhost:5611/');
 await p.waitForFunction('window.game?.ready', null, { timeout: 90000 });
 await idle(700); await shot('game-title');
-await tap('冒険をはじめる'); await idle(900); await shot('game-town');
+await tap('冒険をはじめる'); await G(() => game.foes.calm(1e9));   // 戦闘は tools/battle.mjs で確かめる
+ await idle(900); await shot('game-town');
 // スティックを指で動かす
 const st = await p.locator('#stick').boundingBox(), cx = st.x + st.width / 2, cy = st.y + st.height / 2;
 const z0 = await G(() => game.hero.p.z);

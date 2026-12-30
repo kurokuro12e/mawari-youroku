@@ -1,5 +1,7 @@
 // セーブ。最新1つ＋バックアップ2つ。壊れていたら新しい順に復旧する
-export const VERSION = 1;
+import { newParty } from './rules.js';
+
+export const VERSION = 2;
 const KEYS = ['mawari.save', 'mawari.save.bak1', 'mawari.save.bak2'];
 
 function sum(t) {
@@ -8,12 +10,13 @@ function sum(t) {
   return (h >>> 0).toString(36);
 }
 
-const MIGRATE = {};   // 版が上がったら { 1: (d) => 新しい形 } を足す
+// 版が上がったら、1つ前の形から直す手順を足す
+const MIGRATE = { 1: (d) => ({ ...d, v: 2, party: newParty(), wins: 0 }) };
 
 const num = (v) => Number.isFinite(v);
 export function valid(d) {
   return !!d && num(d.gold) && d.gold >= 0 && num(d.hp) && num(d.maxHp) && num(d.lv) && !!d.items && !!d.equip
-    && Array.isArray(d.quest?.orbs?.got) && num(d.pos?.x) && num(d.pos?.z);
+    && Array.isArray(d.quest?.orbs?.got) && d.party?.order?.length === 6 && new Set(d.party.order).size === 6 && num(d.pos?.x) && num(d.pos?.z);
 }
 
 export function decode(text) {

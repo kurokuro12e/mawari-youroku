@@ -35,6 +35,8 @@ oc.update();
 const g = await new GLTFLoader().loadAsync(q.get('m') || 'models/hero.glb');
 const raw = q.has('raw');
 if (!raw) dressCharacter(g.scene);
+// 妖の一覧: &row=1 で横に並べる
+if (q.has('row')) g.scene.children.forEach((o, i) => o.position.set((i % 4 - 1.5) * 1.15, i < 4 ? 1.3 : 0, 0));
 g.scene.rotation.y = q.has('yaw') ? Number(q.get('yaw')) : { front: 0, quarter: -0.6, side: -Math.PI / 2, back: Math.PI, backq: Math.PI + 0.6, face: -0.15 }[view] ?? 0;
 scene.add(g.scene);
 const mixer = new THREE.AnimationMixer(g.scene);

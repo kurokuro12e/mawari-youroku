@@ -1,0 +1,149 @@
+// サークル回転戦闘の決まり。画面も時計も持たず、tick(秒) で進み、起きたことを ev にためる
+import { UNITS, FOES, BIGS } from './data.js';
+
+// 枠 0=前左 1=前中 2=前右 3=後右 4=後中 5=後左（時計回り）
+export const FRONT = [0, 1, 2];
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+export class Battle {
+  constructor({ allies, foes, rnd = Math.random, first = false }) {
+    this.rnd = rnd; this.ev = []; this.result = null; this.time = 0; this.rot = 0; this.spin = 0; this.token = { used: false };
+    this.allies = allies.map((a, i) => ({ ...a, u: UNITS[a.id], i, gauge: a.id === 'hero' ? 30 : 15 + 10 * (i % 3), act: 0.4 + i * 0.17, curse: false, down: false, rise: 0, cheer: 0, shield: 0 }));
+    this.foes = foes.map((id, i) => { const f = FOES[id]; return { id, f, i, name: f.name, hp: f.hp, max: f.hp, act: 1.4 + i * 0.8, big: 7 + i * 5, bigs: i, wind: null, stun: first ? 4 : 0 }; });
+    this.target = 0; this.cool = { harai: 0, item: 0 };
+    if (first) this.push('text', { text: '先手をとった！' });
+  }
+  push(type, d = {}) { this.ev.push({ type, ...d }); }
+  slotOf(i) { return (((i + this.rot) % 6) + 6) % 6; }
+  at(slot) { return this.allies[(((slot - this.rot) % 6) + 6) % 6]; }
+  isFront(a) { return this.slotOf(a.i) < 3; }
+  get front() { return FRONT.map((k) => this.at(k)); }
+  get foe() { const t = this.foes[this.target]; return t?.hp > 0 ? t : this.foes.find((f) => f.hp > 0); }
+
+  rotate(n) {                                                  // +1 = 時計回りに1マス
+    if (this.result || !n) return;
+    this.rot += n;
+    for (const f of this.foes) if (f.wind?.kind === 'fog') { f.wind.spun += Math.abs(n); if (f.wind.spun >= 3) { this.push('dodge', { text: '霧を吹きはらった！' }); this.cancel(f, true); } }
+    this.push('rotate', { n });
+  }
+  aim(i) { if (this.foes[i]?.hp > 0) { this.target = i; this.push('aim', { i }); return true; } return false; }
+
+  hurt(a, dmg, big) {
+    if (a.down) return;
+    if (a.shield > 0) dmg *= 0.45;
+    dmg = Math.max(1, Math.round(dmg));
+    a.hp = Math.max(0, a.hp - dmg); a.gauge = clamp(a.gauge + 6, 0, 100);
+    this.push('hurt', { a: a.i, dmg, big });
+    if (!a.hp) { a.down = true; a.rise = 0; a.curse = false; this.push('down', { a: a.i }); }
+    if (this.allies.every((x) => x.down)) this.end('lose');
+  }
+  hit(f, dmg, a, waza) {
+    if (!f || f.hp <= 0) return;
+    dmg = Math.max(1, Math.round(dmg));
+    f.hp = Math.max(0, f.hp - dmg); this.push('hit', { f: f.i, dmg, a: a.i, waza });
+    if (!f.hp) { f.wind = null; this.push('beat', { f: f.i }); if (this.foes.every((x) => x.hp <= 0)) this.end('win'); }
+  }
+  heal(a, v) { if (a.down) return 0; const n = Math.min(a.max - a.hp, Math.max(1, Math.round(v))); a.hp += n; if (n) this.push('heal', { a: a.i, v: n }); return n; }
+  end(r) { if (!this.result) { this.result = r; this.push('end', { result: r }); } }
+  dmg(atk, def, pow = 1) { return Math.max(1, (atk * 1.5 - def * 0.7) * pow * (0.9 + this.rnd() * 0.2)); }
+
+  allyAct(a) {
+    const pw = (a.cheer > 0 ? 1.35 : 1) * (a.curse ? 0.6 : 1);
+    if (a.u.role === 'heal') {
+      const w = this.front.filter((x) => !x.down && x.hp < x.max * 0.75).sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
+      if (w) { this.push('cast', { a: a.i }); this.heal(w, (5 + a.atk * 1.1) * pw); a.gauge = clamp(a.gauge + 7, 0, 100); return; }
+    }
+    if (a.u.role === 'cheer' && this.rnd() < 0.35) { this.push('cast', { a: a.i }); for (const x of this.front) if (!x.down) x.gauge = clamp(x.gauge + 8, 0, 100); return; }
+    this.push('attack', { a: a.i, f: this.foe.i });
+    this.hit(this.foe, this.dmg(a.atk, this.foe.f.def, pw), a); a.gauge = clamp(a.gauge + 7, 0, 100);
+  }
+  cancel(f, ok) { f.wind = null; f.big = 9 + this.rnd() * 4; f.act = 1.6; if (ok) for (const x of this.front) if (!x.down) x.gauge = clamp(x.gauge + 12, 0, 100); }
+
+  windUp(f) {
+    const kind = f.f.big[f.bigs++ % f.f.big.length], b = BIGS[kind], alive = this.front.filter((x) => !x.down);
+    if (!alive.length) { f.big = 2; return; }
+    f.wind = { kind, t: b.time, max: b.time, spun: 0 };
+    if (kind === 'lock') f.wind.unit = alive[Math.floor(this.rnd() * alive.length)].i;
+    if (kind === 'slam') { const g = this.allies.find((x) => x.u.role === 'guard'), k = this.slotOf(g.i); const c = FRONT.filter((q) => q !== k); f.wind.slot = c[Math.floor(this.rnd() * c.length)]; }
+    this.push('wind', { f: f.i, kind });
+  }
+  strike(f) {
+    const w = f.wind, pw = f.f.atk;
+    this.push('strike', { f: f.i, kind: w.kind });
+    let ok = false;
+    if (w.kind === 'lock') {
+      const a = this.allies[w.unit];
+      if (!this.isFront(a) || a.down) { ok = true; this.push('dodge', { text: 'うまくかわした！' }); } else this.hurt(a, this.dmg(pw, a.def, 2.6), true);
+    } else if (w.kind === 'slam') {
+      const a = this.at(w.slot);
+      if (a.down) ok = true;
+      else if (a.u.role === 'guard') { ok = true; this.push('dodge', { text: `${a.u.name}が受けとめた！` }); this.hurt(a, this.dmg(pw, a.def, 0.7)); } else this.hurt(a, this.dmg(pw, a.def, 2.9), true);
+    } else for (const a of this.front) if (!a.down) { this.hurt(a, this.dmg(pw, a.def, 0.9), true); if (!a.down && !a.curse) { a.curse = true; this.push('curse', { a: a.i }); } }
+    this.cancel(f, ok);
+  }
+
+  tick(dt) {
+    if (this.result) return;
+    this.time += dt;
+    for (const k of Object.keys(this.cool)) this.cool[k] = Math.max(0, this.cool[k] - dt);
+    for (const a of this.allies) {
+      const front = this.isFront(a);
+      a.cheer = Math.max(0, a.cheer - dt); a.shield = Math.max(0, a.shield - dt);
+      if (a.down) {                                            // 後ろに回すと、少しずつ起き上がる
+        if (!front) { a.rise += dt / 12; if (a.rise >= 1) { a.down = false; a.hp = Math.round(a.max * 0.4); a.gauge = Math.min(a.gauge, 40); this.push('rise', { a: a.i }); } }
+        continue;
+      }
+      if (front) {
+        a.gauge = clamp(a.gauge + dt * (a.curse ? 0 : 1), 0, 100);
+        if (a.curse) { a.poison = (a.poison || 0) + dt; if (a.poison > 2.5) { a.poison = 0; if (a.hp > 1) { a.hp = Math.max(1, a.hp - Math.ceil(a.max * 0.04)); this.push('ache', { a: a.i }); } } }
+        a.act -= dt * a.u.spd * (a.curse ? 0.7 : 1);
+        if (a.act <= 0) { a.act = 2.1 + this.rnd() * 0.3; this.allyAct(a); if (this.result) return; }
+      } else {
+        a.gauge = clamp(a.gauge + dt * (a.curse ? 1.5 : 4.5), 0, 100);
+        if (!a.curse) a.hp = Math.min(a.max, a.hp + a.max * 0.022 * dt);
+      }
+    }
+    for (const f of this.foes) {
+      if (f.hp <= 0) continue;
+      if (f.stun > 0) { f.stun -= dt; continue; }
+      if (f.wind) { f.wind.t -= dt; if (f.wind.t <= 0) this.strike(f); if (this.result) return; continue; }
+      f.big -= dt;
+      if (f.big <= 0 && !this.foes.some((x) => x.wind)) { this.windUp(f); continue; }  // 予告は同時に1つまで
+      f.act -= dt * f.f.spd;
+      if (f.act <= 0) {
+        f.act = 2.0 + this.rnd() * 0.5;
+        const alive = this.front.filter((x) => !x.down);
+        // 前衛が全員たおれていると、後ろまで攻撃がとどく
+        const pool = alive.length ? alive : this.allies.filter((x) => !x.down);
+        const guard = pool.find((x) => x.u.role === 'guard');
+        const a = guard && this.rnd() < 0.4 ? guard : pool[Math.floor(this.rnd() * pool.length)];
+        this.push('bite', { f: f.i, a: a.i }); this.hurt(a, this.dmg(f.f.atk, a.def, alive.length ? 1 : 1.4));
+        if (this.result) return;
+        if (!a.down && !a.curse && this.rnd() < f.f.curse * 0.4) { a.curse = true; this.push('curse', { a: a.i }); }
+      }
+    }
+  }
+
+  ready(i) { const a = this.allies[i]; return !!a && !a.down && !a.curse && a.gauge >= 100 && !this.result; }
+  waza(i, score) {                                             // score: ミニゲームの出来 0〜1
+    if (!this.ready(i)) return false;
+    const a = this.allies[i], w = a.u.waza, k = 0.55 + 0.45 * clamp(score, 0, 1);
+    a.gauge = 0; this.push('waza', { a: i, name: w.name, good: score > 0.75 });
+    if (w.kind === 'all') for (const f of this.foes) this.hit(f, this.dmg(a.atk, f.f.def, w.power * k), a, true);
+    else if (w.kind === 'one') this.hit(this.foe, this.dmg(a.atk, this.foe.f.def, w.power * k), a, true);
+    else if (w.kind === 'heal') for (const x of this.allies) this.heal(x, x.max * w.power * k);
+    else if (w.kind === 'shield') for (const x of this.allies) x.shield = 6 + 8 * k;
+    else for (const x of this.allies) { x.cheer = 6 + 10 * k; if (x !== a && !x.down) x.gauge = clamp(x.gauge + 25 * k, 0, 100); }
+    return true;
+  }
+  harai(i) {
+    const a = this.allies[i];
+    if (this.result || this.cool.harai > 0 || !a?.curse) return false;
+    a.curse = false; this.cool.harai = 5; this.push('clean', { a: i }); return true;
+  }
+  item(i, heal) {
+    const a = this.allies[i];
+    if (this.result || this.cool.item > 0 || !a || a.down || a.hp >= a.max) return false;
+    this.heal(a, heal); this.cool.item = 6; return true;
+  }
+}

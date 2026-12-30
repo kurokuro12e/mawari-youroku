@@ -1,0 +1,235 @@
+// 戦闘の画面。上=妖と前衛の後ろ姿、下=回す輪。決まりごとは battle.js にあり、ここは見せ方と指の操作だけ
+import * as THREE from 'three';
+import { toonLights, toonMaterial, addOutline } from './toon.js';
+import { Youkai } from './youkai.js';
+import { FRONT } from './battle.js';
+import { BIGS, ITEMS, UNITS } from './data.js';
+import { sfx } from './audio.js';
+import { $ } from './ui.js';
+
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const ang = (slot) => (-150 + slot * 60) * Math.PI / 180;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const cls = (e, k, v) => { if (e.classList.contains(k) !== v) e.classList.toggle(k, v); };
+const near = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+export class Stage {
+  constructor(parts, wmat) {
+    const s = (this.scene = new THREE.Scene()); s.background = new THREE.Color(0x9fdcf7); s.fog = new THREE.Fog(0xb4e4f2, 24, 60);
+    this.cam = new THREE.PerspectiveCamera(36, 1, 0.2, 120);
+    const { key } = toonLights(s, 1024); key.position.set(-6, 13, 9); key.target.position.set(0, 0, 0);
+    Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 34 }); key.shadow.camera.updateProjectionMatrix();
+    const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
+    g.fillStyle = '#78d457'; g.fillRect(0, 0, 1024, 1024);
+    let q = 7; const r = () => (q = (q * 1664525 + 1013904223) >>> 0) / 4294967296;
+    for (let i = 0; i < 150; i++) { g.fillStyle = ['#6cc94e', '#8ae062', '#9be86c'][i % 3]; g.beginPath(); g.ellipse(r() * 1024, r() * 1024, 14 + r() * 38, 8 + r() * 18, 0, 0, 7); g.fill(); }
+    // 地面にも六つ玉の輪。味方はこの上を回る
+    g.translate(512, 512 + 512 * 2.75 / 22); g.lineWidth = 15; g.strokeStyle = '#e2c58c'; g.beginPath(); g.arc(0, 0, 512 * 1.75 / 22, 0, 7); g.stroke();
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(22, 48).rotateX(-Math.PI / 2), toonMaterial({ map: tex })); floor.receiveShadow = true; s.add(floor);
+    const put = (name, list) => { const geo = parts[name]; if (!geo) return; for (const [x, z, k] of list) { const m = new THREE.Mesh(geo, wmat); m.position.set(x, 0, z); m.scale.setScalar(k); m.rotation.y = x; const a = geo.attributes.color; addOutline(m, 1.8, a && ((i) => a.getW(i))); s.add(m); } };
+    const ring = []; for (let i = 0; i < 15; i++) { const a = -Math.PI * (0.12 + 0.76 * i / 14); ring.push([Math.cos(a) * (13 + (i % 2) * 2), Math.sin(a) * (11 + (i % 3)), 1.1 + (i % 3) * 0.15]); }
+    put('tree', ring.filter((_, i) => i % 3)); put('tree2', ring.filter((_, i) => !(i % 3))); put('bush', [[-5.4, -5, 1], [5.8, -5.6, 1.2]]); put('rock', [[4.9, -3.2, 0.9]]);
+    put('flower_r', [[-4.6, -2, 1.4], [3.9, -1.2, 1.3], [-3.6, -4.8, 1.3]]); put('grass', [[-3.2, 0.2, 1.4], [3.2, 0.9, 1.4], [-1.9, -5, 1.4], [2.2, -4.6, 1.4], [0.3, 0.1, 1.2]]);
+    this.mark = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.62, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe2573f, transparent: true, opacity: 0.9 })); this.mark.position.y = 0.03; this.mark.visible = false; s.add(this.mark);
+    this.allies = {}; for (const id of Object.keys(UNITS)) if (id !== 'hero') { const y = new Youkai(id); y.obj.scale.setScalar(0.95); s.add(y.obj); this.allies[id] = y; }
+    this.foes = []; this.kick = 0;
+  }
+  // 顔の絵を、3Dの姿から一度だけ撮る
+  faces(renderer, hero) {
+    const out = {}, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20), size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio();
+    toonLights(sc).key.position.set(-1.6, 2.6, 5); renderer.setPixelRatio(1); renderer.setSize(192, 192, false);
+    const col = { attack: 0xffc9a8, guard: 0xcfcbe2, heal: 0xc4f0d0, cheer: 0xffe9a0 };
+    for (const id of Object.keys(UNITS)) {
+      const o = id === 'hero' ? hero : this.allies[id].obj, back = o.parent, p = o.position.clone(), ro = o.rotation.y, k = o.scale.x, v = o.visible;
+      sc.background = new THREE.Color(col[UNITS[id].role]); sc.add(o); o.position.set(0, 0, 0); o.scale.setScalar(1); o.rotation.y = 0; o.visible = true;
+      const [y, d] = id === 'hero' ? [1.24, 1.75] : [0.56, id === 'dotema' || id === 'kazane' ? 3.2 : 2.75];
+      cam.position.set(-d * 0.28, y + 0.12, d * 0.96); cam.lookAt(0, y, 0); renderer.render(sc, cam);
+      const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(renderer.domElement, 0, 0, 192, 192); out[id] = c.toDataURL();
+      back.add(o); o.position.copy(p); o.rotation.y = ro; o.scale.setScalar(k); o.visible = v;
+    }
+    renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); return out;
+  }
+}
+
+export class BattleView {
+  constructor(stage, faces, hero) {
+    this.st = stage; this.hero = hero; this.root = $('battle'); this.hud = $('bhud'); this.slots = $('slots'); this.ring = $('ring'); this.faces = faces;
+    this.cards = []; this.bind();
+  }
+  start(b, s, api) {
+    this.b = b; this.s = s; this.api = api; this.vis = b.rot; this.off = 0; this.pause = 0; this.over = false; this.time = 0;
+    $('play').hidden = true; this.root.hidden = this.hud.hidden = false; document.body.classList.add('fight');
+    this.slots.replaceChildren(); this.cards = b.allies.map((a) => {
+      const e = el('div', 'slot ' + a.u.role), im = el('img'); im.src = this.faces[a.id]; im.alt = a.u.name; im.draggable = false;
+      const g = el('i', 'gauge'), h = el('i', 'mini'), u = el('u'); h.append(u); const tag = el('b', 'tag'); e.append(g, im, h, tag); this.slots.append(e); return { e, g, u, tag };
+    });
+    $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); return d; }));
+    for (const y of this.st.foes) this.st.scene.remove(y.obj);
+    const n = b.foes.length;
+    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.5 : 0, 0, -1.7); y.size = n > 1 ? 1.7 : 2.0; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
+    $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', 'foe'); d.append(el('b', '', f.name), el('i')); d.lastChild.append(el('u')); d.onclick = () => b.aim(i) && sfx('ok'); return d; }));
+    const o = this.hero.obj; this.back = { parent: o.parent, p: o.position.clone(), r: o.rotation.y, s: o.scale.x }; this.st.scene.add(o); o.scale.setScalar(0.82); o.visible = true;
+    for (const y of Object.values(this.st.allies)) { y.down = false; y.fall = 0; }
+    $('warn').className = ''; $('quiz').hidden = $('bag').hidden = true; this.resize();
+    return new Promise((r) => (this.done = r));
+  }
+  resize() {
+    if (!this.b) return;
+    const r = this.root.getBoundingClientRect(), size = Math.min(80, r.height * 0.21); this.size = size;
+    this.R = Math.min(r.height / 2 - size / 2 - 10, r.width * 0.31); this.cx = r.width / 2; this.cy = r.height / 2;
+    this.root.style.setProperty('--slot', size + 'px'); this.root.style.setProperty('--rr', this.R * 2 + 'px'); this.root.style.setProperty('--hub', this.R * 2 - size - 10 + 'px');
+  }
+  busy() { return !this.b || this.b.result || this.pause || !$('quiz').hidden || !$('bag').hidden; }
+  turn(n) { if (this.busy()) return; this.b.rotate(n); }
+  bind() {
+    let id = null, last = 0, sum = 0, tap = null, sx = 0, sy = 0;
+    const at = (e) => { const r = this.root.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - this.cy, e.clientX - r.left - this.cx); };
+    const end = (e) => { if (e.pointerId !== id) return; id = null; this.off = 0; if (tap !== null && e.type === 'pointerup') this.tapUnit(tap); };
+    this.ring.addEventListener('pointerdown', (e) => {
+      if (id !== null || this.busy() || e.target.closest('button')) return;
+      e.preventDefault(); id = e.pointerId; try { this.ring.setPointerCapture(id); } catch { /* 試験用の指 */ }
+      last = at(e); sum = 0; sx = e.clientX; sy = e.clientY; const k = this.cards.findIndex((c) => c.e.contains(e.target)); tap = k < 0 ? null : k;
+    });
+    this.ring.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      if (this.busy()) { id = null; this.off = 0; return; }
+      const a = at(e); sum += near(a - last) / (Math.PI / 3); last = a;
+      if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) tap = null;
+      if (tap !== null) return;
+      while (Math.abs(sum) > 0.55) { const n = Math.sign(sum); this.b.rotate(n); sum -= n; }   // 半分をこえたら次のマスへ
+      this.off = sum;
+    });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) this.ring.addEventListener(t, end);
+    $('turnL').onclick = () => this.turn(-1); $('turnR').onclick = () => this.turn(1);
+    $('bWaza').onclick = () => { if (this.busy()) return; const a = this.b.allies.find((x) => this.b.ready(x.i)); if (a) this.quiz(a); else this.no('わざは、輪の光がたまると使える'); };
+    $('bAim').onclick = () => { if (this.busy()) return; const n = this.b.foes.length; for (let k = 1; k <= n; k++) if (this.b.aim((this.b.target + k) % n)) { sfx('ok'); this.say(`${this.b.foe.name}をねらえ！`); break; } };
+    $('bHarai').onclick = () => { if (this.busy()) return; const b = this.b; if (b.cool.harai > 0) return this.no('おはらいは、もう少しまって'); const a = b.front.find((x) => x.curse) || b.allies.find((x) => x.curse); if (!a) return this.no('のろわれた仲間はいない'); b.harai(a.i); };
+    $('bItem').onclick = () => { if (!this.busy()) this.bag(); };
+    $('flee').onclick = () => { if (this.busy()) return; if (this.b.time < (this.fleeAt || 0)) return this.no('まだ逃げられない'); if (Math.random() < 0.7) this.b.end('flee'); else { this.fleeAt = this.b.time + 5; this.no('まわりこまれた！'); } };
+  }
+  tapUnit(i) {
+    const a = this.b.allies[i]; if (this.busy()) return;
+    if (this.b.ready(i)) this.quiz(a);
+    else if (a.curse && this.b.harai(i)) return;
+    else this.no(a.down ? `${a.u.name}は、うしろに回すと起き上がる` : `${a.u.name}（${a.u.roleName}）　わざ ${Math.floor(a.gauge)}%`, true);
+  }
+  say(t, bad) { const e = $('btext'); e.textContent = t; e.className = ''; void e.offsetWidth; e.className = bad ? 'on bad' : 'on'; }
+  no(t, quiet) { if (!quiet) sfx('no'); this.say(t); }
+
+  bag() {
+    const g = $('bag'), l = el('div', 'list'), ids = Object.keys(this.s.items).filter((k) => ITEMS[k]?.kind === 'use'), close = () => { g.hidden = true; };
+    const h = el('div', 'head'), c = el('button', '', 'とじる'); c.onclick = () => { sfx('back'); close(); }; h.append(el('h2', '', 'アイテム'), c);
+    const weak = this.b.allies.filter((a) => !a.down && a.hp < a.max).sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
+    for (const id of ids) {
+      const r = el('div', 'row'), t = el('div', '', `${ITEMS[id].name} ×${this.s.items[id]}`), b = el('button', '', 'つかう'); t.append(el('small', '', weak ? `いちばん弱っている${weak.u.name}に` : 'みんな元気'));
+      b.disabled = !weak || this.b.cool.item > 0; b.onclick = () => { if (this.b.item(weak.i, ITEMS[id].heal)) { this.api.spend(id); close(); } }; r.append(t, b); l.append(r);
+    }
+    if (!ids.length) l.append(el('div', 'card', '使える道具がない。里の道具屋で買える。'));
+    if (this.b.cool.item > 0) l.prepend(el('div', 'card', `つぎの道具まで あと${Math.ceil(this.b.cool.item)}秒`));
+    sfx('ok'); g.replaceChildren(h, l); g.hidden = false;
+  }
+
+  // 必殺技の短い遊び。time=ねらって止める / mash=連打
+  async quiz(a) {
+    const q = $('quiz'), w = a.u.waza, box = el('button', 'pad ' + w.game); q.hidden = false; sfx('ready');
+    const im = el('img'); im.src = this.faces[a.id]; im.alt = ''; const top = el('div', 'qhead'); top.append(im, el('b', '', w.name), el('span', '', w.game === 'mash' ? '光るまで連打！' : '輪が重なった時に押せ！'));
+    q.replaceChildren(top, box); let score = 0;
+    if (w.game === 'mash') {
+      const bar = el('i', 'fill'), t = el('em', '', '連打！'); box.append(bar, t); let n = 0; const need = 14;
+      await new Promise((r) => { const T = setTimeout(r, 3200); box.onpointerdown = (e) => { e.preventDefault(); n++; sfx('tick', n); bar.style.height = Math.min(100, n / need * 100) + '%'; if (n >= need) { clearTimeout(T); r(); } }; }); score = Math.min(1, n / need);
+    } else {
+      const goal = el('i', 'goal'), mv = el('i', 'mv'); box.append(goal, mv); const t0 = performance.now(), T = 1150; let live = true;
+      await new Promise((r) => {
+        const val = () => { const k = ((performance.now() - t0) % T) / T; return 1.9 - 1.5 * k; };
+        const f = () => { if (!live) return; mv.style.transform = `scale(${val()})`; if (performance.now() - t0 > 5200) return r(); requestAnimationFrame(f); }; f();
+        box.onpointerdown = (e) => { e.preventDefault(); score = Math.max(0, 1 - Math.max(0, Math.abs(val() - 1) - 0.07) * 2.2); r(); };
+      }); live = false;
+    }
+    box.classList.add('end'); box.append(el('strong', '', score > 0.92 ? 'さいこう！' : score > 0.6 ? 'いいぞ！' : 'もうすこし')); await wait(420);
+    q.hidden = true; this.b.waza(a.i, score);
+  }
+
+  float(p, text, c) {
+    const v = p.clone().project(this.st.cam), r = this.hud.getBoundingClientRect(), e = el('span', 'num ' + c, text);
+    e.style.left = Math.min(r.width - 30, Math.max(30, (v.x + 1) / 2 * r.width + (Math.random() - 0.5) * 34)) + 'px'; e.style.top = Math.max(60, (1 - v.y) / 2 * r.height) + 'px';
+    this.hud.append(e); setTimeout(() => e.remove(), 900);
+  }
+  body(i) { const id = this.b.allies[i].id; return id === 'hero' ? this.hero : this.st.allies[id]; }
+  spot(i, h = 1.1) { const o = this.body(i).obj.position; return new THREE.Vector3(o.x, h, o.z); }
+  fspot(i, h = 1.0) { const y = this.st.foes[i]; return new THREE.Vector3(y.home.x, h * y.size, y.home.z); }
+  act(i, k) { const o = this.body(i); if (o === this.hero) { this.hk = this.hk || {}; this.hk[k] = 1; } else o[k](); }
+  events() {
+    const b = this.b, st = this.st;
+    for (const e of b.ev.splice(0)) {
+      const fr = e.a !== undefined && b.isFront(b.allies[e.a]);
+      if (e.type === 'rotate') sfx('turn', e.n);
+      else if (e.type === 'attack') this.act(e.a, 'attack');
+      else if (e.type === 'cast') this.act(e.a, 'cheer');
+      else if (e.type === 'hit') { st.foes[e.f].hurt(); this.float(this.fspot(e.f, 0.8), e.dmg, e.waza ? 'big' : ''); sfx(e.waza ? 'smash' : 'hit'); if (e.waza) st.kick = 0.5; }
+      else if (e.type === 'bite') st.foes[e.f].attack();
+      else if (e.type === 'strike') { st.foes[e.f].attack(); st.kick = 1; sfx('smash'); }
+      else if (e.type === 'hurt') { this.act(e.a, 'hurt'); if (fr) this.float(this.spot(e.a), e.dmg, 'red'); sfx('hurt'); cls(this.cards[e.a].e, 'jolt', true); setTimeout(() => this.cards[e.a]?.e.classList.remove('jolt'), 260); }
+      else if (e.type === 'heal') { if (fr) this.float(this.spot(e.a), '+' + e.v, 'green'); sfx('heal'); }
+      else if (e.type === 'wind') { sfx('warn'); st.foes[e.f].cheer(); }
+      else if (e.type === 'dodge') { this.say(e.text); sfx('dodge'); }
+      else if (e.type === 'text') this.say(e.text);
+      else if (e.type === 'waza') { this.say(`${b.allies[e.a].u.name}の「${e.name}」！`); this.act(e.a, 'cheer'); this.act(e.a, 'attack'); }
+      else if (e.type === 'curse') { this.say(`${b.allies[e.a].u.name}が、のろわれた！`, true); sfx('no'); }
+      else if (e.type === 'clean') { this.say(`${b.allies[e.a].u.name}ののろいが消えた！`); sfx('heal'); }
+      else if (e.type === 'down') { this.say(`${b.allies[e.a].u.name}がたおれた！ うしろへ回そう`, true); sfx('no'); }
+      else if (e.type === 'rise') this.say(`${b.allies[e.a].u.name}が起き上がった！`);
+      else if (e.type === 'beat') { st.foes[e.f].down = true; sfx('beat'); }
+      else if (e.type === 'end') this.finish(e.result);
+    }
+  }
+  async finish(r) {
+    this.over = true; this.off = 0; $('warn').className = '';
+    if (r === 'win') { sfx('win'); this.b.allies.forEach((a) => a.down || this.act(a.i, 'cheer')); this.hero.play('cheer'); this.hero.mood = 2; }
+    else sfx(r === 'lose' ? 'lose' : 'back');
+    this.say(r === 'win' ? 'しょうり！' : r === 'lose' ? 'みんな、たおれてしまった…' : 'うまく逃げきった！', r === 'lose'); await wait(r === 'win' ? 1500 : 1300); this.done(r);
+  }
+  close() {
+    const o = this.hero.obj; this.back.parent.add(o); o.position.copy(this.back.p); o.rotation.set(0, this.back.r, 0); o.scale.setScalar(this.back.s); this.hero.mood = 0; this.hk = {};
+    this.root.hidden = this.hud.hidden = true; document.body.classList.remove('fight'); $('play').hidden = false; for (const e of this.hud.querySelectorAll('.num')) e.remove(); this.b = null; this.fleeAt = 0;
+  }
+
+  tick(dt) {
+    const b = this.b, st = this.st; if (!b) return; this.time += dt;
+    if (!this.busy() && this.time > 0.7) b.tick(dt);
+    this.events(); if (!this.b) return;
+    // 輪: 目標の位置へなめらかに寄せ、離すとぴたりと止まる
+    this.vis += (b.rot + this.off - this.vis) * Math.min(1, dt * 16);
+    const wind = b.foes.find((f) => f.wind), w = wind?.wind;
+    b.allies.forEach((a, i) => {
+      const c = this.cards[i], t = ang(i + this.vis), x = Math.cos(t), y = Math.sin(t), front = b.isFront(a);
+      c.e.style.transform = `translate(${this.cx + x * this.R - this.size / 2}px,${this.cy + y * this.R - this.size / 2}px)`;
+      cls(c.e, 'front', front); cls(c.e, 'down', a.down); cls(c.e, 'curse', a.curse); cls(c.e, 'ready', b.ready(i)); cls(c.e, 'aimed', w?.kind === 'lock' && w.unit === i); cls(c.e, 'shield', a.shield > 0);
+      const g = Math.round(a.down ? a.rise * 100 : a.gauge); if (c.gv !== g) { c.gv = g; c.g.style.setProperty('--g', g + '%'); }
+      const h = Math.round(a.hp / a.max * 100); if (c.hv !== h) { c.hv = h; c.u.style.width = h + '%'; cls(c.u, 'low', h < 35); }
+      const tag = a.down ? 'ダウン' : a.curse ? 'のろい' : b.ready(i) ? 'わざOK!' : ''; if (c.tag.textContent !== tag) c.tag.textContent = tag;
+      // 3Dの味方も同じ輪の上を回る。うしろ半分は手前に消える
+      const o = this.body(i).obj, vis = Math.min(1, Math.max(0, (0.12 - y) / 0.42)), L = this.hk || {};
+      o.visible = vis > 0.02; o.position.set(x * 1.62, 0, 2.75 + y * 1.55); o.scale.setScalar((a.id === 'hero' ? 0.80 : 0.92) * vis); o.rotation.y = Math.PI + x * 0.22;
+      if (a.id === 'hero') {
+        for (const k in L) L[k] = Math.max(0, L[k] - dt * 2.6);
+        const l = Math.sin((L.attack || 0) * Math.PI); o.position.z -= l * 0.8; o.position.y = l * 0.35; o.rotation.y += l > 0 ? (1 - L.attack) * Math.PI * 2 : 0;
+        o.position.x += Math.sin((L.hurt || 0) * 22) * (L.hurt || 0) * 0.1; o.rotation.x = a.down ? 1.35 : 0; if (a.down) o.position.y = 0.2;
+        if (!this.over) this.hero.play('idle');
+      } else { this.body(i).down = a.down; this.body(i).update(dt); }
+    });
+    this.hero.update(dt);
+    st.foes.forEach((y, i) => { const f = b.foes[i]; y.update(dt); if (f.wind) y.body.position.x += Math.sin(this.time * 40) * 0.025; y.obj.scale.setScalar(y.size * (f.hp > 0 ? 1 : Math.max(0.001, 1 - (y.gone = (y.gone || 0) + dt * 1.3)))); });
+    st.mark.visible = w?.kind === 'slam'; if (st.mark.visible) { const t = ang(w.slot); st.mark.position.set(Math.cos(t) * 1.62, 0.03, 2.75 + Math.sin(t) * 1.55); st.mark.scale.setScalar(1.1 + 0.15 * Math.sin(this.time * 10)); }
+    // 文字
+    const wn = $('warn'); if (w) { wn.className = 'on'; const n = `${wind.name}の${BIGS[w.kind].name}`; if (wn.dataset.n !== n) { wn.dataset.n = n; wn.children[0].textContent = n; } wn.children[1].textContent = w.kind === 'fog' ? `${BIGS.fog.hint}（あと${3 - w.spun}回）` : BIGS[w.kind].hint; wn.children[2].firstChild.style.width = w.t / w.max * 100 + '%'; } else wn.className = '';
+    const pt = $('point'); pt.hidden = w?.kind !== 'slam'; if (w?.kind === 'slam') { const t = ang(w.slot); pt.style.transform = `translate(${this.cx + Math.cos(t) * this.R}px,${this.cy + Math.sin(t) * this.R}px)`; }
+    [...$('fronts').children].forEach((d, k) => { const a = b.at(k); if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.u.name; } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
+    const r = this.hud.getBoundingClientRect(), v = new THREE.Vector3();
+    [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0; if (d.hidden) return; v.copy(this.fspot(i, 1.16)).project(st.cam); d.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${Math.max(122, (1 - v.y) / 2 * r.height)}px) translate(-50%,-100%)`; d.children[1].firstChild.style.width = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
+    const hp = b.foes.reduce((t, f) => t + f.hp, 0), mx = b.foes.reduce((t, f) => t + f.max, 0); $('tide').firstChild.style.height = (1 - hp / mx) * 100 + '%';
+    $('bWaza').classList.toggle('glow', b.allies.some((a) => b.ready(a.i))); $('bHarai').classList.toggle('glow', b.allies.some((a) => a.curse) && b.cool.harai <= 0);
+    st.kick = Math.max(0, st.kick - dt * 3); const k = st.kick * 0.09;
+    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, 3.15 + (Math.random() - 0.5) * k, 9.6); st.cam.lookAt(0, 1.12, 0);
+  }
+}

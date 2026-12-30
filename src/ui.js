@@ -132,6 +132,7 @@ export function drawMap(ground, p, rot, marks) {
     g.fillStyle = col; g.strokeStyle = '#2a1626'; g.lineWidth = 5; g.beginPath(); g.arc(px, pz, r, 0, 7); g.stroke(); g.fill();
   };
   for (const n of marks.people) pin(n.x, n.z, '#fff6e0', 7);
+  for (const f of marks.foes || []) if (Math.abs(f.x - p.x) < view / 2 && Math.abs(f.z - p.z) < view / 2) pin(f.x, f.z, '#8a4fc0', 8);
   for (const o of marks.goals) pin(o.x, o.z, '#e2573f', 12, true);
   g.save(); g.translate(W / 2, H / 2); g.rotate(-rot + Math.PI);
   g.fillStyle = '#f2b638'; g.strokeStyle = '#2a1626'; g.lineWidth = 6; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -17); g.lineTo(13, 13); g.lineTo(0, 6); g.lineTo(-13, 13); g.closePath(); g.stroke(); g.fill(); g.restore();

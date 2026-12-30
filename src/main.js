@@ -5,6 +5,11 @@ import { dressCharacter } from './chara.js';
 import { World, heightAt, areaName } from './world.js';
 import { Input } from './input.js';
 import { NPCS, QUEST, talk } from './data.js';
+import { setYoukai } from './youkai.js';
+import { Foes, Train } from './foes.js';
+import { Battle } from './battle.js';
+import { Stage, BattleView } from './battleview.js';
+import { UNITS, ITEMS } from './data.js';
 import * as R from './rules.js';
 import { Saver } from './save.js';
 import { startAudio, setVolume, sfx } from './audio.js';
@@ -13,7 +18,7 @@ import * as ui from './ui.js';
 const { $ } = ui;
 let store; try { store = localStorage; } catch { store = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } }; }
 const saver = new Saver(store);
-let s = R.newState(), mode = 'load', near = null, areaNow = '', world, hero, input;
+let s = R.newState(), mode = 'load', near = null, areaNow = '', world, hero, input, foes, train, stage, view;
 const npcs = [], spare = [];
 
 // ---- 画面
@@ -32,6 +37,7 @@ function resize() {
   const b = $('top').getBoundingClientRect();
   renderer.setSize(b.width, b.height, false);
   cam.aspect = b.width / b.height; cam.updateProjectionMatrix();
+  if (stage) { stage.cam.aspect = cam.aspect; stage.cam.updateProjectionMatrix(); view.resize(); }
   outlineUniforms.uRes.value.set(b.width, b.height);
 }
 addEventListener('resize', resize);
@@ -40,7 +46,7 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ui.toas
 // ---- 読み込み。1つ失敗しても遊べるようにし、そのことは画面に出す
 const loader = new GLTFLoader(), failed = [];
 let done = 0;
-const total = 2 + new Set(NPCS.map((n) => n.model)).size;
+const total = 3 + new Set(NPCS.map((n) => n.model)).size;
 async function load(name) {
   try { return await loader.loadAsync(`models/${name}.glb`); } catch { failed.push(name); return null; } finally { $('pct').textContent = Math.round(++done / total * 100); }
 }
@@ -68,7 +74,7 @@ const turn = (a, b, k) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d 
 async function boot() {
   resize();
   const models = [...new Set(NPCS.map((n) => n.model))];
-  const [w, h, ...rest] = await Promise.all([load('world'), load('hero'), ...models.map(load)]);
+  const [w, h, yk, ...rest] = await Promise.all([load('world'), load('hero'), load('youkai'), ...models.map(load)]);
   const parts = {};
   w?.scene.traverse((o) => { if (o.isMesh) parts[o.name] = o.geometry; });
   await document.fonts?.ready;
@@ -81,18 +87,20 @@ async function boot() {
     p.d = n; p.rot = n.rot; p.obj.position.set(n.x, heightAt(n.x, n.z), n.z); p.obj.rotation.y = n.rot; p.play('idle'); npcs.push(p);
     world.rounds.push({ x: n.x, z: n.z, r: 0.34 });
   }
+  setYoukai(yk); foes = new Foes(scene, world); train = new Train(scene, Object.keys(UNITS).filter((k) => k !== 'hero'));
+  stage = new Stage(parts, world.mat); hero.play('idle'); hero.update(0); view = new BattleView(stage, stage.faces(renderer, hero.obj), hero); resize();
   input = new Input($('stick'), document.querySelector('.stick-knob'), canvas);
   if (failed.length) ui.toast(`一部の絵を読み込めませんでした（${failed.join('・')}）。かんたんな形で表示しています`, true);
   $('loading').remove();
   place(R.START); title();
   let last = performance.now();
-  renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); renderer.render(scene, cam); });
-  Object.assign(window, { game: { get s() { return s; }, get mode() { return mode; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, ready: true } });
+  renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
+  Object.assign(window, { game: { foes, train, view, stage, fight, get s() { return s; }, get mode() { return mode; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, ready: true } });
 }
 
 function place(p) {
   const q = world.resolve({ x: p.x, z: p.z }); hero.p = q; hero.rot = p.rot ?? Math.PI; snap = true;
-  hero.obj.position.set(q.x, heightAt(q.x, q.z), q.z); hero.obj.rotation.y = hero.rot;
+  hero.obj.position.set(q.x, heightAt(q.x, q.z), q.z); hero.obj.rotation.y = hero.rot; train?.reset(q, hero.rot);
 }
 
 // ---- はじまりの画面
@@ -109,7 +117,7 @@ async function title() {
     s = R.newState(); break;
   }
   $('titlebox').hidden = true; ui.closeSheet(); setVolume(s.sound);
-  place(s.pos); world.setOrbs(s.quest.orbs, QUEST.orbs); refresh(); mode = 'walk'; areaNow = '';
+  place(s.pos); foes.calm(3); world.setOrbs(s.quest.orbs, QUEST.orbs); refresh(); mode = 'walk'; areaNow = '';
 }
 
 const refresh = () => ui.hud(s);
@@ -154,8 +162,29 @@ async function speak(n) {
   if (t.open === 'shop') { await new Promise((r) => ui.shopSheet(s, (id) => result(R.buy(s, id), 'buy'), r)); ui.closeSheet(); save(); }
   n.busy = false; n.play('idle'); focus = null; $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh();
 }
+// ---- 戦う
+async function fight(f, first) {
+  if (mode !== 'walk') return;
+  mode = 'meet'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; sfx('meet');
+  $('fade').className = 'on quick'; await wait(260);
+  const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, first }), fresh = !s.wins;
+  mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1) }); $('fade').className = 'quick';
+  if (fresh && !first) view.say('輪をなぞって、仲間を入れかえよう');
+  const result = await end;
+  const r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token });
+  if (result === 'win') {
+    foes.beaten(f); foes.calm(2);
+    await ui.say('', `${r.gold}ゴールドと、けいけん${r.exp}を手に入れた！`);
+    for (const id of r.drops) await ui.say('', `${ITEMS[id].name}をひろった！`);
+    if (r.up) { sfx('quest'); await ui.say('', `レベルが${s.lv}に上がった！ 隊のみんなも強くなった。`); }
+  }
+  ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); view.close();
+  if (result === 'lose') { place({ x: -7.6, z: 0.6, rot: 0.4 }); foes.calm(5); ui.toast(r.lost ? `里へ運ばれた。${r.lost}Gを落としてしまった` : '里へ運ばれた', true); }
+  if (result === 'flee') foes.calm(5);
+  snap = true; hero.play('idle'); $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh(); save(true); $('fade').className = 'quick';
+}
 $('talk').addEventListener('pointerdown', (e) => { e.stopPropagation(); ui.talkNext(); });
-$('bottom').addEventListener('pointerdown', (e) => { if (mode === 'talk' && !$('play').hidden && !$('talk').hidden) { e.preventDefault(); ui.talkNext(); } });
+$('bottom').addEventListener('pointerdown', (e) => { if ((mode === 'battle' || (mode === 'talk' && !$('play').hidden)) && !$('talk').hidden) { e.preventDefault(); ui.talkNext(); } });
 $('act').onclick = () => { if (mode === 'walk' && near) speak(near); };
 $('menu').onclick = async () => {
   if (mode !== 'walk') return;
@@ -208,6 +237,7 @@ function goals() {
 }
 
 function tick(dt) {
+  if (mode === 'battle') { ui.talkTick(dt); view.tick(dt); return; }
   world.update(dt, cam.position, mode === 'title' ? null : hero.p); ui.talkTick(dt);
   if (mode === 'walk') {
     s.time += dt;
@@ -220,13 +250,15 @@ function tick(dt) {
       const run = hero.speed > 3.4; hero.play(run ? 'run' : 'walk', 0.14);
       stepT += dt; if (stepT > (run ? 0.28 : 0.41)) { stepT = 0; sfx('step'); }
     } else { hero.speed = 0; hero.play('idle'); }
+    const hit = foes.update(dt, hero.p, true); if (hit) { fight(hit.foe, hit.first); return; }
     near = null; let best = 1.9;
     for (const p of npcs) { const d = Math.hypot(p.d.x - hero.p.x, p.d.z - hero.p.z); if (d < best) { best = d; near = p; } }
     const a = $('act'); a.disabled = !near; const t = near ? 'はなす' : 'しらべる'; if (a.textContent !== t) a.textContent = t;
     for (const o of QUEST.orbs) if (Math.hypot(o.x - hero.p.x, o.z - hero.p.z) < 1.05) { const r = R.pickOrb(s, o.id); if (r.ok) { result(r, 'orb'); world.setOrbs(s.quest.orbs, QUEST.orbs); save(true); } }
     const name = areaName(hero.p.x, hero.p.z); if (name !== areaNow) { areaNow = name; ui.area(name); }
     autoT += dt; if (autoT > 20) { autoT = 0; save(); }
-  } else if (focus) hero.rot = turn(hero.rot, Math.atan2(focus.d.x - hero.p.x, focus.d.z - hero.p.z), Math.min(1, dt * 9));
+  } else { if (mode !== 'title') foes.update(dt, hero.p, false); if (focus) hero.rot = turn(hero.rot, Math.atan2(focus.d.x - hero.p.x, focus.d.z - hero.p.z), Math.min(1, dt * 9)); }
+  train.show(mode !== 'title' && s.quest.orbs.step > 0 && !focus && !wheelShot); if (mode !== 'title') train.update(dt, hero.p);
   const y = heightAt(hero.p.x, hero.p.z), o = hero.obj.position;
   o.set(hero.p.x, o.y + (y - o.y) * Math.min(1, dt * 16), hero.p.z); hero.obj.rotation.y = hero.rot; hero.obj.visible = mode !== 'title'; hero.update(dt);
   for (const p of npcs) {
@@ -234,6 +266,6 @@ function tick(dt) {
     p.rot = turn(p.rot, p.busy ? Math.atan2(hero.p.x - p.d.x, hero.p.z - p.d.z) : p.d.rot, Math.min(1, dt * 7)); p.obj.rotation.y = p.rot; p.update(dt);
   }
   camera(dt);
-  if ((mapT += dt) > 0.1 && !$('play').hidden) { mapT = 0; ui.drawMap(world.map, hero.p, hero.rot, { blocks: BLOCKS, people: NPCS, goals: goals() }); }
+  if ((mapT += dt) > 0.1 && !$('play').hidden) { mapT = 0; ui.drawMap(world.map, hero.p, hero.rot, { blocks: BLOCKS, people: NPCS, foes: foes.list.filter((f) => f.dead <= 0).map((f) => f.p), goals: goals() }); }
 }
 boot().catch((e) => { $('loading')?.replaceChildren(Object.assign(document.createElement('p'), { textContent: `はじめられませんでした（${e.message}）。読み込み直してください` })); console.error(e); });
