@@ -2,7 +2,7 @@
 import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST, UNITS, KEYS, STARTERS } from './data.js';
 import { keySvg } from './keys.js';
 import { count, stats } from './rules.js';
-import { teamPane } from './team.js';
+import { listPane, teamPane } from './team.js';
 import { sfx } from './audio.js';
 
 export const art = { faces: {} };
@@ -88,20 +88,20 @@ export function shopSheet(s, onBuy, close) {
   draw();
 }
 
-export function menuSheet(s, act, close, first = 'なかま') {
-  let tab = first; const team = { sel: s.party.order.includes(s.partner) ? s.partner : s.party.order[0], pick: false };
+export function menuSheet(s, act, close, first = 'へんせい') {
+  let tab = first; const team = { sel: s.party.order.includes(s.partner) ? s.partner : s.party.order.find(Boolean) || null, pick: false };
   const draw = () => {
-    const tabs = el('div', 'tabs'), l = el('div', 'list'), mine = tab === 'なかま';
-    for (const t of ['なかま', 'もちもの', 'かざり', 'やくそく', 'せってい']) tabs.append(btn(t, () => { sfx('ok'); tab = t; team.pick = false; draw(); }, t === tab ? 'on' : ''));
-    const st = stats(s); act('show', mine ? team.sel : null);
-    if (mine) {                                                 // 隊編成は、上下の画面をぜんぶ使う
-      const x = btn('とじる', () => { sfx('back'); close(); }, 'x'); tabs.append(x); tabs.classList.add('wide');
-      sheet(tabs, teamPane(s, team, act, draw)); return;
+    const tabs = el('div', 'tabs wide'), l = el('div', 'list'), one = tab === 'へんせい', many = tab === 'いちらん';
+    for (const t of ['へんせい', 'いちらん', 'もちもの', 'やくそく', 'せってい']) tabs.append(btn(t, () => { sfx('ok'); tab = t; team.pick = false; draw(); }, t === tab ? 'on' : ''));
+    tabs.append(btn('とじる', () => { sfx('back'); close(); }, 'x'));
+    const st = stats(s); act('show', (one || many) && team.sel, many);
+    if (one || many) {                                          // 隊編成と一覧は、上下の画面をぜんぶ使う
+      if (!team.sel) l.append(el('div', 'card', 'まだ仲間がいない。紫の丸屋根の家の前にいる、長老トウジに会いに行こう。'));
+      sheet(tabs, team.sel ? (many ? listPane : teamPane)(s, team, act, draw) : l); return;
     } else if (tab === 'もちもの') {
-      const ids = Object.keys(s.items).filter((i) => ITEMS[i]);
+      const ids = Object.keys(s.items).filter((i) => ITEMS[i] && !(ITEMS[i].kind in SLOTS));
       for (const id of ids) { const it = ITEMS[id]; l.append(row(`${it.name} ×${s.items[id]}`, it.text, it.kind === 'use' ? btn('つかう', () => { act('use', id); draw(); }) : null)); }
       if (!ids.length) l.append(el('div', 'card', '何も持っていない。道具屋へ行ってみよう。'));
-    } else if (tab === 'かざり') {
       const c = el('div', 'card', `輪のかざり（隊みんなに効く）　こうげき+${st.atk}　しゅび+${st.def}`); l.append(c);
       let n = 0;
       for (const [slot, label] of Object.entries(SLOTS)) for (const id of Object.keys(s.items)) if (ITEMS[id]?.kind === slot) { n++; const on = s.equip[slot] === id; l.append(row(ITEMS[id].name, `${label}　${bonus(ITEMS[id])}`, btn(on ? 'はずす' : 'つける', () => { act('equip', id); draw(); }), on)); }
@@ -117,7 +117,7 @@ export function menuSheet(s, act, close, first = 'なかま') {
       c.append(v, el('p', '', '曲と効果音の大きさ。章のヌシとの戦いの曲は、まだありません。')); l.append(c);
       l.append(row('ここまでを記録', '宿屋や、やくそくの節目でも自動で残る', btn('記録', () => act('save'))));
     }
-    sheet(head('旅のしたく', s, close), tabs, l);
+    sheet(tabs, l);
   };
   draw();
 }

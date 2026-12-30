@@ -5,11 +5,19 @@ import { UNITS, FOES, BIGS } from './data.js';
 export const FRONT = [0, 1, 2];
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
+// 隊の数に合わせた敵の強さ（1〜6体）。少ない時も、しくみを覚えながら勝てるように
+export const SCALE = [0, 0.36, 0.40, 0.50, 0.72, 0.88, 1].map((hp, n) => ({ hp, atk: [0, 0.46, 0.58, 0.68, 0.84, 0.94, 1][n] }));
+// あいた枠。戦わず、ねらわれず、起き上がらない
+const EMPTY = { empty: true, id: null, u: { name: '', role: 'none', roleName: '', spd: 0, waza: { kind: 'none', game: '' } }, hp: 0, max: 1, atk: 0, mag: 0, def: 0 };
+
 export class Battle {
   constructor({ allies, foes, rnd = Math.random, first = false }) {
     this.rnd = rnd; this.ev = []; this.result = null; this.time = 0; this.rot = 0; this.spin = 0; this.token = { used: false };
-    this.allies = allies.map((a, i) => ({ ...a, u: UNITS[a.id], i, gauge: 15 + 10 * (i % 3), act: 0.4 + i * 0.17, curse: false, down: false, rise: 0, cheer: 0, shield: 0 }));
-    this.foes = foes.map((id, i) => { const f = FOES[id]; return { id, f, i, name: f.name, hp: f.hp, max: f.hp, act: 1.4 + i * 0.8, big: 7 + i * 5, bigs: i, wind: null, stun: first ? 4 : 0 }; });
+    this.allies = allies.map((a, i) => (!a ? { ...EMPTY, i, gauge: 0, act: 9, curse: false, down: true, rise: 0, cheer: 0, shield: 0 } : { ...a, u: UNITS[a.id], i, gauge: 15 + 10 * (i % 3), act: 0.4 + i * 0.17, curse: false, down: false, rise: 0, cheer: 0, shield: 0 }));
+    const team = this.allies.filter((a) => !a.empty), size = team.length;
+    // ひとりきりの時は、その子の攻めの力に合わせる。たて役・いやし役を選んでも、長引かないように
+    const solo = size === 1 ? Math.min(1, (team[0].u.atk * 1.5 - 2) * team[0].u.spd / 9.5) : 1;
+    this.foes = foes.map((id, i) => { const k = SCALE[FOES[id].boss ? Math.max(3, size) : size], f = { ...FOES[id], hp: Math.round(FOES[id].hp * k.hp * solo), atk: FOES[id].atk * k.atk }; return { id, f, i, name: f.name, hp: f.hp, max: f.hp, act: 1.4 + i * 0.8, big: 7 + i * 5, bigs: i, wind: null, stun: first ? 4 : 0 }; });
     this.target = 0; this.cool = { harai: 0, item: 0 };
     if (first) this.push('text', { text: '先手をとった！' });
   }
@@ -69,7 +77,7 @@ export class Battle {
     f.wind = { kind, t: b.time, max: b.time, spun: 0 };
     if (kind === 'gale') f.wind.need = Math.round(f.max * 0.12);
     if (kind === 'lock') f.wind.unit = alive[Math.floor(this.rnd() * alive.length)].i;
-    if (kind === 'slam') { const k = this.slotOf(tank.i); const c = FRONT.filter((q) => q !== k); f.wind.slot = c[Math.floor(this.rnd() * c.length)]; }
+    if (kind === 'slam') { const k = this.slotOf(tank.i); const free = FRONT.filter((q) => q !== k), full = free.filter((q) => !this.at(q).empty), c = full.length ? full : free; f.wind.slot = c[Math.floor(this.rnd() * c.length)]; }
     this.push('wind', { f: f.i, kind });
   }
   strike(f) {
@@ -98,7 +106,7 @@ export class Battle {
       const front = this.isFront(a);
       a.cheer = Math.max(0, a.cheer - dt); a.shield = Math.max(0, a.shield - dt);
       if (a.down) {                                            // 後ろに回すと、少しずつ起き上がる
-        if (!front) { a.rise += dt / 12; if (a.rise >= 1) { a.down = false; a.hp = Math.round(a.max * 0.4); a.gauge = Math.min(a.gauge, 40); this.push('rise', { a: a.i }); } }
+        if (!front && !a.empty) { a.rise += dt / 12; if (a.rise >= 1) { a.down = false; a.hp = Math.round(a.max * 0.4); a.gauge = Math.min(a.gauge, 40); this.push('rise', { a: a.i }); } }
         continue;
       }
       if (front) {

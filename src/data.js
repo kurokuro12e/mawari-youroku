@@ -40,8 +40,9 @@ export function talk(id, s) {
   const left = QUEST.orbs.filter((o) => !q.got.includes(o.id)).map((o) => o.where);
   switch (id) {
     case 'elder':
+      if (!s.partner) return { lines: ['おお、目をさましたか、めぐり手よ。', 'その腰の輪は、妖と約束をかわす者のしるしじゃ。', 'ここに、おぬしを待っておった妖が三体おる。一体を、さいしょの相棒にえらんでやってくれ。'], starter: true };
       if (q.step === 0) return {
-        lines: ['おお、目をさましたか、めぐり手よ。', '広場の「六つ輪」を見たかの。ゆうべの大風で、赤い玉が三つ、野に飛ばされてしもうた。', '輪が欠けると、里の灯りも人の縁もまわらなくなる。どうか、ひろい集めてくれんか。', 'その腰の輪……六本の鍵は、妖とかわした約束の証じゃな。', '野には気の荒い妖もおる。おぬしは輪をまわし、鍵をひねればよい。扉がひらき、仲間が力を貸してくれる。'],
+        lines: ['広場の「六つ輪」を見たかの。ゆうべの大風で、赤い玉が三つ、野に飛ばされてしもうた。', '輪が欠けると、里の灯りも人の縁もまわらなくなる。どうか、ひろい集めてくれんか。', '野には気の荒い妖もおる。おぬしは輪をまわし、鍵をひねればよい。扉がひらき、仲間が力を貸してくれる。', '戦って心が通えば、その妖も鍵をくれるじゃろう。まずは仲間を三体にするとよいぞ。'],
         ask: { text: '玉さがしを引き受けますか？', yes: 'accept', yesLabel: '引き受ける', noLabel: 'あとで', no: ['むりにとは言わん。気が向いたら、また声をかけておくれ。'] },
       };
       if (q.step === 1) return n < 3
@@ -52,12 +53,13 @@ export function talk(id, s) {
         ask: { text: '大風のヌシをしずめに行きますか？', yes: 'nushi', yesLabel: '引き受ける', noLabel: 'したくする', no: ['うむ。鍵の順をととのえ、宿で休んでからでもよい。'] },
       };
       if (s.quest.nushi.step === 1) return { lines: ['ヌシは塔のふもとじゃ。遠くからでも見える、いちばん高い塔をめざすのじゃぞ。', '風を吸いこんだら、わざじゃ。わすれるでないぞ。'] };
-      return { lines: ['風が、やさしくなったのう。おぬしと、六つの鍵のおかげじゃ。', '塔の上の灯りが、ひとつともっておった。……つぎの道が、ひらくのかもしれん。'] };
+      return { lines: ['風が、やさしくなったのう。おぬしと、仲間たちのおかげじゃ。', '塔の上の灯りが、ひとつともっておった。……つぎの道が、ひらくのかもしれん。'] };
     case 'mio':
-      if (q.step === 0) return { lines: ['ねえねえ、腰の大きな輪っか、なあに？ 鍵がじゃらじゃら！', '長老さまが、あなたをさがしてたよ。むらさきの屋根のおうち！'] };
+      if (q.step === 0) return { lines: ['ねえねえ、腰の大きな輪っか、なあに？ かっこいい！', '長老さまが、あなたをさがしてたよ。むらさきの屋根のおうち！'] };
       if (q.step === 1) return { lines: [q.got.includes('hana') ? 'お花の丘の玉、見つけたんだね！ すごーい！' : 'あのね、赤いのがひゅーんって、東のお花の丘に落ちるの見たよ！'] };
-      return { lines: [s.quest.nushi.step === 2 ? 'そよ風、きもちいいね！ トモリの火も、ゆらゆらしてる！' : '六つ輪、きらきらしてる！ ありがとう！'] };
+      return { lines: [s.quest.nushi.step === 2 ? 'そよ風、きもちいいね！ あなたの妖さんも、にこにこしてる！' : '六つ輪、きらきらしてる！ ありがとう！'] };
     case 'guard':
+      if (!s.partner) return { lines: ['この先の「そよぎ野」には、気の荒い妖もいる。', '先に長老トウジに会うといい。紫の丸屋根の家の前だ。'] };
       if (q.step === 1) return { lines: ['玉さがしか、ごくろうさん。', q.got.includes('tou') ? '塔まで行って帰ってきたのか。たいした足だ。' : '道なりに橋をわたって、ずっと北へ行くと塔がある。ふもとで何か光っていたぞ。'] };
       return { lines: ['ここから先は「そよぎ野」だ。', '道からはずれて、草原も森も川の中も、好きに歩いていい。高い塔や千年樹が目じるしだ。つかれたら宿で休めよ。'] };
     case 'farmer':
@@ -82,9 +84,9 @@ export const UNITS = {
   tomori: { name: 'トモリ', rank: 'E', role: 'attack', roleName: 'こうげき', hp: 24, hpUp: 4.5, atk: 8, atkUp: 2, mag: 8, magUp: 2, def: 2, defUp: 0.5, spd: 0.95, waza: { name: 'おおほむら', kind: 'one', power: 4.6, game: 'mash' }, friend: 'みつけた！ ぼくも、いっしょに行きたいな！' },
   dotema: { name: 'ドテマ', rank: 'E', role: 'guard', roleName: 'たて', hp: 44, hpUp: 8, atk: 5, atkUp: 1, mag: 4, magUp: 1, def: 6, defUp: 1.3, spd: 0.7, waza: { name: '土手がまえ', kind: 'shield', power: 1, game: 'mash' }, friend: '……まってた。となりを、あるいてもいい？' },
   tsuyuha: { name: 'ツユハ', rank: 'E', role: 'heal', roleName: 'いやし', hp: 26, hpUp: 5, atk: 4, atkUp: 1, mag: 9, magUp: 2, def: 3, defUp: 0.6, spd: 0.85, waza: { name: 'あさつゆ', kind: 'heal', power: 0.55, game: 'time' }, friend: '鍵の音、きこえたの！ わたしも、つれていって？' },
-  kazane: { name: 'カザネ', rank: 'C', role: 'attack', roleName: 'はやわざ', hp: 22, hpUp: 4, atk: 5, atkUp: 1.4, mag: 5, magUp: 1.4, def: 2, defUp: 0.5, spd: 1.6, waza: { name: 'つむじ羽', kind: 'all', power: 2.0, game: 'mash' } },
-  rinne: { name: 'リンネ', rank: 'C', role: 'cheer', roleName: 'はげまし', hp: 27, hpUp: 5, atk: 4, atkUp: 1.1, mag: 9, magUp: 2, def: 3, defUp: 0.7, spd: 0.9, waza: { name: 'めぐりの音', kind: 'cheer', power: 1, game: 'time' } },
-  fuwari: { model: 'fuwagumo', name: 'フワリ', rank: 'C', role: 'attack', roleName: 'こうげき', hp: 27, hpUp: 5, atk: 6, atkUp: 1.7, mag: 6, magUp: 1.7, def: 3, defUp: 0.7, spd: 1.0, waza: { name: 'ころころ雷', kind: 'all', power: 2.3, game: 'time' } },
+  kazane: { name: 'カザネ', rank: 'C', role: 'attack', roleName: 'はやわざ', hp: 22, hpUp: 4, atk: 5, atkUp: 1.4, mag: 5, magUp: 1.4, def: 2, defUp: 0.5, spd: 1.6, waza: { name: 'つむじ羽', kind: 'all', power: 2.0, game: 'mash' }, friend: '風よりはやいきみ、気にいった！ いっしょに飛ぼう！' },
+  rinne: { name: 'リンネ', rank: 'C', role: 'cheer', roleName: 'はげまし', hp: 27, hpUp: 5, atk: 4, atkUp: 1.1, mag: 9, magUp: 2, def: 3, defUp: 0.7, spd: 0.9, waza: { name: 'めぐりの音', kind: 'cheer', power: 1, game: 'time' }, friend: 'りんりん……いい音の輪ね。わたしの音も、くわえて？' },
+  fuwari: { model: 'fuwagumo', name: 'フワリ', rank: 'C', role: 'attack', roleName: 'こうげき', hp: 27, hpUp: 5, atk: 6, atkUp: 1.7, mag: 6, magUp: 1.7, def: 3, defUp: 0.7, spd: 1.0, waza: { name: 'ころころ雷', kind: 'all', power: 2.3, game: 'time' }, friend: 'ふわあ……きみのそば、あったかい。ついてくね。' },
   kinoko: { name: 'ハラペコダケ', rank: 'D', role: 'heal', roleName: 'いやし', hp: 34, hpUp: 6, atk: 5, atkUp: 1.2, mag: 8, magUp: 1.8, def: 3, defUp: 0.7, spd: 0.75, waza: { name: 'おすそわけ', kind: 'heal', power: 0.6, game: 'mash' }, friend: 'おなか、いっぱいになった……。ともだちになって！' },
   togemari: { name: 'トゲマリ', rank: 'D', role: 'guard', roleName: 'たて', hp: 38, hpUp: 7, atk: 7, atkUp: 1.4, mag: 7, magUp: 1.4, def: 5, defUp: 1.1, spd: 0.75, waza: { name: 'いがぐり返し', kind: 'one', power: 4.0, game: 'time' }, friend: 'おまえ、なかなかやるな。ついていってやる！' },
 };
@@ -103,6 +105,8 @@ export const FOES = {
   kinoko: { name: 'ハラペコダケ', rank: 'D', hp: 280, atk: 11, def: 2, spd: 0.62, exp: 5, gold: 9, drop: ['dango', 0.3], big: ['fog', 'lock'], curse: 0.3 },
   togemari: { name: 'トゲマリ', rank: 'D', hp: 235, atk: 12, def: 3, spd: 0.75, exp: 6, gold: 11, drop: ['kizu', 0.25], big: ['slam', 'lock'], curse: 0 },
   fuwagumo: { name: 'フワグモ', rank: 'C', hp: 185, atk: 10, def: 1, spd: 0.8, exp: 9, gold: 18, drop: ['kizu', 0.4], big: ['fog', 'slam'], curse: 0.45 },
+  kazane: { name: 'カザネ', rank: 'C', hp: 190, atk: 9, def: 1, spd: 1.15, exp: 10, gold: 16, drop: ['kizu', 0.35], big: ['lock', 'fog'], curse: 0 },
+  rinne: { name: 'リンネ', rank: 'C', hp: 215, atk: 10, def: 2, spd: 0.8, exp: 10, gold: 18, drop: ['kizu', 0.35], big: ['fog', 'slam'], curse: 0.2 },
   kazenushi: { name: '大風のヌシ', rank: 'A', boss: true, hp: 1150, atk: 15, def: 4, spd: 0.85, exp: 0, gold: 0, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15 },
 };
 // 予告つきの大技。避け方がそれぞれ違う
@@ -133,5 +137,9 @@ export const SPAWNS = [
   { id: 'f4', kind: 'fuwagumo', x: 38, z: 14, move: 'flee', foes: ['fuwagumo'] },
   { id: 'f5', kind: 'fuwagumo', x: -58, z: 22, move: 'flee', foes: ['fuwagumo'] },
   { id: 'f6', kind: 'fuwagumo', x: 12, z: -138, move: 'flee', foes: ['fuwagumo', 'kinoko'] },
+  { id: 'z1', kind: 'kazane', x: 58, z: -56, move: 'flee', foes: ['kazane'] },
+  { id: 'z2', kind: 'kazane', x: -52, z: 2, move: 'flee', foes: ['kazane'] },
+  { id: 'r1', kind: 'rinne', x: 41, z: 4, move: 'roam', foes: ['rinne'] },
+  { id: 'r2', kind: 'rinne', x: -54, z: -52, move: 'roam', foes: ['rinne'] },
   { id: 'nushi', kind: 'kazenushi', x: NUSHI.x, z: NUSHI.z, move: 'stay', foes: ['kazenushi'], boss: true },
 ];

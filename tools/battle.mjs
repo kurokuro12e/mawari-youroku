@@ -1,4 +1,5 @@
 // 戦闘を指の操作で通しで確かめ、画面を撮る。node tools/battle.mjs 出力先 [倍率] [幅x高さ]
+import { begin as start } from './begin.mjs';
 import { createRequire } from 'node:module';
 import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -10,7 +11,7 @@ p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() 
 const G = (f, a) => p.evaluate(f, a), idle = (ms) => p.waitForTimeout(ms), shot = (n) => p.screenshot({ path: `${out}/battle-${n}.png` });
 const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; };
 const cut = () => G(() => [...document.querySelectorAll('#bottom button, #bhud button, #warn span, #warn b, .tag, .fcard, .foe')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (e.scrollWidth > e.clientWidth + 1 || (e.classList.contains('who') && e.scrollHeight > e.clientHeight + 1) || r.left < -1 || r.right > innerWidth + 1); }).map((e) => e.id + e.className + e.textContent));
-async function begin(id = 'トモリ') { await p.getByRole('button', { name: '冒険をはじめる' }).click(); await p.locator('.pick', { hasText: id }).click(); await p.locator('.go').click(); await p.getByRole('button', { name: 'いっしょに行く' }).click(); for (let i = 0; i < 40 && await p.evaluate(() => game.mode === 'pick'); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); await p.waitForTimeout(90); } await p.waitForFunction(() => game.mode === 'walk'); }
+const begin = () => start(p);
 await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.game?.ready', null, { timeout: 60000 });
 await begin(); await G(() => { game.s.quest.orbs.step = 1; game.s.items.kizu = 2; });
 await G(() => { game.go(9.5, -25, Math.PI); game.foes.list[0].p = { x: 9.4, z: -29.6 }; game.foes.list[0].goal = null; game.foes.list[0].wait = 9; }); await idle(900); await shot('field');
@@ -34,18 +35,20 @@ await G(() => { game.view.b.foes[0].wind = null; game.view.b.foes[0].stun = 9; g
 await force('fog'); for (let i = 0; i < 3; i++) await p.locator('#turnR').click(); ok(await G(() => !game.view.b.foes[0].wind), '3回まわすと霧が消える');
 await G(() => { const b = game.view.b; b.foes[0].big = 99; b.allies[1].hp = 9; b.allies[0].curse = true; }); await p.locator('#bHarai').click(); ok(await G(() => !game.view.b.allies[0].curse), 'おはらい');
 // アイテム: 道具をえらぶ → 前衛3体から相手をえらぶ
-const front = (k) => G((n) => { const a = game.view.b.front[n]; return { name: a.u.name, hp: a.hp, gauge: a.gauge, i: a.i }; }, k), who = (k) => p.locator('.who').nth(k);
+const front = (k) => G((n) => { const a = game.view.b.front[n]; return { name: a.u.name, hp: a.hp, gauge: a.gauge, i: a.i }; }, k), who = (k) => p.locator(`.slot[data-pos="${k}"]`), gray = async (k) => await who(k).getAttribute('aria-disabled') === 'true', said = () => p.locator('#btext').textContent();
 await G(() => { const b = game.view.b; b.rotate(-b.rot); b.foes[0].wind = null; b.foes[0].stun = 99; b.foes[0].hp = b.foes[0].max = 999; b.front.forEach((a, i) => { a.act = 99; a.shield = 0; a.hp = [a.max, a.max * 0.3, a.max * 0.6][i]; }); });
 await p.locator('#bItem').click(); await idle(150); await shot('item'); await p.getByRole('button', { name: 'えらぶ' }).first().click(); await idle(150); await shot('item-who');
-ok(await p.locator('.who').count() === 3 && await who(0).isDisabled() && !(await cut()).length, '道具の相手を前衛3体から選ぶ（まんたんは選べない） ' + await cut());
+ok(await gray(0) && !await gray(1) && !await gray(2) && await gray(4) && await p.locator('.slot.can').count() === 2 && !(await cut()).length, '道具の相手を、輪の枠から選ぶ（まんたん・うしろは灰色） ' + await cut());
+await who(0).click(); ok(/まんたん/.test(await said()) && await G(() => game.s.items.kizu) === 2, '選べない子にふれると理由が出て、道具は減らない'); await who(4).click(); ok(/前にいる仲間/.test(await said()), 'うしろの子も理由が出る');
 await p.getByRole('button', { name: 'もどる' }).click(); ok(await G(() => game.s.items.kizu) === 2, 'もどると道具は減らない'); await p.getByRole('button', { name: 'えらぶ' }).first().click();
 const h1 = await front(1), h2 = await front(2); await who(2).click(); ok((await front(2)).hp >= h2.hp + 9 && (await front(1)).hp < h1.hp + 3 && await G(() => game.s.items.kizu) === 1, `選んだ${h2.name}だけがかいふくし、道具が1つ減る`); await idle(260); await shot('item-used'); ok(await G(() => [...document.querySelectorAll('.num')].every((e) => /^\+?\d+$/.test(e.textContent))), '回復の数字に小数が出ない');
 // わざ: 前衛3体から、だれのわざかをえらぶ
 const last = () => G(() => { const b = game.view.b, w = b.waza.bind(b); window.used = []; b.waza = (i, s) => { const r = w(i, s); if (r) window.used.push(b.allies[i].u.name); return r; }; }); await last();
 await G(() => { const b = game.view.b; b.allies.forEach((a) => { a.gauge = 30; a.curse = false; }); b.front[1].gauge = b.front[2].gauge = 100; b.allies[4].gauge = 100; }); await idle(200); await p.locator('#bWaza').click(); await idle(150); await shot('waza-who');
-ok(await who(0).isDisabled() && await who(1).isEnabled() && await who(2).isEnabled() && !(await cut()).length, 'わざを使う仲間を前衛3体から選ぶ（たまっていない子は選べない） ' + await cut());
+ok(await gray(0) && !await gray(1) && !await gray(2) && await gray(3) && !(await cut()).length, 'わざを使う仲間を、輪の枠から選ぶ（たまっていない子は灰色） ' + await cut());
+await who(0).click(); ok(/あと\d+%/.test(await said()) && await G(() => document.getElementById('quiz').hidden), 'たまっていない子にふれると理由が出る');
 const now = () => G(() => game.view.b.time), moved = async () => { const t = await now(); await idle(500); return await now() - t; }; ok(await moved() > 0.1, 'わざを選んでいる間も、戦いは進む');
-await G(() => { game.view.b.front[0].gauge = 100; }); await idle(150); ok(await who(0).isEnabled(), '選んでいる間にたまると、その場で選べるようになる'); await G(() => { game.view.b.front[0].gauge = 30; });
+await G(() => { game.view.b.front[0].gauge = 100; }); await idle(150); ok(!await gray(0), '選んでいる間にたまると、その場で選べるようになる'); await G(() => { game.view.b.front[0].gauge = 30; });
 await p.getByRole('button', { name: 'やめる' }).click(); ok((await front(2)).gauge === 100, 'やめても光は減らない');
 const play = async (shotName) => { const pad = p.locator('.pad'), mash = await pad.evaluate((e) => e.classList.contains('mash')); if (shotName) { await idle(mash ? 0 : 450); if (mash) for (let i = 0; i < 8; i++) await pad.dispatchEvent('pointerdown'); await idle(120); await shot(shotName); } for (let i = 0; i < 14 && !await pad.evaluate((e) => e.classList.contains('end')).catch(() => true); i++) await pad.dispatchEvent('pointerdown').catch(() => {}); await p.waitForFunction(() => document.getElementById('quiz').hidden); };
 await p.locator('#bWaza').click(); const w2 = await front(2); await who(2).click(); await play(); await idle(180); await shot('waza');

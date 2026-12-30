@@ -121,7 +121,7 @@ async function title() {
     startAudio();
     if (c === 'load') { s = r.data; break; }
     if (r.data && !(await ui.choose('いまの記録に上書きして、はじめからにしますか？', [['やめておく', false, true], ['はじめからにする', true]]))) continue;
-    s = R.newState(await starter()); break;
+    s = R.newState(); break;
   }
   $('titlebox').hidden = true; ui.closeSheet(); setVolume(s.sound);
   place(s.pos); foes.calm(3); world.setOrbs(s.quest.orbs, QUEST.orbs); refresh(); mode = 'walk'; areaNow = '';
@@ -129,7 +129,7 @@ async function title() {
 
 // ---- 最初の相棒を3体から選ぶ
 async function starter() {
-  $('titlebox').hidden = true; $('fade').className = 'on quick'; await wait(260);
+  $('fade').className = 'on quick'; await wait(260); ui.talkEnd(); $('area').hidden = true;
   pick = new Pick(stage, Object.keys(STARTERS)); pick.resize(cam.aspect); mode = 'pick'; $('fade').className = 'quick';
   const h = Object.assign(document.createElement('div'), { id: 'pickhead', textContent: 'さいしょの相棒を、えらぼう' }); $('top').append(h);
   let id;
@@ -139,8 +139,8 @@ async function starter() {
   }
   h.remove(); ui.sheet(); pick.cheer(); const g = $('keyget'); g.innerHTML = keySvg(id); g.hidden = false; sfx('clear');
   await ui.say('', `約束の証に「${KEYS[id].name}」をもらった！`); g.hidden = true;
-  await ui.say(UNITS[id].name, KEYS[id].promise.slice(1, -1)); await ui.say('', '里の仲間の鍵も5本。あわせて6本を、輪に通した。');
-  ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); pick.close(); pick = null; $('fade').className = 'quick'; return id;
+  await ui.say(UNITS[id].name, KEYS[id].promise.slice(1, -1)); await ui.say('', '輪に、はじめての鍵を通した。');
+  ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); pick.close(); pick = null; mode = 'talk'; snap = true; ui.closeSheet(); $('area').hidden = false; $('fade').className = 'quick'; return id;
 }
 
 const refresh = () => { ui.hud(s); foes.boss = s.quest.nushi.step === 1; };
@@ -158,11 +158,15 @@ function result(r, good = 'ok') { sfx(r.ok ? good : 'no'); if (r.msg) ui.toast(r
 // ---- 話す
 async function speak(n) {
   mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true;
-  const t = talk(n.d.id, s); n.busy = true; n.play('talk'); focus = n;
+  let t = talk(n.d.id, s); n.busy = true; n.play('talk'); focus = n;
   for (const l of t.lines) await ui.say(n.d.name, l);
+  if (t.starter) {                                              // はじめての仲間を、長老からもらう
+    result(R.chooseStarter(s, await starter()), 'quest'); save(true); await ui.say(n.d.name, `ふぉっふぉ、${UNITS[s.partner].name}もうれしそうじゃ。なかよくのう。`);
+    t = talk(n.d.id, s); for (const l of t.lines) await ui.say(n.d.name, l);
+  }
   if (t.ask) {
     ui.sheet(); const yes = await ui.choose(t.ask.text, [[t.ask.yesLabel, true, true], [t.ask.noLabel, false]]); ui.closeSheet();
-    if (yes && t.ask.yes === 'accept') { result(R.accept(s), 'quest'); world.setOrbs(s.quest.orbs, QUEST.orbs); save(true); await ui.say(n.d.name, 'ありがたい！ 門を出て、道なりに北へ行くとよい。まずは宿と道具屋で、したくをしていくのじゃぞ。'); } else if (yes && t.ask.yes === 'nushi') { result(R.acceptNushi(s), 'quest'); save(true); await ui.say(n.d.name, 'たのんだぞ。メニューの「かぎ」で、輪に通す鍵と順をととのえておくとよい。'); } else for (const l of t.ask.no) await ui.say(n.d.name, l);
+    if (yes && t.ask.yes === 'accept') { result(R.accept(s), 'quest'); world.setOrbs(s.quest.orbs, QUEST.orbs); save(true); await ui.say(n.d.name, 'ありがたい！ 門を出て、道なりに北へ行くとよい。まずは宿と道具屋で、したくをしていくのじゃぞ。'); } else if (yes && t.ask.yes === 'nushi') { result(R.acceptNushi(s), 'quest'); save(true); await ui.say(n.d.name, 'たのんだぞ。メニューの「へんせい」で、隊の6枠をととのえておくとよい。仲間は三体よりふえておるかの？'); } else for (const l of t.ask.no) await ui.say(n.d.name, l);
   }
   if (t.done === 'claim') {
     const r = R.claim(s);
@@ -187,7 +191,7 @@ async function speak(n) {
 }
 // ---- 戦う
 async function fight(f, first) {
-  if (mode !== 'walk') return;
+  if (mode !== 'walk' || !R.teamSize(s)) return;
   const boss = f.d.boss;
   mode = 'meet'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; sfx('meet');
   if (boss) {
@@ -216,7 +220,7 @@ async function fight(f, first) {
     if (r.friend) {
       const k = r.friend, g = $('keyget'); await ui.say(UNITS[k].name, UNITS[k].friend);
       g.innerHTML = keySvg(k); g.hidden = false; sfx('clear'); await ui.say('', `約束の証に「${KEYS[k].name}」をもらった！`);
-      await ui.say(UNITS[k].name, KEYS[k].promise.slice(1, -1)); await ui.say('', 'メニューの「かぎ」で、輪に通せる。'); g.hidden = true;
+      await ui.say(UNITS[k].name, KEYS[k].promise.slice(1, -1)); await ui.say('', s.party.order.includes(k) ? '輪のあいた枠に、鍵を通した。いっしょに戦える！' : 'メニューの「へんせい」で、隊に入れられる。'); g.hidden = true;
     }
   }
   ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); view.close();
@@ -229,15 +233,15 @@ $('bottom').addEventListener('pointerdown', (e) => { if ((mode === 'battle' || (
 $('mapbox').onclick = () => { if (mode !== 'walk') return; const on = $('play').classList.toggle('big'); sfx(on ? 'ok' : 'back'); $('mapbox').setAttribute('aria-label', on ? '地図をとじる' : '地図を大きくする'); input.reset(); mapT = 1; };
 $('act').onclick = () => { if (mode === 'walk' && near) speak(near); };
 // 隊編成の間だけ、上画面を選んだ妖の姿にかえる
-function present(id) {
+function present(id, list) {
   if (id && !show) { show = new Show(stage); show.resize(cam.aspect); } else if (!id && show) { show.close(); show = null; }
-  if (show) show.select(id); plate(s, id); $('area').hidden = !!id;
+  if (show) { show.select(id); show.frame(list); } plate(s, id, list); $('area').hidden = !!id;
 }
 $('menu').onclick = async () => {
   if (mode !== 'walk') return;
   sfx('ok'); mode = 'menu'; input.enabled = false; input.reset();
   await new Promise((r) => ui.menuSheet(s, (a, x, y) => {
-    if (a === 'show') present(x); else if (a === 'use') result(R.use(s, x)); else if (a === 'swap') result(R.swapKey(s, x, y), 'door'); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else { s.sound = x; setVolume(x); sfx('ok'); }
+    if (a === 'show') present(x, y); else if (a === 'use') result(R.use(s, x)); else if (a === 'place') result(R.placeKey(s, x, y), 'door'); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else { s.sound = x; setVolume(x); sfx('ok'); }
   }, r));
   present(null); ui.closeSheet(); input.enabled = true; mode = 'walk'; save();
 };
@@ -306,6 +310,7 @@ function tick(dt) {
       const run = hero.speed > 4.6; hero.play(run ? 'run' : 'walk', 0.14); hero.acts?.[run ? 'run' : 'walk']?.setEffectiveTimeScale(run ? hero.speed / 7.2 : 0.6 + hero.speed * 0.2);
       stepT += dt; if (stepT > (run ? 0.25 : 0.36)) { stepT = 0; sfx('step'); }
     } else { hero.speed = 0; hero.play('idle'); }
+    if (!s.partner) foes.calm(1);                                // 仲間がいない間は、妖もそっとしておいてくれる
     const hit = foes.update(dt, hero.p, true); if (hit) { fight(hit.foe, hit.first); return; }
     near = null; let best = 1.9;
     for (const p of npcs) { const d = Math.hypot(p.d.x - hero.p.x, p.d.z - hero.p.z); if (d < best) { best = d; near = p; } }

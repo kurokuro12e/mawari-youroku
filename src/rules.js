@@ -4,17 +4,26 @@ import { ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS } fro
 export const START = { x: 0, z: 9.5, rot: Math.PI };
 
 // 鍵を持つ仲間は party.hp に体力の割合で入る（鍵＝約束の証。1体に1本）。order は輪に通した6本の順
-// はじめの6本 = 選んだ相棒（前の真ん中）＋里の仲間5体。選ばなかった2体とは、旅の途中で出会える
-export const firstRing = (partner) => ['togemari', partner, 'kinoko', 'kazane', 'rinne', 'fuwari'];
-export const newParty = (partner = 'tomori') => { const o = firstRing(partner); return { order: o, hp: Object.fromEntries(o.map((k) => [k, 1])), met: {} }; };
+// はじめは誰もいない（輪の6枠は null）。長老から相棒を1体もらい、旅で出会った妖で枠をうめていく
+const FILL = [1, 0, 2, 4, 3, 5];                                // あいた枠をうめる順: 前の真ん中から
+export const teamSize = (s) => s.party.order.filter(Boolean).length;
+export function join(s, id) {                                   // 仲間になる。枠があいていれば、そのまま隊に入る
+  if (!(id in UNITS) || id in s.party.hp) return null;
+  s.party.hp[id] = 1; const k = FILL.find((i) => !s.party.order[i]);
+  if (k !== undefined) s.party.order[k] = id;
+  return { placed: k !== undefined };
+}
+export function chooseStarter(s, id) {                          // 一度だけ
+  if (s.partner || !(id in STARTERS)) return { ok: false, msg: '相棒は、もう決まっています。' };
+  s.partner = id; join(s, id); return { ok: true, msg: `${UNITS[id].name}が相棒になった！` };
+}
 
-export function newState(partner = 'tomori') {
-  if (!(partner in STARTERS)) throw new Error('partner');
+export function newState() {
   return {
-    v: 5, partner, lv: 1, exp: 0, gold: 60,
+    v: 6, partner: null, lv: 1, exp: 0, gold: 60,
     items: { kizu: 1 }, equip: { weapon: null, armor: null, charm: null },
     quest: { orbs: { step: 0, got: [], claimed: false }, nushi: { step: 0, claimed: false } },
-    party: newParty(partner), wins: 0,
+    party: { order: [null, null, null, null, null, null], hp: {}, met: {} }, wins: 0,
     pos: { ...START }, sound: 0.8, time: 0,
   };
 }
@@ -123,7 +132,7 @@ export function unitStats(s, id) {
   return { rank: u.rank, max: Math.round((u.hp + u.hpUp * n) * (id === s.partner ? 1.3 : 1)), atk: u.atk + u.atkUp * n + b.atk, mag: u.mag + u.magUp * n + b.atk, spd: u.spd * 20, def: u.def + u.defUp * n + b.def };
 }
 export function battleParty(s) {
-  return s.party.order.map((id) => { const t = unitStats(s, id); return { id, ...t, pal: id === s.partner, hp: Math.max(1, Math.round(t.max * s.party.hp[id])) }; });
+  return s.party.order.map((id) => { if (!id) return null; const t = unitStats(s, id); return { id, ...t, pal: id === s.partner, hp: Math.max(1, Math.round(t.max * s.party.hp[id])) }; });
 }
 // allies: 戦闘が終わったときの [{id, hp, max}]。1つの戦闘につき一度だけ呼ぶ（token で二重取得を防ぐ）
 export function finishBattle(s, { result, allies, foes, order, token }, rnd = Math.random) {
@@ -135,7 +144,7 @@ export function finishBattle(s, { result, allies, foes, order, token }, rnd = Ma
     s.gold -= lost; healParty(s);
     return { ok: true, lost };
   }
-  for (const a of allies) s.party.hp[a.id] = Math.max(0.1, a.hp / a.max);
+  for (const a of allies) if (!a.empty) s.party.hp[a.id] = Math.max(0.1, a.hp / a.max);
   if (result !== 'win') return { ok: true };
   let gold = 0, exp = 0; const drops = [];
   for (const id of foes) { const f = FOES[id]; gold += f.gold; exp += f.exp; if (rnd() < f.drop[1]) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
@@ -146,13 +155,15 @@ export function finishBattle(s, { result, allies, foes, order, token }, rnd = Ma
 
 // ---- 鍵と約束
 export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);
-// 勝ったあと、まだ鍵のない妖と心が通うことがある。3度目には必ず。鍵は1体に1本だけ
+// 勝ったあと、まだ鍵のない妖と心が通うことがある。3度目には必ず。仲間が3体になるまでは、1度目で必ず。鍵は1体に1本だけ
+const ALIAS = { fuwagumo: 'fuwari' };                          // 野での呼び名と、仲間になったときの名前
 function befriend(s, foes, rnd) {
   const next = Object.keys(STARTERS).find((k) => !(k in s.party.hp));   // 選ばなかった相棒候補も、旅を見ていて声をかけてくる
-  for (const id of new Set([...foes, ...(next ? [next] : [])])) {
+  const sure = keysOf(s).length < 3;
+  for (const id of new Set([...foes.map((k) => ALIAS[k] || k), ...(next ? [next] : [])])) {
     if (!UNITS[id]?.friend || id in s.party.hp) continue;
     s.party.met[id] = (s.party.met[id] || 0) + 1;
-    if (s.party.met[id] >= 3 || rnd() < 0.35) { s.party.hp[id] = 1; return id; }
+    if (s.party.met[id] >= 3 || sure || rnd() < 0.35) { join(s, id); return id; }
   }
   return null;
 }
@@ -162,4 +173,11 @@ export function swapKey(s, put, out) {
   if (b < 0 || put === out || !(put in s.party.hp)) return { ok: false, msg: '入れかえできません。' };
   o[b] = put; if (a >= 0) o[a] = out;
   return { ok: true, msg: a >= 0 ? '輪の順をかえた！' : `${KEYS[put].name}を輪に通した！` };
+}
+// 輪の枠（0〜5）へ置く。あいた枠にも置ける。すでに輪にいる子どうしは場所を交換
+export function placeKey(s, id, slot) {
+  const o = s.party.order, a = o.indexOf(id), was = o[slot];
+  if (!(id in s.party.hp) || !(slot >= 0 && slot < 6) || was === id) return { ok: false, msg: '入れかえできません。' };
+  o[slot] = id; if (a >= 0) o[a] = was;
+  return { ok: true, msg: a >= 0 ? '輪の順をかえた！' : `${UNITS[id].name}を隊に入れた！` };
 }

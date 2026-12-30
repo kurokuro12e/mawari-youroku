@@ -1,4 +1,5 @@
 // 島の歩きやすさと地図を確かめ、景色を撮る。node tools/field.mjs 出力先 [倍率] [幅] [高さ]
+import { begin as start } from './begin.mjs';
 import { createRequire } from 'node:module';
 import { preview } from 'vite';
 import { mkdirSync } from 'node:fs';
@@ -16,7 +17,7 @@ const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode
 const G = (f, a) => p.evaluate(f, a);
 const idle = (ms) => p.waitForTimeout(ms);
 const tap = (t) => p.getByRole('button', { name: t, exact: true }).click();
-async function begin(id = 'トモリ') { await p.getByRole('button', { name: '冒険をはじめる' }).click(); await p.locator('.pick', { hasText: id }).click(); await p.locator('.go').click(); await p.getByRole('button', { name: 'いっしょに行く' }).click(); for (let i = 0; i < 40 && await p.evaluate(() => game.mode === 'pick'); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); await p.waitForTimeout(90); } await p.waitForFunction(() => game.mode === 'walk'); }
+const begin = () => start(p);
 await p.goto(`http://localhost:${PORT}/`);
 await p.waitForFunction('window.game?.ready', null, { timeout: 90000 });
 await begin(); await G(() => game.foes.calm(1e9));
