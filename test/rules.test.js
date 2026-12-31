@@ -125,3 +125,21 @@ test('レベルは妖ごと: 隊の6体は全部、ひかえは半分。新し�
   assert.equal(R.lvOf(decode(encode(s)), a), 9); s.party.xp[a] = -1; assert.equal(decode(encode(s)), null);
   const o = full(); delete o.party.xp; Object.assign(o, { v: 10, lv: 7, exp: R.needExp(6) + 3 }); const j = JSON.parse(encode(o)); j.v = 10; const d = decode(JSON.stringify(j)); for (const k of R.keysOf(d)) assert.equal(R.lvOf(d, k), 7); assert.ok(!('lv' in d));
 });
+
+test('頼みごと: 順に受け、数え、報酬は一度だけ。とどけた品は減る。保存しても残る', async () => {
+  const { REQUESTS, requestOf, stateOf, take, tally, deliver, progress } = await import('../src/requests.js'), { ITEMS } = await import('../src/data.js');
+  assert.equal(stateOf(R.newState(), 'mio'), null, '相棒がいない間は、たのまれない');
+  for (const q of REQUESTS) { assert.ok(NPCS.some((n) => n.id === q.npc)); assert.ok(!q.item || ITEMS[q.item]); assert.ok(!q.reward.item || ITEMS[q.reward.item]); assert.ok(!q.after || REQUESTS.some((r) => r.id === q.after)); }
+  const s = full(); assert.equal(stateOf(s, 'mio'), 'new'); assert.ok(!take(s, 'mio2').ok, '順番をとばせない'); assert.ok(take(s, 'mio1').ok); assert.ok(!take(s, 'mio1').ok);
+  assert.ok(!deliver(s, 'mio1', R.add, R.gainExp).ok); R.add(s, 'ringo', 3); assert.equal(stateOf(s, 'mio'), 'done'); const g = s.gold;
+  assert.ok(deliver(s, 'mio1', R.add, R.gainExp).ok); assert.equal(s.gold, g + 40); assert.equal(R.count(s, 'ringo'), 1);
+  const d = decode(encode(s)); assert.ok(!deliver(d, 'mio1', R.add, R.gainExp).ok); assert.equal(requestOf(d, 'mio').id, 'mio2');
+  tally(d, 'beat', 'karebaku'); assert.ok(take(d, 'farmer1').ok); assert.equal(progress(d, requestOf(d, 'farmer')), 0, '受ける前は数えない'); assert.equal(tally(d, 'beat', 'kakiguma').length, 0); for (let i = 0; i < 5; i++) tally(d, 'beat', 'karebaku'); assert.equal(progress(d, requestOf(d, 'farmer')), 3); assert.equal(stateOf(d, 'farmer'), 'done');
+});
+test('めぐり灯: けはいは陸の上。見つけるとしばらく消え、つぎは別の妖。照らすと見つかり、はなすと逃げられる', async () => {
+  const { SPOTS, hides, whoAt, leave, Hunt, REST } = await import('../src/seek.js'), { wet, coast } = await import('../src/land.js'), { FOES, RANKS } = await import('../src/data.js');
+  assert.ok(SPOTS.length >= 16, SPOTS.length); for (const o of SPOTS) { assert.ok(wet(o.x, o.z) < 0.03 && coast(o.x, o.z) > 6); assert.ok(o.pool.every((k) => FOES[k] && UNITS[k])); }
+  assert.equal(new Set(SPOTS.flatMap((o) => o.pool)).size, 7);
+  const s = full(), o = SPOTS[0], a = whoAt(s, o); assert.ok(hides(s, o)); leave(s, o, true); assert.ok(!hides(decode(encode(s)), o)); s.time += REST; assert.ok(hides(s, o)); assert.notEqual(whoAt(s, o), a);
+  for (const r of RANKS.slice(0, 5)) { const h = new Hunt(r, () => 0.4); while (!h.end) { const e = 0.35, x = h.x + (h.wx - h.x) * e, y = h.y + (h.wy - h.y) * e; h.aim(x, y); h.step(1 / 30); } assert.equal(h.end, 'found', r); const z = new Hunt(r, () => 0.4); while (!z.end) { z.aim(0.04, 0.1); z.step(1 / 30); } assert.equal(z.end, 'lost', r); }
+});

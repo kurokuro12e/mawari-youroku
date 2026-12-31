@@ -1,4 +1,5 @@
 // 文字と操作盤。ゲームの状態は変えず、押されたことだけ main.js へ伝える
+import { active, finished, progress } from './requests.js';
 import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST, UNITS, KEYS, STARTERS } from './data.js';
 import { keySvg, rankSvg } from './keys.js';
 import { count, expRate, formOf, levelAt, lvOf, stats, unitOf, xpOf } from './rules.js';
@@ -180,8 +181,10 @@ export function menuSheet(s, act, close, first = 'へんせい') {
     } else if (tab === 'やくそく') {
       const q = s.quest.orbs, c = el('div', 'card', q.step === 0 ? 'まだ、やくそくはない。' : `${QUEST.name}${q.step === 2 ? '　たっせい！' : ''}`);
       if (q.step) c.append(el('p', '', q.step === 2 ? '六つ輪がまわりはじめた。' : `大風で飛ばされた赤い玉を三つ集めて、長老にとどける。${QUEST.orbs.map((o) => `${q.got.includes(o.id) ? '●' : '○'}${o.where}`).join('　')}`));
-      l.append(c); const b = s.quest.nushi.step;
+      if (q.step || !(active(s).length + finished(s).length)) l.append(c); const b = s.quest.nushi.step;
       if (b) { const d = el('div', 'card', `大風のヌシをしずめる${b === 2 ? '　たっせい！' : ''}`); d.append(el('p', '', b === 2 ? 'ヌシは風を返し、里にそよ風がもどった。' : '北の塔のふもとにいる。風を吸いこんだら、わざをぶつけてしぼませる。')); l.append(d); }
+      for (const r of active(s)) { const n = progress(s, r), d = el('div', `card favor${n >= r.n ? ' full' : ''}`, r.name), b = el('i'), u = el('u'); u.style.width = `${n / r.n * 100}%`; b.append(u); d.append(el('p', '', n >= r.n ? 'できた！ 頼んだ人に、知らせに行こう' : r.goal), b, el('b', '', `${n}／${r.n}`)); l.append(d); }
+      const past = finished(s); if (past.length) { const d = el('div', 'card', `はたした頼みごと　${past.length}`); d.append(el('p', '', past.map((r) => r.name).join('　'))); l.append(d); }
     } else {
       const c = el('div', 'card', '音の大きさ'), v = el('div', 'vol');
       for (const [t, x] of [['なし', 0], ['小', 0.35], ['中', 0.8], ['大', 1.3]]) v.append(btn(t, () => { act('sound', x); draw(); }, s.sound === x ? 'on' : ''));

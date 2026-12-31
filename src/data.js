@@ -7,6 +7,7 @@ export const ITEMS = {
   ringo: { name: 'りんごあめ', kind: 'food', price: 14, text: '戦いであげる。カゼコウモリ、カキグマ、カギッチョの大好物。' },
   kinoken: { name: 'いさみの鈴', kind: 'weapon', price: 45, atk: 4, text: '輪につけると、隊みんなのこうげき+4。' },
   tabifuku: { name: 'まもりの組ひも', kind: 'armor', price: 38, def: 3, text: '輪につけると、隊みんなのしゅび+3。' },
+  hotaru: { name: 'ほたる根付', text: 'ほたるの光が入った根付。輪につけると、みんなが少し強くなる', kind: 'charm', atk: 3, def: 2 },
   udewa: { name: 'めぐりの腕輪', kind: 'charm', price: 0, atk: 1, def: 2, text: '隊みんなのこうげき+1 しゅび+2。六つ輪の光がやどる。' },
   soyokaze: { name: 'そよかぜの羽根', kind: 'charm', price: 0, atk: 5, def: 3, text: '隊みんなのこうげき+5 しゅび+3。ヌシが残した、やさしい風。' },
 };

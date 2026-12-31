@@ -11,13 +11,15 @@ import { Pick, Show } from './pick.js';
 import { plate } from './team.js';
 import { Battle } from './battle.js';
 import { Stage, BattleView } from './battleview.js';
-import { UNITS, ITEMS, KEYS, STARTERS, SPAWNS, LEGEND } from './data.js';
+import { FOES, UNITS, ITEMS, KEYS, STARTERS, SPAWNS, LEGEND } from './data.js';
 import { keySvg } from './keys.js';
 import * as R from './rules.js';
 import { drawMap, markAt } from './minimap.js';
 import { GLINTS, lit, pickGlint } from './glints.js';
 import { MARKS } from './land.js';
 import { themeOf } from './arena.js';
+import { SPOTS, REACH, FEEL, hides, whoAt, leave, SeekView } from './seek.js';
+import { requestOf, stateOf, take, tally, deliver, progress } from './requests.js';
 import { Saver } from './save.js';
 import { startAudio, setVolume, sfx, music, musicState, pauseAudio, wake, readySong } from './audio.js';
 import * as ui from './ui.js';
@@ -128,7 +130,7 @@ async function boot() {
   place(R.START); title();
   let last = performance.now();
   renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); if (document.body.classList.contains('flat')) return; mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
-  Object.assign(window, { game: { marks: MARKS, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, hero); }, ready: true } });
+  Object.assign(window, { game: { marks: MARKS, spots: SPOTS, stateOf: (id) => stateOf(s, id), get seek() { return seek; }, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, hero); }, ready: true } });
 }
 
 function place(p) {
@@ -157,7 +159,7 @@ async function title() {
     saver.slot = n; s = R.newState(); s.name = name; break;
   }
   await call([...teamKeys(s), ...keysAt(s.pos)]);
-  s.seen ??= []; s.picked ??= {}; ui.art.slot = saver.slot; $('titlebox').hidden = true; ui.closeSheet(); setVolume(s.sound);
+  s.seen ??= []; s.picked ??= {}; s.req ??= {}; s.hunt ??= {}; ui.art.slot = saver.slot; $('titlebox').hidden = true; ui.closeSheet(); setVolume(s.sound);
   place(s.pos); foes.calm(3); world.setOrbs(s.quest.orbs, QUEST.orbs); glow(); refresh(); mode = 'walk'; areaNow = '';
 }
 
@@ -178,6 +180,17 @@ async function starter() {
 }
 
 const refresh = () => { ui.hud(s); foes.boss = s.quest.nushi.step === 1; foes.have = s.party.hp; };
+// 頼みごとのある人の頭の上に、印を出す（黄=たのみたい、緑=わたせる）
+const TAGS = {};
+function tagTex(k) {
+  if (TAGS[k]) return TAGS[k]; const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.lineJoin = 'round'; g.beginPath(); g.moveTo(20, 8); g.arcTo(88, 8, 88, 70, 18); g.arcTo(88, 70, 8, 70, 18); g.lineTo(58, 70); g.lineTo(48, 88); g.lineTo(38, 70); g.arcTo(8, 70, 8, 8, 18); g.arcTo(8, 8, 88, 8, 18); g.closePath();
+  g.fillStyle = k === 'new' ? '#ffc93a' : '#7be05a'; g.fill(); g.lineWidth = 7; g.strokeStyle = '#2a1626'; g.stroke(); g.beginPath(); g.ellipse(48, 20, 30, 7, 0, 0, 7); g.fillStyle = '#ffffff90'; g.fill(); g.fillStyle = '#2a1626'; g.strokeStyle = '#2a1626';
+  if (k === 'new') { g.beginPath(); g.moveTo(41, 20); g.lineTo(55, 20); g.lineTo(52, 46); g.lineTo(44, 46); g.closePath(); g.fill(); g.beginPath(); g.arc(48, 57, 6, 0, 7); g.fill(); } else { g.lineWidth = 9; g.beginPath(); g.arc(48, 39, 17, 0, 7); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (TAGS[k] = t);
+}
+function badge() {
+  for (const n of npcs) { const k = stateOf(s, n.d.id), on = k === 'new' || k === 'done'; if (!n.tag) { n.tag = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false })); n.tag.scale.setScalar(0.62); n.tag.position.y = 2.0; n.obj.add(n.tag); } n.tag.visible = on && !n.busy; if (on && n.tag.material.map !== tagTex(k)) { n.tag.material.map = tagTex(k); n.tag.material.needsUpdate = true; } }
+}
 let saveBad = false, autoT = 0;
 function save(backup, loud) {
   s.pos = { x: hero.p.x, z: hero.p.z, rot: hero.rot };
@@ -192,7 +205,7 @@ function result(r, good = 'ok') { sfx(r.ok ? good : 'no'); if (r.msg) ui.toast(r
 // ---- 話す
 async function speak(n) {
   mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true;
-  let t = talk(n.d.id, s); n.busy = true; n.play('talk'); focus = n;
+  let t = talk(n.d.id, s); n.busy = true; badge(); n.play('talk'); focus = n;
   for (const l of t.lines) await ui.say(n.d.name, l);
   if (t.starter) {                                              // はじめての仲間を、長老からもらう
     result(R.chooseStarter(s, await starter()), 'quest'); save(true); await ui.say(n.d.name, `ふぉっふぉ、${R.unitOf(s, s.partner).name}もうれしそうじゃ。なかよくのう。`);
@@ -213,6 +226,7 @@ async function speak(n) {
       hero.mood = 0; hero.play('idle'); wheelShot = false;
     }
   }
+  if (!t.ask && !t.done && !t.starter) await favor(n);
   ui.talkEnd();
   if (t.open === 'inn') {
     if (await ui.choose(ui.innText, [['とまる', true, true], ['やめる', false]])) {
@@ -221,7 +235,31 @@ async function speak(n) {
     ui.closeSheet();
   }
   if (t.open === 'shop') { await new Promise((r) => ui.shopSheet(s, (id) => result(R.buy(s, id), 'buy'), r)); ui.closeSheet(); save(); }
-  n.busy = false; n.play('idle'); focus = null; $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh();
+  n.busy = false; badge(); n.play('idle'); focus = null; $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh();
+}
+// 里の人の頼みごと。たのむ→とちゅう→わたす
+async function favor(n) {
+  const q = requestOf(s, n.d.id), st = stateOf(s, n.d.id); if (!q) return;
+  if (st === 'wait') { await ui.say(n.d.name, q.wait); return; }
+  if (st === 'new') {
+    for (const l of q.ask) await ui.say(n.d.name, l);
+    ui.sheet(); const yes = await ui.choose(`やくそく「${q.name}」　${q.goal}`, [['引き受ける', true, true], ['あとで', false]]); ui.closeSheet();
+    if (!yes) { await ui.say(n.d.name, 'また、気が向いたらね。'); return; }
+    result(take(s, q.id), 'quest'); save(true); if (stateOf(s, n.d.id) !== 'done') { await ui.say(n.d.name, q.wait); return; }
+  }
+  const r = deliver(s, q.id, R.add, R.gainExp); if (!r.ok) return; save(true);
+  for (const l of q.done) await ui.say(n.d.name, l);
+  sfx('clear'); hero.play('cheer'); hero.mood = 2; refresh(); await ui.say('', `やくそく「${q.name}」をはたした！ ${r.msg}`); if (r.up.length) await ui.say('', R.upText(s, r.up)); hero.mood = 0; hero.play('idle');
+}
+const note = (l) => { if (l.length) ui.toast(l.map((q) => `${q.name}　${progress(s, q)}／${q.n}`).join('　')); };   // やくそくの進み具合
+// ---- めぐり灯で、かくれた妖をさがす
+async function hunt(o) {
+  const id = whoAt(s, o); mode = 'seek'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; $('play').classList.remove('big'); sfx('quest'); call([modelKey(id)]);
+  seek = new SeekView($('top'), (...e) => ui.sheet(...e), FOES[id].rank, sfx); const end = await seek.done; seek = null; ui.closeSheet(); $('menu').disabled = false; input.enabled = true; mode = 'walk';
+  if (end === 'quit') return; leave(s, o, end === 'found'); spotNow = null; feelT = 9;
+  if (end !== 'found') { sfx('no'); ui.toast('けはいが、とおくへ行ってしまった……'); save(); return; }
+  const up = tally(s, 'seek'); sfx('dodge'); ui.toast(`「${FOES[id].name}」をみつけた！ 先手をとった！`);
+  await fight({ d: { kind: id, foes: [id], found: true }, p: { x: o.x, z: o.z }, y: { obj: {} } }, true); note(up);
 }
 // ---- 戦う
 async function fight(f, first) {
@@ -247,7 +285,8 @@ async function fight(f, first) {
   mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1), theme: f.theme || themeOf(areaName(hero.p.x, hero.p.z), boss) }); $('fade').className = 'quick';
   if (fresh && !first) view.say('輪をまわして、鍵をえらぼう');
   const result = await end;
-  const was = s.party.order.map((id) => id && { id, form: R.formOf(s, id), xp: R.xpOf(s, id) }), r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token, love: b.love });
+  const was = s.party.order.map((id) => id && { id, form: R.formOf(s, id), xp: R.xpOf(s, id) }), r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token, love: f.d.found ? { ...b.love, [f.d.kind]: Math.max(0.5, b.love[f.d.kind] || 0) } : b.love });   // 見つけた妖とは、心が通いやすい
+  const moved = result === 'win' ? [...new Set(f.d.foes.flatMap((k) => tally(s, 'beat', k)))] : [];
   if (result === 'win' && boss) {
     foes.beaten(f); foes.calm(4); const c = R.claimNushi(s);
     await ui.say(NUSHI.name, 'プシュウウ……。……ああ、からだが、かるい。'); await ui.say(NUSHI.name, 'ひとりでためこんで、くるしかったんだ。風は、みんなに返すよ。');
@@ -265,7 +304,7 @@ async function fight(f, first) {
   ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); view.close(); tidy();
   if (result === 'lose') { place({ x: -7.6, z: 0.6, rot: 0.4 }); foes.calm(5); ui.toast(r.lost ? `里へ運ばれた。${r.lost}Gを落としてしまった` : '里へ運ばれた', true); }
   if (result === 'flee') foes.calm(5);
-  snap = true; hero.play('idle'); $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh(); save(true); if (r.legend) { await legend(r.legend); return; } $('fade').className = 'quick';
+  snap = true; hero.play('idle'); $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh(); save(true); if (r.legend) { await legend(r.legend); return; } $('fade').className = 'quick'; note(moved);
 }
 $('top').addEventListener('pointerdown', () => { if (document.body.classList.contains('cine')) ui.talkNext(); });
 $('talk').addEventListener('pointerdown', (e) => { e.stopPropagation(); ui.talkNext(); });
@@ -284,7 +323,7 @@ async function fly(m) {
   if (go) { sfx('door'); $('fade').className = 'on quick'; await wait(260); $('play').classList.remove('big'); const t = m.id === 'town'; await call(keysAt(m)); place(t ? R.START : { x: m.x, z: m.z + ({ tower: 12, lake: 20 }[m.id] || 9), rot: Math.PI }); foes.calm(3); camState.yaw = camState.tilt = 0; snap = true; $('fade').className = 'quick'; }
   input.enabled = true; mode = 'walk'; if (go) save();
 }
-$('act').onclick = () => { if (mode === 'walk' && near) speak(near); };
+$('act').onclick = () => { if (mode === 'walk') { if (near) speak(near); else if (spotNow) hunt(spotNow); } };
 // ---- 進化。レベルがとどいた子から、野か里に立っている時に1段ずつ
 async function cineOn() {                                      // 進化と解放は全画面で見せる
   mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; $('play').classList.remove('big');
@@ -331,7 +370,7 @@ $('menu').onclick = async () => {
   }, r));
   document.body.classList.remove('menu', 'flat'); $('mtabs').hidden = true; present(null); ui.closeSheet(); input.enabled = true; mode = 'walk'; save();
 };
-addEventListener('keydown', (e) => { if (['Enter', 'Space'].includes(e.code) && !e.repeat && document.activeElement?.tagName !== 'BUTTON') { if (!ui.talkNext() && mode === 'walk' && near) speak(near); } });
+addEventListener('keydown', (e) => { if (['Enter', 'Space'].includes(e.code) && !e.repeat && document.activeElement?.tagName !== 'BUTTON') { if (!ui.talkNext()) $('act').click(); } });
 addEventListener('visibilitychange', () => pauseAudio(document.hidden)); addEventListener('pageshow', () => pauseAudio(false)); for (const t of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(t, () => wake(true), true);
 for (const t of ['visibilitychange', 'pagehide']) addEventListener(t, () => { if (mode === 'walk' && (document.hidden || t === 'pagehide')) save(); });
 
@@ -371,6 +410,7 @@ function camera(dt) {
   key.target.position.set(c.x, c.y, c.z - 2); key.position.set(c.x - 9, c.y + 19, c.z + 11);
 }
 
+let seek = null, spotNow = null, haze = [], feelT = 9;
 let mapT = 0, stepT = 0, shine = [], shineT = 0;
 function glow() { const l = GLINTS.filter((g) => lit(s, g)); if (l.length !== shine.length || l.some((g, i) => g !== shine[i])) { shine = l; world.setGlints(l); } }
 const BLOCKS = [{ x: -10.5, z: -6.6, w: 5.6, d: 4.4, c: '#e2573f' }, { x: 10.8, z: -6, w: 4.8, d: 4, c: '#4b7fc4' }, { x: -11.5, z: 9, r: 2.7, c: '#7d62b8' }, { x: 12, z: 7, w: 3.8, d: 3.4, c: '#35a29a' }, { x: -6, z: -13.6, w: 3.4, d: 3.8, c: '#7d62b8' }, { x: 7.2, z: -13.6, w: 3.8, d: 3.4, c: '#35a29a' }, { x: 0, z: 0, r: 1.6, c: '#f2b638' }];
@@ -384,6 +424,7 @@ function tick(dt) {
   if (show) { ui.talkTick(dt); show.tick(dt); return; }
   if (mode === 'pick') { ui.talkTick(dt); pick.tick(dt); return; }
   if (mode === 'battle') { ui.talkTick(dt); view.tick(dt); return; }
+  if (seek) seek.tick(dt);
   world.update(dt, cam.position, mode === 'title' ? null : hero.p, look); ui.talkTick(dt);
   if (mode === 'walk') {
     s.time += dt;
@@ -402,10 +443,13 @@ function tick(dt) {
     const hit = foes.update(dt, hero.p, true); if (hit) { fight(hit.foe, hit.first); return; }
     near = null; let best = 1.9;
     for (const p of npcs) { const d = Math.hypot(p.d.x - hero.p.x, p.d.z - hero.p.z); if (d < best) { best = d; near = p; } }
-    const a = $('act'); a.disabled = !near; const t = near ? 'はなす' : 'しらべる'; if (a.textContent !== t) a.textContent = t;
+    if ((feelT += dt) > 0.3) { feelT = 0; const l = s.partner ? SPOTS.filter((o) => hides(s, o) && Math.hypot(o.x - hero.p.x, o.z - hero.p.z) < FEEL * 1.6) : []; if (l.length !== haze.length || l.some((o, i) => o !== haze[i])) { haze = l; world.setHaze(l); } badge(); }
+    let sd = 99; spotNow = null; for (const o of haze) { const d = Math.hypot(o.x - hero.p.x, o.z - hero.p.z); if (d < sd) { sd = d; if (d < REACH) spotNow = o; } }
+    const a = $('act'); a.disabled = !near && !spotNow; const t = near ? 'はなす' : spotNow ? 'さがす' : sd < FEEL ? 'けはい…' : 'しらべる'; if (a.textContent !== t) a.textContent = t;
+    a.style.setProperty('--heat', near || sd > FEEL ? '0%' : `${Math.round((1 - Math.max(0, sd - REACH) / (FEEL - REACH)) * 100)}%`);
     for (const o of QUEST.orbs) if (Math.hypot(o.x - hero.p.x, o.z - hero.p.z) < 1.05) { const r = R.pickOrb(s, o.id); if (r.ok) { result(r, 'orb'); world.setOrbs(s.quest.orbs, QUEST.orbs); save(true); } }
     if ((shineT += dt) > 1) { shineT = 0; glow(); }
-    for (const o of shine) if (Math.hypot(o.x - hero.p.x, o.z - hero.p.z) < 1.15) { const r = pickGlint(s, o, R.add); if (r) { sfx('buy'); ui.toast(r.gold ? `${r.gold}ゴールドをひろった！` : `${ITEMS[r.item].name}をひろった！`); refresh(); save(); } glow(); break; }
+    for (const o of shine) if (Math.hypot(o.x - hero.p.x, o.z - hero.p.z) < 1.15) { const r = pickGlint(s, o, R.add); if (r) { const up = tally(s, 'glint'); setTimeout(() => note(up), 1300); sfx('buy'); ui.toast(r.gold ? `${r.gold}ゴールドをひろった！` : `${ITEMS[r.item].name}をひろった！`); refresh(); save(); } glow(); break; }
     for (const m of MARKS) if (m.id !== 'town' && !s.seen.includes(m.id) && Math.hypot(m.x - hero.p.x, m.z - hero.p.z) < (m.id === 'lake' ? 22 : 15)) { s.seen.push(m.id); sfx('orb'); ui.toast(`名所「${m.name}」をみつけた！　${s.seen.length}／${MARKS.length - 1}`); save(); }
     const name = areaName(hero.p.x, hero.p.z); if (name !== areaNow) { areaNow = name; ui.area(name); }
     music(name === 'めぐり里' ? 'town' : 'field');
@@ -418,6 +462,6 @@ function tick(dt) {
     p.rot = turn(p.rot, p.busy ? Math.atan2(hero.p.x - p.d.x, hero.p.z - p.d.z) : p.d.rot, Math.min(1, dt * 7)); p.obj.rotation.y = p.rot; p.update(dt);
   }
   camera(dt);
-  if ((mapT += dt) > 0.1 && !$('play').hidden) { mapT = 0; drawMap($('map'), world.map, hero.p, hero.rot, camState.yaw, { blocks: BLOCKS, people: NPCS, foes: foes.list.filter((f) => f.dead <= 0 && foes.open(f)).map((f) => f.p), goals: goals(), seen: s.seen, glints: shine }, $('play').classList.contains('big'), world.t); }
+  if ((mapT += dt) > 0.1 && !$('play').hidden) { mapT = 0; drawMap($('map'), world.map, hero.p, hero.rot, camState.yaw, { blocks: BLOCKS, people: NPCS, foes: foes.list.filter((f) => f.dead <= 0 && foes.open(f)).map((f) => f.p), goals: goals(), seen: s.seen, glints: shine, haze, asks: (id) => stateOf(s, id) }, $('play').classList.contains('big'), world.t); }
 }
 boot().catch((e) => { $('loading')?.replaceChildren(Object.assign(document.createElement('p'), { textContent: `はじめられませんでした（${e.message}）。読み込み直してください` })); console.error(e); });

@@ -265,6 +265,15 @@ export class World {
     }
     this.glint.geometry.dispose(); this.glint.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap((o) => [o.x, heightAt(o.x, o.z) + 0.7, o.z]), 3)); this.glint.visible = list.length > 0;
   }
+  // けはい。むらさきのもやが、近くに来た時だけ見える
+  setHaze(list) {
+    if (!this.haze) {
+      const c = document.createElement('canvas'), n = c.width = c.height = 96, g = c.getContext('2d'); for (const [x, y, r, a] of [[48, 54, 38, 0.75], [32, 40, 24, 0.55], [64, 38, 26, 0.55]]) { const h = g.createRadialGradient(x, y, 1, x, y, r); h.addColorStop(0, `rgba(176,120,255,${a})`); h.addColorStop(1, 'rgba(120,70,220,0)'); g.fillStyle = h; g.fillRect(0, 0, n, n); }
+      g.fillStyle = '#fff'; g.strokeStyle = '#4a2a8a'; g.lineWidth = 3; for (const x of [39, 57]) { g.beginPath(); g.ellipse(x, 50, 4.5, 7, 0, 0, 7); g.stroke(); g.fill(); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; this.haze = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: t, size: 2, transparent: true, depthWrite: false, fog: false })); this.haze.frustumCulled = false; this.scene.add(this.haze);
+    }
+    this.haze.geometry.dispose(); this.haze.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap((o) => [o.x, heightAt(o.x, o.z) + 0.8, o.z]), 3)); this.haze.visible = list.length > 0;
+  }
   setOrbs(quest, defs) {
     const want = new Map();
     if (quest.step === 1) for (const o of defs) if (!quest.got.includes(o.id)) want.set(o.id, [o.x, heightAt(o.x, o.z) + 0.62, o.z, 1]);
@@ -309,6 +318,7 @@ export class World {
   }
 
   update(dt, cam, hero, look) {
+    if (this.haze) { this.haze.material.size = 1.9 + 0.25 * Math.sin((this.ht = (this.ht || 0) + dt) * 2.6); this.haze.material.opacity = 0.75 + 0.25 * Math.sin(this.ht * 1.7); this.haze.position.y = 0.12 * Math.sin(this.ht * 1.9); }
     if (this.glint) { this.glint.material.size = 1.75 + 0.35 * Math.sin((this.gt = (this.gt || 0) + dt) * 3.4); this.glint.position.y = 0.07 * Math.sin(this.gt * 2.1); }
     this.t += dt;
     // 少し動くか、向きが変わった時だけ、描く木や草を選びなおす
