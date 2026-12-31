@@ -75,6 +75,15 @@ export class Youkai {
   sky() { this.air = { fold: 0, hurt: [0, 0, 0, 0], lift: 1, t: 0, belly: new THREE.Color(1, 1, 1), tint: [0, 1, 2].map(() => new THREE.Vector4(1, 0, 0, 0)) }; if (live.has(this)) { this.id = null; this.dress(); } return this; }
   // 部位の場所（世界の座標）
   part(k, out = new THREE.Vector3()) { const b = this.rig?.bone(['armR1', 'head0', 'armL1', 'sp1'][k]); if (!b) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return b.localToWorld(out.set([-0.12, 0, 0.12, 0][k], k === 1 ? 0.12 : 0.05, [0.05, 0.25, 0.05, 0.40][k])); }
+  // 画面で ふれた所が、体のどこか。左の羽・頭・右の羽・お腹 = 0〜3、ほかの所は -1、体に当たっていなければ null
+  touch(ray) {
+    if (!this.body) return null; const ms = []; this.obj.updateWorldMatrix(true, true);
+    this.body.traverse((m) => { if (m.isMesh && m.visible && m.name !== 'line') { if (m.isSkinnedMesh) m.boundingSphere = m.boundingBox = null; ms.push(m); } });
+    const h = ray.intersectObjects(ms, false)[0]; if (!h) return null; if (!this.rig) return { d: h.distance, k: -1 };
+    let o = h.object; while (o && o !== this.sac) o = o.parent; if (o) return { d: h.distance, k: 3 };
+    const g = h.object.geometry.attributes, w = g.skinWeight, x = g.skinIndex; if (!w) return { d: h.distance, k: -1 }; let q = 0; for (let i = 1; i < 4; i++) if (w.getComponent(h.face.a, i) > w.getComponent(h.face.a, q)) q = i;
+    return { d: h.distance, k: ['armR', 'head', 'armL'].findIndex((n) => this.rig.list[x.getComponent(h.face.a, q)]?.name.startsWith(n)) };
+  }
   get want() { return faceKey(this.name, this.form); }
   wake() { if (!live.has(this)) { live.add(this); this.dress(); } return this; }
   sleep() { live.delete(this); this.bare(); this.aur?.dispose(); this.aur = null; if (this.body) this.obj.remove(this.body); this.body = this.id = null; this.fires = []; return this; }

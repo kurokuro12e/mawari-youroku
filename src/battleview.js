@@ -123,8 +123,9 @@ export class BattleView {
     const n = b.foes.length;
     this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; y.wake(); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); y.size = f.f.boss ? 4.15 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(faceKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(faceKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); if (f.parts) { y.sky(); y.home.z = -5; y.obj.position.copy(y.home); } return y; });
     this.partTags();
+    this.aimOff();
     this.hud.classList.toggle('big', b.foes.some((f) => f.f.boss || f.f.lord)); $('pals').hidden = true; this.palKey = '';
-    $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', f.f.boss || f.f.lord ? 'foe boss' : 'foe'); const nm = el('b', '', f.name), lv = el('span', 'lvb', 'Lv'); lv.append(el('b', '', f.lv ? String(f.lv) : '？')); nm.append(lv); if (b.grade !== 'usual') nm.append(el('em', `gtag g-${b.grade}`, GRADES[b.grade].name)); d.append(nm, el('i')); d.lastChild.append(el('u')); d.insertAdjacentHTML('beforeend', rankSvg(f.f.rank)); d.onclick = () => b.aim(i) && sfx('ok'); return d; }));
+    $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', f.f.boss || f.f.lord ? 'foe boss' : 'foe'); const nm = el('b', '', f.name), lv = el('span', 'lvb', 'Lv'); lv.append(el('b', '', f.lv ? String(f.lv) : '？')); nm.append(lv); if (b.grade !== 'usual') nm.append(el('em', `gtag g-${b.grade}`, GRADES[b.grade].name)); d.append(nm, el('i')); d.lastChild.append(el('u')); d.insertAdjacentHTML('beforeend', rankSvg(f.f.rank)); d.onclick = () => { if (b.aim(i)) { sfx('ok'); this.aimOff(); } }; return d; }));
     for (const y of Object.values(this.st.allies)) y.obj.visible = false;
     for (const [id, d] of Object.entries(this.st.doors)) { d.stop(); const k = b.allies.findIndex((a) => a.id === id); if (k >= 0 && b.isFront(b.allies[k])) d.start(0.25 + b.slotOf(k) * 0.22, 1.0); }
     this.front = b.allies.map((a) => b.isFront(a));
@@ -180,16 +181,13 @@ export class BattleView {
     this.ring.addEventListener('click', (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);   // なぞったあとに、下のボタンを押したことにしない
     $('turnL').onclick = () => this.turn(-1); $('turnR').onclick = () => this.turn(1);
     $('bWaza').onclick = () => { if (this.busy() || this.sel) return; this.pickWaza(); };
-    $('bAim').onclick = () => { if (this.busy() || this.sel) return; if (this.b.foe?.parts) { const f = this.b.foe; const o = [0, 1, 3, 2]; for (let k = 1; k <= 4; k++) if (this.aimPart(o[(o.indexOf(f.part) + k) % 4])) break; return; } const n = this.b.foes.length; for (let k = 1; k <= n; k++) if (this.b.aim((this.b.target + k) % n)) { sfx('ok'); this.say(`${this.b.foe.name}をねらえ！`); break; } };
+    $('bAim').onclick = () => { if (this.busy() || this.sel) return; if (this.aiming) { sfx('back'); return this.aimOff(); } this.aimOn(); };
     $('bSeal').onclick = () => { if (this.busy() || this.sel) return; const b = this.b, a = b.allies.find((x) => b.sealed(x.i)); if (a) return this.unseal(a); const f = b.allies.find((x) => x.curse); this.no(f ? (b.alone ? 'ひとりの時は、しばらくすると とける' : `${f.u.name}を、うしろへ回してから！`) : 'ふういんされた仲間はいない'); };
     $('bItem').onclick = () => { if (!this.busy() && !this.sel) this.bag(); };
     $('bFast').onclick = () => { if (!this.b) return; this.s.fast = !this.s.fast; sfx('ok'); this.speed(); this.say(`はやさ×${this.s.fast ? 2 : 1}`); };
     // 上の画面の敵に、じかにふれてもねらえる
     $('top').addEventListener('click', (e) => {
-      if (this.busy() || (this.b.foes.length < 2 && !this.b.foe?.parts) || e.target.closest('button')) return; const r = this.hud.getBoundingClientRect(); let best = 70, k = -1;
-      if (this.b.foe?.parts) { best = 110; for (let i = 0; i < 4; i++) { const v = this.st.foes[0].part(i).project(this.st.cam), d = Math.hypot(e.clientX - r.left - (v.x + 1) / 2 * r.width, e.clientY - r.top - (1 - v.y) / 2 * r.height); if (d < best) { best = d; k = i; } } if (k >= 0) this.aimPart(k); return; }
-      this.b.foes.forEach((f, i) => { if (f.hp <= 0) return; const v = this.fspot(i, 0.45).project(this.st.cam), d = Math.hypot(e.clientX - r.left - (v.x + 1) / 2 * r.width, (e.clientY - r.top - (1 - v.y) / 2 * r.height) * 0.7); if (d < best) { best = d; k = i; } });
-      if (k >= 0 && this.b.aim(k)) { sfx('ok'); this.say(`${this.b.foes[k].name}をねらえ！`); }
+      if (this.busy() || this.sel || (this.b.foes.length < 2 && !this.b.foe?.parts) || e.target.closest('button')) return; this.touch(e);
     });
     $('flee').onclick = () => { if (this.busy() || this.sel) return; if (this.b.time < (this.fleeAt || 0)) return this.no('まだ逃げられない'); if (Math.random() < 0.7) this.b.end('flee'); else { this.fleeAt = this.b.time + 5; this.no('まわりこまれた！'); } };
   }
@@ -208,10 +206,31 @@ export class BattleView {
   say(t, bad) { const e = $('btext'); e.textContent = t; e.className = ''; void e.offsetWidth; e.className = bad ? 'on bad' : 'on'; }
   no(t, quiet) { if (!quiet) sfx('no'); this.say(t); }
 
+  // ---- ねらう。押すと、ねらえる所に しるしが出る。上の画面の、見えている所にふれて えらぶ。戦いは止まらない
+  spots() { const b = this.b, f = b.foe; return f?.parts ? PARTS.map((p, k) => ({ k, off: b.hidden(f, k), at: () => this.st.foes[0].part(k), on: f.part === k })) : b.foes.map((q, k) => ({ k, off: false, at: () => this.fspot(k, 0.5), on: b.foe === q, dead: q.hp <= 0 })).filter((q) => !q.dead); }
+  aimOn() {
+    const b = this.b; if (!b.foe) return; if (!b.foe.parts && b.foes.filter((f) => f.hp > 0).length < 2) { sfx('ok'); this.say(`相手は、${b.foe.name}だけ！`); return; }
+    this.aiming = true; sfx('ok'); this.root.classList.add('aiming'); this.hud.classList.add('aiming'); $('bAim').firstElementChild.textContent = 'やめる'; $('aims').hidden = false; this.aimTick();
+  }
+  aimOff() { this.aiming = false; this.root.classList.remove('aiming'); this.hud.classList.remove('aiming'); $('bAim').firstElementChild.textContent = 'ねらう'; $('aims').hidden = true; }
+  aimTick() {
+    if (!this.aiming) return; if (this.halted() || this.sel || !this.b.foe) return this.aimOff();
+    const l = this.spots(), box = $('aims'), r = this.hud.getBoundingClientRect(); while (box.children.length < l.length + 1) box.append(el('i', 'spot')); while (box.children.length > l.length + 1) box.lastChild.remove();
+    l.forEach((q, n) => { const e = box.children[n + 1], v = q.at().project(this.st.cam), c = `spot${q.on ? ' on' : ''}${q.off ? ' off' : ''}`; if (e.className !== c) e.className = c; e.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${(1 - v.y) / 2 * r.height}px)`; });
+  }
+  // ふれた所の体を調べて、部位（または相手）をえらぶ。体から すこし外れても、近い所をえらぶ
+  touch(e) {
+    const b = this.b, r = this.hud.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(x / r.width * 2 - 1, 1 - y / r.height * 2), this.st.cam);
+    const parts = !!b.foe?.parts, hit = this.st.foes.map((f, i) => ({ i, h: b.foes[i].hp > 0 ? f.touch(ray) : null })).filter((q) => q.h).sort((p, q) => p.h.d - q.h.d)[0]; let k = hit ? (parts ? hit.h.k : hit.i) : -1;
+    if (k < 0) { let best = hit ? 1e9 : this.aiming ? 110 : 80; for (const q of this.spots()) { const v = q.at().project(this.st.cam), d = Math.hypot(x - (v.x + 1) / 2 * r.width, y - (1 - v.y) / 2 * r.height); if (d < best) { best = d; k = q.k; } } }
+    if (k < 0) { if (this.aiming) { const q = $('aims'); sfx('no'); q.classList.remove('miss'); void q.offsetWidth; q.classList.add('miss'); } return; }
+    if (parts) this.aimPart(k); else if (b.aim(k)) { sfx('ok'); this.say(`${b.foes[k].name}をねらえ！`); this.aimOff(); }
+  }
+
   // ---- ヌシの部位。名前・傷み具合のふだを、羽と頭のそばに出す。ふれると、そこをねらう
   aimPart(k) {
     const b = this.b, f = b.foe; if (b.hidden(f, k)) { this.no('頭は、羽でかくれている。羽をねらえ！'); return false; }
-    if (!b.aimPart(k)) return false; sfx('ok'); this.say(k === HEAD ? '頭をねらえ！ 大ダメージだが、はずれやすい' : k === BELLY ? (b.swollen(f) ? 'お腹をねらえ！ いまなら大ダメージ！' : 'お腹は、ふくらんだ時に ねらうといい') : `${PARTS[k].name}をねらえ！ 風のわざが弱くなる`); return true;
+    if (!b.aimPart(k)) return false; this.aimOff(); sfx('ok'); this.say(k === HEAD ? '頭をねらえ！ 大ダメージだが、はずれやすい' : k === BELLY ? (b.swollen(f) ? 'お腹をねらえ！ いまなら大ダメージ！' : 'お腹は、ふくらんだ時に ねらうといい') : `${PARTS[k].name}をねらえ！ 風のわざが弱くなる`); return true;
   }
   partTags() {
     const f = this.b.foes[0], box = $('parts'); box.hidden = !f.parts; if (!f.parts) return box.replaceChildren();
@@ -410,7 +429,7 @@ export class BattleView {
   tick(dt) {
     const b = this.b, st = this.st; if (!b) return; this.time += dt; this.pals();
     if (!this.halted() && this.time > 1.7) { b.tick(dt); if (this.s.fast && !b.result && !b.foes.some((f) => f.wind)) b.tick(dt); }   // はやさ×2。大技の予告中は、よける間がいるので元の速さ
-    if (this.sel && b.result) this.unask();
+    if (this.sel && b.result) this.unask(); this.aimTick();
     if (this.stop && !b.casting(this.caster)) this.stop();       // 打つ前にたおれた・戦いが終わった
     this.events(); if (!this.b) return;
     if (this.later.length) { const now = this.later.filter((q) => q.t <= this.time); if (now.length) { this.later = this.later.filter((q) => q.t > this.time); for (const q of now) q.f(); } }
