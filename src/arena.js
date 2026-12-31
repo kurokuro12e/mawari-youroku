@@ -201,7 +201,7 @@ export class Arena {
   constructor(theme, parts, wmat) {
     this.theme = theme; this.obj = new THREE.Group(); this.own = [];
     const c = document.createElement('canvas'); c.width = 2048; c.height = Math.round(TALL * PX); const g = c.getContext('2d'); paint[theme](brush(g, c.height), seed(9), g);
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(W, TALL), new THREE.MeshBasicMaterial({ map: flat(c), fog: false, toneMapped: false })); back.position.set(0, TALL / 2, BACK); this.obj.add(back);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(W, TALL), new THREE.MeshBasicMaterial({ map: flat(c), fog: false, toneMapped: false })); back.position.set(0, TALL / 2, BACK); if (theme === 'yoi') { back.scale.y = 1.3; back.position.y *= 1.3; } this.obj.add(back);   // 仲間になる場面は、カメラが上まで写す
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, 26).rotateX(-Math.PI / 2), toonMaterial({ map: flat(ground(theme)) })); floor.position.z = BACK + 13; floor.receiveShadow = true; this.obj.add(floor); this.own.push(back, floor);
     const ruin = RUINS.find((r) => r.part === theme);
     if (theme === 'tower' && parts.glow_flame) for (const [x, z, k] of PROPS.tower.tw_lamp) { const m = new THREE.Mesh(parts.glow_flame, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); m.position.set(x, 0, z); m.scale.setScalar(k); this.obj.add(m); }
