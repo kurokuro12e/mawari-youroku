@@ -152,10 +152,11 @@ def rig(path, show=None):
     k = Path(path).stem
     g = Glb(path)
     M = {}
+    span = next((n["scale"][0] for n in g.j["nodes"] if "mesh" in n and "scale" in n), SPAN)
     for m in g.j["meshes"]:
         a = m["primitives"][0]
         at = a["attributes"]
-        M[m["name"]] = (g.acc(at["POSITION"])[:, :3] / 32767 * SPAN, g.acc(at["NORMAL"])[:, :3] / 32767, g.acc(at["COLOR_0"]) / 255, g.acc(a["indices"]).reshape(-1, 3).astype(int))
+        M[m["name"]] = (g.acc(at["POSITION"])[:, :3] / 32767 * span, g.acc(at["NORMAL"])[:, :3] / 32767, g.acc(at["COLOR_0"]) / 255, g.acc(a["indices"]).reshape(-1, 3).astype(int))
     P, _, _, T = M[k]
     ws = {s: wing(M[f"{k}@wing{s}"][0], d) for s, d in (("L", 1), ("R", -1)) if f"{k}@wing{s}" in M}
     J, at = chains(k, [(f"wing{s}", ("sp", *w[3])) for s, w in ws.items()])

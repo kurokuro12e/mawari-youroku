@@ -9,7 +9,7 @@ import { BANG, HIT, motionOf, poseAt, spanOf } from './motions.js';
 
 const mat = toonMaterial({ vertexColors: true, gloss: 0.95 });
 // 機械の妖は、漆と鋼の照りを足す
-const LACQUER = { quadra: 1, hizan: 0.7, koga: 0.7, itoguri: 0.7, hizuchi: 0.7 }, shiny = {};
+const LACQUER = { enten: 0.8, enten2: 0.9, touten: 0.45, touten2: 0.5, quadra: 1, hizan: 0.7, koga: 0.7, itoguri: 0.7, hizuchi: 0.7 }, shiny = {};
 const matOf = (id) => (LACQUER[id] ? shiny[id] ??= toonMaterial({ vertexColors: true, gloss: 1.1, lacquer: LACQUER[id] }) : mat);
 const base = {}, rigs = {}, tmp = new THREE.Vector3(), turnQ = new THREE.Quaternion(), turnE = new THREE.Euler(), jobs = {}, live = new Set(), lost = new Set();
 let fetcher = null;
@@ -60,7 +60,9 @@ function build(id) {
 }
 const PARTS = ['eye', 'shut', 'flame', 'flame2', 'flame3', 'aura', 'sac', 'float'], FLY = { kazekomori: 0.20, tenshou: 0.10, houou: 0.08, hizan: 0.12 };
 // 翼のある妖の羽ばたき: ふれ幅、かたむき（-は下げる）、速さ
-const FLAP = { kazekomori: [0.34, 0.02, 4.6], kazekomori2: [0.24, -0.04, 3.2], hizan: [0.24, -0.10, 3.4], houou: [0.50, -0.34, 3.6], shamo: [0.13, -0.04, 2.4], sagi: [0.20, -0.12, 2.0], raizuku: [0.17, -0.08, 2.6], fubuki: [0.26, -0.16, 2.8], yata: [0.09, 0.05, 1.8] };
+const FLAP = { kazekomori: [0.34, 0.02, 4.6], kazekomori2: [0.24, -0.04, 3.2], hizan: [0.24, -0.10, 3.4], houou: [0.50, -0.34, 3.6], shamo: [0.13, -0.04, 2.4], sagi: [0.20, -0.12, 2.0], raizuku: [0.17, -0.08, 2.6], fubuki: [0.26, -0.16, 2.8], yata: [0.09, 0.05, 1.8], enten: [0.10, 0.02, 9] };
+// 背に回る輪（日輪・雪の結晶）: まん中の高さ、おく行き、速さ
+const HALO = { enten2: [1.72, -0.74, 0.35], touten2: [1.74, -0.92, -0.25] };
 const a0 = (fall) => 1 - fall;
 export class Youkai {
   // awake=false なら、wake() するまでモデルを読まない（遠くの妖や、隊にいない妖）
@@ -121,7 +123,7 @@ export class Youkai {
   hurt() { this.shake = 1; }
   cheer() { this.pop = 1; }
   update(dt) {
-    this.t += dt * (this.move > 0.1 ? 11 : 3.2);
+    this.t += dt * (this.move > 0.1 ? (this.rig?.giant ? 5.2 : 11) : 3.2);
     for (const [k, v] of [['shake', 3.2], ['pop', 2]]) this[k] = Math.max(0, this[k] - dt * v);
     this.fall += ((this.down ? 1 : 0) - this.fall) * Math.min(1, dt * 7);
     if (this.mo && ((this.mo.t += dt) >= this.length() || this.down)) this.mo = null;
@@ -139,9 +141,9 @@ export class Youkai {
       const w = this.t + i * 1.9, big = 1 + 0.05 * Math.sin(w * 1.7) + 0.22 * hot + 0.2 * Math.sin(this.pop * Math.PI) - 0.3 * this.fall, side = 1 - (big - 1) * 0.3;
       p.rotation.set(0.04 * Math.sin(w * 1.1), 0, 0.05 * Math.sin(w * 0.9)); p.scale.set(side, big, side); p.position.copy(root).sub(tmp.copy(root).multiply(p.scale).applyEuler(p.rotation));
     });
-    if (this.around) { this.around.position.y = 0.035 * Math.sin(this.t * 0.7) + 0.10 * Math.sin(this.pop * Math.PI); this.around.visible = this.fall < 0.6; }   // うかぶ狐火や提灯
+    if (this.around) { this.around.position.y = 0.035 * Math.sin(this.t * 0.7) + 0.10 * Math.sin(this.pop * Math.PI); this.around.visible = this.fall < 0.6; const h = HALO[this.id]; if (h) { const a = this.around.rotation.z = (this.halo = (this.halo || 0) + dt * h[2] * (1 + 9 * hot)); this.around.position.x = h[0] * Math.sin(a); this.around.position.y += h[0] * (1 - Math.cos(a)); } }   // うかぶ狐火や提灯
     if (this.sac) { const k = 1 + 0.03 * Math.sin(this.t) + 0.55 * (this.puff || 0); this.sac.scale.setScalar(k); this.sac.position.set(0, 0.65 * (1 - k), 0.16 * (1 - k)); }   // 胸の大ぶくろ
-    const b = this.body, s = Math.sin(this.t), up = this.move > 0.1 ? Math.abs(s) : 0, p = Math.sin(this.pop * Math.PI), a = 1 - this.fall;
+    const b = this.body, s = Math.sin(this.t), up = this.move > 0.1 ? (this.rig?.giant ? 0.16 * (0.5 + 0.5 * Math.sin(this.t * 2)) : Math.abs(s)) : 0, p = Math.sin(this.pop * Math.PI), a = 1 - this.fall;
     const q = (this.move > 0.1 ? (up - 0.4) * 0.12 : s * 0.035) * a + p * 0.16 - this.shake * 0.18 + (z.s || 0) - this.fall * 0.28;
     b.scale.set(1 - q * 0.55, 1 + q, 1 - q * 0.55);
     b.position.set(Math.sin(this.shake * 22) * this.shake * 0.12, up * 0.17 + p * 0.35 + (z.y || 0) + this.float * a * (1 + 0.4 * s), 0);
@@ -153,7 +155,7 @@ export class Youkai {
     this.rig?.pose(z, { t: this.t, dt, move: this.move > 0.1, fall: this.fall, air: this.float ? 0 : (z.y || 0) / 0.35 + p * 0.6 + (this.move > 0.1 ? 0 : up), hurt: this.shake * Math.sin(this.shake * Math.PI), beat: this.beat || 0, flap, body: b });
   }
   leap(z) {
-    const b = this.body; b.position.x += this.goal.x * z.go + z.x; b.position.z += this.goal.z * z.go; b.rotation.x += z.rx; b.rotation.y += z.ry; b.rotation.z += z.rz;
+    const b = this.body; b.position.x += this.goal.x * z.go + z.x; b.position.z += this.goal.z * z.go; b.rotation.x += z.rx; if (this.rig?.giant && z.rx) b.position.y += Math.abs(Math.sin(z.rx)) * (z.rx < 0 ? 0.52 : 0.30); b.rotation.y += z.ry; b.rotation.z += z.rz;
     if (z.fx || z.fz) { const c = this.tall * 0.45; turnQ.setFromEuler(turnE.set(z.fx, 0, z.fz)); b.quaternion.multiply(turnQ); tmp.set(0, c, 0).applyQuaternion(b.quaternion); b.position.y += c - tmp.y; b.position.x -= tmp.x; b.position.z -= tmp.z; }
   }
 }

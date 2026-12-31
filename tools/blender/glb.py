@@ -5,7 +5,7 @@ import struct
 import numpy as np
 
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
-SPAN = 2.5                                                       # 16ビットで書くときの、位置の幅（±2.5m）
+SPAN = 4.0                                                       # 16ビットで書くときの、位置の幅（±4m）。前に作ったファイルは 2.5 なので、読む側はノードの scale を見る
 NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 

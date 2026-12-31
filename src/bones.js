@@ -7,17 +7,17 @@ export function boneDef(skinned) {
   return bs.map((b) => ({ name: b.name, par: bs.indexOf(b.parent), pos: b.position.clone(), at: new THREE.Vector3().setFromMatrixPosition(b.matrixWorld) }));
 }
 const V = new THREE.Vector3(), F = new THREE.Vector3(), Q = new THREE.Quaternion(), LIMB = /^(arm|leg|[fb])([LR])$|^c([LR])(\d)$/;
-const SOFT = { tail: [1, 0.16], tl: [1, 0.13], tn: [0.8, 0.10], ear: [0.7, 0.035], hair: [0.9, 0.05], cape: [1, 0.05], beard: [0.8, 0.06], trunk: [0.6, 0.10], kite: [0.6, 0.08], hat: [0.18, 0.012] };   // ゆれやすさ、ふだんのゆれ幅
+const SOFT = { tail: [1, 0.16], tl: [1, 0.13], tn: [0.8, 0.10], ear: [0.7, 0.035], hair: [0.9, 0.05], cape: [1, 0.05], beard: [0.8, 0.06], trunk: [0.6, 0.10], kite: [0.6, 0.08], hat: [0.18, 0.012], hem: [0.7, 0.05], fu: [1.6, 0.10], ab: [0.22, 0.02] };   // ゆれやすさ、ふだんのゆれ幅
 export class Bones {
   constructor(def) {
     this.def = def; this.list = def.map((d) => { const b = new THREE.Bone(); b.name = d.name; b.position.copy(d.pos); return b; }); def.forEach((d, i) => { if (d.par >= 0) this.list[d.par].add(this.list[i]); });
     this.root = this.list[0]; this.root.updateMatrixWorld(true); this.skeleton = new THREE.Skeleton(this.list, def.map((d) => new THREE.Matrix4().makeTranslation(-d.at.x, -d.at.y, -d.at.z)));
     const c = {}; def.forEach((d, i) => { if (i) { const n = d.name.slice(0, -1); (c[n] ||= []).push(this.list[i]); } }); this.c = c;
-    this.trunk = [...(c.sp || []), ...(c.neck || []), ...(c.head || [])]; this.beast = !!c.fL && !!c.bL && !c.base; this.legs = []; this.soft = [];
+    this.trunk = [...(c.sp || []), ...(c.neck || []), ...(c.head || [])]; this.beast = !!c.fL && !!c.bL && !c.base; this.giant = !!c.jaw; this.legs = []; this.soft = [];
     for (const [n, ch] of Object.entries(c)) {
       const m = n.match(LIMB); if (m && !n.startsWith('arm')) this.legs.push({ ch, r: (m[2] || m[3]) === 'R', ph: m[1] === 'b' ? 1 : m[4] ? +m[4] % 2 : 0, many: !!m[4] });
       const k = Object.keys(SOFT).find((s) => n.startsWith(s)); if (!k) continue; const a = def[this.list.indexOf(ch[0])], z = def[this.list.indexOf(ch.at(-1))], dir = new THREE.Vector3();
-      if (ch.length > 1) dir.subVectors(z.at, a.at).normalize(); else dir.set(...({ tail: [0, 0.2, -1], cape: [0, -1, 0] }[k] || [0, 1, 0])).normalize();
+      if (ch.length > 1) dir.subVectors(z.at, a.at).normalize(); else dir.set(...({ tail: [0, 0.2, -1], cape: [0, -1, 0], hem: [0, -1, 0], fu: [0, -1, 0] }[k] || [0, 1, 0])).normalize();
       this.soft.push({ ch, k: SOFT[k][0], idle: SOFT[k][1], dir, up: dir.y > 0.5, at: a.at, ph: this.soft.length * 1.7, wx: 0, wy: 0, wz: 0, vx: 0, vy: 0, vz: 0, last: null });
     }
     this.wings = [['L', 1], ['R', -1]].filter(([s]) => c['wing' + s]).map(([s, k]) => { const ch = c['wing' + s], o = def[this.list.indexOf(ch[0])].at; return { ch, k, r: ch.map((b) => { const p = def[this.list.indexOf(b)].at; return Math.hypot(p.x - o.x, p.y - o.y); }) }; });
@@ -44,9 +44,11 @@ export class Bones {
     // 足: 歩く時はかわるがわる、宙にいる間はひざをたたむ
     for (const l of this.legs) {
       const w = Math.sin(o.t + (l.r ? Math.PI : 0) + l.ph * Math.PI) * go, k = z['k' + (l.r ? 'R' : 'L')] || 0, [h, kn, ft] = l.ch, air = Math.min(1, o.air) * (l.many ? 0.35 : 1);
+      if (this.giant) { this.stride(l, o, z, go); continue; }
       if (l.many) { h.rotation.set(-0.25 * w, 0.3 * w * (l.r ? -1 : 1), (l.r ? 1 : -1) * -0.35 * air); kn.rotation.z = (l.r ? 1 : -1) * 0.5 * air; continue; }
       h.rotation.x = -0.55 * w - 0.55 * air - k - 0.3 * o.fall; if (kn) kn.rotation.x = 0.45 * Math.max(0, w) + 0.8 * air + k * 0.25 + 0.4 * o.fall; if (ft) ft.rotation.x = -0.25 * air - 0.2 * Math.max(0, w) - k * 0.2;
     }
+    if (this.giant) this.bulk(z, o, a, go);
     if (c.legC) { c.legC[0].rotation.x = -0.12 * s * a - (z.kC || 0); c.legC[1].rotation.x = -0.10 * Math.sin(o.t - 0.8) * a; }
     // 翼: 根元から羽先へ、波がおくれて伝わる
     for (const w of this.wings) {
@@ -54,6 +56,21 @@ export class Bones {
       w.ch.forEach((b, j) => { const r = w.r[j] + 0.08, g = 0.72 + 0.28 * Math.min(1, r), x = A(r) * g, y = Z(r); b.rotation.z = w.k * (x - p); b.rotation.y = -w.k * (y - q); p = x; q = y; });
     }
     this.sway(o, a);
+  }
+  // 巨体の足どり。1歩ごとに、足を地面につけたまま うしろへ送り(6割5分)、ひざをたたんで前へ運ぶ
+  stride(l, o, z, go) {
+    const T2 = Math.PI * 2, [h, kn, ft] = l.ch, n = l.ch[0].name[0], six = n === 'c', back = n === 'b' || l.ch[0].name[2] === '1', off = six ? (l.r !== back ? 0.5 : 0) : (back ? 0 : 0.25) + (l.r ? 0.5 : 0);
+    const u = (((o.t / T2 + off) % 1) + 1) % 1, D = 0.65, on = u < D, v = on ? u / D : (u - D) / (1 - D), sw = (on ? 1 - 2 * v : -Math.cos(v * Math.PI)) * go, li = (on ? 0 : Math.sin(v * Math.PI)) * go, k = z['k' + (l.r ? 'R' : 'L')] || 0, air = Math.min(1, o.air), side = l.r ? -1 : 1;
+    if (six) { h.rotation.set(0.10 * li, side * -0.30 * sw, side * (0.34 * li + 0.20 * air + 0.9 * (back ? 0 : k))); kn.rotation.set(0, 0, side * (-0.26 * li + 0.35 * air)); if (ft) ft.rotation.set(0, 0, side * (-0.30 * li - 0.2 * air)); return; }
+    const f = back ? 1 : -1; h.rotation.x = -0.36 * sw - 0.42 * li * (back ? 0.8 : 1) - (back ? 0.2 : 0.9) * k - 0.3 * air - 0.35 * o.fall; h.rotation.z = side * -0.05 * li;
+    kn.rotation.x = (back ? 0.7 : 1.05) * li + 0.16 * Math.max(0, -sw) * f + (back ? 0.1 : 1.2) * k + 0.5 * air + 0.4 * o.fall; if (ft) ft.rotation.x = (back ? -0.5 : 0.7) * li + 0.20 * sw + 0.2 * k;
+  }
+  // 巨体の重み: 踏んだ足のほうへ肩と腰がしずみ、頭はおくれてつりあいをとる。ja=口をあける hd=頭をさげる el=よろい羽をひらく
+  bulk(z, o, a, go) {
+    const { c } = this, s = Math.sin(o.t), q = Math.sin(o.t * 2 + 0.6), sp = c.sp, ro = 0.075 * s * go, hd = z.hd || 0, br = Math.sin(o.t * 0.9) * a;
+    sp[0].rotation.z += ro; sp[0].rotation.y += 0.06 * Math.cos(o.t) * go; sp.at(-1).rotation.z -= ro * 1.6; sp.at(-1).rotation.x += 0.03 * q * go; const ch = [...(c.neck || []), ...c.head]; ch.forEach((b, i) => { b.rotation.x += (0.05 * Math.sin(o.t * 2 - 0.5 - i * 0.6) * go + 0.022 * br) + hd / ch.length; b.rotation.z += ro * 0.6 / ch.length; b.rotation.y += 0.05 * Math.cos(o.t - 0.7) * go / ch.length; });
+    c.jaw[0].rotation.x = 0.42 * (z.ja || 0) + 0.035 * (0.5 + 0.5 * br) + 0.25 * o.fall;
+    for (const [d, k] of [['L', 1], ['R', -1]]) { const e = c['el' + d]; if (!e) continue; const op = (z.el || 0) + 0.05 * br + 0.05 * s * go - 0.7 * o.fall; e[0].rotation.set(-0.16 * op, k * -0.22 * op, k * (0.62 * op + 0.03 * Math.sin(o.t * 0.5))); if (e[1]) e[1].rotation.set(0, 0, k * 0.22 * op); }
   }
   // しっぽ・耳・布など: 体の動きにおくれてなびく、ばねの動き
   sway(o, a) {

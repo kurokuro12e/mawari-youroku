@@ -37,6 +37,8 @@ export const ATTACK = {
   yata: hit({ tw: -0.6, be: -0.2, kC: -0.4 }, { go: 0.32, y: 0.16, rx: -0.4, tw: 0.4, fl: 0.8, kC: 0.7 }),           // 三本足のけり
   houou: hit({ y: 0.24, si: 0.15, fl: 0.6 }, { go: 0.24, y: 0.05, rx: 0.4, fl: 1.4 }),                            // 羽の風
   hizan: hit({ rz: -0.7, x: -0.2, fl: 0.6 }, { go: 0.52, x: 0.12, rz: 0.9, ry: 0.4 }),                            // すれちがい斬り
+  enten: hit({ go: -0.06, rx: -0.10, hd: -0.35, el: 0.5, aR: 0.5, aL: 0.5, ja: 0.4 }, { go: 0.42, rx: 0.16, hd: 0.75, el: 1, aR: -0.2, aL: -0.2, ja: 1 }, { hd: -0.6, rx: -0.16, el: 0.7 }),   // 大角ですくい上げる
+  touten: hit({ go: -0.08, hd: 0.55, rx: 0.03, kR: 0.8 }, { go: 0.46, hd: 0.25, rx: 0.05, ja: 0.6 }, { hd: -0.75, rx: -0.10, ja: 1 }),   // ひづめでかき、角で突き上げる
   koga: hit({ go: -0.08, rx: -0.10, s: -0.10 }, { go: 0.42, y: 0.16, rx: 0.28, re: 0.12 }),                       // かみつき
   itoguri: hit({ rx: -0.42, y: 0.05, aR: 0.7, aL: 0.6 }, { go: 0.30, rx: 0.2, s: -0.08, aR: -0.7, aL: -0.8 }),       // 前あしで突く
   hizuchi: hit({ tw: -0.7, aR: -0.6 }, { go: 0.32, tw: 0.9, aR: 1.6, rx: 0.15 }),                                 // 鉄のこぶし
@@ -81,6 +83,8 @@ export const WAZA = {
   koga: [k(0.3, { go: -0.12, s: -0.18, rx: -0.08 }), k(0.42, { go: -0.12, s: -0.18, x: 0.05 }), k(0.6, { go: 0.45, y: 0.65, rx: -0.3, x: 0 }), k(BANG, { go: 0.80, y: 0.12, rx: 0.42, re: 0.18 }), k(0.92, { go: 0.78, rx: -0.12, re: 0 }), k(1.02, { go: 0.80, rx: 0.36, re: 0.16 }), k(1.6, {})],
   itoguri: [k(0.28, { ry: -0.45, rx: -0.25, y: 0.05 }), k(0.55, { ry: 0.45, rx: -0.40, y: 0.10 }), k(BANG, { ry: 0, rx: -0.55, y: 0.28, s: 0.08, aR: 0.9, aL: 0.8 }), k(1.05, { rx: 0.15, s: -0.12 }), k(1.5, {})],
   hizuchi: [k(0.2, { aR: 1.2, aL: -0.6, tw: 0.4 }), k(0.36, { aR: -0.6, aL: 1.2, tw: -0.4 }), k(0.56, { y: 0.5, oR: 1.0, oL: 1.0, s: 0.08 }), k(BANG, { y: 0, s: -0.18, aR: 1.0, aL: 1.0 }), k(1.1, { s: 0.04, oR: 0.7, oL: 0.7 }), k(1.5, {})],
+  enten: [k(0.24, { s: -0.06, hd: 0.5, el: 0.2, rx: 0.08 }), k(0.5, { s: 0.05, rx: -0.20, hd: -0.55, el: 1.5, oR: 0.9, oL: 0.9, ja: 1, y: 0.10 }), k(0.64, { rx: -0.24, hd: -0.6, el: 1.6, oR: 1.0, oL: 1.0, y: 0.32, go: 0.1 }), k(BANG, { go: 0.52, y: 0, rx: 0.22, hd: 0.7, el: 0.9, aR: 1.0, aL: 1.0, ja: 0.6, s: -0.08 }), k(1.15, { go: 0.46, rx: -0.06, hd: -0.5, el: 1.7, oR: 0.6, oL: 0.6, ja: 1 }), k(1.75, {})],   // 羽をひらき、角をふりおろす
+  touten: [k(0.18, { hd: 0.6, kR: 1.0, s: -0.03 }), k(0.32, { hd: 0.6, kL: 1.0, s: -0.03 }), k(0.56, { rx: -0.42, hd: -0.45, kR: 0.8, kL: 0.8, ja: 1, y: 0.06 }), k(BANG, { go: 0.40, rx: 0.10, hd: 0.7, s: -0.10, ja: 0.3 }), k(0.96, { go: 0.40, hd: 0.45, s: -0.02 }), k(1.2, { go: 0.34, rx: -0.10, hd: -0.75, ja: 1 }), k(1.8, {})],   // 前足で立ち上がり、大地をふみぬく
   quadra: [k(0.22, { go: -0.08, tw: -0.9, aR: -0.7, s: -0.06 }), k(0.42, { go: 0.55, tw: 1.0, aR: 1.2 }), k(0.58, { go: 0.66, tw: -0.9, aR: 0.4, oR: 0.8 }), k(0.68, { go: 0.70, y: 0.5, ry: P, tw: -0.8, aR: 1.7 }), k(BANG, { go: 0.76, y: 0, ry: T, tw: 0.9, aR: 1.0, be: 0.4 }), k(1.1, { go: 0.72, tw: 0.9, aR: 0.9, be: 0.25 }), k(1.65, { ry: T })],
   wasure2: [k(0.28, { y: 0.30, aR: -1.0, aL: -1.0, be: -0.35 }), k(0.58, { y: 0.55, s: 0.14, aR: -1.3, aL: -1.3, be: -0.4 }), k(BANG, { y: 0.02, go: 0.42, aR: 1.4, aL: 1.4, be: 0.55, s: -0.08 }), k(1.15, { go: 0.24, y: 0.08, aR: 0.6, aL: 0.6, be: 0.25 }), k(1.7, {})],
   wasure: [k(0.28, { y: 0.22, aR: -0.8, aL: -0.8, be: -0.3 }), k(0.58, { y: 0.42, s: 0.10, aR: -1.0, aL: -1.0, be: -0.35 }), k(BANG, { y: 0.05, go: 0.34, aR: 1.2, aL: 1.2, be: 0.5, s: -0.08 }), k(1.15, { go: 0.2, y: 0.08, aR: 0.5, aL: 0.5, be: 0.2 }), k(1.7, {})],
@@ -97,7 +101,7 @@ const SLASH = new Set(['hizan', 'koga', 'quadra', 'fubuki', 'tenshou', 'kazekomo
 // その姿の動き。姿ごとのものがなければ、前の姿のものを使う
 const pick = (t, id, form) => { for (let f = form; f >= 0; f--) { const m = t[f ? id + (f + 1) : id]; if (m) return m; } return t.kakiguma; };
 export const motionOf = (kind, id, form = 0) => pick(kind === 'waza' ? WAZA : ATTACK, id, form);
-export const KEYS = ['go', 'x', 'y', 'rx', 'ry', 'rz', 'fx', 'fz', 's', 'tw', 'be', 'si', 'aR', 'aL', 'oR', 'oL', 'wR', 'wL', 'kR', 'kL', 'kC', 're', 'fl'];
+export const KEYS = ['go', 'x', 'y', 'rx', 'ry', 'rz', 'fx', 'fz', 's', 'tw', 'be', 'si', 'aR', 'aL', 'oR', 'oL', 'wR', 'wL', 'kR', 'kL', 'kC', 're', 'fl', 'ja', 'hd', 'el'];
 export const spanOf = (m, kind) => Math.max(m.at(-1)[0], kind === 'waza' ? 1.4 : 0.56);
 // 時刻 t の姿勢。書いていない姿勢は 0。回転は、ひとまわりした向きのまま終わってよい
 export function poseAt(m, kind, t, out = {}) {
