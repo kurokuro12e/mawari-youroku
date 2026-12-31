@@ -325,9 +325,9 @@ export const SPAWNS = [
   { id: 'x8', kind: 'haniusa3', x: 996, z: -40, lv: 32, late: true, move: 'roam', foes: ['haniusa3'] },
   { id: 'x9', kind: 'kasakura3', x: 972, z: 24, lv: 31, late: true, move: 'roam', foes: ['kasakura3'] },
   // 季節の主。本編で しずめたあとに
-  { id: 'n1', kind: 'enten', x: -68, z: -28, guard: true, season: true, move: 'roam', foes: ['enten'] },
-  { id: 'n2', kind: 'touten', x: 42, z: -16, guard: true, season: true, move: 'roam', foes: ['touten'] },
-  { id: 'n3', kind: 'kouten', x: -1500, z: -53, guard: true, season: true, move: 'roam', foes: ['kouten'] },
+  { id: 'se1', kind: 'enten', x: -68, z: -28, guard: true, season: true, move: 'roam', foes: ['enten'] },
+  { id: 'se2', kind: 'touten', x: 42, z: -16, guard: true, season: true, move: 'roam', foes: ['touten'] },
+  { id: 'se3', kind: 'kouten', x: -1500, z: -53, guard: true, season: true, move: 'roam', foes: ['kouten'] },
   // 7系統。それぞれ、ふんいきの合う場所に
   { id: 'b1', kind: 'kazekomori', x: -22, z: -52, move: 'flee', foes: ['kazekomori'] },
   { id: 'b2', kind: 'kazekomori', x: -78, z: -20, move: 'chase', foes: ['kazekomori', 'kazekomori'] },
@@ -339,8 +339,8 @@ export const SPAWNS = [
   { id: 'i2', kind: 'kakiguma', x: -44, z: -122, move: 'chase', foes: ['kakiguma', 'kakiguma'] },
   { id: 'o1', kind: 'dongurin', x: -28, z: -72, move: 'flee', foes: ['dongurin'] },
   { id: 'o2', kind: 'dongurin', x: 32, z: -58, move: 'roam', foes: ['dongurin', 'kakiguma'], nap: true },
-  { id: 'g1', kind: 'kozenigani', x: 46, z: 24, move: 'chase', foes: ['kozenigani'] },
-  { id: 'g2', kind: 'kozenigani', x: -58, z: 34, move: 'chase', foes: ['kozenigani', 'kozenigani'] },
+  { id: 'kz1', kind: 'kozenigani', x: 46, z: 24, move: 'chase', foes: ['kozenigani'] },
+  { id: 'kz2', kind: 'kozenigani', x: -58, z: 34, move: 'chase', foes: ['kozenigani', 'kozenigani'] },
   { id: 'h1', kind: 'kagitcho', x: 88, z: -70, move: 'flee', foes: ['kagitcho'] },
   { id: 'h2', kind: 'kagitcho', x: -84, z: -80, move: 'flee', foes: ['kagitcho', 'dongurin'] },
   { id: 'l1', kind: 'gouga', x: 53, z: -120, move: 'stay', foes: ['gouga'], guard: true },

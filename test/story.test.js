@@ -59,3 +59,4 @@ test('絵巻: 絵は ぜんぶ描ける。めくる番号は せりふの中に�
   for (const t of Side.TALES) for (const [m, l] of [[t.maki, t.start], [t.past, t.gather]]) for (const [i, k] of m) { assert.ok(i < l.length); used.add(k); }
   assert.deepEqual([...used].sort(), [...pictures].sort()); for (const k of pictures) assert.ok(!/undefined|NaN|\[object/.test(draw(k)), k);
 });
+test('野の妖の印は、ひとつも重ならない', async () => { const { SPAWNS } = await import('../src/data.js'), ids = SPAWNS.map((d) => d.id); assert.deepEqual(ids.filter((k, i) => ids.indexOf(k) !== i), []); });
