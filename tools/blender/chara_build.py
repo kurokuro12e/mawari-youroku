@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from chara_body import body_skin  # noqa: E402
 from chara_face import draw_face  # noqa: E402
 from chara_parts import CAST, make_parts  # noqa: E402
+import chara_rival  # noqa: E402,F401  ライバルの案を CAST に足す
 from geo import A, nrm, sm  # noqa: E402
 from glb import Writer, to_y  # noqa: E402
 
@@ -116,7 +117,7 @@ def weights(tag, p):
         chain(["Spine2", "Neck", "Head"], [1.045, 1.115], p[:, 2], .03)
     elif base == "keys":
         add("Keys", one)
-    elif base == "hand":
+    elif base in ("hand", "wand"):                                 # wand: 左手に持つ物
         add(S + "Hand", one)
     elif base == "chest":
         add("Spine2", one)
@@ -429,5 +430,5 @@ if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    for nm in sys.argv[2:] or [n for n in CAST if n != "hero_tpose"]:
+    for nm in sys.argv[2:] or [n for n in CAST if n != "hero_tpose" and not CAST[n].get("draft")]:
         build(nm, CAST[nm], out)

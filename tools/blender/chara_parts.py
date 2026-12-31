@@ -289,7 +289,9 @@ def make_parts(c):
     kind = c["outfit"]
     P = hair(c["hair"], c["hair_col"], c.get("fine", False))
     m1, m2, m3 = c["cols"]                              # 主な布・差し色・ズボン
-    if kind == "hero":
+    if callable(kind):                                   # ライバルの案（chara_rival.py）
+        P += kind(c)
+    elif kind == "hero":
         P += hero_wear(c)
     elif kind == "apron":                                # 宿の女将: 長い服と前掛け
         P += [torso(bands((.215, m2), (2, m1)), .175, .97, 1.12, n=18), ring(.775, .085, .068, .018, .012, "belt", m2)]

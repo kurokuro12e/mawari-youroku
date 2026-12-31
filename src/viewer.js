@@ -45,6 +45,10 @@ scene.add(g.scene);
 const mixer = new THREE.AnimationMixer(g.scene);
 const clip = g.animations.find((c) => c.name === (q.get('anim') || 'idle'));
 if (clip) { mixer.clipAction(clip).play(); mixer.update(Number(q.get('t') || 0)); }
+// 人物を横に並べる: &with=models/a.glb,models/b.glb（間は &gap=0.8）。&pose={"骨":[x,y,z]} で、立ち方をすこし変える（配列なら人物ごと）
+const bend = (o, m) => { for (const [n, r3] of Object.entries(m || {})) { const b = o.getObjectByName('mixamorig' + n) || o.getObjectByName('mixamorig:' + n); if (b) { b.rotation.x += r3[0]; b.rotation.y += r3[1]; b.rotation.z += r3[2]; } } };
+const poses = [JSON.parse(q.get('pose') || '[]')].flat(); bend(g.scene, poses[0]);
+if (q.has('with')) { const l = q.get('with').split(','), gap = Number(q.get('gap') || 0.8); let i = 1; g.scene.position.x = -gap * l.length / 2; for (const u of l) { const w = await new GLTFLoader().loadAsync(u); dressCharacter(w.scene); const mx = new THREE.AnimationMixer(w.scene), c = w.animations.find((v) => v.name === (q.get('anim') || 'idle')); if (c) { mx.clipAction(c).play(); mx.update(Number(q.get('t') || 0) + i * 0.4); } bend(w.scene, poses[i]); w.scene.rotation.y = g.scene.rotation.y; w.scene.position.x = gap * (i++ - l.length / 2); scene.add(w.scene); } }
 let tris = 0;
 g.scene.traverse((o) => { if (o.isMesh && o.name !== 'line') tris += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; });
 window.tris = tris;
