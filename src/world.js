@@ -5,6 +5,7 @@ import { toonMaterial, addOutline, seeThrough, throughWall, heroCut, litAtNight,
 
 import { indoors, onHome, resolve as inHome } from './homes.js';
 import { onTower } from './tower.js';
+import { HOLE, onDeep } from './deep.js';
 import { RUINS, ruinNear } from './ruins.js';
 import { paintIsland } from './mapart.js';
 import { G, GRID, WATER, TOWN, TOWER, TREE, RING, CAPE, LAKE, ROCKS, MILL, FLOWER, BRIDGE, PATHS, sm, rng, streamZ, streamDist, inTown, coast, woods, ground, heightAt, shore, STAIR } from './land.js';
@@ -98,7 +99,7 @@ function paintBlades() {
 // 地図の絵。描き方は mapart.js、ここでは島の中身だけを渡す
 export const paintMap = () => paintIsland({
   G, coast, ground, water: WATER, stream: streamDist, curves, tint: (x, z) => { const w = woods(x, z); return mix([164, 222, 104], [96, 184, 88], sm(0.1, 0.6, w)); },
-  keep: [{ x: 0, z: -1, r: 25 }, { x: TREE.x, z: TREE.z, r: 9 }, { ...TOWER, r: 11 }, { ...MILL, r: 6 }, { ...CAPE, r: 8 }, { ...RING, r: 8 }, { ...ROCKS, r: 10 }, { ...LAKE, r: 22 }, ...RUINS.filter((q) => q.x < 500).map((q) => ({ x: q.x, z: q.z, r: 13 }))],
+  keep: [{ x: 0, z: -1, r: 25 }, { x: TREE.x, z: TREE.z, r: 9 }, { ...TOWER, r: 11 }, { ...MILL, r: 6 }, { ...CAPE, r: 8 }, { ...RING, r: 8 }, { ...ROCKS, r: 10 }, { ...HOLE, r: 7 }, { x: 18, z: -61, r: 15 }, { ...LAKE, r: 22 }, ...RUINS.filter((q) => q.x < 500).map((q) => ({ x: q.x, z: q.z, r: 13 }))],
   wood: (x, z, t) => { const w = woods(x, z); return w > 0.4 ? (x < 0 && z < -40 && z > -125 ? (t < 0.45 ? 'pine' : 'deep') : z < -125 ? (t < 0.75 ? 'pine' : 'deep') : t < 0.6 ? 'round' : 'deep') : t < 0.035 ? 'round' : null; },
   extra(g, X, Z, k, r) {
     flowers(g, r, X, Z, k * 1.5, FLOWER.x, FLOWER.z, 9, 90); flowers(g, r, X, Z, k * 1.3, -44, -18, 8, 26); flowers(g, r, X, Z, k * 1.3, 70, -40, 8, 26);
@@ -287,7 +288,8 @@ export class World {
     this.dock(PIERS[0]);
     for (const [x, z, s, q] of [[0, 0, 3.4, 0], [6.5, 3, 2.3, 1.4], [-6, 3.6, 2.5, 2.6], [2.5, -6.5, 2.1, 4], [-5, -5, 1.7, 5]]) this.one('boulder', ROCKS.x + x, ROCKS.z + z, { round: 1.12 * s, s, r: q, line: 2.4 });
     const r = rng(5), T = [[], []], bushes = [], rocks = [], fr = [], fw = [], gr = [], cells = new Map();
-    const spots = [[TOWER, 11], [MILL, 6], [FLOWER, 7.5], [{ x: -24, z: -63 }, 4.8], [{ x: 0, z: 47 }, 6], [RING, 9], [TREE, 8], [CAPE, 7], [ROCKS, 13], ...RUINS.map((q) => [q, 13.5])];
+    this.hole = new THREE.Group(); this.hole.position.set(HOLE.x, ground(HOLE.x, HOLE.z), HOLE.z); this.hole.visible = false; this.scene.add(this.hole); { const m = this.one('dp_mouth', HOLE.x, HOLE.z); for (const [x, z, q] of [[0, -1.1, 1.7], [-2.0, 0.4, 1], [2.0, 0.4, 1]]) this.rounds.push({ x: HOLE.x + x, z: HOLE.z + z, r: q }); this.hole.add(m); m.position.set(0, 0, 0); if (this.a.glow_mouth) { this.holeGlow = new THREE.Mesh(this.a.glow_mouth, new THREE.MeshBasicMaterial({ color: 0xffc83a })); this.hole.add(this.holeGlow); } }   // 立ち岩の、金のひび
+    const spots = [[{ x: 18, z: -61 }, 16], [{ x: 18, z: -43 }, 10], [{ ...HOLE, z: HOLE.z + 4 }, 11], [TOWER, 11], [MILL, 6], [FLOWER, 7.5], [{ x: -24, z: -63 }, 4.8], [{ x: 0, z: 47 }, 6], [RING, 9], [TREE, 8], [CAPE, 7], [ROCKS, 13], ...RUINS.map((q) => [q, 13.5])];
     const free = (x, z, m) => ground(x, z) > 0.02 && coast(x, z) > 9 && streamDist(x, z) > 3.8 && spots.every(([p, d]) => Math.hypot(x - p.x, z - p.z) > d) && pathDist(x, z) > m;
     const key = (x, z) => Math.floor(x / 5) * 1000 + Math.floor(z / 5);
     const roomy = (x, z, d) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const o of cells.get(key(x + a * 5, z + b * 5)) || []) if ((o.x - x) ** 2 + (o.z - z) ** 2 < d * d) return false; return true; };
@@ -371,7 +373,7 @@ export class World {
   }
   resolve(p, r = 0.36) {
     if (onHome(p.x)) return inHome(p, r);
-    if (onTower(p.x)) return this.tower ? this.tower.resolve(p, r) : p;
+    if (onDeep(p.x)) return this.deep ? this.deep.resolve(p, r) : p; if (onTower(p.x)) return this.tower ? this.tower.resolve(p, r) : p;
     for (let k = 0; k < 2; k++) {
       for (const c of this.around(p.x, p.z)) {
         if (c.tower && Math.abs(p.x - STAIR.x) < STAIR.w && p.z > STAIR.door - 1) continue;      // 階段の上は通れる

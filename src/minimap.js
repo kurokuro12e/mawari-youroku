@@ -4,10 +4,11 @@ import { G, MARKS } from './land.js';
 import { FLOORS, floorAt, onTower, TX } from './tower.js';
 import { HX, homeAt, indoors, onHome } from './homes.js';
 import { IG, LANDS, OX, onIsle } from './isle.js';
+import { CX, onDeep } from './deep.js';
 import { SEA, landmark, seaTile } from './mapart.js';
 // 今いる島の、地図のまん中と広さ
-const area = (x, z) => (onHome(x) ? { G: { x0: HX - 7, z0: homeAt(x, z).z - 7 }, cx: HX, cz: homeAt(x, z).z, size: 11, k: 48, tower: true, home: true, isle: false } : onTower(x) ? { G: { x0: TX - 20, z0: floorAt(x, z).z - 20 }, cx: TX, cz: floorAt(x, z).z, size: 34, k: 16, tower: true, isle: false } : onIsle(x) ? { G: IG, cx: OX, cz: 0, size: 166, isle: true } : { G, cx: 0, cz: -66, size: 252, isle: false });
-const here = (m, a) => !a.tower && !!m.isle === a.isle, same = (o, a) => indoors(o.x) === !!a.tower && onHome(o.x) === !!a.home && onIsle(o.x) === a.isle && (!a.tower || Math.abs(o.z - a.cz) < 30);
+const area = (x, z) => (onHome(x) ? { G: { x0: HX - 7, z0: homeAt(x, z).z - 7 }, cx: HX, cz: homeAt(x, z).z, size: 11, k: 48, tower: true, home: true, isle: false } : onDeep(x) ? { G: { x0: CX - 75, z0: -75 }, cx: CX, cz: 0, size: 146, k: 8, tower: true, deep: true, isle: false } : onTower(x) ? { G: { x0: TX - 20, z0: floorAt(x, z).z - 20 }, cx: TX, cz: floorAt(x, z).z, size: 34, k: 16, tower: true, isle: false } : onIsle(x) ? { G: IG, cx: OX, cz: 0, size: 166, isle: true } : { G, cx: 0, cz: -66, size: 252, isle: false });
+const here = (m, a) => !a.tower && !!m.isle === a.isle, same = (o, a) => indoors(o.x) === !!a.tower && onHome(o.x) === !!a.home && onIsle(o.x) === a.isle && (!a.tower || onDeep(o.x) === !!a.deep && Math.abs(o.z - a.cz) < (a.deep ? 80 : 30));
 
 const INK = '#2a1626', K = 7;                                      // K = 地図の絵の細かさ（1mあたり）
 const badge = { town: '#e2573f', tower: '#6a56b8', tree: '#1f8a4c', ring: '#8a7d9c', light: '#1f8f98', lake: '#2f7fd0', rocks: '#7d7a94', mill: '#c07a35', flower: '#e0609a', port: '#2f7fd0', port2: '#2f7fd0', yashiro: '#e07a1e', kumoi: '#d99a12', haguruma: '#4a4f86', ...Object.fromEntries(LANDS.map((l) => [l.id, l.badge])) };
@@ -51,7 +52,7 @@ export function zoomLook(p, on = look.k === 1) { look.k = on ? MORE : 1; look.x 
 export function dragLook(c, px, dx, dy) { const f = frame(c.getBoundingClientRect(), { x: px, z: look.z }, true, 1); look.x -= dx / f.sc; look.z -= dy / f.sc; }
 // 画面のどこに、どの大きさで島をのせるか
 function frame(b, p, big, u) {
-  const A = area(p.x, p.z), W = b.width * u, H = b.height * u; if (!big) return { A, sc: W / (A.home ? 13 : A.tower ? 26 : 62), ox: A.home ? A.cx : p.x, oz: A.home ? A.cz + 0.1 : p.z, cx: W / 2, cy: H / 2 };   // 小さい地図は横62m分
+  const A = area(p.x, p.z), W = b.width * u, H = b.height * u; if (!big) return { A, sc: W / (A.home ? 13 : A.deep ? 46 : A.tower ? 26 : 62), ox: A.home ? A.cx : p.x, oz: A.home ? A.cz + 0.1 : p.z, cx: W / 2, cy: H / 2 };   // 小さい地図は横62m分
   const head = HEAD + look.top, room = H - (head + FOOT + look.bot) * u, fit = Math.min(W / A.size, room / A.size), sc = fit * look.k, cy = head * u + room / 2; if (look.k === 1) return { A, sc, ox: A.cx, oz: A.cz, cx: W / 2, cy };
   const hx = Math.max(0, A.size / 2 - W / 2 / sc), hz = Math.max(0, A.size / 2 - room / 2 / sc); look.x = Math.min(A.cx + hx, Math.max(A.cx - hx, look.x)); look.z = Math.min(A.cz + hz, Math.max(A.cz - hz, look.z)); return { A, sc, ox: look.x, oz: look.z, cx: W / 2, cy };
 }
@@ -95,7 +96,7 @@ function clock(g, m, u) {                                          // 左上に�
 // 大きい地図の見出しと、しるしの説明
 function legend(g, m, A, W, H, u) {
   const text = (t, x, y, size, col, al = 'left') => { g.font = `900 ${size * u}px Mawari, sans-serif`; g.textAlign = al; g.fillStyle = col; g.fillText(t, x, y); }, top = look.top * u;
-  g.fillStyle = '#1d1b45'; g.fillRect(0, 0, W, 46 * u + top); g.fillStyle = '#f2b638'; g.fillRect(0, 46 * u + top, W, 3 * u); text(A.tower ? '六灯の塔' : A.isle ? '五彩の島' : 'めぐり島', 48 * u, 30 * u + top, 20, '#fff8e4'); text(`いま　${m.area || ''}`, W - 14 * u, 29 * u + top, 13, '#ffe25a', 'right');
+  g.fillStyle = '#1d1b45'; g.fillRect(0, 0, W, 46 * u + top); g.fillStyle = '#f2b638'; g.fillRect(0, 46 * u + top, W, 3 * u); text(A.deep ? 'あわいの大空洞' : A.tower ? '六灯の塔' : A.isle ? '五彩の島' : 'めぐり島', 48 * u, 30 * u + top, 20, '#fff8e4'); text(`いま　${m.area || ''}`, W - 14 * u, 29 * u + top, 13, '#ffe25a', 'right');
   const y0 = H - (118 + look.bot) * u; g.fillStyle = '#1d1b45'; g.fillRect(0, y0, W, H - y0); g.fillStyle = '#f2b638'; g.fillRect(0, y0 - 3 * u, W, 3 * u);
   let x = 26 * u; const y = y0 + 21 * u; if (m.goals.some((o) => same(o, A))) { star(g, x, y, 8 * u, 0); text('もくてき', x + 13 * u, y + 5 * u, 12, '#fff'); x += 84 * u; }
   if (!A.tower) for (const [c, n] of DOTS) { g.fillStyle = c; g.strokeStyle = '#fff'; g.lineWidth = 1.6 * u; g.beginPath(); g.arc(x, y, 5 * u, 0, 7); g.fill(); g.stroke(); text(n, x + 10 * u, y + 5 * u, 12, '#fff'); x += (24 + n.length * 12) * u; }

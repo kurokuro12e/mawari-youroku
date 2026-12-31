@@ -1,4 +1,4 @@
-"""町と草原の建物・小物を作る。python world_build.py 出力.glb [ruins|tower|home]（ruins は遺跡だけ、tower は六灯の塔の中だけ、home は家の中だけ）
+"""町と草原の建物・小物を作る。python world_build.py 出力.glb [ruins|tower|home|deep]（ruins は遺跡だけ、tower は六灯の塔の中だけ、home は家の中だけ）
 1つの部品＝1メッシュ（頂点の色つき）。角は必ず丸め、単純な形とはっきりした色分けにする。"""
 import json
 import sys
@@ -732,6 +732,9 @@ village.setup(globals())
 import home  # noqa: E402
 
 home.setup(globals())
+import deep  # noqa: E402
+
+deep.setup(globals())
 
 
 def main(path, only=None):
@@ -739,7 +742,7 @@ def main(path, only=None):
     w = Writer()
     mat = w.material("toon", pbrMetallicRoughness={"metallicFactor": 0, "roughnessFactor": 1})
     for name, f in ASSETS.items():
-        if (f.__module__ if f.__module__ in ("ruins", "tower", "home") else None) != only:
+        if (f.__module__ if f.__module__ in ("ruins", "tower", "home", "deep") else None) != only:
             continue
         a = Asm(name)
         f(a)

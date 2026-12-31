@@ -5,31 +5,39 @@ import { Youkai, ready } from './youkai.js';
 import { heightAt } from './world.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const SIZE = 2.0, OUT = 6.4, HIT_AT = 4.0, KISS = 4.15, ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const SIZE = 2.0, OUT = 5.7, HIT_AT = 4.0, KISS = 4.15, ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const DUEL = ['n-h', 'n-j', 'n-k', 'n-l1', 'n-l2', 'n-l3', 'n-l4', 'n-m', 'n-n', 'n-o'], CAST = { duel: 2, shade: 2, calm: 3, rise: 3, held: 3 }, LORD = { z: -8.2, size: 2.75, deep: 11 };
 export const RIFT = { x: 18, z: -61 };                                // ふたつの主が ぶつかる所
 export class Giants {
   constructor(scene, boom) { this.scene = scene; this.boom = boom; this.key = null; this.list = []; this.t = 0; this.shot = null; this.form = 0; }
   // だれを、どう立たせるか
-  want(q) { if (this.shot) return this.shot; if (!q) return null; if (q.id === 'n-h' || q.boss === 'taisho') return 'duel'; if (q.id === 'n-end') return 'calm'; return q.kind === 'boss' && FOES[q.boss].season ? q.boss : null; }
+  want(q) { if (this.shot) return this.shot; if (!q) return null; if (DUEL.includes(q.id)) return 'duel'; if (q.boss === 'taisho') return 'held'; if (q.id === 'n-end') return 'calm'; return q.kind === 'boss' && FOES[q.boss].season ? q.boss : null; }
   clear() { for (const y of this.list) { this.scene.remove(y.obj); y.sleep(); } this.list = []; this.key = null; }
   make(key, q) {
-    this.clear(); ready(key === 'duel' || key === 'calm' || key === 'shade' ? ['enten', 'touten'] : [FOES[key].of]); this.key = key; this.t = 0; const two = key === 'duel' || key === 'calm' || key === 'shade';
-    this.list = (two ? ['enten', 'touten'] : [FOES[key].of]).map((id) => { const y = new Youkai(id, 0, false); y.plain = true; y.obj.scale.setScalar(SIZE); if (key === 'shade') y.shade(id === 'enten' ? 0xff6a1e : 0x8fd8ff, id === 'enten' ? 0xffd23a : 0xdff6ff); y.wake(); this.scene.add(y.obj); return y; });
+    const two = CAST[key], who = two ? ['enten', 'touten', 'kouten'].slice(0, two) : [FOES[key].of]; this.clear(); ready(who); this.key = key; this.t = 0; if (key === 'held') this.form = 1;
+    this.list = who.map((id) => { const y = new Youkai(id, 0, false); y.plain = true; y.obj.scale.setScalar(id === 'kouten' ? LORD.size : SIZE); if (key === 'shade') y.shade(id === 'enten' ? 0xff6a1e : 0x8fd8ff, id === 'enten' ? 0xffd23a : 0xdff6ff); y.wake(); this.scene.add(y.obj); return y; });
     if (!two) this.at = { x: q.x, z: q.z }; this.pose(0);
   }
+  // 大地の主。k: 0=地の底 1=地上。せり上がる間は、まわりの土もふるえる
+  lord(dt, k) { const y = this.list[2], z = RIFT.z + LORD.z; if (!y) return; y.obj.visible = k > 0.001; y.obj.position.set(RIFT.x + (k < 1 ? Math.sin(this.t * 47) * 0.05 : 0), heightAt(RIFT.x, z) - LORD.deep * (1 - k), z); y.obj.rotation.y = 0; y.update(dt); }
   pose(dt) {
-    if (this.key === 'duel') {                                         // にらみ合い、かけ寄って、角でぶつかる
+    const up = this.key === 'held' ? 1 : this.key === 'rise' && this.up != null ? ease(0.1, 2.6, this.t - this.up) : 0;
+    if (up > 0) {                                                      // 大地の主があらわれると、ふたつの主は とびのいて、動きを止める
+      this.t += dt; this.list.slice(0, 2).forEach((y, i) => { const s = i ? 1 : -1, x = RIFT.x + s * (HIT_AT + 1.7 * Math.min(1, up * 1.6)); y.obj.position.set(x, heightAt(x, RIFT.z), RIFT.z); y.obj.rotation.y = -s * (Math.PI / 2 + 0.75 * up); y.move = up < 0.6 ? 1 : 0; if (y.form !== this.form) y.setForm(this.form); y.update(dt * (up < 1 ? 1 : 0.35)); });
+      this.lord(dt, up); if (this.key === 'rise' && up >= 1 && !this.roar) { this.roar = true; this.list[2].cheer(); this.boom?.(RIFT); } return;
+    }
+    if (this.key === 'duel' || this.key === 'rise') { this.roar = false; if (this.list[2]) this.list[2].obj.visible = false;                                         // にらみ合い、かけ寄って、角でぶつかる
       const t = (this.t += dt) % 4.2, was = t - dt, rush = ease(1.7, 2.12, t), back = ease(2.95, 4.0, t), d = OUT - (OUT - HIT_AT) * rush * (1 - back), push = t > 2.1 && t < 2.95 ? Math.sin(t * 38) * 0.07 : 0;
       if (was < 1.62 && t >= 1.62) for (const y of this.list) { y.goal.set(0, 0, 1.4); y.attack(); } if (was < 2.12 && t >= 2.12) this.boom?.(RIFT);
-      this.list.forEach((y, i) => { const s = i ? 1 : -1, x = RIFT.x + s * d + push; y.obj.position.set(x, heightAt(x, RIFT.z), RIFT.z); y.obj.rotation.y = -s * Math.PI / 2; y.move = (t > 1.68 && t < 2.1) || t > 2.95 ? 1 : 0; if (y.form !== this.form) y.setForm(this.form); y.update(dt); });
+      this.list.slice(0, 2).forEach((y, i) => { const s = i ? 1 : -1, x = RIFT.x + s * d + push; y.obj.position.set(x, heightAt(x, RIFT.z), RIFT.z); y.obj.rotation.y = -s * Math.PI / 2; y.move = (t > 1.68 && t < 2.1) || t > 2.95 ? 1 : 0; if (y.form !== this.form) y.setForm(this.form); y.update(dt); });
     } else if (this.key === 'calm') {
-      this.t += dt; this.list.forEach((y, i) => { const s = i ? 1 : -1, x = RIFT.x + s * (OUT - (OUT - KISS) * ease(0, 2.4, this.t)); y.obj.position.set(x, heightAt(x, RIFT.z), RIFT.z); y.obj.rotation.y = -s * Math.PI / 2; y.move = this.t < 2.2 ? 0.5 : 0; y.update(dt * 0.8); });
+      this.t += dt; this.lord(dt, 1); this.list.slice(0, 2).forEach((y, i) => { const s = i ? 1 : -1, x = RIFT.x + s * (OUT - (OUT - KISS) * ease(0, 2.4, this.t)); y.obj.position.set(x, heightAt(x, RIFT.z), RIFT.z); y.obj.rotation.y = -s * Math.PI / 2; y.move = this.t < 2.2 ? 0.5 : 0; y.update(dt * 0.8); });
     } else if (this.key === 'shade') {                                 // 空にうかぶ、ふたつの影。里の屋根のむこうに そびえる
       this.t += dt; this.list.forEach((y, i) => { const s = i ? 1 : -1, k = ease(0, 1.6, this.t - (this.seen?.[i] ?? 1e9)); y.obj.visible = k > 0.01; y.obj.scale.setScalar(4.7); y.obj.position.set(s * 7.4, 10.5 + 2.2 * k + 0.3 * Math.sin(this.t * 0.8 + i * 2), -62); y.obj.rotation.y = -s * 0.5; y.veil(k * 0.96, k); y.update(dt * 0.35); });
     } else { const y = this.list[0], { x, z } = this.at; y.obj.position.set(x, heightAt(x, z), z); if (this.hero) y.obj.rotation.y = Math.atan2(this.hero.x - x, this.hero.z - z); y.update(dt); }
   }
   update(dt, q, hero) {
-    const k = this.want(q), p = k === 'duel' || k === 'calm' ? RIFT : q; this.hero = hero; const far = k && k !== 'shade' && Math.hypot(p.x - hero.x, p.z - hero.z) > 74;
+    const k = this.want(q), p = CAST[k] ? RIFT : q; this.hero = hero; const far = k && k !== 'shade' && Math.hypot(p.x - hero.x, p.z - hero.z) > 74;
     if (!k || far) { if (this.key) this.clear(); return; } if (this.key !== k) this.make(k, q); this.pose(dt);
   }
 }
@@ -42,7 +50,8 @@ export function snowmen(mat) {
 // 場面のカメラ。L=見る所、E=目の場所、t=秒
 export const VIEWS = {
   omen: (L, E, t) => { L.set(0, 9.5 + 0.3 * t, -30); E.set(Math.sin(t * 0.12) * 1.2, 2.4, 14.5 - 0.12 * Math.min(12, t)); },
-  clash: (L, E, t) => { const a = 0.5 - 0.09 * Math.min(9, t), d = 17 - 0.35 * Math.min(9, t), y = heightAt(RIFT.x, RIFT.z); L.set(RIFT.x, y + 3.3, RIFT.z); E.set(RIFT.x + Math.sin(a) * d, y + 3.0 + 0.16 * t, RIFT.z + Math.cos(a) * d); },
-  haru: (L, E, t) => { const a = -0.42 + 0.06 * Math.min(9, t), d = 15.5 - 0.3 * Math.min(12, t), y = heightAt(RIFT.x, RIFT.z); L.set(RIFT.x, y + 3.5, RIFT.z); E.set(RIFT.x + Math.sin(a) * d, y + 2.6, RIFT.z + Math.cos(a) * d); },
+  clash: (L, E, t) => { const a = 0.92 - 0.05 * Math.min(9, t), d = 26 - 0.45 * Math.min(12, t), y = heightAt(RIFT.x, RIFT.z); L.set(RIFT.x, y + 2.2, RIFT.z); E.set(RIFT.x + Math.sin(a) * d, y + 6.6 - 0.14 * Math.min(12, t), RIFT.z + Math.cos(a) * d); },
+  rise: (L, E, t) => { const k = Math.min(1, t / 14), y = heightAt(RIFT.x, RIFT.z); L.set(RIFT.x, y + 3.6 + 1.2 * k, RIFT.z - 4); E.set(RIFT.x + 4 - 3.4 * k, y + 5.4 - k, RIFT.z + 29 - 5 * k); },
+  haru: (L, E, t) => { const a = -0.42 + 0.06 * Math.min(9, t), d = 27 - 0.4 * Math.min(12, t), y = heightAt(RIFT.x, RIFT.z); L.set(RIFT.x, y + 4.2, RIFT.z - 3); E.set(RIFT.x + Math.sin(a) * d, y + 5.6, RIFT.z + Math.cos(a) * d); },
 };
 export const HARU = VIEWS.haru;

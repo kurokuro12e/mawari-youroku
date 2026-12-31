@@ -82,7 +82,7 @@ export class Stage {
     this.theme = theme; this.mood = null; this.moodK = 0; this.season();
     this.plain.visible = !theme; if (this.arena) this.arena.obj.visible = !!theme;
     const [a, b, c, d] = LIGHT[theme || 'field'], [key, hemi] = this.lights; key.color.set(a); key.intensity = b; hemi.color.set(c); hemi.intensity = d;
-    const o = theme && !['tower', ...HIGH].includes(theme) ? this.air : null, back = this.arena?.own[0]; if (back) back.material.color.set(o ? o.tint : 0xffffff);      // 外の戦いは、時刻の色にそまる
+    const o = theme && !['tower', 'deep', ...HIGH].includes(theme) ? this.air : null, back = this.arena?.own[0]; if (back) back.material.color.set(o ? o.tint : 0xffffff);      // 外の戦いは、時刻の色にそまる
     if (o?.n) { const n = o.n * 0.75; key.color.lerp(tone.set(o.key), n); key.intensity += (o.k * 1.2 - b) * n; hemi.color.lerp(tone.set(o.hemi), n); hemi.intensity += (o.h * 1.15 - d) * n; }
   }
   // 舞台の季節。mood: 大暑・大寒の姿でいる間だけ、空と ふる物が変わる

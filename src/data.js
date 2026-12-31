@@ -182,9 +182,9 @@ export const LEGENDS = [{ group: '大地の三獣', yet: { gouga: 'グハハ、�
 { group: 'からくり四機', yet: { hizan: 'キィン……。いい太刀すじだ。もうひと勝負、あずけておく。', koga: 'グルル……。強いな。だが、まだ しっぽはふらん。', itoguri: 'カタ……。糸が、一本だけ ほどけたわ。続きは、またね。', hizuchi: 'ジジッ……。火が、よわまっちまった。たきつけて、また来な！', quadra: 'ギ、ギギ……。損傷、確認。……マダ……止マラ、ナイ……！' }, calm: '赤い光が、すうっと しずまっていく……。', bells: '四本', sky: '歯車のまわる音がひびき、赤い一つ目が、やみの中で光る！', id: 'quadra', need: ['hizan', 'koga', 'itoguri', 'hizuchi'], rage: '歯車の遺跡', where: { hizan: '見晴らしの丘', koga: 'みさきの灯台', itoguri: '千年樹', hizuchi: '花の丘' },
   meet: { hizan: 'キィィン！ この丘の風は、おれの刃で切りきざむ！', koga: 'グルルル……。だれだ。ここから先は、とおさん！', itoguri: 'カタ、カタ……。わたしの糸に、かかったわね。', hizuchi: 'ジジジ……。おう、近よると、やけどするぜ！', quadra: 'ギ、ギギ……。敵影、確認。斬ル……斬ル……！' } }];
 // 季節の主。レジェンドとは別の、対の2体。本編の「ふたつの空」のあと、それぞれの野で待っている
-export const SEASON = { c: '#ffb06a', group: '季節の主', id: 'season', need: ['enten', 'touten'], where: { enten: '夏の野（島の西）', touten: '冬の野（島の東）' },
-  meet: { enten: 'ゴゴゴ……。おお、めぐり手か。角がうずいておった。ひと汗、かいていけ！', touten: '……足音で、わかった。よく来た。すこし、体を あたためてゆくか。' },
-  yet: { enten: 'ガハハ！ いい汗だ！ だが、夏の盛りは まだこれからよ。また来い！', touten: '……見事だ。だが、雪は いそぐと とける。また、おいで。' } };
+export const SEASON = { c: '#ffb06a', group: '季節の主', id: 'season', need: ['enten', 'touten', 'kouten'], where: { enten: '夏の野（島の西）', touten: '冬の野（島の東）', kouten: 'あわいの大空洞（立ち岩の下）' },
+  meet: { enten: 'ゴゴゴ……。おお、めぐり手か。角がうずいておった。ひと汗、かいていけ！', touten: '……足音で、わかった。よく来た。すこし、体を あたためてゆくか。', kouten: 'ズズズ……。……四つの灯りが、よく見える。さあ、その足で しっかり立て。おまえの重さを、大地に見せよ。' },
+  yet: { enten: 'ガハハ！ いい汗だ！ だが、夏の盛りは まだこれからよ。また来い！', touten: '……見事だ。だが、雪は いそぐと とける。また、おいで。', kouten: '……よい 踏みごたえだ。大地は、にげぬ。いつでも、また おりてこい。' } };
 export const LEGEND = LEGENDS[0], legendOf = (id) => [...LEGENDS, SEASON].find((l) => l.id === id || l.need.includes(id));
 export const FOES = {
   shamo: { name: 'ホムラシャモ', rank: 'A', guard: true, lv: 14, hp: 2000, atk: 38, def: 6, spd: 0.9, exp: 75, gold: 120, drop: ['kizu', 1], big: ['slam', 'slam', 'lock'], curse: 0 },
@@ -238,6 +238,7 @@ export const FOES = {
   fuyu: { of: 'touten', form: 0, name: '冬の主', rank: 'SS', boss: true, season: true, lv: 25, hp: 8600, atk: 62, def: 17, spd: 0.85, exp: 360, gold: 380, drop: ['kizu', 1], big: ['fog', 'slam', 'still', 'lock'], curse: 0.12, call: [[0.62, 'kakiguma', 'kakiguma2']], big2: ['still', 'fog', 'twin', 'lock'], cry: 'シズカニ、ネムレ……。' },
   // ぶつかり合って、いちばん深い姿になった2体。夏をしずめると、冬が前に出る
   taisho: { of: 'enten', form: 1, name: '夏の主・大暑', rank: 'SS', boss: true, season: true, peak: true, lv: 27, hp: 6400, atk: 74, def: 17, spd: 1, exp: 260, gold: 300, drop: ['kizu', 1], big: ['slam', 'charge', 'twin', 'lock'], curse: 0.05, next: 'daikan', turn: { word: '大寒', arena: 'winter', say: 'こんどは、冬の主だ！ しずめて、思い出させよう！' } },
+  awai: { of: 'kouten', form: 0, name: '大地の主', rank: 'SS', boss: true, season: true, lv: 26, hp: 10600, atk: 72, def: 20, spd: 0.82, exp: 420, gold: 420, drop: ['kizu', 2], big: ['slam', 'still', 'twin', 'lock'], curse: 0, big2: ['slam', 'swap', 'twin', 'still'], cry: 'ソノ手デ、ツナイデ ミセヨ……！' },
   daikan: { of: 'touten', form: 1, name: '冬の主・大寒', rank: 'SS', boss: true, season: true, peak: true, lv: 27, hp: 6800, atk: 72, def: 19, spd: 0.9, exp: 260, gold: 300, drop: ['kizu', 1], big: ['fog', 'still', 'twin', 'swap'], curse: 0.12 },
   wasure: { name: 'ワスレ', rank: 'SS', boss: true, lv: 33, hp: 12500, atk: 122, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['fog', 'lock', 'slam', 'fog', 'lock', 'twin'], curse: 0.3, call: [[0.8, 'kakiguma2', 'denchi2'], [0.54, 'raizuku', 'koga'], [0.27, 'tenshou']], keys: true, strong: 1.45, cry: '鍵ヨ、ヒラケ', next: 'wasure2' },
   // 第2形態。手が本体を守り、大技も「むき・まつ・わざ」で切りぬける物に変わる
@@ -318,6 +319,7 @@ export const SPAWNS = [
   // 季節の主。本編で しずめたあとに
   { id: 'n1', kind: 'enten', x: -68, z: -28, guard: true, season: true, move: 'roam', foes: ['enten'] },
   { id: 'n2', kind: 'touten', x: 42, z: -16, guard: true, season: true, move: 'roam', foes: ['touten'] },
+  { id: 'n3', kind: 'kouten', x: -1500, z: -53, guard: true, season: true, move: 'roam', foes: ['kouten'] },
   // 7系統。それぞれ、ふんいきの合う場所に
   { id: 'b1', kind: 'kazekomori', x: -22, z: -52, move: 'flee', foes: ['kazekomori'] },
   { id: 'b2', kind: 'kazekomori', x: -78, z: -20, move: 'chase', foes: ['kazekomori', 'kazekomori'] },

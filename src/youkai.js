@@ -112,6 +112,7 @@ export class Youkai {
   // 正体のわからない影にする。体は黒く、目だけ光る。veil で、体と目のこさを変える
   rust() { this.plain = true; this.sh = { body: rustMaterial(), eye: new THREE.MeshBasicMaterial({ color: 0xffc83a }), rust: true }; this.cloak(); return this; }                 // さびに のまれた姿
   shade(rim, eye, base = 0) { this.sh = { body: shadeMaterial(rim, base), eye: new THREE.MeshBasicMaterial({ color: eye, transparent: true }) }; this.cloak(); }
+  unshade() { this.sh = null; this.sleep().wake(); }
   cloak() { if (!this.sh || !this.body) return; this.obj.traverse((m) => { if (m.name === 'line') m.visible = !!this.sh.rust; else if (m.isMesh) { m.material = this.sh.body; m.castShadow = !!this.sh.rust; } }); this.eye?.traverse((m) => { if (m.isMesh && m.name !== 'line') m.material = this.sh.eye; }); }
   veil(body, eye) { this.sh.body.opacity = body; this.sh.eye.opacity = eye; }
   // 攻撃と必殺技。goal=相手の場所（自分から見て）、from=と中から始める時刻
