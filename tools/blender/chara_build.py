@@ -1,6 +1,6 @@
-"""VRoid Studioの土台（作者のVRM）から、ゲーム用の人型キャラを作る。
-使い方: python chara_build.py 土台.vrm 出力フォルダ [名前...]
-土台から使うもの: 顔・耳・首・手の形と骨の考え方。髪・服・装備・目の絵はここで作る。"""
+"""ゲーム用の人型キャラを作る。形はすべてオリジナル（外から持ってきたモデルは使わない）。
+使い方: python chara_build.py 出力フォルダ [名前...]
+顔・首・手は chara_body.py、髪・服・装備は chara_parts.py、目と口の絵は chara_face.py。"""
 import sys
 from pathlib import Path
 
@@ -8,10 +8,11 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
+from chara_body import body_skin  # noqa: E402
 from chara_face import draw_face  # noqa: E402
 from chara_parts import CAST, make_parts  # noqa: E402
 from geo import A, nrm, sm  # noqa: E402
-from glb import Glb, Writer, to_y, to_z  # noqa: E402
+from glb import Writer, to_y  # noqa: E402
 
 # ---------------------------------------------------------------- 骨（約4.3頭身に組み直した位置）
 J = {
@@ -27,53 +28,6 @@ for s, n in ((1, "Left"), (-1, "Right")):
 NAMES = list(J)
 IDX = {n: i for i, n in enumerate(NAMES)}
 POS = {n: A(p, float) for n, (_, p) in J.items()}
-HEAD_K = A([1.16, 1.16, 1.16])           # 顔がつぶれないよう、縦・横・奥行きは必ず同じ倍率にする
-HAND_K = 1.12
-
-
-# ---------------------------------------------------------------- 土台の読み込み
-def load_base(path):
-    g = Glb(path)
-    sk = g.j["skins"][0]
-    ib = g.acc(sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
-    names = [g.j["nodes"][i]["name"] for i in sk["joints"]]
-    bind = {n: to_z(np.linalg.inv(m)[:3, 3]) for n, m in zip(names, ib)}
-    out = {"bind": bind}
-
-    def prim(mesh, k, morph=None):
-        p = g.j["meshes"][mesh]["primitives"][k]
-        P = to_z(g.acc(p["attributes"]["POSITION"]).astype(float))
-        for i, w in (morph or {}).items():
-            P = P + w * to_z(g.acc(p["targets"][i]["POSITION"]).astype(float))
-        T = g.acc(p["indices"]).reshape(-1, 3).astype(int)
-        jn, wt = g.acc(p["attributes"]["JOINTS_0"]).astype(int), g.acc(p["attributes"]["WEIGHTS_0"]).astype(float)
-        return P, T, jn, wt, names
-    out["face"] = prim(0, 3, {13: 1.0})          # 13 = 目を閉じた形。目は上に描くので穴をふさぐ
-    out["body"] = prim(1, 0)
-    return out
-
-
-def head_map(b, p):
-    q = POS["Head"] + (p - b["bind"]["J_Bip_C_Head"]) * HEAD_K
-    x, y, z = q[..., 0].copy(), q[..., 1], q[..., 2].copy()
-    low = sm(1.160, 1.105, z) * sm(.0, -.05, y)
-    q[..., 0] = x * (1 + .15 * low + .035 * np.exp(-((z - 1.175) / .030) ** 2) * sm(.02, -.04, y))      # あご先とほおを丸く。顔の縦横比は変えない
-    q[..., 1] = y + .016 * sm(1.112, 1.084, z) * sm(-.03, -.07, y)                                      # 横から見たあご先も、角を落として丸く
-    q[..., 2] = z + .005 * low * np.exp(-(x / .026) ** 2)                                             # とがったあごの先端だけ引っこめる
-    return q
-
-
-def compact(P, T, *extra):
-    u, inv = np.unique(T, return_inverse=True)
-    return (P[u], inv.reshape(-1, 3), *[e[u] for e in extra])
-
-
-def weld(P, T, tol=1e-4):
-    k = np.round(P / tol).astype(np.int64)
-    _, first, inv = np.unique(k, axis=0, return_index=True, return_inverse=True)
-    T = inv.reshape(-1)[T]
-    T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
-    return P[first], T, first
 
 
 def vnormals(P, T):
@@ -108,58 +62,6 @@ def bl_apply(ob, *mods):
     ev.to_mesh_clear()
     bpy.data.objects.remove(ob)
     return P.reshape(-1, 3), T.reshape(-1, 3)
-
-
-def base_skin(b, fine=False):
-    """顔・頭・首・手。[(P, T, tag)]"""
-    out = []
-    P, T, *_ = b["face"]
-    P, T, _ = weld(*compact(P, T))
-    P = head_map(b, P)
-    if fine:                                                       # 近くで見る顔は間引かず、ほお・あごの線を細かくしてならす
-        P, T = bl_apply(bl_mesh(P, T), ("SUBSURF", {"levels": 1, "render_levels": 1}), ("SMOOTH", {"factor": .5, "iterations": 3}))
-        P, T = bl_apply(bl_mesh(P, T), ("DECIMATE", {"ratio": min(1, 3400 / len(T)), "use_symmetry": True, "symmetry_axis": "X"}))
-    else:
-        P, T = bl_apply(bl_mesh(P, T), ("DECIMATE", {"ratio": .42, "use_symmetry": True, "symmetry_axis": "X"}))
-    out.append((P, T, "face"))
-    P, T, jn, wt, names = b["body"]
-    c = P[T].mean(1)
-    Q, U, _ = weld(*compact(P, T[(c[:, 2] > 1.195) & (np.abs(c[:, 0]) < .075)]))              # 首と後頭部
-    k = sm(1.225, 1.285, Q[:, 2])[:, None]
-    neck = POS["Neck"] + (Q - b["bind"]["J_Bip_C_Neck"]) * [.92, .92, 1.0]
-    hd = head_map(b, Q)
-    c0 = A([0, .0, 1.270])
-    hd = c0 + (hd - c0) * (1 - .09 * sm(1.17, 1.24, hd[:, 2:3]))      # 頭の骨は髪の下に収める
-    Q2, U2 = bl_apply(bl_mesh(neck * (1 - k) + hd * k, U), ("DECIMATE", {"ratio": .45}))
-    out.append((Q2, U2, "neck"))
-    # 手: 指を軽く曲げてから、大きめにする
-    B = b["bind"]
-    for s, side in ((1, "L"), (-1, "R")):
-        sel = T[(c[:, 0] * s > .468)]
-        Q, U, jj, ww = compact(P, sel, jn, wt)
-        acc = np.zeros_like(Q)
-        W = np.zeros(len(Q))
-        for col in range(4):
-            for ji in np.unique(jj[:, col]):
-                m = (jj[:, col] == ji) & (ww[:, col] > 0)
-                if not m.any():
-                    continue
-                q, nm = Q[m].copy(), names[ji]
-                for f, ang in (("Index", (22, 30, 22)), ("Middle", (28, 36, 26)), ("Ring", (34, 40, 28)), ("Little", (38, 42, 30)), ("Thumb", (0, 14, 16))):
-                    if f"J_Bip_{side}_{f}" in nm:
-                        for lv in range(int(nm[-1]), 0, -1):       # 先の関節から順に曲げる
-                            a = np.radians(ang[lv - 1]) * s
-                            o = B[f"J_Bip_{side}_{f}{lv}"]
-                            r = q - o
-                            q = o + np.stack([r[:, 0] * np.cos(a) + r[:, 2] * np.sin(a), r[:, 1], -r[:, 0] * np.sin(a) + r[:, 2] * np.cos(a)], 1)
-                acc[m] += q * ww[m, col:col + 1]
-                W[m] += ww[m, col]
-        Q = acc / W[:, None]
-        Q, U, _ = weld(Q, U)
-        Q = POS[("Left" if s > 0 else "Right") + "Hand"] + (Q - B[f"J_Bip_{side}_Hand"]) * HAND_K
-        Q, U = bl_apply(bl_mesh(Q, U), ("DECIMATE", {"ratio": .42}))
-        out.append((Q, U, f"hand{s}"))
-    return out
 
 
 def cut(P, N, T, v):
@@ -378,10 +280,10 @@ def lin(c):
     return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 
 
-def build(name, cfg, base, outdir):
+def build(name, cfg, outdir):
     chunks = []                                                    # P, N, T, 色(rgb)+線, tag
     skin = cfg["skin"]
-    for P, T, tag in base_skin(base, cfg.get("fine", False)):
+    for P, T, tag in body_skin(cfg.get("fine", False), bl_apply, bl_mesh):
         N = vnormals(P, T)
         if tag == "face":                                          # 顔の影をきれいに見せるため、法線をなめらかな丸に寄せる
             c = A([0, .010, POS["Head"][2] + .12])
@@ -392,9 +294,8 @@ def build(name, cfg, base, outdir):
             N = nrm(N * (1 - k) + nrm((P - c) * [.9, 1, .16]) * k)   # 口もとが影で黒ずまないよう、下向きを弱める
         w = {"face": 1.15, "neck": .55}.get(tag, .72)
         lw = np.full(len(P), w)
-        if tag == "face":                                          # 口の内側の線は出さない（口は絵で描く）
-            lw[lips] = 0
-            lw[(np.abs(P[:, 0]) < .022) & (np.abs(P[:, 2] - 1.180) < .024) & (P[:, 1] < -.10)] = .25   # 鼻先の線は細く
+        if tag == "face":                                          
+            lw[(np.abs(P[:, 0]) < .022) & (np.abs(P[:, 2] - 1.180) < .024) & (P[:, 1] < -.10)] = .6   # 鼻先の線は細く
         chunks.append((P, N, T, np.c_[np.tile(skin, (len(P), 1)), lw], tag))
     face_P, face_T = chunks[0][0], chunks[0][2]
     for part in make_parts(cfg):
@@ -526,8 +427,7 @@ def build(name, cfg, base, outdir):
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    base = load_base(sys.argv[1])
-    out = Path(sys.argv[2])
+    out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    for nm in sys.argv[3:] or [n for n in CAST if n != "hero_tpose"]:
-        build(nm, CAST[nm], base, out)
+    for nm in sys.argv[2:] or [n for n in CAST if n != "hero_tpose"]:
+        build(nm, CAST[nm], out)

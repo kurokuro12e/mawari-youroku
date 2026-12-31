@@ -63,7 +63,7 @@ npm install && npm run dev        # 遊ぶ（index.html）／モデル確認は 
 npm test                          # 決まりとセーブのテスト
 npm run play                      # 通し操作とスクリーンショット（Playwrightが必要）
 python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.txt
-.venv/bin/python tools/blender/chara_build.py work/base.vrm public/models   # 人物（作者のVRMを work/base.vrm に置く）
+.venv/bin/python tools/blender/chara_build.py public/models   # 人物（外のモデルは使わない）
 .venv/bin/python tools/blender/world_build.py public/models/world.glb       # 町と草原の部品
 ```
 
@@ -426,3 +426,9 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.
 
 - `play/bgm.html`（21.4MB、通信なしで開ける）。8曲。`tools/bgm-page.mjs` が `public/bgm` と `src/audio.js` の値から作るので、曲を足したら作り直す。確認は `tools/bgm-page-check.mjs 出力`。
 - 作者の試聴用。公開はしない。
+
+## 人物7人を、すべてオリジナルの形に（2026-12-31）
+
+- 友達に渡せるようにするため、再配布不可のモデルから取っていた顔・耳・首・手を `chara_body.py` で作り直した。大きさと比率は承認ずみの姿に合わせ、点や面は1つも使っていない（前の版と同じ位置の点: 0）。髪・服・鍵束・目の絵・動きは前のまま。
+- 比べた画像: `docs/screenshots/hero-original-compare.png`。
+- 残り: 過去の記録には前のモデルが残っている。公開のしかた（遊ぶ用だけの別リポジトリ）と曲の条件は、作者の返事を待つ。
