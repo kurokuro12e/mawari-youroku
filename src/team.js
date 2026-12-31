@@ -1,6 +1,6 @@
 // 隊編成の画面。上=選んだ妖の大きな姿と名札、下=六つ輪（前3・後3）と能力、ひかえの仲間
 import { ruinOf } from './ruins.js';
-import { cluesOf, foundOf, LORDS, stage, words } from './omens.js';
+import { heard, LORDS, stage } from './omens.js';
 import { faceKey } from './youkai.js';
 import { KEYS, legendOf, UNITS } from './data.js';
 import { lvOf, formOf, legendGot, keysOf, nextForm, waiting, unitOf, unitStats } from './rules.js';
@@ -19,13 +19,12 @@ function power(s, id, more) {
   info.append(h, g, w); return info;
 }
 // 上画面の名札
-// まだ会っていない大将の札。影の下に、集めた手がかりを出す
+// まだ会っていない大将の札。影の下に、集めた仲間と、聞いたうわさを出す
 function ghostPlate(s, id, p) {
-  const L = LORDS[id], got = foundOf(s, id), all = cluesOf(id), k = stage(s, id), a = el('div', 'uname'), t = el('div'), q = el('small'), b = el('div', 'uhint'), h = el('div', 'uh', '手がかり'), d = el('span');
+  const L = LORDS[id], need = legendOf(id).need, k = stage(s, id), said = heard(s, id), a = el('div', 'uname'), t = el('div'), q = el('small'), b = el('div', 'uhint'), h = el('div', 'uh', legendOf(id).group), d = el('span'), n = need.filter((c) => c in s.party.hp).length;
   a.innerHTML = rankSvg('SS'); q.append(el('i', '', L.alias)); t.append(el('b', '', '？？？'), q); a.append(t);
-  for (const c of all) d.append(el('u', got.includes(c) ? 'on' : '')); h.append(d, el('b', '', `${got.length}／${all.length}`)); b.append(h);
-  const st = got.filter((c) => c.kind === 'stele').slice(-2); for (const c of st) b.append(el('p', '', words(s, c)[0]));
-  b.append(el('small', '', k === 3 ? `${ruinOf(id).name}で、だれかが待っている！` : !got.length ? '石碑や、ふしぎな跡をしらべると、手がかりがふえる' : k === 2 ? 'あと1体……。影が、こちらを見ている' : `${legendOf(id).group}を集めると、石碑の字が読めてくる`)); p.style.setProperty('--key', L.c); p.replaceChildren(a, b);
+  for (const c of need) d.append(el('u', c in s.party.hp ? 'on' : '')); h.append(d, el('b', '', `${n}／${need.length}`)); b.append(h); if (said) b.append(el('p', '', `うわさ「${said}」`));
+  b.append(el('small', '', k === 3 ? `${ruinOf(id).name}で、だれかが待っている！` : k === 2 ? 'あと1体……。影が、こちらを見ている' : k || said ? `${legendOf(id).group}を仲間にすると、なにかが起きる` : '里の人のうわさを聞くと、なにかわかるかもしれない')); p.style.setProperty('--key', L.c); p.replaceChildren(a, b);
 }
 export function plate(s, id, list, ghost) {
   let p = document.getElementById('unit'); if (!id) { p?.remove(); return; }

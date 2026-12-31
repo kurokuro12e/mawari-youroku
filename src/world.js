@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { toonMaterial, addOutline, seeThrough, heroCut } from './toon.js';
 
+import { onTower } from './tower.js';
 import { RUINS, ruinNear } from './ruins.js';
 import { G, GRID, WATER, TOWN, TOWER, TREE, RING, CAPE, LAKE, ROCKS, MILL, FLOWER, BRIDGE, PATHS, sm, rng, streamZ, streamDist, inTown, coast, woods, ground, heightAt, shore } from './land.js';
 import { PIERS, DECK } from './land.js';
@@ -231,7 +232,7 @@ export class World {
   }
 
   field() {
-    this.one('tower', TOWER.x, TOWER.z, { round: 5.0, line: 2.6, s: 1.35 });
+    this.one('tower', TOWER.x, TOWER.z, { round: 7.0, line: 2.2, s: 2 });
     this.one('bridge', BRIDGE.x, BRIDGE.z, { y: 0.05 });
     for (const s of [-1, 1]) for (let z = -2.9; z <= 2.95; z += 0.45) this.rounds.push({ x: BRIDGE.x + s * 1.5, z: BRIDGE.z + z, r: 0.16 });
     const ms = 1.35; this.one('windmill', MILL.x, MILL.z, { round: 2.6, s: ms });
@@ -246,7 +247,7 @@ export class World {
     this.dock(PIERS[0]);
     for (const [x, z, s, q] of [[0, 0, 3.4, 0], [6.5, 3, 2.3, 1.4], [-6, 3.6, 2.5, 2.6], [2.5, -6.5, 2.1, 4], [-5, -5, 1.7, 5]]) this.one('boulder', ROCKS.x + x, ROCKS.z + z, { round: 1.12 * s, s, r: q, line: 2.4 });
     const r = rng(5), T = [[], []], bushes = [], rocks = [], fr = [], fw = [], gr = [], cells = new Map();
-    const spots = [[TOWER, 9], [MILL, 6], [FLOWER, 7.5], [{ x: -24, z: -63 }, 4.8], [{ x: 0, z: 47 }, 6], [RING, 9], [TREE, 8], [CAPE, 7], [ROCKS, 13], ...RUINS.map((q) => [q, 13.5])];
+    const spots = [[TOWER, 11], [MILL, 6], [FLOWER, 7.5], [{ x: -24, z: -63 }, 4.8], [{ x: 0, z: 47 }, 6], [RING, 9], [TREE, 8], [CAPE, 7], [ROCKS, 13], ...RUINS.map((q) => [q, 13.5])];
     const free = (x, z, m) => ground(x, z) > 0.02 && coast(x, z) > 9 && streamDist(x, z) > 3.8 && spots.every(([p, d]) => Math.hypot(x - p.x, z - p.z) > d) && pathDist(x, z) > m;
     const key = (x, z) => Math.floor(x / 5) * 1000 + Math.floor(z / 5);
     const roomy = (x, z, d) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const o of cells.get(key(x + a * 5, z + b * 5)) || []) if ((o.x - x) ** 2 + (o.z - z) ** 2 < d * d) return false; return true; };
@@ -316,6 +317,7 @@ export class World {
 
   // 障害物から押し戻す
   resolve(p, r = 0.36) {
+    if (onTower(p.x)) return this.tower ? this.tower.resolve(p, r) : p;
     for (let k = 0; k < 2; k++) {
       for (const c of this.around(p.x, p.z)) {
         const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + r;
@@ -332,11 +334,12 @@ export class World {
 
   // カメラと主人公の間に建物があるか
   blocked(ax, ay, az, bx, by, bz) {
+    if (onTower(ax)) return false;                             // 塔の中は、手前の壁がすけて見える
     for (let i = 1; i < 16; i++) {
       const t = i / 16, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t;
       for (const b of this.boxes) if (b.h > 2 && y < b.h && Math.abs(x - b.x) < b.w / 2 + 0.5 && Math.abs(z - b.z) < b.d / 2 + 0.5) return true;
       if (y < 5 && Math.hypot(x + 11.5, z - 9) < 3.2) return true;
-      if (Math.hypot(x - TOWER.x, z - TOWER.z) < 4.6 || Math.hypot(x - CAPE.x, z - CAPE.z) < 2.6 || Math.hypot(x - TREE.x, z - TREE.z) < 2.2 || Math.hypot(x - MILL.x, z - MILL.z) < 2.6) return true;
+      if (Math.hypot(x - TOWER.x, z - TOWER.z) < 6 || Math.hypot(x - CAPE.x, z - CAPE.z) < 2.6 || Math.hypot(x - TREE.x, z - TREE.z) < 2.2 || Math.hypot(x - MILL.x, z - MILL.z) < 2.6) return true;
       if (y < ground(x, z) + 0.2) return true;                 // 丘のかげ
     }
     return false;

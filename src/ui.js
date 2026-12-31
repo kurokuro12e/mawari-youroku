@@ -27,7 +27,7 @@ export function goalText(s) {
   if (q.step === 1 && q.got.length < 3) return `赤い玉をさがす ${q.got.length}／3`;
   if (q.step === 1) return '長老トウジのもとへもどる';
   const b = s.quest.nushi.step;
-  return b === 0 ? '長老トウジと話す' : b === 1 ? '塔のふもとで、大風のヌシをしずめる' : '第一章おしまい（つづきは制作中）';
+  return b === 0 ? '長老トウジと話す' : b === 1 ? '六灯の塔をのぼり、大風のヌシをしずめる' : '第一章おしまい（つづきは制作中）';
 }
 export function hud(s) {
   set('gold', String(s.gold));
@@ -186,7 +186,7 @@ export function menuSheet(s, act, close, first = 'へんせい') {
       const q = s.quest.orbs, c = el('div', 'card', q.step === 0 ? 'まだ、やくそくはない。' : `${QUEST.name}${q.step === 2 ? '　たっせい！' : ''}`);
       if (q.step) c.append(el('p', '', q.step === 2 ? '六つ輪がまわりはじめた。' : `大風で飛ばされた赤い玉を三つ集めて、長老にとどける。${QUEST.orbs.map((o) => `${q.got.includes(o.id) ? '●' : '○'}${o.where}`).join('　')}`));
       if (q.step || !(active(s).length + finished(s).length)) l.append(c); const b = s.quest.nushi.step;
-      if (b) { const d = el('div', 'card', `大風のヌシをしずめる${b === 2 ? '　たっせい！' : ''}`); d.append(el('p', '', b === 2 ? 'ヌシは風を返し、里にそよ風がもどった。' : '北の塔のふもとにいる。風を吸いこんだら、わざをぶつけてしぼませる。')); l.append(d); }
+      if (b) { const d = el('div', 'card', `大風のヌシをしずめる${b === 2 ? '　たっせい！' : ''}`); d.append(el('p', '', b === 2 ? 'ヌシは風を返し、里にそよ風がもどった。' : '北の「六灯の塔」の頂上にいる。灯りを六つともして、とびらをひらく。風を吸いこんだら、わざでしぼませる。')); l.append(d); }
       for (const r of active(s)) { const n = progress(s, r), d = el('div', `card favor${n >= r.n ? ' full' : ''}`, r.name), b = el('i'), u = el('u'); u.style.width = `${n / r.n * 100}%`; b.append(u); d.append(el('p', '', n >= r.n ? 'できた！ 頼んだ人に、知らせに行こう' : r.goal), b, el('b', '', `${n}／${r.n}`)); l.append(d); }
       const past = finished(s); if (past.length) { const d = el('div', 'card', `はたした頼みごと　${past.length}`); d.append(el('p', '', past.map((r) => r.name).join('　'))); l.append(d); }
     } else {

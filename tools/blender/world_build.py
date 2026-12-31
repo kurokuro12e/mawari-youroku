@@ -1,4 +1,4 @@
-"""町と草原の建物・小物を作る。python world_build.py 出力.glb [ruins|omens]（ruins は遺跡だけ、omens は匂わせの小物だけ）
+"""町と草原の建物・小物を作る。python world_build.py 出力.glb [ruins|tower]（ruins は遺跡だけ、tower は六灯の塔の中だけ）
 1つの部品＝1メッシュ（頂点の色つき）。角は必ず丸め、単純な形とはっきりした色分けにする。"""
 import json
 import sys
@@ -273,23 +273,57 @@ def orb(a):
 # ---------------------------------------------------------------- 目印・囲い
 @asset
 def tower(a):
-    """草原の先に見える六灯の塔"""
-    a.cyl(3.6, 3.5, .7, STONE_D, (0, 0, 0), n=24, bevel=.12)
-    a.cyl(2.5, 1.95, 8.0, STONE, (0, 0, .6), n=20, bevel=.06)
-    for z, r in ((2.9, 2.40), (5.6, 2.20)):
-        a.tube(r, .16, STONE_D, (0, 0, z), n=24, m=6)
-    a.cyl(2.7, 2.7, .5, STONE_D, (0, 0, 8.5), n=20, bevel=.1)
+    """草原の先に見える六灯の塔。中に入れる。大きく見せるので、面をこまかく"""
+    g = np.random.default_rng(18)
+    a.cyl(3.6, 3.5, .5, STONE_D, (0, 0, 0), n=56, bevel=.10)
+    a.cyl(3.25, 3.15, .3, STONE, (0, 0, .48), n=56, bevel=.07)
+    for k in range(13):                                     # 石積みの胴。上へ細くなる
+        z0, z1 = .76 + .6 * k, .76 + .6 * (k + 1)
+        r0, r1 = 2.62 - .056 * k, 2.62 - .056 * (k + 1)
+        n = 14
+        for i in range(n):
+            t = 2 * np.pi * (i + .5 * (k % 2)) / n
+            c = [STONE, C("d2cfe0"), C("bfbbd0"), STONE][g.integers(4)]
+            a.box((2 * r1 * np.tan(np.pi / n) - .015, .5, z1 - z0 - .02), c, ((r0 - .22) * np.sin(t), -(r0 - .22) * np.cos(t), (z0 + z1) / 2), (0, 0, np.degrees(t)), .045, seg=1, line=.35)
+    for z, r in ((3.16, 2.52), (5.56, 2.29)):
+        a.tube(r, .15, C("e6d3b0"), (0, 0, z), n=56, m=10)
+    a.cyl(2.25, 2.78, .42, STONE_D, (0, 0, 8.4), n=48, bevel=.05)
+    a.cyl(2.78, 2.78, .24, C("e6d3b0"), (0, 0, 8.82), n=48, bevel=.07)
     for i in range(6):
         t = np.radians(60 * i)
-        a.cyl(.17, .17, 1.5, CREAM, (2.1 * np.sin(t), -2.1 * np.cos(t), 9.0), n=8)
-        a.blob(.36, GLASS, (2.75 * np.sin(t), -2.75 * np.cos(t), 8.95), sub=2, bump=0, line=.8)
-    a.cyl(3.0, .12, 2.9, TEAL, (0, 0, 10.4), n=20)
-    a.tube(3.0, .13, GOLD, (0, 0, 10.45), n=24, m=6)
-    a.tube(.85, .12, GOLD, (0, 0, 14.0), (90, 0, 0), n=24, m=6)
-    a.box((1.7, .5, 2.6), BEAM, (0, -2.35, 1.9), bevel=.08)
-    a.box((1.35, .56, 2.3), C("5b4a8c"), (0, -2.38, 1.75), bevel=.06)
-    for z in (4.2, 6.6):
-        a.box((.7, .5, 1.1), GLASS, (0, -2.12, z), bevel=.08)
+        x, y = np.sin(t), -np.cos(t)
+        a.cyl(.19, .16, 1.5, CREAM, (2.1 * x, 2.1 * y, 9.0), n=20, bevel=.03)
+        a.cyl(.10, .24, .18, GOLD, (2.62 * x, 2.62 * y, 9.04), n=18, bevel=.03)
+        a.blob(.30, GLASS, (2.62 * x, 2.62 * y, 9.45), (1, 1, 1.15), sub=3, bump=0, line=.7)
+    for i in range(7):                                      # そりのある屋根
+        r0, r1 = (3.15 * (1 - i / 7) ** 1.25 + .06, 3.15 * (1 - (i + 1) / 7) ** 1.25 + .06)
+        a.cyl(r0, r1, .46, TEAL if i % 2 == 0 else C("2c8c86"), (0, 0, 10.45 + .44 * i), n=48, line=.6)
+    a.tube(3.13, .12, GOLD, (0, 0, 10.47), n=60, m=10)
+    a.tube(.78, .12, GOLD, (0, 0, 14.3), (90, 0, 0), n=40, m=10)
+    a.blob(.24, GOLD, (0, 0, 13.45), sub=3, bump=0)
+    for i, z in enumerate((2.35, 4.25, 4.9, 6.35, 7.3)):    # 細窓。ぐるりとのぼっていく
+        t = np.radians((62, 0, 118, 30, -48)[i])
+        r = 2.62 - .093 * (z - .76)
+        pts = [(-.24, -.42), (.24, -.42)] + [(.24 * np.cos(b), .24 + .24 * np.sin(b)) for b in np.linspace(0, np.pi, 10)]
+        P = lambda d: ((r + d) * np.sin(t), -(r + d) * np.cos(t), z)
+        a.poly([(u * 1.45, v * 1.28) for u, v in pts], .16, C("e6d3b0"), P(0), (0, 0, np.degrees(t)), .03, line=.7)
+        a.poly(pts, .16, GLASS, P(.04), (0, 0, np.degrees(t)), .02, line=.4)
+    for i, (d, h) in enumerate(((3.9, .17), (3.62, .34), (3.34, .51))):   # 南の石段と、戸口
+        a.box((1.9, .62, h), STONE, (0, -d, h / 2), bevel=.04)
+    a.box((1.9, .9, .30), STONE_D, (0, -2.9, .62), bevel=.05)
+    for s in (-1, 1):
+        a.cyl(.20, .17, 1.75, CREAM, (s * .84, -3.02, .76), n=22, bevel=.04)
+        a.cyl(.17, .26, .16, C("e6d3b0"), (s * .84, -3.02, 2.48), n=22, bevel=.03)
+        a.blob(.17, GLASS, (s * 1.24, -3.0, 1.75), sub=3, bump=0, line=.6)
+    a.poly([(-1.25, 0), (1.25, 0), (.72, .42), (0, .72), (-.72, .42)], 1.15, TEAL, (0, -2.75, 2.64), bevel=.05)
+    pts = [(-.60, 0), (.60, 0)] + [(.60 * np.cos(b), 1.15 + .56 * np.sin(b)) for b in np.linspace(0, np.pi, 14)]
+    a.poly([(u * 1.18, v * 1.09) for u, v in pts], .6, C("e6d3b0"), (0, -2.5, .76), bevel=.04)
+    a.poly(pts, .6, BEAM, (0, -2.56, .77), bevel=.03)
+    a.box((.03, .1, 1.62), C("5a3622"), (0, -2.84, 1.58), bevel=.01, line=0)
+    for s in (-1, 1):
+        a.blob(.06, GOLD, (s * .14, -2.90, 1.5), sub=2, bump=0, line=.5)
+    ruins.ivy(a, g, [(-1.9, -1.75, 5.3), (-2.02, -1.72, 4.2), (-1.92, -1.8, 3.0), (-2.05, -1.78, 1.8)], 13, .17)
+    ruins.ivy(a, g, [(1.95, -1.2, 7.4), (2.02, -1.2, 6.4), (2.1, -1.15, 5.2)], 9, .15)
 
 
 @asset
@@ -645,9 +679,9 @@ def boat(a):
 import ruins  # noqa: E402
 
 ruins.setup(globals())
-import omens  # noqa: E402
+import tower as inside  # noqa: E402
 
-omens.setup(globals())
+inside.setup(globals())
 
 
 def main(path, only=None):
@@ -655,7 +689,7 @@ def main(path, only=None):
     w = Writer()
     mat = w.material("toon", pbrMetallicRoughness={"metallicFactor": 0, "roughnessFactor": 1})
     for name, f in ASSETS.items():
-        if (f.__module__ if f.__module__ in ("ruins", "omens") else None) != only:
+        if (f.__module__ if f.__module__ in ("ruins", "tower") else None) != only:
             continue
         a = Asm(name)
         f(a)

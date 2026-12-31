@@ -106,7 +106,7 @@ export class BattleView {
     this.cards = []; this.bind();
   }
   start(b, s, api) {
-    this.st.setArena(api.theme || 'field');
+    this.st.setArena(api.theme || 'field'); this.letGo();
     this.b = b; this.s = s; this.api = api; this.vis = b.rot; this.off = this.spin = 0; this.held = false; this.lock = null; this.pause = 0; this.over = false; this.time = 0; this.stop = null; this.bang = null; this.later = []; this.zoom = 0; this.st.fx.clear(); $('cutin').className = ''; this.unask(); $('bag').hidden = $('quiz').hidden = true;
     $('play').hidden = true; this.root.hidden = this.hud.hidden = false; document.body.classList.add('fight'); this.speed();
     this.slots.replaceChildren(); this.cards = b.allies.map((a) => {
@@ -149,7 +149,8 @@ export class BattleView {
   turn(n) { if (this.busy() || (this.sel && !this.sel.live)) return; this.b.rotate(n); }
   bind() {
     // 輪は指にぴったりついて回る。はじくと勢いで進み、近い枠へ すっと収まる。どこからなぞりはじめてもよい
-    let id = null, px = 0, py = 0, sx = 0, sy = 0, tap = null, drag = false, trail = [];
+    let id = null, px = 0, py = 0, sx = 0, sy = 0, tap = null, drag = false, swiped = false, trail = [];
+    this.letGo = () => { id = null; drag = swiped = false; };        // 戦いのはじめに、前の戦いの指を忘れる
     const step = (e) => {                                       // 指の動きを、輪の回り（枠の数）にかえる。まん中では、上のふちをなぞったことにする
       const r = this.root.getBoundingClientRect(), dx = e.clientX - px, dy = e.clientY - py, m = this.R * 0.55; let x = (px + e.clientX) / 2 - r.left - this.cx, y = (py + e.clientY) / 2 - r.top - this.cy, d = Math.hypot(x, y); px = e.clientX; py = e.clientY;
       if (d < m) { if (d < m * 0.6) { x = 0; y = -m; } else { x *= m / d; y *= m / d; } d = m; } return (x * dy - y * dx) / (d * d) / (Math.PI / 3);
@@ -159,17 +160,18 @@ export class BattleView {
       const t = performance.now(), l = trail.filter((q) => t - q[0] < 90), v = l.length > 1 ? l.reduce((a, q) => a + q[1], 0) / Math.max(0.03, (t - l[0][0]) / 1000) : 0; this.let(v);
     };
     this.ring.addEventListener('pointerdown', (e) => {
-      if (id !== null || this.busy() || e.target.closest('#ask')) return;
-      if (!e.target.closest('button')) e.preventDefault(); id = e.pointerId; drag = false; trail = [];
+      if (this.busy() || e.target.closest('#ask')) return; if (id !== null && drag) this.let(0);   // あとからふれた指が、輪を受けつぐ
+      if (!e.target.closest('button')) e.preventDefault(); id = e.pointerId; drag = swiped = false; trail = [];
       px = sx = e.clientX; py = sy = e.clientY; const k = this.cards.findIndex((c) => c.e.contains(e.target)); tap = k < 0 ? null : k;
     });
-    this.ring.addEventListener('pointermove', (e) => {
+    addEventListener('pointermove', (e) => {                       // 指は、輪の外へ出ても追いかける
       if (e.pointerId !== id) return;
       if (this.busy() || (this.sel && !this.sel.live)) { if (drag) this.let(0); id = null; return; }   // 時間を止めている間は、輪も回せない
-      if (!drag) { if (Math.hypot(e.clientX - sx, e.clientY - sy) < 7) return; drag = this.held = true; tap = null; try { this.ring.setPointerCapture(id); } catch { /* 試験用の指 */ } }
+      if (!drag) { if (Math.hypot(e.clientX - sx, e.clientY - sy) < 7) return; drag = swiped = this.held = true; tap = null; }
       const n = step(e); trail.push([performance.now(), n]); if (trail.length > 24) trail.shift(); this.drag(n);
     });
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) this.ring.addEventListener(t, end);
+    for (const t of ['pointerup', 'pointercancel']) addEventListener(t, end);
+    this.ring.addEventListener('click', (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);   // なぞったあとに、下のボタンを押したことにしない
     $('turnL').onclick = () => this.turn(-1); $('turnR').onclick = () => this.turn(1);
     $('bWaza').onclick = () => { if (this.busy() || this.sel) return; this.pickWaza(); };
     $('bAim').onclick = () => { if (this.busy() || this.sel) return; const n = this.b.foes.length; for (let k = 1; k <= n; k++) if (this.b.aim((this.b.target + k) % n)) { sfx('ok'); this.say(`${this.b.foe.name}をねらえ！`); break; } };
@@ -186,7 +188,7 @@ export class BattleView {
   }
   speed() { const e = $('bFast'); e.lastChild.textContent = this.s.fast ? '×2' : '×1'; cls(e, 'on', !!this.s.fast); e.setAttribute('aria-label', `はやさ ${this.s.fast ? 2 : 1}倍`); }
   tapUnit(i) {
-    const a = this.b.allies[i]; if (this.busy()) return;
+    if (this.busy()) return; const a = this.b.allies[i];
     if (this.sel) return this.choice(i);
     if (a.empty) return this.no('あいている枠。心が通った妖が入る', true);
     if (this.b.can(i)) this.quiz(a);
@@ -353,6 +355,7 @@ export class BattleView {
     this.say(r === 'win' ? 'しょうり！' : r === 'lose' ? 'みんな、たおれてしまった…' : 'うまく逃げきった！', r === 'lose'); await wait(r === 'win' ? 900 : 1200); this.done(r);
   }
   close() {
+    this.letGo(); this.held = false;
     this.st.setArena(null); this.st.fx.clear(); this.later = []; $('cutin').className = '';
     for (const y of Object.values(this.st.allies)) { y.mo = null; y.sleep(); } for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); } this.st.foes = [];
     this.root.hidden = this.hud.hidden = true; document.body.classList.remove('fight'); $('play').hidden = false; this.unask(); for (const e of this.hud.querySelectorAll('.num')) e.remove(); this.b = null; this.fleeAt = 0;

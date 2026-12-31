@@ -1,11 +1,11 @@
-// 大将の匂わせの見た目。石碑・残された跡・遺跡に立つ影・空と地面の気配。決まりと言葉は omens.js
+// 大将の匂わせの見た目。遺跡に立つ影・空と地面の気配。決まりと言葉は omens.js
 import * as THREE from 'three';
 import { heightAt } from './world.js';
 import { ruinOf, STEP } from './ruins.js';
-import { CLUES, LORDS, lords, stage } from './omens.js';
+import { LORDS, lords, stage } from './omens.js';
 import { Youkai } from './youkai.js';
 
-const DIM = new THREE.Color(0x857a66), WHITE = new THREE.Color(0xffffff), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const paint = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 // 上から見た大きな鳥。両の翼と、ながい尾羽
 const birdTex = () => paint(768, 768, (g) => {
@@ -26,27 +26,14 @@ const cloudTex = (src) => {
   draw(); if (src) { const im = new Image(); im.onload = () => draw(im); im.src = src; } return t;
 };
 const eyeTex = () => paint(256, 128, (g) => { const h = g.createRadialGradient(128, 64, 2, 128, 64, 126); h.addColorStop(0, '#ff5a4acc'); h.addColorStop(0.35, '#ff1e2a66'); h.addColorStop(1, '#ff002000'); g.fillStyle = h; g.fillRect(0, 0, 256, 128); g.fillStyle = '#ff2a3a'; g.beginPath(); g.moveTo(44, 64); g.quadraticCurveTo(128, 22, 212, 64); g.quadraticCurveTo(128, 106, 44, 64); g.fill(); g.fillStyle = '#fff2e0'; g.beginPath(); g.ellipse(128, 64, 11, 19, 0, 0, 7); g.fill(); });
-const sparkTex = () => paint(64, 64, (g) => { const h = g.createRadialGradient(32, 32, 1, 32, 32, 31); h.addColorStop(0, '#fff'); h.addColorStop(0.3, '#ffe9a0'); h.addColorStop(1, '#ff8a1e00'); g.fillStyle = h; g.fillRect(0, 0, 64, 64); });
 
 const N = 16, SPAN = 23, tmp = new THREE.Vector3();
 export class Omens {
-  // get: () => 小物の表を約束する
-  constructor(world, get, shade) {
-    this.shadeSrc = shade; this.w = world; this.get = get; this.t = 0; this.shake = 0; this.act = null; this.force = null; this.s = null;
-    for (const c of CLUES) world.rounds.push({ x: c.x, z: c.z, r: c.kind === 'stele' ? 0.78 : 0.42 });
-    this.list = CLUES.map((c) => ({ c, on: 0 }));
+  constructor(world, shade) {
+    this.shadeSrc = shade; this.w = world; this.t = 0; this.shake = 0; this.act = null; this.force = null; this.s = null;
     this.ghosts = lords.map((id) => { const y = new Youkai(id, 0, false), r = ruinOf(id); y.plain = true; y.shade(LORDS[id].rim, LORDS[id].eye); y.obj.position.set(r.x, r.y + STEP, r.z); y.obj.scale.setScalar(1.5); y.obj.visible = false; world.scene.add(y.obj); return { id, r, y, v: 0, seen: false }; });
   }
-  set(s) { this.s = s; for (const q of this.list) q.to = s.omen?.found.includes(q.c.id) ? 1 : 0; }
-  load() { return (this.job ??= this.get().then((a) => { Object.assign(this.w.a, a); for (const q of this.list) this.build(q); })); }
-  build(q) {
-    const { c } = q, k = LORDS[c.lord].part, y = heightAt(c.x, c.z) - 0.05, stone = c.kind === 'stele', r = stone ? 0 : 0.45 * Math.sin(c.x * 7.3);
-    q.m = this.w.one(`${c.kind}_${k}`, c.x, c.z, { y, r, line: 2, s: stone ? 1.12 : 1.15 }); q.m.visible = false;
-    if (stone && this.w.a['mark_' + k]) { q.glow = new THREE.Mesh(this.w.a['mark_' + k], new THREE.MeshBasicMaterial({ color: DIM.clone() })); q.m.add(q.glow); }
-    if (!stone) { q.spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: (this.spark ??= sparkTex()), color: LORDS[c.lord].c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); q.spark.position.set(0, 0.9, 0.2); q.m.add(q.spark); }
-  }
-  // 手のとどく石碑か跡
-  near(p, d = 1.95) { let best = d, r = null; for (const c of CLUES) { const k = Math.hypot(c.x - p.x, c.z - p.z); if (k < best) { best = k; r = c; } } return r; }
+  set(s) { this.s = s; }
   // 気配をひとつ見せる。鳥の影・金色の雲・地鳴りと赤い目
   fire(kind, p, yaw) {
     this.end(); const f = [-Math.sin(yaw), -Math.cos(yaw)], q = { kind, t: 0, x: p.x, z: p.z, f, long: { bird: 3.6, cloud: 4.2, quake: 2.6 }[kind], side: Math.random() < 0.5 ? 1 : -1 };
@@ -75,12 +62,7 @@ export class Omens {
   }
   // 影が消えた時に、その大将の名前を返す
   update(dt, p, live) {
-    this.t += dt; this.fly(dt); if (!this.s) return null; let gone = null; if (p) this.load();
-    for (const q of this.list) {
-      if (!q.m) continue; q.m.visible = !p || Math.hypot(q.c.x - p.x, q.c.z - p.z) < 85; if (!q.m.visible) continue; q.on += (q.to - q.on) * Math.min(1, dt * 2);
-      if (q.glow) q.glow.material.color.copy(DIM).lerp(tmpC.set(LORDS[q.c.lord].c), q.on).lerp(WHITE, q.on * (0.15 + 0.15 * Math.sin(this.t * 2.3)));
-      if (q.spark) { const k = 0.5 + 0.5 * Math.sin(this.t * 2.6 + q.c.x); q.spark.scale.setScalar((0.28 + 0.3 * k) * (1 - 0.5 * q.on)); q.spark.material.opacity = (0.45 + 0.5 * k) * (1 - 0.7 * q.on); q.spark.position.y = 0.75 + 0.5 * k; }
-    }
+    this.t += dt; this.fly(dt); if (!this.s) return null; let gone = null;
     for (const g of this.ghosts) {
       const k = stage(this.s, g.id), on = this.force === g.id, d = p ? Math.hypot(g.r.x - p.x, g.r.z - p.z) : 999, can = on || (k < 3 && !this.force && d < 64);
       if (can) g.y.wake(); else if (g.y.body || g.want) { g.y.sleep(); g.v = 0; } g.want = can; g.y.obj.visible = can && g.v > 0.01; if (!can) { g.seen = false; continue; }
@@ -91,4 +73,3 @@ export class Omens {
     return gone;
   }
 }
-const tmpC = new THREE.Color();

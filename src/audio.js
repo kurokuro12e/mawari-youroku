@@ -34,7 +34,8 @@ async function load(name) {
   if (songs[name]) return; songs[name] = {};
   try {
     const e = document.getElementById(`bgm-${name}`), b = e ? Uint8Array.from(atob(e.textContent.trim()), (c) => c.charCodeAt(0)).buffer : await fetch(`bgm/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
-    const buf = await decode(b); e?.remove(); songs[name] = { buf, at: 0 }; if (ready) { hook(name); turnMusic(); }
+    const buf = await decode(b); if (!BGM[name].once) e?.remove();   // 手ばなす曲は、また読めるように残しておく
+    songs[name] = { buf, at: 0 }; if (ready) { hook(name); turnMusic(); }
   } catch { delete songs[name]; }                                // 曲が読めなくても、効果音だけで遊べる。次に鳴らすとき読み直す
 }
 function hook(name) {

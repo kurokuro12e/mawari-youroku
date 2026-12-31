@@ -396,3 +396,11 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.
 
 - `UNITS` の `legend` は大将3体だけ。名所で待つ性質は `FOES`・`SPAWNS` の `guard`、遺跡の大将は `lord` に分けた。
 - 鍵は `src/keyart.js` に25本。頭・軸・歯の3つを、層の重なりで描く。扉の飾りは `keys.js` の `crestOf` が同じ絵を浮き彫りにする。
+
+## 六灯の塔・再戦・不具合2件（2026-12-31）
+
+- 輪が指で回せない: `setPointerCapture` が、指の時だけ、もとの要素から `lostpointercapture` を出し、それを「はなした」と受け取っていた。マウスでは起きない。動きは `window` で受ける形にした。指での確認は `tools/touch.mjs 出力 ring`。
+- クアドラの再戦で曲が消える: 1ファイル版は、曲の元データを最初の読みこみで捨てていた。戦いのあとに手ばなす曲（`once`）は残す。確認は `tools/touch.mjs 出力 song 1ファイル版の絶対パス`。
+- 塔の決まりは `src/tower.js`、見た目は `src/towerview.js`、模型は `tools/blender/tower.py`（`world_build.py 出力 tower`）。世界の x=-1000 に、階ごとに90mはなして置く。はじめて入る時に読みこむ。主人公より手前の高い物は `toon.js` の `cutaway` ですかす。
+- 確認: `tools/tower.mjs 出力 倍率 1|2|3|4`（1=1かい 4=2かい 2=3〜4かい 3=頂上）、`tools/again.mjs 出力 倍率 gouga|tenshou|quadra`、`test/tower.test.js`。
+- 描画は塔の1かいで約45万三角形、頂上で約30万三角形（影と輪郭線を含む）。実機のスマホの重さは未確認。

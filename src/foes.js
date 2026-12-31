@@ -17,14 +17,14 @@ function tagTex(lv, k) {
   })();
 }
 // 強いほど体が大きい。レベル1で小さめ、つわもので2倍ほど
-export const bulk = (d, lv) => (d.boss ? 1.6 : d.guard ? 1.5 : 1.08 + 0.036 * lv);
+export const bulk = (d, lv) => (d.boss ? 1.6 : d.guard ? 1.5 : d.keeper ? 1.9 : 1.08 + 0.036 * lv);
 export class Foes {
   constructor(scene, world) {
     this.world = world;
     this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind, 0, false); const lv = wildLv(d) || FOES[d.kind].lv, size = bulk(d, lv); y.obj.scale.setScalar(size); scene.add(y.obj); return { d, y, lv, size, k: -1, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false }; });
   }
-  open(f) { return f.d.lord ? !!this.waiting?.includes(f.d.kind) : f.d.guard ? !(f.d.kind in (this.have || {})) : !f.d.boss || !!this.boss; }   // ヌシは引き受けている間だけ、名所の主は仲間になるまで現れる
-  beaten(f) { f.dead = 75; f.y.obj.visible = false; }
+  open(f) { return f.d.lord ? !!this.lords?.includes(f.d.kind) : f.d.keeper ? !this.gate : !f.d.boss || !!this.boss; }   // 大将は組がそろうと、ヌシは引き受けてから現れる。名所の主もヌシも、何度でも戦える
+  beaten(f) { f.dead = f.d.guard || f.d.boss ? 20 : 75; f.y.obj.visible = false; }
   calm(sec) { for (const f of this.list) f.calm = Math.max(f.calm, sec); }
   // 隊の強さ（mine）とくらべて、気と札をつけかえる
   mark(f, d, dt) {
@@ -41,13 +41,13 @@ export class Foes {
       if (!this.open(f)) { f.y.obj.visible = false; f.y.sleep(); continue; }
       const dx = hero.x - f.p.x, dz = hero.z - f.p.z, d = Math.hypot(dx, dz);
       if (d < (f.d.boss ? 90 : 56)) f.y.wake(); else if (d > (f.d.boss ? 110 : 72)) { f.y.sleep(); f.aura?.dispose(); f.aura = null; }   // 見える前に読みはじめ、離れたら手放す
-      if (f.dead > 0) { f.dead -= dt; if (f.dead <= 0 && d < 16) f.dead = 3; if (f.dead > 0) continue; f.p = { x: f.d.x, z: f.d.z }; }   // 目の前では現れない
+      if (f.dead > 0) { f.dead -= dt; if (f.dead <= 0 && d < (f.d.guard || f.d.boss ? 6 : 16)) f.dead = 2; if (f.dead > 0) continue; f.p = { x: f.d.x, z: f.d.z }; }   // 目の前では現れない
       f.calm = Math.max(0, f.calm - dt);
       const seen = d < (f.d.boss ? 60 : 34); f.y.obj.visible = seen; if (!seen) continue;
       let sp = 0, to = null;
       const home = Math.hypot(f.p.x - f.d.x, f.p.z - f.d.z), front = Math.abs(ang(Math.atan2(dx, dz) - f.rot)) < 1.25;
       const was = f.alert;
-      if (f.d.boss || f.d.guard) { if (d < 14) f.rot += ang(Math.atan2(dx, dz) - f.rot) * Math.min(1, dt * 3); if (active && d < 2.3 && !f.calm && !hit) hit = { foe: f, first: false }; } else if (active) {
+      if (f.d.boss || f.d.guard || f.d.keeper) { if (d < 14) f.rot += ang(Math.atan2(dx, dz) - f.rot) * Math.min(1, dt * 3); if (active && d < 2.3 && !f.calm && !hit) hit = { foe: f, first: false }; } else if (active) {
         if (f.d.move !== 'roam' && !f.calm && d < (f.alert ? 9 : 6.2) && home < 11 && (f.alert || front || d < 2.2)) f.alert = true; else f.alert = false;
         if (f.alert && !was) f.y.cheer();
         if (f.alert) { const k = f.d.move === 'chase' ? 1 : -1; to = Math.atan2(dx * k, dz * k); sp = f.d.move === 'chase' ? 4.0 : 4.3; } else {

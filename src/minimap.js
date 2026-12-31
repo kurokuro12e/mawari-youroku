@@ -1,9 +1,10 @@
 // 地図。小さい地図は主人公のまわり、ふれると島ぜんぶを大きく出す
 import { G, MARKS } from './land.js';
+import { FLOORS, floorAt, onTower, TX } from './tower.js';
 import { IG, LANDS, OX, onIsle } from './isle.js';
 // 今いる島の、地図のまん中と広さ
-const area = (x) => (onIsle(x) ? { G: IG, cx: OX, cz: 0, size: 166, isle: true } : { G, cx: 0, cz: -66, size: 252, isle: false });
-const here = (m, a) => !!m.isle === a.isle;
+const area = (x, z) => (onTower(x) ? { G: { x0: TX - 20, z0: floorAt(x, z).z - 20 }, cx: TX, cz: floorAt(x, z).z, size: 34, k: 16, tower: true, isle: false } : onIsle(x) ? { G: IG, cx: OX, cz: 0, size: 166, isle: true } : { G, cx: 0, cz: -66, size: 252, isle: false });
+const here = (m, a) => !a.tower && !!m.isle === a.isle, same = (o, a) => onTower(o.x) === !!a.tower && onIsle(o.x) === a.isle && (!a.tower || Math.abs(o.z - a.cz) < 30);
 
 const INK = '#2a1626', K = 4;                                      // K = 地図の絵の細かさ（1mあたり）
 const badge = { town: '#e2573f', tower: '#6a56b8', tree: '#1f8a4c', ring: '#8a7d9c', light: '#1f8f98', lake: '#2f7fd0', rocks: '#7d7a94', mill: '#c07a35', flower: '#e0609a', port: '#2f7fd0', port2: '#2f7fd0', yashiro: '#e07a1e', kumoi: '#d99a12', haguruma: '#4a4f86', ...Object.fromEntries(LANDS.map((l) => [l.id, l.badge])) };
@@ -36,6 +37,9 @@ function you(g, x, y, rot, yaw, u) {                                // 主人公
   g.rotate(-rot + Math.PI); g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -15 * u); g.lineTo(11 * u, 11 * u); g.lineTo(0, 5 * u); g.lineTo(-11 * u, 11 * u); g.closePath();
   g.lineWidth = 9 * u; g.strokeStyle = INK; g.stroke(); g.lineWidth = 5 * u; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#ffb400'; g.fill(); g.restore();
 }
+// 塔の中の仕掛け。灯り・宝箱・階段・いやしの水・のぼり台・舵
+const SIGNS = { lamp: 'M12 1c5 6 7 9 7 13a7 7 0 0 1-14 0c0-3 2-5 3-7 1 2 2 2 2 2 1-3 0-5 2-8z', chest: 'M3 10V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v2h-7V8h-4v2zM3 12h7v3h4v-3h7v8H3z', up: 'M3 21v-5h5v-5h5V6h5V2h4v19z', down: 'M12 22 3 12h6V2h6v10h6z', spring: 'M12 1c5 7 8 10 8 14a8 8 0 0 1-16 0c0-4 3-7 8-14z', lift: 'M12 1l8 9h-5v4H9v-4H4zM4 17h16v4H4z', lever: 'M12 2a10 10 0 1 0 .01 0zM12 6a6 6 0 1 1-.01 0zM11 2h2v20h-2zM2 11h20v2H2z' }, CS = { lamp: '#ff7a1e', chest: '#b8742e', up: '#2a9a5a', down: '#6a5a9a', spring: '#2f9ad6', lift: '#4a4f86', lever: '#8a5ac0' };
+function thing(g, o, x, y, r) { g.save(); g.translate(x, y); g.fillStyle = o.off ? '#77718f' : CS[o.kind]; g.strokeStyle = INK; g.lineWidth = r * 0.26; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.stroke(); const s = r * 1.24 / 24; g.scale(s, s); g.translate(-12, -12); g.fillStyle = '#fff'; g.fill(path[o.kind] ??= new Path2D(SIGNS[o.kind]), 'evenodd'); g.restore(); }
 // 大きい地図の、ふれた所にある名所
 export function markAt(c, x, y, px = 0) {
   const a = area(px), b = c.getBoundingClientRect(), sc = Math.min(b.width / a.size, b.height / a.size); let best = 26, r = null;
@@ -45,15 +49,16 @@ export function markAt(c, x, y, px = 0) {
 export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
   const b = c.getBoundingClientRect(), u = Math.min(devicePixelRatio || 1, 2), W = Math.round(b.width * u), H = Math.round(b.height * u); if (!W || !H) return;
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-  const A = area(p.x), G = A.G, g = c.getContext('2d'), sc = big ? Math.min(W / A.size, H / A.size) : W / 62, ox = big ? A.cx : p.x, oz = big ? A.cz : p.z;   // 小さい地図は横62m分
+  const A = area(p.x, p.z), G = A.G, K = A.k || 4, g = c.getContext('2d'), sc = big ? Math.min(W / A.size, H / A.size) : W / (A.tower ? 26 : 62), ox = big ? A.cx : p.x, oz = big ? A.cz : p.z;   // 小さい地図は横62m分
   const X = (x) => W / 2 + (x - ox) * sc, Z = (z) => H / 2 + (z - oz) * sc;
-  g.fillStyle = '#2c74c8'; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = true;
+  g.fillStyle = A.tower ? '#1d1838' : '#2c74c8'; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = true;
   g.drawImage(img, X(G.x0), Z(G.z0), img.width / K * sc, img.height / K * sc);
   const dot = (x, z, col, r) => { g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = 2.4 * u; g.beginPath(); g.arc(X(x), Z(z), r * u, 0, 7); g.fill(); g.stroke(); };
-  if (!big) { for (const q of marks.blocks) { g.fillStyle = q.c; g.strokeStyle = INK; g.lineWidth = 2 * u; g.beginPath(); if (q.r) g.arc(X(q.x), Z(q.z), q.r * sc, 0, 7); else g.rect(X(q.x - q.w / 2), Z(q.z - q.d / 2), q.w * sc, q.d * sc); g.fill(); g.stroke(); } for (const n of marks.people) { const k = marks.asks?.(n.id); dot(n.x, n.z, k === 'done' ? '#7be05a' : k === 'new' ? '#ffc93a' : '#fff', k && k !== 'wait' ? 5 : 3.6); } }
+  for (const o of marks.things || []) thing(g, o, X(o.x), Z(o.z), (big ? 11 : 9) * u);
+  if (!big && !A.tower) { for (const q of marks.blocks) { g.fillStyle = q.c; g.strokeStyle = INK; g.lineWidth = 2 * u; g.beginPath(); if (q.r) g.arc(X(q.x), Z(q.z), q.r * sc, 0, 7); else g.rect(X(q.x - q.w / 2), Z(q.z - q.d / 2), q.w * sc, q.d * sc); g.fill(); g.stroke(); } for (const n of marks.people) { const k = marks.asks?.(n.id); dot(n.x, n.z, k === 'done' ? '#7be05a' : k === 'new' ? '#ffc93a' : '#fff', k && k !== 'wait' ? 5 : 3.6); } }
   for (const o of marks.glints || []) { g.fillStyle = '#fff27a'; g.strokeStyle = '#c47a12'; g.lineWidth = u; g.beginPath(); g.arc(X(o.x), Z(o.z), (big ? 1.9 : 3.4) * u, 0, 7); g.fill(); g.stroke(); }
   for (const o of marks.haze || []) { g.font = `900 ${(big ? 12 : 19) * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 5 * u; g.strokeStyle = INK; g.strokeText('？', X(o.x), Z(o.z) + 6 * u); g.fillStyle = '#d9b8ff'; g.fillText('？', X(o.x), Z(o.z) + 6 * u); }
-  for (const f of marks.foes) if (onIsle(f.x) === A.isle) dot(f.x, f.z, ['#a03be0', '#ffd84a', '#ff7a2a', '#d0106a'][f.k] || '#a03be0', (big ? 2.6 : 4.6) * (f.k > 1 ? 1.4 : 1));
+  for (const f of marks.foes) if (same(f, A)) dot(f.x, f.z, ['#a03be0', '#ffd84a', '#ff7a2a', '#d0106a'][f.k] || '#a03be0', (big ? 2.6 : 4.6) * (f.k > 1 ? 1.4 : 1));
   const edge = (x, z, m) => { const px = X(x), pz = Z(z), cx = Math.min(W - m, Math.max(m, px)), cz = Math.min(H - m, Math.max(m + (px > W - 36 * u && m < 36 * u ? 22 * u : 0), pz)); return [cx, cz, cx !== px || cz !== pz]; };
   const names = [];
   for (const m of MARKS) {
@@ -63,12 +68,11 @@ export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
     const known = !big || m.id === 'town' || marks.seen?.includes(m.id); const veil = marks.veiled?.(m.id); if (veil && !big) continue; g.globalAlpha = known ? 1 : 0.42; if (!veil) mark(g, m.id, x, z, (big ? 12 : off ? 11 : 14) * u); g.globalAlpha = 1; if (big) names.push([veil ? '？？？' : m.name, x, z, m.id]);
     if (veil && !marks.doubts?.some((o) => o.big && Math.hypot(o.x - m.x, o.z - m.z) < 2)) doubt(g, x, z, 9 * u, '#8d8aa8', 0);
   }
-  for (const o of marks.doubts || []) if (onIsle(o.x) === A.isle) {     // ？: なにかいる所。大将は大きく脈うつ
-    if (o.near) { if (!big && Math.hypot(o.x - p.x, o.z - p.z) < 34) doubt(g, X(o.x), Z(o.z), 6.5 * u, o.c, 0); continue; }
+  for (const o of marks.doubts || []) if (same(o, A)) {     // ？: なにかいる所。大将は大きく脈うつ
     const [x, z, off] = edge(o.x, o.z, (o.big ? 17 : 12) * u); if (off && !(o.big && !big)) continue; if (off && Math.hypot(o.x - p.x, o.z - p.z) > 95) continue;
     doubt(g, big && !o.big ? x + 11 * u : x, big && !o.big ? z - 10 * u : z, (o.big ? (off ? 10 : 13) : big ? 7.5 : 10) * u, o.c, o.big ? t : 0);
   }
-  for (const o of marks.goals) if (onIsle(o.x) === A.isle) { const [x, z, off] = edge(o.x, o.z, (big ? 14 : 36) * u); star(g, x, z, (big ? 8 : off ? 9 : 11) * u, t); }
+  for (const o of marks.goals) if (same(o, A)) { const [x, z, off] = edge(o.x, o.z, (big ? 14 : 36) * u); star(g, x, z, (big ? 8 : off ? 9 : 11) * u, t); }
   g.font = `900 ${12 * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round';
   for (const [n, x, z, id] of names) { const w = g.measureText(n).width / 2 + 4 * u, tx = id === 'mill' ? x - w - 15 * u : Math.min(W - w, Math.max(w, x)), dy = id === 'mill' ? 4 : 25; g.lineWidth = 4.5 * u; g.strokeStyle = '#fff'; g.strokeText(n, tx, z + dy * u); g.fillStyle = INK; g.fillText(n, tx, z + dy * u); }
   you(g, X(p.x), Z(p.z), rot, yaw, u * (big ? 0.85 : 1.1));

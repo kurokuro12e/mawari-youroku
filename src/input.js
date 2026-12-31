@@ -21,12 +21,12 @@ export class Input {
       const m = Math.min(1, d / R); this.x = m < 0.16 ? 0 : dx / R; this.y = m < 0.16 ? 0 : dy / R;
     };
     pad.addEventListener('pointermove', move);
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, (e) => e.pointerId === id && end());
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, (e) => e.pointerId === id && (t !== 'lostpointercapture' || e.target === pad) && end());   // 中の絵から指をつかみ直した合図は、はなしたことにしない
     // ダッシュ: 押している間だけ。スティックと同時に、別の指で押せる
     let did = null; this.held = false;
     const off = () => { did = null; this.held = false; dash.classList.remove('on'); };
     dash.addEventListener('pointerdown', (e) => { if (did !== null) return; e.preventDefault(); did = e.pointerId; try { dash.setPointerCapture(did); } catch { /* 試験用の指 */ } this.held = true; dash.classList.add('on'); });
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) dash.addEventListener(t, (e) => e.pointerId === did && off());
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) dash.addEventListener(t, (e) => e.pointerId === did && (t !== 'lostpointercapture' || e.target === dash) && off());
     dash.addEventListener('contextmenu', (e) => e.preventDefault());
     let vid = null, vx = 0, vy = 0;
     view.addEventListener('pointerdown', (e) => { if (vid === null) { vid = e.pointerId; vx = e.clientX; vy = e.clientY; } });

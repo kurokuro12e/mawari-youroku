@@ -143,3 +143,14 @@ export function toonLights(scene, shadowSize = 1024) {
   scene.add(hemi, key, key.target);
   return { hemi, key };
 }
+
+// 塔の中で、主人公より手前にある高い物をすかす。uCut = 主人公の x, z と、そこからカメラへの向き
+export const cutUniforms = { uCut: { value: new THREE.Vector4(0, 0, 0, 1) } };
+export function cutaway(m) {
+  const n = m.clone(); n.onBeforeCompile = (s, r) => {
+    m.onBeforeCompile(s, r); Object.assign(s.uniforms, cutUniforms);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec4 uCut;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vWP.y > 1.4 && dot(vWP.xz - uCut.xy, uCut.zw) > 0.9) discard;');
+  };
+  n.customProgramCacheKey = () => 'cut' + (m.name || '') + m.customProgramCacheKey(); return n;
+}

@@ -1,3 +1,4 @@
+import { at } from './tower.js';
 import { RUINS } from './ruins.js';
 import { LANDS } from './isle.js';
 // 物語・人・品物のデータ。文章はすべてオリジナル
@@ -32,7 +33,7 @@ export const QUEST = {
 };
 
 // 第一章のしめくくり。報酬は一度きり
-export const NUSHI = { id: 'nushi', name: '大風のヌシ', reward: { gold: 300, exp: 40, item: 'soyokaze' }, x: 2, z: -83.6 };
+export const NUSHI = { id: 'nushi', name: '大風のヌシ', reward: { gold: 300, exp: 40, item: 'soyokaze' }, ...at(4, 0, -3.4) };
 
 // anim は待っているときの動き
 export const NPCS = [
@@ -58,10 +59,10 @@ export function talk(id, s) {
         ? { lines: [`赤い玉は、あと${3 - n}つじゃ。`, `のこりは「${left[0]}」のあたりに落ちたはずじゃ。`] }
         : { lines: ['おお……三つともそろっておる！', 'さっそく六つ輪へもどすとしよう。'], done: 'claim' };
       if (s.quest.nushi.step === 0) return {
-        lines: ['見なさい、六つ輪がまわりはじめた。……じゃが、風がまだおさまらん。', '大風のもとは、北の塔のふもとにおる「大風のヌシ」。胸の大ぶくろに風をためこむ、嵐の怪鳥じゃ。', 'ヌシが風を吸いこみはじめたら、わざをぶつけて、ふくろをしぼませるのじゃ。'],
+        lines: ['見なさい、六つ輪がまわりはじめた。……じゃが、風がまだおさまらん。', '大風のもとは、北の「六灯の塔」のてっぺんにおる「大風のヌシ」。胸の大ぶくろに風をためこむ、嵐の怪鳥じゃ。', '塔の六つの灯りは、風に消されてしもうた。灯りをともしながら、上へのぼるのじゃ。', 'ヌシが風を吸いこみはじめたら、わざをぶつけて、ふくろをしぼませるのじゃ。'],
         ask: { text: '大風のヌシをしずめに行きますか？', yes: 'nushi', yesLabel: '引き受ける', noLabel: 'したくする', no: ['うむ。鍵の順をととのえ、宿で休んでからでもよい。'] },
       };
-      if (s.quest.nushi.step === 1) return { lines: ['ヌシは塔のふもとじゃ。遠くからでも見える、いちばん高い塔をめざすのじゃぞ。', '風を吸いこんだら、わざじゃ。わすれるでないぞ。'] };
+      if (s.quest.nushi.step === 1) return { lines: ['ヌシは塔のてっぺんじゃ。中へ入り、消えた灯りをともして、階段をのぼるのじゃぞ。', '風を吸いこんだら、わざじゃ。わすれるでないぞ。'] };
       return { lines: ['風が、やさしくなったのう。おぬしと、仲間たちのおかげじゃ。', '塔の上の灯りが、ひとつともっておった。……つぎの道が、ひらくのかもしれん。', 'そうじゃ、古い言いつたえがある。立ち岩、かがみ湖の小島、北西の蓮の池。三つの名所の主と約束をかわした者のもとへ、天の大将がおりてくる、とな。'] };
     case 'mio':
       if (q.step === 0) return { lines: ['ねえねえ、腰の大きな輪っか、なあに？ かっこいい！', '長老さまが、あなたをさがしてたよ。むらさきの屋根のおうち！'] };
@@ -160,11 +161,11 @@ export const KEYS = {
   quadra: { name: 'きしんの鍵', color: '#2f4cb8', promise: '「この一刀、主のためだけに」' },
 };
 // レジェンドの組。need がそろうと id が解放される。where は一覧に出す、うわさの場所
-export const LEGENDS = [{ group: '大地の三獣', dare: 'へへっ、いい音の鍵だ。だがな、力を見せてもらうまでは つかねえぜ。オレと ひと勝負だ！', calm: '「はっはっは！ まいった、まいった！」　金色の雲が、おどるように ゆれた。', bells: '三本', sky: '空がひらいて、金色の雲がおりてくる！', id: 'tenshou', need: ['gouga', 'suiryu', 'rengesou'], where: { gouga: '立ち岩', suiryu: 'かがみ湖の小島', rengesou: '北西の蓮の池' },
+export const LEGENDS = [{ group: '大地の三獣', yet: { gouga: 'グハハ、やるな！ だが、鍵はまだ やれん。また来い！', suiryu: '……みごとな流れ。けれど、心をひらくには まだ早い。', rengesou: 'うふふ、いい目。もういちど、花の前でお会いしましょう。', tenshou: 'おっと、いまのは ねぼけてただけだぜ。もう一回やろうや！' }, dare: 'へへっ、いい音の鍵だ。だがな、力を見せてもらうまでは つかねえぜ。オレと ひと勝負だ！', calm: '「はっはっは！ まいった、まいった！」　金色の雲が、おどるように ゆれた。', bells: '三本', sky: '空がひらいて、金色の雲がおりてくる！', id: 'tenshou', need: ['gouga', 'suiryu', 'rengesou'], where: { gouga: '立ち岩', suiryu: 'かがみ湖の小島', rengesou: '北西の蓮の池' },
   meet: { gouga: 'ブルルル……。おれの岩場に、ふみこむやつは だれだ！', suiryu: '……水がさわぐ。わたしの島に、何用だ。', rengesou: 'しゃらん……。あなたの心、この花にうつしてみせて。', tenshou: 'ふあぁ……。三本の鍵の音で、目がさめちまった。オレをよんだのは、おまえか？' } },
-{ group: '五色の鳥', dare: 'その心の灯りが ほんものか……わたしの炎で、たしかめましょう。', calm: '炎が、あたたかい光に かわっていく……。', bells: '五本', sky: '五色の羽がうずをまいて、空から神楽の鈴が聞こえる！', id: 'houou', need: ['shamo', 'sagi', 'raizuku', 'fubuki', 'yata'], where: { shamo: '五彩の島・ほのおの野', sagi: '五彩の島・しずくの池', raizuku: '五彩の島・いかずちの丘', fubuki: '五彩の島・ゆきの峰', yata: '五彩の島・よいやみの森' },
+{ group: '五色の鳥', yet: { shamo: 'コケッ！ いい けりだ！ だが、おれは もっと強いぞ！', sagi: '……しずくが、ひとつ落ちた。まだ、しずまりません。', raizuku: 'ホウ、ホウ……。もうひとねむりしたら、また相手をしてやろう。', fubuki: 'ピィッ！ まだ飛べる！ つぎは、負けない！', yata: 'カァ……。おまえの闇、もうすこし見てみたい。', houou: 'よい灯りです。けれど、わたしの羽は まだ、おりたがりません。' }, dare: 'その心の灯りが ほんものか……わたしの炎で、たしかめましょう。', calm: '炎が、あたたかい光に かわっていく……。', bells: '五本', sky: '五色の羽がうずをまいて、空から神楽の鈴が聞こえる！', id: 'houou', need: ['shamo', 'sagi', 'raizuku', 'fubuki', 'yata'], where: { shamo: '五彩の島・ほのおの野', sagi: '五彩の島・しずくの池', raizuku: '五彩の島・いかずちの丘', fubuki: '五彩の島・ゆきの峰', yata: '五彩の島・よいやみの森' },
   meet: { shamo: 'コケーッ！ この丘の一番けづめに、いどむ気か！', sagi: '……しずかに。しずくの音が、きこえなくなるでしょう。', raizuku: 'ホウ……。わしのひるねを じゃまするのは、どこのどいつだ。', fubuki: 'ピィーッ！ この空は、わが つばさのもの！', yata: 'カァ……。よいやみの森へ、ひとりで来るとはな。', houou: '五色の鈴が、わたしをよんでいる……。鍵をならしたのは、あなたですね。' } },
-{ group: 'からくり四機', calm: '赤い光が、すうっと しずまっていく……。', bells: '四本', sky: '歯車のまわる音がひびき、赤い一つ目が、やみの中で光る！', id: 'quadra', need: ['hizan', 'koga', 'itoguri', 'hizuchi'], rage: '歯車の遺跡', where: { hizan: '見晴らしの丘', koga: 'みさきの灯台', itoguri: '千年樹', hizuchi: '花の丘' },
+{ group: 'からくり四機', yet: { hizan: 'キィン……。いい太刀すじだ。もうひと勝負、あずけておく。', koga: 'グルル……。強いな。だが、まだ しっぽはふらん。', itoguri: 'カタ……。糸が、一本だけ ほどけたわ。続きは、またね。', hizuchi: 'ジジッ……。火が、よわまっちまった。たきつけて、また来な！', quadra: 'ギ、ギギ……。損傷、確認。……マダ……止マラ、ナイ……！' }, calm: '赤い光が、すうっと しずまっていく……。', bells: '四本', sky: '歯車のまわる音がひびき、赤い一つ目が、やみの中で光る！', id: 'quadra', need: ['hizan', 'koga', 'itoguri', 'hizuchi'], rage: '歯車の遺跡', where: { hizan: '見晴らしの丘', koga: 'みさきの灯台', itoguri: '千年樹', hizuchi: '花の丘' },
   meet: { hizan: 'キィィン！ この丘の風は、おれの刃で切りきざむ！', koga: 'グルルル……。だれだ。ここから先は、とおさん！', itoguri: 'カタ、カタ……。わたしの糸に、かかったわね。', hizuchi: 'ジジジ……。おう、近よると、やけどするぜ！', quadra: 'ギ、ギギ……。敵影、確認。斬ル……斬ル……！' } }];
 export const LEGEND = LEGENDS[0], legendOf = (id) => LEGENDS.find((l) => l.id === id || l.need.includes(id));
 export const FOES = {
@@ -195,7 +196,7 @@ export const FOES = {
   dongurin: { name: 'ドングリン', rank: 'C', hp: 235, atk: 10, def: 2, spd: 0.8, exp: 9, gold: 15, drop: ['dango', 0.35], big: ['fog', 'lock'], curse: 0.15 },
   kozenigani: { name: 'コゼニガニ', rank: 'C', hp: 250, atk: 12, def: 4, spd: 0.72, exp: 9, gold: 40, drop: ['kizu', 0.3], big: ['slam', 'lock'], curse: 0 },
   kagitcho: { name: 'カギッチョ', rank: 'B', hp: 260, atk: 12, def: 3, spd: 0.95, exp: 14, gold: 30, drop: ['kizu', 0.5], big: ['lock', 'fog'], curse: 0.25 },
-  kazenushi: { name: '大風のヌシ', rank: 'A', boss: true, lv: 10, hp: 1150, atk: 15, def: 4, spd: 0.85, exp: 0, gold: 0, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15 },
+  kazenushi: { name: '大風のヌシ', rank: 'A', boss: true, lv: 10, hp: 1150, atk: 15, def: 4, spd: 0.85, exp: 60, gold: 60, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15 },
 };
 // 予告つきの大技。避け方がそれぞれ違う
 export const BIGS = {
@@ -272,6 +273,13 @@ export const SPAWNS = [
   { id: 'q3', kind: 'itoguri', x: -57, z: -53, move: 'stay', foes: ['itoguri'], guard: true },
   { id: 'q4', kind: 'hizan', x: 74, z: -78, move: 'stay', foes: ['hizan'], guard: true },
   { id: 'nushi', kind: 'kazenushi', x: NUSHI.x, z: NUSHI.z, move: 'stay', foes: ['kazenushi'], boss: true },
+  // 六灯の塔の中。番人（keeper）をたおすと、頂上への とびらがひらく
+  { id: 'tw1', kind: 'chochiko', ...at(0, 9.4, 3.1), lv: 6, move: 'roam', foes: ['chochiko', 'kazekomori'] },
+  { id: 'tw2', kind: 'kakiguma', ...at(0, 1.5, -10), lv: 6, move: 'chase', foes: ['kakiguma', 'kakiguma'] },
+  { id: 'tw3', kind: 'kazekomori', ...at(1, 5.6, 10), lv: 7, move: 'flee', foes: ['kazekomori', 'kazekomori'] },
+  { id: 'tw4', kind: 'karebaku', ...at(1, 2, -10), lv: 7, move: 'chase', foes: ['karebaku', 'kazekomori'] },
+  { id: 'tw5', kind: 'denchi', ...at(2, 0, 0), lv: 7, move: 'roam', foes: ['denchi', 'kazekomori'] },
+  { id: 'tw6', kind: 'kagitcho', ...at(3, 0, -5.4), lv: 9, move: 'stay', foes: ['kagitcho', 'kazekomori', 'kazekomori'], keeper: true },
   // 大将は、組がそろうと遺跡に現れる。暴走する大将（rage）は、とめるまで仲間にならない
   ...RUINS.map((r, i) => ({ id: 'u' + i, kind: r.legend, x: r.x, z: r.z, move: 'stay', foes: [r.legend], guard: true, lord: true, ...(LEGENDS.find((l) => l.id === r.legend).rage ? { rage: true } : {}) })),
   // 五彩の島

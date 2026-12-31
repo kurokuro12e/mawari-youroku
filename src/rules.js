@@ -173,20 +173,22 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {},
 }
 // 組がそろって遺跡がめざめ、まだ仲間になっていない大将たち。遺跡で戦って勝つまで仲間にならない。セーブには持たず、鍵の数から決める
 export const waiting = (s) => LEGENDS.filter((l) => !(l.id in s.party.hp) && legendGot(s, l) === l.need.length).map((l) => l.id);
+// 組がそろった大将。仲間になったあとも、遺跡で何度でも戦える
+export const risen = (s) => LEGENDS.filter((l) => legendGot(s, l) === l.need.length).map((l) => l.id);
 export const legendGot = (s, l = LEGENDS[0]) => l.need.filter((id) => id in s.party.hp).length;
 
 // ---- 鍵と約束
 export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);
-// 勝ったあと、たおした相手とだけ 心が通うことがある。ランクが高いほど通いにくく、勝った数と大好物で上がる。SURE 回目には必ず。鍵は1体に1本だけ
-const WARM = { E: 0.16, D: 0.12, C: 0.09, B: 0.06 };
+// 勝ったあと、たおした相手とだけ 心が通うことがある。勝った数と大好物で上がり、SURE 回目には必ず。鍵は1体に1本だけ。
+// 名所の主（A）とレジェンド（SS）は1回の戦いが長いので、勝つたびに上がる分が大きい
+const WARM = { E: 0.16, D: 0.12, C: 0.09, B: 0.06, A: 0.14, SS: 0.08 };
 export const SURE = 12;
-export const chance = (id, met, love = 0, lv = 0) => (met >= SURE ? 1 : (WARM[FOES[id].rank] ?? 0.05) * (lv > 12 ? 0.5 : 1) + 0.015 * (met - 1) + 0.25 * love);
+export const chance = (id, met, love = 0, lv = 0) => (met >= SURE ? 1 : (WARM[FOES[id].rank] ?? 0.05) * (lv > 12 ? 0.5 : 1) + (FOES[id].guard ? 0.035 : 0.015) * (met - 1) + 0.25 * love);
 function befriend(s, foes, rnd, love, lv) {
-  const hero = foes.find((id) => FOES[id].guard && !(id in s.party.hp)); if (hero) { join(s, hero, FOES[hero].lord ? 1 : FOES[hero].lv); return hero; }   // 名所の主とレジェンドは、勝てば必ず
   for (const id of new Set([...foes].sort((a, b) => (love[b] || 0) - (love[a] || 0)))) {   // 食べものをもらった妖から先に
     if (!UNITS[id]?.friend || id in s.party.hp) continue;
     const met = s.party.met[id] = (s.party.met[id] || 0) + 1;
-    if (rnd() < chance(id, met, love[id], lv)) { join(s, id, lv || undefined); return id; }
+    if (rnd() < chance(id, met, love[id], lv)) { join(s, id, FOES[id].lord ? 1 : FOES[id].guard ? FOES[id].lv : lv || undefined); return id; }   // レジェンドはレベル1から
   }
   return null;
 }

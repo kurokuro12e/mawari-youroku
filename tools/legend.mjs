@@ -19,8 +19,8 @@ if (+part !== 2) {                                              // 1: はじめ�
     for (let j = 0; j < 60 && !await p.getByRole('button', { name: 'いどむ', exact: true }).isVisible(); j++) { await tap(); await idle(90); }
     if (!i) { await p.getByRole('button', { name: 'ひきかえす', exact: true }).click(); await p.waitForFunction(() => game.mode === 'walk'); ok(await G((k) => !(k in game.s.party.hp), id), 'ひきかえせる'); await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.guard); f.calm = 0; game.go(f.p.x, f.p.z + 1.8); }, id); for (let j = 0; j < 90 && !await p.getByRole('button', { name: 'いどむ', exact: true }).isVisible(); j++) { await tap(); await idle(90); } }
     await p.getByRole('button', { name: 'いどむ', exact: true }).click(); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 2.6 && game.view.st.foes[0].eye?.visible && game.view.st.foes[0].shake < 0.1 && !game.view.st.foes[0].mo); await shot('battle-' + id);
-    await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e6, b.allies.find((a) => !a.empty), true); }); ok(await until(/約束の証/), `${names[id]}に勝つと、必ず鍵をもらう`); i++;
-    if (i < 3) { await walk(); await idle(400); ok(await G((k) => !game.foes.list.find((q) => q.d.kind === k && q.d.guard).y.obj.visible, id), '仲間になったら、名所からいなくなる'); ok(await G(() => !('tenshou' in game.s.party.hp)), `${i}体では、まだ解放されない`); }
+    await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e6, b.allies.find((a) => !a.empty), true); }); ok(await until(/約束の証/), `${names[id]}と心が通うと、鍵をもらう`); i++;
+    if (i < 3) { await walk(); await idle(400); ok(await G((k) => !game.foes.list.find((q) => q.d.kind === k && q.d.guard).y.obj.visible, id), '勝ったあとは、しばらく名所からいなくなる'); ok(await G(() => !('tenshou' in game.s.party.hp)), `${i}体では、まだ解放されない`); }
   }
   if (last) {
   ok(await until(/三本の鍵/), '3体そろうと、三本の鍵が鳴る'); await idle(700); await shot('unlock-1'); ok(await G(() => { const r = document.getElementById('top').getBoundingClientRect(); return document.body.classList.contains('cine') && r.height >= innerHeight - 1; }), 'めざめは全画面');
