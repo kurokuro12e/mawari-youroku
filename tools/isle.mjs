@@ -1,0 +1,23 @@
+// 渡し舟と五彩の島: 船着き場まで歩く、船にのる、島の見た目、地図、記録、もどるまでを確かめて撮る。node tools/isle.mjs 出力先 倍率 [幅 高さ]
+import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
+const { chromium } = createRequire(import.meta.url)('playwright'), [out, sc = 1, w = 390, h = 844] = process.argv.slice(2), port = 6900 + (process.pid % 700);
+const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await br.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => /THREE.*(error|Shader)/i.test(m.text()) && errs.push(m.text().slice(0, 300))); p.setDefaultTimeout(40000);
+const G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/isle-${n}.png` }), idle = (ms) => p.waitForTimeout(ms), btn = (n) => p.getByRole('button', { name: n, exact: true });
+await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.game?.ready'); await begin(p); await G(() => game.foes.calm(1e9));
+// 道のとおりに歩いて、さえぎられないか
+const walk = (pts) => G((pts) => { let bad = null, [x, z] = pts[0]; for (const [tx, tz] of pts.slice(1)) while (Math.hypot(tx - x, tz - z) > 0.15) { const d = Math.hypot(tx - x, tz - z), q = { x: x + (tx - x) / d * 0.12, z: z + (tz - z) / d * 0.12 }, c = { ...q }; game.world.resolve(c); if (Math.hypot(c.x - q.x, c.z - q.z) > 0.05 || (game.wet(q.x, q.z) || 0) > 0.05) bad ??= [q.x.toFixed(1), q.z.toFixed(1)]; x = q.x; z = q.z; } return bad; }, pts);
+let r = await walk([[0, 14.5], [0.5, 24], [-0.5, 34], [0, 46], [0, 52]]); ok(!r, '里の南から桟橋まで、歩いて行ける ' + r);
+await G(() => game.go(0, 47, 0)); await idle(900); ok(await p.locator('#act').isDisabled(), '桟橋の手前では、まだのれない'); await shot('pier');
+await G(() => game.go(0, 51.2, 0)); await p.waitForFunction(() => /船にのる/.test(document.getElementById('act').textContent + document.getElementById('act').getAttribute('aria-label'))); await p.locator('#act').click(); await btn('船にのる').first().waitFor(); await idle(300); await shot('ask');
+await btn('やめる').click(); await p.waitForFunction(() => game.mode === 'walk'); ok(await G(() => game.hero.p.x < 5), 'やめると、そのまま');
+await idle(200); await p.locator('#act').click(); await btn('船にのる').first().click(); await p.waitForFunction(() => game.hero.p.x > 900 && game.mode === 'walk' && game.s.seen.includes('port2')); await idle(1200); await shot('arrive');
+ok(await G(() => game.s.pos.x > 900), '着いた場所を記録する');
+r = await walk([[1000, 67], [1001, 50], [999, 34], [1000, 22], [1000, 11]]); ok(!r, '島の桟橋から、やしろまで歩ける ' + r);
+for (const [n, x, z, rot, yaw] of [['yashiro', 1000, 9, Math.PI, 0], ['aka', 1019, 27, 0.6, 3.6], ['ki', 1030, -10, 1.6, 4.6], ['shiro', 1000, -28, Math.PI, 0], ['kuro', 970, -10, -1.6, 1.6], ['ao', 982, 25, -0.6, 2.6]]) { await G(([x, z, rot, yaw]) => { game.go(x, z, rot); game.camState.yaw = yaw; }, [x, z, rot, yaw]); await idle(n === 'yashiro' ? 900 : 1100); await shot(n); ok(await G((n) => game.s.seen.includes(n), n) || n !== 'yashiro', '景色 ' + n); }
+await G(() => { game.go(1000, 9); game.camState.yaw = 0; game.s.seen = [...new Set([...game.s.seen, ...game.marks.map((m) => m.id)])]; }); await p.locator('#mapbox').click(); await idle(500); await shot('map');
+const at = await G(() => { const b = document.getElementById('map').getBoundingClientRect(), m = game.marks.find((q) => q.id === 'shiro'), sc = Math.min(b.width, b.height) / 166; return [b.left + b.width / 2 + (m.x - 1000) * sc, b.top + b.height / 2 + m.z * sc]; }); await p.mouse.click(...at); await btn('とぶ').click(); await idle(1500); ok(await G(() => Math.hypot(game.hero.p.x - 1000, game.hero.p.z + 39) < 10), '地図から、ゆきの峰へひとっとび');
+await G(() => dispatchEvent(new Event('pagehide'))); await idle(300); await p.reload(); await p.waitForFunction('window.game?.ready'); await btn('つづきから').click(); await btn('けってい').click(); await p.waitForFunction(() => game.mode === 'walk');
+ok(await G(() => game.hero.p.x > 900 && !!game.world.isle && !(game.wet(game.hero.p.x, game.hero.p.z) > 0.05)), '島で記録して、島からつづけられる'); await G(() => game.foes.calm(1e9));
+await G(() => { game.go(1000, 67); }); await p.waitForFunction(() => game.mode === 'walk'); await idle(400); await p.locator('#act').click(); await btn('船にのる').first().click(); await p.waitForFunction(() => game.hero.p.x < 5 && game.mode === 'walk'); ok(true, '船で、めぐり島へもどる');
+ok(!errs.length, 'エラーなし ' + errs.slice(0, 2)); await br.close(); await srv.close();

@@ -71,6 +71,8 @@ def main(path_):
                 continue
             PP.append(P); NN.append(N); TT.append(T + o); CC.append(np.c_[np.broadcast_to(lin(np.asarray(col)), (len(P), 3)), np.full(len(P), line)])
             o += len(P)
+        if not PP:                                                       # うかぶ小物のない子
+            return
         P, N, T, C = map(np.vstack, (PP, NN, TT, CC))
         n0 = len(T)
         if n0 > 1000:

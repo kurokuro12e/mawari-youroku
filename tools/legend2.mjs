@@ -9,6 +9,7 @@ const until = async (re) => { for (let i = 0; i < 300; i++) { if (re.test(await 
 await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.game?.ready'); await begin(p); await G(() => game.foes.calm(1e9));
 const L = await G((k) => { const l = game.legends.find((q) => q.id === k); return { need: l.need, names: l.need.map((q) => game.units[q].name), name: game.units[k].name }; }, id);
 const team = (o, lv) => G(([o, l]) => { const s = game.s; s.party.order = [...o, null, null, null, null, null, null].slice(0, 6); s.party.hp = Object.fromEntries(o.map((k) => [k, 1])); game.setLv(l); s.party.form = {}; s.partner = o[0]; s.wins = 3; }, [o, lv]);
+const far = await G((k) => game.foes.list.find((q) => q.d.kind === k && q.d.legend).p.x > 500, L.need.at(-1)); if (far) await G(() => game.openIsle());
 if (part === 'field') for (const [i, k] of L.need.entries()) {
   const d = await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.legend); f.y.wake(); const a = { x: f.p.x, z: f.p.z + 1.6 }, b = { x: a.x, z: a.z }; game.world.resolve(b); game.go(f.p.x + 1.0, f.p.z + 4.6, Math.PI); game.camState.yaw = 0.2; return Math.hypot(a.x - b.x, a.z - b.z); }, k);
   await p.waitForFunction((k) => game.foes.list.find((f) => f.d.kind === k && f.d.legend).y.body, k); await idle(700); await shot('field-' + k); ok(d < 1.2, `${L.names[i]}のそばまで、歩いて行ける`);

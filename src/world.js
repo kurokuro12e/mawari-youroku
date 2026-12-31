@@ -3,22 +3,24 @@ import * as THREE from 'three';
 import { toonMaterial, addOutline, seeThrough, heroCut } from './toon.js';
 
 import { G, GRID, WATER, TOWN, TOWER, TREE, RING, CAPE, LAKE, ROCKS, MILL, FLOWER, BRIDGE, PATHS, sm, rng, streamZ, streamDist, inTown, coast, woods, ground, heightAt, shore } from './land.js';
+import { PIERS, DECK } from './land.js';
 import { Scatter } from './scatter.js';
 export { heightAt, areaName, wet, inTown } from './land.js';
 
-const curves = PATHS.map((p) => new THREE.CatmullRomCurve3(p.map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(70));
+export const smooth = (paths) => paths.map((p) => new THREE.CatmullRomCurve3(p.map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(70));
+const curves = smooth(PATHS);
 function pathDist(x, z) { let d = 1e9; for (const c of curves) for (const p of c) d = Math.min(d, (p.x - x) ** 2 + (p.z - z) ** 2); return Math.sqrt(d); }
 
 // ---- 地面の絵。島ぜんぶを1枚に、草のすじは細かい絵のくり返しで足す
 // 0.5mごとに調べた「何の場所か」。地面の絵と地図の両方で使う
-function survey(step, paint) {
-  const w = Math.round(G.w / step), h = Math.round(G.h / step), c = document.createElement('canvas'); c.width = w; c.height = h;
+export function survey(step, paint, G_ = G) {
+  const G = G_, w = Math.round(G.w / step), h = Math.round(G.h / step), c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = G.x0 + (i + 0.5) * step, z = G.z0 + (j + 0.5) * step, k = (j * w + i) * 4; const q = paint(x, z, ground(x, z)); d[k] = q[0]; d[k + 1] = q[1]; d[k + 2] = q[2]; d[k + 3] = q[3] ?? 255; }
   g.putImageData(im, 0, 0); return c;
 }
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-function blots(g, r, w, h, k, n, col, a, b) {
+export function blots(g, r, w, h, k, n, col, a, b) {
   g.fillStyle = col;
   for (let i = 0; i < n; i++) {
     const x = r() * w, y = r() * h, s = (a + r() * b) * k; g.beginPath();
@@ -26,15 +28,15 @@ function blots(g, r, w, h, k, n, col, a, b) {
     g.fill();
   }
 }
-function roads(g, r, X, Z, k, list) {
+export function roads(g, r, X, Z, k, list, edge = '#58b04a') {
   const road = (w, col) => { g.strokeStyle = col; g.lineWidth = w * k; g.lineJoin = g.lineCap = 'round'; for (const q of list) { g.beginPath(); q.forEach((p, i) => g.lineTo(X(p.x) + Math.sin(i * 1.7) * 0.15 * k, Z(p.z))); g.stroke(); } };
-  road(2.75, '#58b04a'); road(2.5, '#c99a5e'); road(2.2, '#e6c487'); road(1.2, '#f0d5a0');
+  road(2.75, edge); road(2.5, '#c99a5e'); road(2.2, '#e6c487'); road(1.2, '#f0d5a0');
   for (let i = 0; i < list.length * 130; i++) {                 // 小石
     const q = list[Math.floor(r() * list.length)], p = q[Math.floor(r() * q.length)]; g.fillStyle = r() < 0.5 ? '#cfa66c' : '#fbe7bd';
     g.beginPath(); g.ellipse(X(p.x + (r() - 0.5) * 1.9), Z(p.z + (r() - 0.5) * 1.9), (0.1 + r() * 0.15) * k, (0.08 + r() * 0.1) * k, 0, 0, 7); g.fill();
   }
 }
-function flowers(g, r, X, Z, k, x, z, R, n) {
+export function flowers(g, r, X, Z, k, x, z, R, n) {
   for (let i = 0; i < n; i++) {
     const a = r() * 6.28, d = Math.sqrt(r()) * R, px = X(x + Math.cos(a) * d), pz = Z(z + Math.sin(a) * d * 0.8), s = k / 20; g.fillStyle = ['#ff8a74', '#fff6e2', '#ffd85c', '#d6a6f4'][i % 4];
     for (let j = 0; j < 5; j++) { g.beginPath(); g.arc(px + Math.cos(j * 1.257) * 3.4 * s, pz + Math.sin(j * 1.257) * 3.4 * s, 3 * s, 0, 7); g.fill(); }
@@ -114,28 +116,49 @@ export class World {
   }
 
   ground() {
-    const { NX, NZ, H } = GRID, ch = 28, blades = new THREE.CanvasTexture(paintBlades()); blades.wrapS = blades.wrapT = THREE.RepeatWrapping; blades.anisotropy = 4;
+    const { NX, NZ } = GRID, ch = 28, blades = new THREE.CanvasTexture(paintBlades()); blades.wrapS = blades.wrapT = THREE.RepeatWrapping; blades.anisotropy = 4;
     const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-    const mat = toonMaterial({ map: tex(paintGround()) });
+    const mat = this.grassy(tex(paintGround()), G, blades);
+    this.blades = blades; this.tex = tex;
+    const patch = this.relief(G, GRID);
+    for (let j = 0; j < NZ - 1; j += ch) for (let i = 0; i < NX - 1; i += ch) patch(i, Math.min(NX - 1, i + ch), j, Math.min(NZ - 1, j + ch), mat, (x, z) => [(x - G.x0) / G.w, 1 - (z - G.z0) / G.h]);
+    const C = (x, o) => Math.round((x - o) / G.c), tm = toonMaterial({ map: tex(paintTown()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    patch(C(T0.x0, G.x0), C(T0.x0 + T0.w, G.x0), C(T0.z0, G.z0), C(T0.z0 + T0.h, G.z0), tm, (x, z) => [(x - T0.x0) / T0.w, 1 - (z - T0.z0) / T0.h], 0.012);
+    this.sea(G, GRID, [-420, 420, -486, 420]);
+    // 主人公が水に入ると広がる輪
+    this.rip = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2fdff, transparent: true, depthWrite: false })); m.renderOrder = 2; m.visible = false; this.scene.add(m); return m; });
+    // 海の向こうの島かげ
+    const hill = new THREE.SphereGeometry(1, 24, 12, 0, 6.3, 0, 1.6);
+    for (const [x, z, s, h, col] of [[-150, -330, 70, 30, 0x86c6c4], [10, -370, 90, 40, 0x86c6c4], [170, -320, 70, 28, 0x7cc2b8], [300, -160, 60, 26, 0x86c6c4], [290, 60, 70, 30, 0x7cc2b8], [120, 230, 70, 26, 0x86c6c4], [-120, 240, 80, 32, 0x7cc2b8], [-300, 40, 70, 28, 0x86c6c4], [-310, -160, 60, 24, 0x7cc2b8]]) {
+      const m = new THREE.Mesh(hill, new THREE.MeshBasicMaterial({ color: col, fog: false })); m.position.set(x, -2, z); m.scale.set(s, h, s * 0.6); this.scene.add(m);
+    }
+  }
+
+  // 草のところだけ、草のすじを重ねる地面の材質
+  grassy(map, G, blades) {
+    const mat = toonMaterial({ map });
     mat.onBeforeCompile = (s) => {
       s.uniforms.uBlade = { value: blades };
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uBlade;').replace('#include <map_fragment>', `#include <map_fragment>
         { float gr = smoothstep(1.12, 1.35, diffuseColor.g / max(diffuseColor.r, 0.01)); diffuseColor.rgb *= mix(vec3(1.0), texture2D(uBlade, vMapUv * vec2(${(G.w / 6.5).toFixed(3)}, ${(G.h / 6.5).toFixed(3)})).rgb * 2.0, gr); }`);
     };
+    return mat;
+  }
+  // 起伏のある地面を、ます目の一部ぶん作る
+  relief(G, { NX, H, NZ }) {
     const normal = (i, j) => { const a = Math.max(0, i - 1), b = Math.min(NX - 1, i + 1), c = Math.max(0, j - 1), d = Math.min(NZ - 1, j + 1), x = (H[j * NX + a] - H[j * NX + b]) / ((b - a) * G.c), z = (H[c * NX + i] - H[d * NX + i]) / ((d - c) * G.c), l = Math.hypot(x, 1, z); return [x / l, 1 / l, z / l]; };
-    const patch = (i0, i1, j0, j1, m, uvf, lift = 0) => {
+    return (i0, i1, j0, j1, m, uvf, lift = 0) => {
       const v = [], n = [], uv = [], ix = [], w = i1 - i0 + 1;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = G.x0 + i * G.c, z = G.z0 + j * G.c; v.push(x, H[j * NX + i] + lift, z); n.push(...normal(i, j)); uv.push(...uvf(x, z)); if (i < i1 && j < j1) { const k = (j - j0) * w + i - i0; ix.push(k, k + w, k + 1, k + 1, k + w, k + w + 1); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
       const o = new THREE.Mesh(g, m); o.receiveShadow = true; this.scene.add(o); return o;
     };
-    for (let j = 0; j < NZ - 1; j += ch) for (let i = 0; i < NX - 1; i += ch) patch(i, Math.min(NX - 1, i + ch), j, Math.min(NZ - 1, j + ch), mat, (x, z) => [(x - G.x0) / G.w, 1 - (z - G.z0) / G.h]);
-    const C = (x, o) => Math.round((x - o) / G.c), tm = toonMaterial({ map: tex(paintTown()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    patch(C(T0.x0, G.x0), C(T0.x0 + T0.w, G.x0), C(T0.z0, G.z0), C(T0.z0 + T0.h, G.z0), tm, (x, z) => [(x - T0.x0) / T0.w, 1 - (z - T0.z0) / T0.h], 0.012);
+  }
+  sea(G, { NX, NZ, H }, far) {
     // 水面: 深さで色が変わり、岸に泡が立つ。川も湖も海も同じ高さ
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.lineCap = 'round'; g.lineWidth = 6; const r = rng(4);
     for (let i = 0; i < 15; i++) { const x = r() * 256, y = r() * 256, w = 18 + r() * 36; g.strokeStyle = r() < 0.5 ? '#fff' : '#999'; for (const o of [0, -256]) { g.beginPath(); g.moveTo(x + o, y); g.lineTo(x + o + w, y); g.stroke(); } }
-    const wt = new THREE.CanvasTexture(c); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; this.water = { uT: { value: 0 }, uW: { value: wt } };
+    const wt = new THREE.CanvasTexture(c); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; this.water ??= { uT: { value: 0 }, uW: { value: wt } };
     const wm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
     wm.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.water);
@@ -149,16 +172,9 @@ export class World {
     const v = [], a = [], ix = [], id = new Map(), at = (i, j) => { const k = j * NX + i; if (!id.has(k)) { id.set(k, a.length); v.push(G.x0 + i * G.c, WATER, G.z0 + j * G.c); a.push(WATER - H[k]); } return id.get(k); };
     for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) { const k = j * NX + i; if (Math.min(H[k], H[k + 1], H[k + NX], H[k + NX + 1]) < WATER) { const p = at(i, j), q = at(i + 1, j), s = at(i, j + 1), t = at(i + 1, j + 1); ix.push(p, s, q, q, s, t); } }
     const quad = (x0, x1, z0, z1) => { const b = a.length; for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { v.push(x, WATER, z); a.push(3.6); } ix.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); };
-    const X1 = G.x0 + (NX - 1) * G.c, Z1 = G.z0 + (NZ - 1) * G.c, F = 420; quad(-F, F, -F - 66, G.z0); quad(-F, F, Z1, F); quad(-F, G.x0, G.z0, Z1); quad(X1, F, G.z0, Z1);
+    const X1 = G.x0 + (NX - 1) * G.c, Z1 = G.z0 + (NZ - 1) * G.c, [fx0, fx1, fz0, fz1] = far; quad(fx0, fx1, fz0, G.z0); quad(fx0, fx1, Z1, fz1); quad(fx0, G.x0, G.z0, Z1); quad(X1, fx1, G.z0, Z1);
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); wg.setAttribute('aD', new THREE.Float32BufferAttribute(a, 1)); wg.setIndex(ix);
     const wo = new THREE.Mesh(wg, wm); wo.renderOrder = 1; this.scene.add(wo);
-    // 主人公が水に入ると広がる輪
-    this.rip = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2fdff, transparent: true, depthWrite: false })); m.renderOrder = 2; m.visible = false; this.scene.add(m); return m; });
-    // 海の向こうの島かげ
-    const hill = new THREE.SphereGeometry(1, 24, 12, 0, 6.3, 0, 1.6);
-    for (const [x, z, s, h, col] of [[-150, -330, 70, 30, 0x86c6c4], [10, -370, 90, 40, 0x86c6c4], [170, -320, 70, 28, 0x7cc2b8], [300, -160, 60, 26, 0x86c6c4], [290, 60, 70, 30, 0x7cc2b8], [120, 230, 70, 26, 0x86c6c4], [-120, 240, 80, 32, 0x7cc2b8], [-300, 40, 70, 28, 0x86c6c4], [-310, -160, 60, 24, 0x7cc2b8]]) {
-      const m = new THREE.Mesh(hill, new THREE.MeshBasicMaterial({ color: col, fog: false })); m.position.set(x, -2, z); m.scale.set(s, h, s * 0.6); this.scene.add(m);
-    }
   }
 
   // 同じ部品はまとめて描く（遠近の細かさは scatter.js）
@@ -182,6 +198,13 @@ export class World {
     const c = geo.attributes.color; addOutline(m, line, (i) => c.getW(i));
     this.scene.add(m);
     return m;
+  }
+
+  scatter(list, lods) { this.sets.push(new Scatter(this.scene, this.leaf, list, lods.filter((l) => l.geo))); }
+  // 桟橋と、わきにつないだ渡し舟
+  dock(p) {
+    const z = (p.z0 + p.z1) / 2, m = this.one('pier', p.x, z, { y: DECK, line: 1.8 }); m.name = 'pier';
+    const b = this.one('boat', p.x + 2.35, p.z1 - 2.6, { y: WATER - 0.22, r: Math.PI, line: 2.2 }); if (b) this.boats.push(b);
   }
 
   town() {
@@ -218,10 +241,11 @@ export class World {
     for (const k of [-1, 1]) this.rounds.push({ x: RING.x + Math.cos(-0.9) * 2.7 * k, z: RING.z - Math.sin(-0.9) * 2.7 * k, r: 1.0 });
     this.one('lighthouse', CAPE.x, CAPE.z, { round: 2.9, line: 2.4, r: 0.9 });
     this.one('lantern', LAKE.x, LAKE.z, { round: 0.9, s: 3.2, line: 2.4 });
-    this.orbs = {};
+    this.orbs = {}; this.boats = [];
+    this.dock(PIERS[0]);
     for (const [x, z, s, q] of [[0, 0, 3.4, 0], [6.5, 3, 2.3, 1.4], [-6, 3.6, 2.5, 2.6], [2.5, -6.5, 2.1, 4], [-5, -5, 1.7, 5]]) this.one('boulder', ROCKS.x + x, ROCKS.z + z, { round: 1.12 * s, s, r: q, line: 2.4 });
     const r = rng(5), T = [[], []], bushes = [], rocks = [], fr = [], fw = [], gr = [], cells = new Map();
-    const spots = [[TOWER, 9], [MILL, 6], [FLOWER, 7.5], [{ x: -24, z: -63 }, 4.8], [RING, 9], [TREE, 8], [CAPE, 7], [ROCKS, 13]];
+    const spots = [[TOWER, 9], [MILL, 6], [FLOWER, 7.5], [{ x: -24, z: -63 }, 4.8], [{ x: 0, z: 47 }, 6], [RING, 9], [TREE, 8], [CAPE, 7], [ROCKS, 13]];
     const free = (x, z, m) => ground(x, z) > 0.02 && coast(x, z) > 9 && streamDist(x, z) > 3.8 && spots.every(([p, d]) => Math.hypot(x - p.x, z - p.z) > d) && pathDist(x, z) > m;
     const key = (x, z) => Math.floor(x / 5) * 1000 + Math.floor(z / 5);
     const roomy = (x, z, d) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const o of cells.get(key(x + a * 5, z + b * 5)) || []) if ((o.x - x) ** 2 + (o.z - z) ** 2 < d * d) return false; return true; };
@@ -332,6 +356,8 @@ export class World {
       const clear = m.opacity < 0.97; if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; }
       this.gate.visible = m.opacity > 0.04; this.gate.castShadow = !clear; const l = this.gate.getObjectByName('line'); if (l) l.visible = !clear;
     }
+    this.boats.forEach((b, i) => { b.position.y = WATER - 0.22 + 0.05 * Math.sin(this.t * 1.5 + i); b.rotation.z = 0.035 * Math.sin(this.t * 1.1 + i); b.rotation.x = 0.02 * Math.sin(this.t * 0.9); });
+    this.isle?.update(dt, hero);
     if (this.sails) this.sails.rotation.z -= dt * 0.55;
     this.water.uT.value = this.t;
     const deep = hero ? WATER - ground(hero.x, hero.z) : 0, inW = deep > 0.03 && heightAt(hero.x, hero.z) < WATER;

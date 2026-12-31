@@ -6,6 +6,9 @@ import { UNITS } from './data.js';
 import { Aura, AURAS } from './aura.js';
 
 const mat = toonMaterial({ vertexColors: true, gloss: 0.95 });
+// 機械の妖は、漆と鋼の照りを足す
+const LACQUER = { quadra: 1, hizan: 0.7, koga: 0.7, itoguri: 0.7, hizuchi: 0.7 }, shiny = {};
+const matOf = (id) => (LACQUER[id] ? shiny[id] ??= toonMaterial({ vertexColors: true, gloss: 1.1, lacquer: LACQUER[id] }) : mat);
 const base = {}, tmp = new THREE.Vector3(), jobs = {}, live = new Set(), lost = new Set();
 let fetcher = null;
 export const faceKey = (id, form = 0) => (form ? id + (form + 1) : id);   // 姿の名前（顔の絵とモデルのファイル名）
@@ -42,15 +45,15 @@ function build(id) {
   let m;
   if (base[id]?.isMesh) m = base[id];
   else if (base[id]) {
-    const g = base[id], c = g.attributes.color; m = new THREE.Mesh(g, mat);
+    const g = base[id], c = g.attributes.color; m = new THREE.Mesh(g, matOf(id.split('@')[0]));
     addOutline(m, 2.3, c && ((i) => c.getW(i))); base[id] = m;
   } else { m = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 14).translate(0, 0.44, 0), toonMaterial({ color: 0xb8a8d8 })); m.userData.own = true; addOutline(m, 2.3); base[id] = m; }
   m.castShadow = true;   // 自分の影で顔が暗くならないよう、影は受けない
   return m.clone();
 }
-const PARTS = ['eye', 'shut', 'flame', 'flame2', 'flame3', 'aura', 'sac', 'float'], FLY = { kazekomori: 0.20, tenshou: 0.10, houou: 0.08 };
+const PARTS = ['eye', 'shut', 'flame', 'flame2', 'flame3', 'aura', 'sac', 'float'], FLY = { kazekomori: 0.20, tenshou: 0.10, houou: 0.08, hizan: 0.12 };
 // 翼のある妖の羽ばたき: ふれ幅、かたむき（-は下げる）、速さ
-const FLAP = { houou: [0.50, -0.34, 3.6], shamo: [0.13, -0.04, 2.4], sagi: [0.20, -0.12, 2.0], raizuku: [0.17, -0.08, 2.6], fubuki: [0.26, -0.16, 2.8], yata: [0.09, 0.05, 1.8] };
+const FLAP = { hizan: [0.24, -0.10, 3.4], houou: [0.50, -0.34, 3.6], shamo: [0.13, -0.04, 2.4], sagi: [0.20, -0.12, 2.0], raizuku: [0.17, -0.08, 2.6], fubuki: [0.26, -0.16, 2.8], yata: [0.09, 0.05, 1.8] };
 export class Youkai {
   // awake=false なら、wake() するまでモデルを読まない（遠くの妖や、隊にいない妖）
   constructor(name, form = 0, awake = true) {
@@ -68,7 +71,7 @@ export class Youkai {
   wing(k, s) {
     const m = build(k), g = m.geometry, u = { p: { value: new THREE.Vector3() }, w: { value: new THREE.Vector4(0, 0, 0, s) } }; m.frustumCulled = false;
     if (!g.userData.root) { const p = g.attributes.position, c = new THREE.Vector3(); let n = 0, lo = 9; for (let i = 0; i < p.count; i++) lo = Math.min(lo, p.getX(i) * s); for (let i = 0; i < p.count; i++) if (p.getX(i) * s < lo + 0.07) { c.x += p.getX(i); c.y += p.getY(i); c.z += p.getZ(i); n++; } g.userData.root = c.divideScalar(n); }
-    u.p.value.copy(g.userData.root); m.material = bendable(toonMaterial({ vertexColors: true, gloss: 0.95 }), u); for (const o of m.children) { o.material = bendable(outlineMaterial(2.3, { own: true }), u, false); o.frustumCulled = false; }
+    u.p.value.copy(g.userData.root); m.material = bendable(toonMaterial({ vertexColors: true, gloss: 0.95, lacquer: LACQUER[this.name] || 0 }), u); for (const o of m.children) { o.material = bendable(outlineMaterial(2.3, { own: true }), u, false); o.frustumCulled = false; }
     m.userData.u = u; this.wings.push(m); return m;
   }
   // 部品: 目・閉じた目・炎・大ぶくろ・まわりにうかぶ物

@@ -25,7 +25,7 @@ await begin(); await G(() => { game.foes.calm(1e9); const q = game.s.quest.orbs;
 // 章ボス: 引き受けると塔のふもとに現れ、触れるといどむか選べる
 ok(await G(() => game.s.quest.nushi.step === 0 && !game.foes.boss), '引き受けるまでヌシは出ない');
 await meet('elder'); await tap('はなす'); await talkThrough(); await p.locator('.choices').waitFor(); await tap('引き受ける'); await talkThrough(); await p.waitForFunction(() => game.mode === 'walk');
-await G(() => { game.go(2.3, -76.5); game.foes.calm(60); game.foes.list.at(-1).calm = 0; }); await idle(900); await shot('boss-field');
+await G(() => { game.go(2.3, -76.5); game.foes.calm(60); game.foes.list.find((f) => f.d.boss).calm = 0; }); await idle(900); await shot('boss-field');
 await G(() => game.go(2, -81.6)); await p.waitForFunction(() => !document.getElementById('talk').hidden); await talkThrough(); await p.locator('.choices').waitFor(); await shot('boss-ask'); await tap('ひきかえす'); await p.waitForFunction(() => game.mode === 'walk'); ok(await G(() => game.hero.p.z > -79.5), '戦わずに引き返せる'); await idle(1300);
 await G(() => game.go(2, -81.6)); await p.waitForFunction(() => !document.getElementById('talk').hidden); await talkThrough(); await p.locator('.choices').waitFor(); await tap('いどむ'); await p.waitForFunction(() => game.mode === 'battle'); await p.waitForFunction(() => game.view.time > 3.2); ok(await G(() => { const m = game.musicState(); return m.now === 'boss' && m.playing === 'started'; }), 'ヌシ戦で、ボスの曲が流れる'); await shot('boss-main');
 await G(() => { const f = game.view.b.foes[0]; f.wind = { kind: 'gale', t: 60, max: 60, spun: 0, need: 138 }; }); await idle(900); await shot('boss-gale'); ok(await G(() => [...document.querySelectorAll('#warn span, #warn b')].every((e) => e.scrollWidth <= e.clientWidth + 1)), '予告の文字切れなし');

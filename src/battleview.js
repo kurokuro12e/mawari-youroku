@@ -39,6 +39,7 @@ const LOOK = {
   raizuku: { face: [[0.96, 2.3]] },
   fubuki: { face: [[0.98, 2.0]] },
   yata: { face: [[1.17, 1.9]] },
+  hizan: { face: [[1.12, 1.7]] }, koga: { face: [[0.98, 1.9]] }, itoguri: { face: [[0.70, 1.9]] }, hizuchi: { face: [[0.80, 2.3]] }, quadra: { face: [[1.36, 2.1]] },
   houou: { face: [[1.72, 1.9]] },
 };
 // 前衛の大きさ。体の高さと幅から決め、SやSSの大きな姿でも、敵や顔をかくさない

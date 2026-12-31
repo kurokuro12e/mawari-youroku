@@ -10,15 +10,19 @@ export const INK = 0x2a1626;
 export const outlineUniforms = { uRes: { value: new THREE.Vector2(390, 464) }, uInk: { value: 1 } };
 
 // gloss: 艶の強さ。丸い照り返しと、ふちの光を足す。地面など絵をはった面には出さない
-export function toonMaterial({ gloss, ...opts } = {}) {
+// lacquer: 漆ぬり・鋼の照り。空のうつりこみの帯と、するどい光の点を重ねる
+export function toonMaterial({ gloss, lacquer = 0, ...opts } = {}) {
   const m = new THREE.MeshToonMaterial({ gradientMap: ramp, ...opts }), k = gloss ?? (opts.map ? 0 : 0.4);
   if (k) m.onBeforeCompile = (s) => {
-    s.uniforms.uGloss = { value: k };
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGloss;').replace('#include <opaque_fragment>', `
+    s.uniforms.uGloss = { value: k }; s.uniforms.uLac = { value: lacquer };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGloss, uLac;').replace('#include <opaque_fragment>', `
       #if NUM_DIR_LIGHTS > 0
       { vec3 gv = normalize(vViewPosition), gh = normalize(normalize(directionalLights[0].direction * 0.8 + vec3(0.0, 0.25, 0.0)) + gv); float gn = max(dot(normal, gh), 0.0), gr = 1.0 - max(dot(normal, gv), 0.0);
         float gs = smoothstep(0.962, 0.985, gn) * 0.62 + pow(gn, 14.0) * 0.20 + smoothstep(0.55, 0.95, gr) * max(normal.y * 0.6 + 0.4, 0.0) * 0.26;
-        outgoingLight += mix(vec3(1.0), diffuseColor.rgb, 0.3) * gs * uGloss; }
+        outgoingLight += mix(vec3(1.0), diffuseColor.rgb, 0.3) * gs * uGloss;
+        if (uLac > 0.0) { vec3 lr = reflect(-gv, normal); float up = lr.y + lr.x * 0.10, sky = smoothstep(0.30, 0.36, up) * smoothstep(0.86, 0.52, up), low = smoothstep(-0.30, -0.42, up) * smoothstep(-0.85, -0.55, up);
+          vec3 tint = mix(vec3(0.80, 0.89, 1.0), diffuseColor.rgb * 2.2 + 0.05, 0.42);
+          outgoingLight += uLac * (tint * (sky * 0.30 + low * 0.07 + pow(gr, 3.0) * 0.22) + vec3(1.0) * smoothstep(0.990, 0.995, gn) * 0.75); } }
       #endif
       #include <opaque_fragment>`);
   };

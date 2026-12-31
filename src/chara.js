@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { toonMaterial, addOutline } from './toon.js';
 
-const shared = toonMaterial({ vertexColors: true });
+const q = new URLSearchParams(location.search), shared = toonMaterial({ vertexColors: true, ...(q.has('shot') && /^(quadra|hizan|koga|itoguri|hizuchi)$/.test(q.get('only')) ? { gloss: 1.1, lacquer: q.get('only') === 'quadra' ? 1 : 0.7 } : {}) });
 
 // 髪・服は頂点の色、顔は絵。色の4番目の値を線の太さに使う
 export function dressCharacter(root, { px = 2.3, shadow = true } = {}) {

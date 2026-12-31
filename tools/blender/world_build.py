@@ -584,6 +584,63 @@ def boulder(a):
     a.blob(.6, STONE, (-.95, -.3, .5), (1.1, 1, 1.2), .28, 3, 43, C("e2e0ec"))
 
 
+@asset
+def pier(a):
+    """桟橋。y 方向 9m。上の面が z=0"""
+    for i in range(18):
+        a.box((2.35, .46, .12), WOOD if i % 2 else C("c98a52"), (0, -4.25 + i * .5, -.06), bevel=.03, line=.6)
+    for s in (1, -1):
+        a.box((.14, 9.0, .16), WOOD_D, (s * 1.0, 0, -.19), bevel=.03, line=.7)
+        for y in (-4.3, -1.45, 1.45, 4.3):
+            a.cyl(.13, .11, 2.9, WOOD_D, (s * 1.12, y, -2.1), n=12, bevel=.03)
+            a.cyl(.15, .15, .10, CREAM, (s * 1.12, y, .56), n=12, bevel=.03, line=.6)
+
+
+@asset
+def boat(a):
+    """渡し舟。船体は断面をなめらかにつないだ形、帆は五つの色。へさきが +y"""
+    ys = np.linspace(-1.9, 2.25, 30)
+    def hull(inner, col, col2, line):
+        bm = bmesh.new()
+        rows = []
+        for y in ys:
+            u = (y + 1.9) / 4.15
+            w = .86 * np.sqrt(max(0, 1 - (2 * u - .86) ** 2 / 1.32)) * (1 - .22 * u ** 4) - inner
+            top = .62 + .52 * max(0, u - .45) ** 2 * 3.0 + .30 * max(0, .25 - u) * 2 - inner * .15
+            bot = .0 + .62 * max(0, u - .62) ** 2 * 5 + .20 * max(0, .18 - u) * 4 + inner * 1.2
+            bot = min(bot, top - .03)
+            rows.append([bm.verts.new((max(w, .012) * np.sin(b) * (1.0 if abs(b) > .9 else .96), y, bot + (top - bot) * (1 - np.cos(b)) ** .9)) for b in np.linspace(-np.pi / 2, np.pi / 2, 19)])
+        for p, q in zip(rows, rows[1:]):
+            for i in range(18):
+                bm.faces.new((p[i], p[i + 1], q[i + 1], q[i]) if inner else (p[i + 1], p[i], q[i], q[i + 1]))
+        for r in (rows[0], rows[-1]):
+            bm.faces.new(r)
+        a.add(bm, lambda P: np.where(P[:, 2:3] > .46 + .30 * np.maximum(0, P[:, 1:2] - .2) ** 2, col2, col), angle=70, line=line)
+    hull(0, C("b9683a"), RED, 1.0)
+    hull(.07, C("d9a066"), C("d9a066"), .5)
+    for y in (-.95, .05, .95):
+        a.box((1.36 if y < .9 else 1.12, .26, .07), WOOD, (0, y, .50), bevel=.03, line=.6)
+    a.cyl(.075, .055, 3.3, WOOD_D, (0, .42, .10), n=14, bevel=.02)
+    a.cyl(.05, .05, 2.2, WOOD_D, (-1.1, .42, 3.12), (0, 90, 0), n=12, bevel=.015)
+    a.cyl(.05, .05, 2.0, WOOD_D, (-1.0, .42, 1.18), (0, 90, 0), n=12, bevel=.015)
+    cols = [C("e8432f"), C("ffc22a"), C("fbf6ea"), C("6a4cc0"), C("3c8fe6")]
+    for i, c in enumerate(cols):                                                  # ふくらんだ帆
+        bm = bmesh.new()
+        g = [[bm.verts.new((-1.0 + (i + u) * .40, .47 + .42 * np.sin(np.pi * v) * (1 - .45 * abs((i + u) / 2.5 - 1) ** 2), 1.20 + v * 1.92)) for u in np.linspace(0, 1, 6)] for v in np.linspace(0, 1, 16)]
+        k = [[bm.verts.new((q.co.x, q.co.y + .025, q.co.z)) for q in r] for r in g]
+        for m, flip in ((g, 0), (k, 1)):
+            for r, q in zip(m, m[1:]):
+                for j in range(5):
+                    f = (r[j], r[j + 1], q[j + 1], q[j])
+                    bm.faces.new(f[::-1] if flip else f)
+        a.add(bm, c, angle=80, line=.8)
+    a.cyl(.14, .14, .30, GLASS, (0, 2.02, 1.36), n=14, bevel=.05)                   # へさきの灯り
+    a.cyl(.17, .08, .09, RED, (0, 2.02, 1.66), n=14)
+    a.cyl(.035, .035, .55, WOOD_D, (0, 2.02, .86), n=10)
+    for s in (1, -1):
+        a.tube(.17, .06, CREAM, (s * .84, -.55, .42), (0, 90, 0), n=20, m=8, line=.6)
+
+
 def main(path):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     w = Writer()
