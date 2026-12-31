@@ -41,7 +41,7 @@ export function trim(keep = [], max = 14) {
 }
 // 姿の大きさ（うかぶ小物はのぞく）。まだ読んでいなければ null
 export function extent(key) {
-  const g = base[key]?.geometry || base[key]; if (!g || !jobs[key]?.done) return null; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; const wing = ['L', 'R'].map((s) => { const m = base[`${key}@wing${s}`], q = m?.geometry || m; if (q && !q.boundingBox) q.computeBoundingBox(); return q?.boundingBox; }).filter(Boolean);
+  const g = base[key]?.geometry || base[key]; if (!g || !jobs[key]?.done) return null; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; const wing = ['wingL', 'wingR', 'wheel'].map((s) => { const m = base[`${key}@${s}`], q = m?.geometry || m; if (q && !q.boundingBox) q.computeBoundingBox(); return q?.boundingBox; }).filter(Boolean);
   return { h: Math.max(b.max.y, ...wing.map((q) => q.max.y)) + 1.5 * (FLY[key.replace(/\d$/, '')] || 0), w: Math.max(b.max.x, -b.min.x, ...wing.map((q) => Math.max(q.max.x, -q.min.x))) };
 }
 // 骨のある部品は、その子の骨につないで作る
@@ -58,7 +58,7 @@ function build(id) {
   m.castShadow = true;   // 自分の影で顔が暗くならないよう、影は受けない
   return m.clone();
 }
-const PARTS = ['eye', 'shut', 'flame', 'flame2', 'flame3', 'aura', 'sac', 'float'], FLY = { kazekomori: 0.20, tenshou: 0.10, houou: 0.08, hizan: 0.12 };
+const PARTS = ['eye', 'shut', 'flame', 'flame2', 'flame3', 'aura', 'sac', 'wheel', 'float'], FLY = { kazekomori: 0.20, tenshou: 0.10, houou: 0.08, hizan: 0.12 };
 // 翼のある妖の羽ばたき: ふれ幅、かたむき（-は下げる）、速さ
 const FLAP = { kazekomori: [0.34, 0.02, 4.6], kazekomori2: [0.24, -0.04, 3.2], hizan: [0.24, -0.10, 3.4], houou: [0.50, -0.34, 3.6], shamo: [0.13, -0.04, 2.4], sagi: [0.20, -0.12, 2.0], raizuku: [0.17, -0.08, 2.6], fubuki: [0.26, -0.16, 2.8], yata: [0.09, 0.05, 1.8], enten: [0.10, 0.02, 9] };
 // 背に回る輪（日輪・雪の結晶）: まん中の高さ、おく行き、速さ

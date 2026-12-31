@@ -8,7 +8,7 @@ from chochi_build import FIRE, brush, drum, fire, glare, grade, grin, limb, shel
 from geo import A, nrm, sm
 from starters_build import bv
 from yo_parts import WHITE, around, coil, drop, round_eyes, splash, trace, turn, waves
-from youkai_kit import FINE, soft, FINER, cheek, decal, gem, melt, orb, oval, out, paint, tube
+from youkai_kit import stroke, FINE, soft, FINER, cheek, decal, gem, melt, orb, oval, out, paint, tube
 
 RED, GOLD, BRASS, WOOD, CREAM, PINK = hexc("e0402e"), hexc("ffc93c"), hexc("d9a040"), hexc("a8703e"), hexc("fff0d2"), hexc("ff9a92")
 STEEL, DARK, MOUTH = hexc("b4bccb"), hexc("3a3444"), hexc("8c2a33")
@@ -105,7 +105,10 @@ def along(q, rad, n=160):
 
     def f(p):
         i = np.argmin(((p[:, None] - C[None]) ** 2).sum(2), 1)
-        return i / (n - 1), (p - C[i]) / r[i][:, None]
+        g = np.gradient(C, axis=0)[i]                                # いちばん近い点の前後にもずらして、色の境目をなめらかに
+        L = np.linalg.norm(g, axis=1)[:, None]
+        k = np.clip(((p - C[i]) * g).sum(1)[:, None] / L ** 2, -.5, .5)
+        return (i + k[:, 0]) / (n - 1), (p - C[i] - g * k) / r[i][:, None]
     return C, r, f
 
 
@@ -250,7 +253,7 @@ def denchi():
     main = [gem(lathe([(.02, .012), (.112, .012), (.122, .022), (.122, .355), (.112, .365), (.02, .365)], (0, .03, 0), 40), DARK, 1.1, .2)]
     main += [gem(lathe([(.10, .262), (.1245, .264), (.1245, .356), (.114, .3675), (.02, .3675)], (0, .03, 0), 40), GOLD, 1.0, .2), drum((0, .03, .388), .042, .026, STEEL, .9)]
     a = np.linspace(0, 1, 13)
-    th = -2.2 + a * 3.05 * np.pi
+    th = -1.0 + a * 8.38
     q = np.c_[.200 * np.sin(th), .03 - .200 * np.cos(th), .075 + .23 * a]
     tail = [(-.150, -.235, .125), (-.265, -.215, .115), (-.330, -.150, .200), (-.345, -.120, .290)][::-1]
     end = q[-1]
@@ -258,7 +261,7 @@ def denchi():
     pts = np.vstack([tail[:3], q, neck])
     rad = [.030, .042, .056, .070, .076, .078, .080, .080, .080]
     C, r, f = along(pts, rad)
-    P, T = melt([tube(pts, rad, n=80, m=20, exact=True), orb((0, -.090, .630), (.150, .145, .125), 22, 30), orb((0, -.150, .595), (.118, .100, .080), 16, 24)], .0074, 7, 6800, 16)
+    P, T = melt([tube(pts, rad, n=80, m=20, exact=True), orb((0, -.088, .640), (.152, .146, .128), 24, 34), orb((0, -.165, .596), (.122, .112, .078), 20, 28), *[orb((.098 * k, -.075, .604), (.066, .080, .070), 14, 20) for k in (1, -1)]], .0068, 7, 7600, 14)
     b = bv(P, T)
 
     def under(p):
@@ -266,16 +269,59 @@ def denchi():
         k = sm(.70, .90, u)
         low = .42 + d[:, 2] * (1 - k) + d[:, 1] * k - .12 * k
         return np.where(p[:, 2] > .545, np.where(p[:, 1] < -.05, p[:, 2] - .592 - .05 * np.cos(9 * p[:, 0]), 1.), low)
-    main += paint(P, T, BODY, [(under, BELLY)], 1.1, .16)
-    main += [cheek(b, (.106 * s, .604), oval(.024, .015), PINK) for s in (1, -1)] + mouth(b, .598, .050, .040)
-    eye, shut = round_eyes(b, .082, .662, .036, .042, hexc("4a78c8"), hexc("b4e4ff"), hexc("1c2444"))
-    fin = [(0, -.085, .755), (0, -.020, .738), (0, .030, .690)]
-    main += [spike((0, y + .01, z - .03), (0, y + .060, z + .055), .032, GOLD, flat=.35, out_=(1, 0, 0)) for _, y, z in fin]
+    BACK_, SPARK, FIN = hexc("2f4f86"), hexc("ffd62e"), hexc("ffb52a")
+
+    body = paint(P, T, BODY, [(under, BELLY)], 1.1, .20)
+
+    def dark(p):
+        u, d = f(p)
+        head = sm(.70, .775, p[:, 2]) * (p[:, 2] > .52)
+        coil_ = sm(.35, .95, d[:, 2]) * (p[:, 2] < .50) * (u < .86)
+        return BACK_, .85 * np.clip(head + coil_, 0, 1)
+    main += [grade(body[0], lambda p: (hexc("b9cfe0"), .55 * sm(.10, .0, p[:, 2]))), grade(body[1], dark)]
+    for a0, a1 in ((.15, .335), (.375, .56), (.60, .79)):              # 体を走る、くっきりした いなずま
+        us, kn = np.linspace(a0, a1, 64), 11
+        hgt = np.interp(us, np.linspace(a0, a1, kn), [(.10 if i % 2 else .62) for i in range(kn)])
+        o, d_ = [], []
+        for u, h in zip(us, hgt):
+            c = A([np.interp(u * (len(C) - 1), np.arange(len(C)), C[:, e]) for e in range(3)])
+            v = nrm(A([c[0], c[1] - .03, 0])) * np.cos(h) + A([0, 0, np.sin(h)])
+            o.append(c + v * .078 * 1.7); d_.append(-v)
+        main += trace(b, A(o), A(d_), [.002, .0085, .0095, .0085, .002], SPARK, .003)
+    for u in np.linspace(.30, .93, 15):                               # 腹のうろこの、横のすじ
+        k = u * (len(C) - 1)
+        c, d = C[int(k)], nrm(C[min(int(k) + 2, len(C) - 1)] - C[int(k) - 2])
+        q = r[int(k)]
+        rad_ = nrm(A([c[0], c[1] - .03, 0]))
+        side = rad_
+        up = A([0, 0, 1.]) if u < .80 else A([0, 1., 0])
+        o = A([c + (side * np.cos(v) + np.cross(d, side) * np.sin(v)) * q * 1.8 for v in np.linspace(-1.2, 1.2, 24)]) if u < .80 else A([c + (A([np.sin(v), -np.cos(v), 0])) * q * 1.8 for v in np.linspace(-1.0, 1.0, 24)])
+        o = o[(np.abs((o - c) @ up) < q * 9)]
+        keep = under((o - c) * .55 + c) < -.05
+        if keep.sum() > 6:
+            main += trace(b, o[keep], c - o[keep], [.0008, .0030, .0032, .0030, .0008], hexc("a9bfd2"), .002)
+    main += [cheek(b, (.106 * s, .604), oval(.024, .015), PINK) for s in (1, -1)] + mouth(b, .598, .054, .044, teeth=.017)
+    eye, shut = round_eyes(b, .084, .668, .040, .048, hexc("4a78c8"), hexc("b4e4ff"), hexc("1c2444"))
+    # 頭から背へつながる、いなずま形のたてがみ。ほほの横に、ひれ
+    for y, z, h, l in ((-.130, .742, .095, .010), (-.075, .752, .135, .040), (-.012, .735, .125, .075), (.045, .690, .105, .095), (.070, .625, .085, .100)):
+        main.append(spike((0, y, z - .02), (0, y + l, z + h * .80), .036, SPARK, .95, (0, -.012, .012), .34, (1, 0, 0)))
+    for s in (1, -1):
+        root = A([.142 * s, -.050, .612])
+        for tip, w in (((.262, .035, .722), .030), ((.285, .030, .640), .032), ((.255, .020, .562), .027)):
+            main.append(spike(root + [0, .010, (tip[2] - .640) * .22], (tip[0] * s, tip[1], tip[2]), w, FIN, .9, (0, -.012, .010), .32, (0, -1, 0)))
+        main.append(gem(orb(root + [.008 * s, -.004, 0], (.030, .034, .044), 12, 18), BACK_, .85, .24))
+        main.append(gem(tube([(.078 * s, -.252, .584), (.118 * s, -.282, .556), (.168 * s, -.262, .560), (.196 * s, -.226, .590)], [.0068, .0062, .0045, .002], n=22, m=10, exact=True), SPARK, .7, .24))      # ひげ
+    # とぐろの背びれ
+    for u in np.linspace(.16, .80, 11):
+        k = int(u * (len(C) - 1))
+        d = nrm(C[k + 2] - C[k - 2])
+        o = nrm(A([C[k][0], C[k][1] - .03, 0])) * .55 + A([0, 0, .85])
+        main.append(spike(C[k] + nrm(o) * r[k] * .80, C[k] + nrm(o) * (r[k] + .062) - d * .044, .026, FIN, .85, (0, 0, .004), .40, tuple(np.cross(d, o))))
     main += plug((-.345, -.118, .285), (-.1, .1, 1), DARK, 1.05, (0, 1, 0))
     vb = bv(*[main[0][0], main[0][1]])
     B = A([(.012, .055), (-.030, -.006), (-.004, -.004), (-.014, -.055), (.030, .012), (.004, .010)])
     main += [decal(vb, (0, .150), B * 1.1, .004, GOLD, 1, 2)]
-    fl = bolt((.300, .640), .075, a=-.35) + bolt((.385, .500), .055, a=-.7) + bolt((-.270, .700), .065, a=.4)
+    fl = bolt((.330, .830), .080, a=-.35) + bolt((.420, .480), .060, a=-.7) + bolt((-.340, .800), .070, a=.4)
     FINER[0] = False
     return {"denchi": main, "denchi@eye": eye, "denchi@shut": shut, "denchi@float": fl}
 
@@ -388,37 +434,81 @@ def carrot(c, r, col, a=0.):
 
 
 def karebaku():
-    SKIN, PALE, HOOF = hexc("8c7884"), hexc("f2e9e4"), hexc("5e4e5a")
+    """なべを背負った、ばくの子: 肩と腰はどっしり、ひざはきゅっと。鼻で おたまを持つ"""
+    SKIN, PALE, HOOF, BACK_ = hexc("8c7884"), hexc("f4ece6"), hexc("453640"), hexc("5f4d60")
     FINER[0] = True
-    S = [orb((0, .100, .300), (.205, .285, .180), 24, 34), orb((0, -.200, .330), (.150, .150, .140), 20, 28)]
-    S += [tube([(0, -.290, .320), (0, -.390, .270), (0, -.430, .190), (0, -.435, .130)], [.098, .074, .056, .044], n=22, m=20), orb((0, -.436, .128), (.045, .040, .034), 10, 16)]
+    S = [orb((0, .150, .310), (.208, .250, .178), 26, 36), orb((0, -.055, .330), (.180, .180, .172), 24, 34), orb((0, .06, .235), (.170, .230, .120), 20, 28)]
+    S += [orb((0, -.205, .352), (.146, .142, .132), 24, 32), orb((0, -.262, .305), (.112, .098, .086), 20, 28)]
+    S += [tube([(0, -.300, .315), (0, -.392, .272), (.006, -.446, .212), (.030, -.492, .194), (.064, -.528, .226), (.080, -.532, .276)], [.092, .070, .053, .046, .043, .037], n=34, m=22, exact=True), orb((.080, -.530, .280), (.041, .039, .030), 12, 18)]
     for s in (1, -1):
-        for y in (-.090, .270):
-            S += [tube([(.115 * s, y, .240), (.125 * s, y - .005, .110), (.128 * s, y - .012, .045)], [.084, .066, .058], n=14, m=18)]
-        S += [tube([(.085 * s, -.150, .430), (.120 * s, -.140, .490), (.135 * s, -.135, .525)], [.044, .042, .018], n=12, m=16, flat=.55, out=(0, -1, 0))]
-    S += limb([(0, .370, .330), (0, .410, .310), (0, .425, .280)], [.034, .024, .015], 10, 12)
-    P, T = melt(S, .0080, 8, 6800, 16)
+        for y, w in ((-.090, .100), (.265, .108)):
+            S += [orb((.112 * s, y + .010, .225), (w * .92, w * 1.12, .125), 18, 26), tube([(.122 * s, y + .004, .200), (.131 * s, y - .006, .110), (.133 * s, y - .016, .050)], [.080, .056, .062], n=18, m=22, exact=True), orb((.134 * s, y - .028, .034), (.074, .080, .036), 14, 24)]
+        S += [tube([(.088 * s, -.150, .440), (.126 * s, -.136, .512), (.140 * s, -.128, .562)], [.050, .050, .020], n=14, m=18, flat=.50, out=(0, -1, 0))]
+    S += limb([(0, .385, .345), (0, .428, .325), (.012, .452, .282)], [.036, .025, .017], 12, 14)
+    P, T = melt(S, .0072, 7, 8200, 14)
     b = bv(P, T)
-    main = paint(P, T, SKIN, [(lambda p: p[:, 2] - .058, HOOF), (lambda p: .075 - (p[:, 1] - .02) + .02 * np.sin(14 * p[:, 2]) if False else np.maximum(.010 - p[:, 1], p[:, 1] - .270 + .015 * np.sin(16 * p[:, 2])), PALE), (lambda p: np.where((p[:, 1] < -.140) & (p[:, 2] > .455), np.abs(np.abs(p[:, 0]) - .116) - .020, 1.), PINK)], 1.1, .15)
-    main += [cheek(b, (.098 * s, .312), oval(.024, .015), PINK) for s in (1, -1)]
-    main += [decal(b, (.016 * s, .120), oval(.0075, .010, 14), .005, HOOF, rings=1) for s in (1, -1)]
-    eye, shut = round_eyes(b, .083, .366, .028, .034, hexc("7a4a3a"), hexc("e0b090"), hexc("30181c"))
-    # 背中のカレーなべ: 銀のわくと、ガラスごしのカレー
-    c = (0, .125, .445)
-    main += [gem(lathe([(.06, .0), (.170, .004), (.196, .030), (.202, .100), (.198, .128)], c, 44, 1.05), CURRY, 1.0, .16)]
-    for z, r, w in ((.004, .176, .018), (.128, .206, .016)):
-        main.append(gem(tube([(r * np.sin(v), c[1] - r * 1.05 * np.cos(v), c[2] + z) for v in np.linspace(0, 2 * np.pi, 44)], [w, w], n=44, m=10, exact=True), STEEL, .9))
-    cb = bv(main[-3][0], main[-3][1])
-    for i, (a, z, r, col) in enumerate(((-.5, .070, .026, "f08a34"), (.35, .055, .030, "f6d27a"), (1.3, .080, .026, "f08a34"), (2.3, .060, .030, "f6d27a"), (3.3, .075, .028, "f08a34"), (4.4, .058, .028, "f6d27a"), (5.2, .085, .018, "7cb84a"), (1.9, .092, .016, "7cb84a"))):
+    saddle = lambda p: np.maximum(.020 - p[:, 1] + .012 * np.sin(20 * p[:, 2]), p[:, 1] - .270 + .018 * np.sin(18 * p[:, 2] + 1))
+    ears = lambda p: np.where((p[:, 1] < -.128) & (p[:, 2] > .470), np.maximum(np.abs(np.abs(p[:, 0]) - .124 - (p[:, 2] - .51) * .2) - .024, p[:, 2] - .545), 1.)
+    body = paint(P, T, SKIN, [(saddle, PALE), (ears, PINK)], 1.1, .17)
+    main = [grade(q, lambda p: (BACK_, .62 * np.maximum(sm(.36, .47, p[:, 2]) * (p[:, 1] < -.04) * sm(.55, .47, p[:, 2]), sm(.13, .03, p[:, 2])))) for q in body]
+    for s in (1, -1):                                                   # 足の指: まるい つめが3つ
+        for y in (-.118, .237):
+            main += [gem(orb((s * .134 + dx, y - .064 + abs(dx) * .32, .026), (.0225, .022, .022), 10, 14), HOOF, .7, .30) for dx in (-.042, 0, .042)]
+    for k, (z, y) in enumerate(((.262, -.408), (.232, -.440), (.208, -.476))):   # 鼻のしわ
+        o = A([[.10 * np.sin(v), y - .02 - .10 * np.cos(v) * .6, z + .10 * np.cos(v) * .8] for v in np.linspace(-1.25, 1.25, 26)])
+        main += trace(b, o, A([0, y, z]) - o, [.001, .0032, .0034, .0032, .001], BACK_, .002)
+    main += [cheek(b, (.100 * s, .322), oval(.024, .015), PINK) for s in (1, -1)]
+    main += [gem(orb((.080 + .015 * s, -.546, .303), (.0085, .0075, .006), 8, 12), HOOF, 0, .1) for s in (1, -1)]
+    for x, h, y in ((-.026, .060, -.200), (.012, .078, -.180), (.040, .052, -.160)):                   # あたまの毛
+        main.append(spike((x * .6, y + .01, .462), (x * 1.5, y + .055, .474 + h), .021, BACK_, .85, (0, .012, .012)))
+    main.append(gem(orb((.012, .456, .276), (.024, .022, .032), 10, 14), BACK_, .8))                      # しっぽの房
+    eye, shut = round_eyes(b, .083, .380, .036, .044, hexc("a8682e"), hexc("ffd48a"), hexc("30181c"))
+    # 背中のカレーなべ: 銀のわく、ふちからたれるカレー、ふた
+    c = (0, .125, .462)
+    main += [gem(lathe([(.06, .0), (.170, .004), (.196, .030), (.202, .100), (.198, .128)], c, 48, 1.05), CURRY, 1.0, .20)]
+    cb = bv(main[-1][0], main[-1][1])
+    for z, r, w in ((.004, .176, .018), (.128, .206, .017)):
+        main.append(gem(tube([(r * np.sin(v), c[1] - r * 1.05 * np.cos(v), c[2] + z) for v in np.linspace(0, 2 * np.pi, 48)], [w, w], n=48, m=12, exact=True), STEEL, .9, .34))
+    for i, (a, z, r, col) in enumerate(((-.62, .058, .029, "f08a34"), (.30, .050, .032, "f6d27a"), (1.3, .070, .029, "f08a34"), (2.3, .056, .032, "f6d27a"), (3.3, .070, .030, "f08a34"), (4.4, .055, .031, "f6d27a"), (5.1, .080, .019, "7cb84a"), (1.85, .088, .018, "7cb84a"), (-.14, .088, .017, "7cb84a"))):
         d = A([np.sin(a), -np.cos(a) * 1.05, 0])
-        main.append(gem(orb(A(c) + d * .192 + [0, 0, z], (r, r * .85, r * .8), 9, 14), hexc(col), .5, .12))
-    main += [gem(lathe([(.196, .132), (.214, .138), (.212, .150), (.185, .186), (.120, .216), (.02, .226)], c, 44, 1.05, 20), hexc("cdd4e0"), 1.05, .2), drum((0, c[1], c[2] + .240), .020, .018, DARK, .7), gem(orb((0, c[1], c[2] + .272), (.040, .040, .024), 12, 18), DARK, .9)]
-    for s in (1, -1):                                                   # なべの取っ手と、腹のベルト
-        main.append(gem(tube([(.200 * s, .060, .560), (.262 * s, .070, .575), (.262 * s, .180, .575), (.200 * s, .190, .560)], [.0145, .0145], n=18, m=10, exact=True), DARK, .8))
-    main.append(gem(tube([(.212 * np.sin(v), .125, .300 + .188 * np.cos(v)) for v in np.linspace(0, 2 * np.pi, 44)], [.017, .017], n=44, m=10, exact=True, flat=1.), hexc("c8442e"), .9))
-    fl = steam((-.150, .10, .850), .042, s=1) + steam((.140, .14, .910), .034, s=-1) + fire((-.330, -.30, .040), .170, .050, [(0, 0, 1, .2, .7), (.5, 0, .6, .3, .45), (-.5, 0, .55, -.2, .42)], faces=700, waves=3)
+        main.append(gem(orb(A(c) + d * .194 + [0, 0, z], (r, r * .85, r * .8), 10, 16), hexc(col), .5, .16))
+    ROUX = hexc("9c4a1c")
+    for a, l, w in ((-.95, .085, .021), (-.36, .060, .017), (.72, .100, .023), (1.75, .070, .019), (2.8, .090, .022), (4.0, .064, .018)):       # ふきこぼれ
+        d = A([np.sin(a), -np.cos(a) * 1.05, 0])
+        q = [A(c) + d * .200 + [0, 0, .150], A(c) + d * .226 + [0, 0, .132], A(c) + d * .222 + [0, 0, .100], A(c) + d * .214 + [0, 0, .130 - l]]
+        main += [gem(tube(q, [w * .9, w, w * .72, w * .80], n=18, m=14, exact=True, flat=.62, out=tuple(d)), ROUX, .8, .30), gem(orb(q[-1], (w * .92, w * .92, w * 1.05), 10, 14), ROUX, .8, .30)]
+    main += [gem(lathe([(.196, .140), (.216, .146), (.214, .158), (.187, .194), (.120, .224), (.02, .234)], c, 48, 1.05, 22), hexc("d4dbe6"), 1.05, .34), gem(ringp(c, .150, .208, .0052), hexc("8b93a6"), 0, .2), drum((0, c[1], c[2] + .248), .020, .018, DARK, .7), gem(orb((0, c[1], c[2] + .280), (.040, .040, .024), 12, 20), DARK, .9, .34)]
+    for s in (1, -1):                                                   # 取っ手
+        main.append(gem(tube([(.200 * s, .060, .577), (.262 * s, .070, .592), (.262 * s, .180, .592), (.200 * s, .190, .577)], [.0150, .0150], n=20, m=12, exact=True), DARK, .8, .34))
+    # なべをくくる、赤いふろしき。胸の前で結ぶ
+    RED2 = hexc("d8402e")
+    main.append(gem(tube([(.216 * np.sin(v), .120, .308 + .196 * np.cos(v)) for v in np.linspace(0, 2 * np.pi, 48)], [.021, .021], n=48, m=12, exact=True, flat=.8), RED2, .9, .24))
+    for s in (1, -1):
+        q = []                                                          # 肩から胸へ、体の丸みに沿わせる
+        for u in np.linspace(0, 1, 22):
+            w = A([np.interp(u, [0, .45, 1], [.200, .245, .020]) * s, np.interp(u, [0, .45, .75, 1], [.045, -.070, -.170, -.215]), np.interp(u, [0, .45, 1], [.490, .330, .205])])
+            m = A([0, w[1] * .55, .320])
+            h = b.ray_cast(tuple(m + (w - m) * 3), tuple(nrm(m - w)))
+            q.append(A(h[0]) + nrm(w - m) * .010 if h[0] is not None else w)
+        q = A(q)
+        for _ in range(3):
+            q[1:-1] = (q[:-2] + q[1:-1] * 2 + q[2:]) / 4
+        main.append(gem(tube(q, [.020, .023, .017], n=30, m=12, exact=True), RED2, .9, .24))
+        main.append(gem(out(*tube([(.008 * s, -.196, .192), (.050 * s, -.226, .206), (.086 * s, -.222, .180)], [.012, .030, .006], n=14, m=14, exact=True, flat=.45)), RED2, .85, .24))
+        main.append(gem(out(*tube([(.006 * s, -.198, .186), (.028 * s, -.222, .146), (.040 * s, -.218, .106)], [.012, .024, .005], n=14, m=14, exact=True, flat=.40)), RED2, .85, .24))
+    main.append(gem(orb((0, -.204, .192), (.024, .022, .022), 10, 16), hexc("b52a20"), .85, .24))
+    # おたま: 鼻の先で、ひょいと
+    WOODY = hexc("a8703e")
+    main += [gem(tube([(.010, -.540, .160), (.090, -.574, .280), (.200, -.580, .420), (.246, -.576, .490)], [.0125, .0125, .0115, .010], n=24, m=12, exact=True), STEEL, .85, .36), gem(tube([(-.026, -.526, .116), (.014, -.542, .170)], [.0165, .0150], n=8, m=14, exact=True), WOODY, .85, .2)]
+    main += [gem((A(q[0]) + A([.262, -.576, .522]), q[1]), col, l, tn) for q, col, l, tn in ((lathe([(.02, -.044), (.042, -.032), (.058, -.006), (.062, .014), (.056, .014), (.050, .002), (.02, .004)], (0, 0, 0), 32, 1., 20), STEEL, .9, .36), (lathe([(.02, .012), (.050, .010), (.055, .004), (.030, -.004)], (0, 0, 0), 28, 1.), CURRY, .3, .24))]
+    main.append(gem(orb((.246, -.592, .538), (.017, .016, .014), 9, 12), hexc("f08a34"), .5, .16))
+    fl = steam((-.150, .10, .880), .042, s=1) + steam((.140, .14, .940), .034, s=-1)
     FINER[0] = False
     return {"karebaku": main, "karebaku@eye": eye, "karebaku@shut": shut, "karebaku@float": fl}
+
+
+def ringp(c, r, z, w):
+    return tube([(r * np.sin(v), c[1] - r * 1.05 * np.cos(v), c[2] + z) for v in np.linspace(0, 2 * np.pi, 48)], [w, w], n=48, m=8, exact=True)
 
 
 def karebaku2():
@@ -665,16 +755,31 @@ def crystal(a, b, r, col=ICE3, line=.9):
 
 def kakiguma():
     FUR, SHADE, PAD = hexc("f6fbff"), hexc("d4e8f6"), hexc("8fb4cc")
+    ICY, BLUE = hexc("a4d4f2"), hexc("2f6fc4")
     FINER[0] = True
+    cool = lambda g, lo, hi, k=.75: grade(g, lambda p: (ICY, k * sm(hi, lo, p[:, 2])))           # 下と先のほうほど、氷の青に
     S = [orb((0, .020, .230), (.205, .180, .200), 22, 32), orb((0, .010, .160), (.225, .195, .140), 20, 30)]
     P, T = melt(S, .0084, 6, 2300, 14)
     main = paint(P, T, FUR, [(lambda p: np.where(p[:, 1] < 0, (p[:, 0] / .125) ** 2 + ((p[:, 2] - .215) / .120) ** 2 - 1, 1.), WHITE)], 1.1, .13)
+    main = [cool(g, .02, .20) for g in main]
+    b0 = bv(P, T)
+    u = np.linspace(0, 1, 18)
+    bib = np.vstack([np.c_[-.080 - .052 * sm(0, .8, u), .118 - .215 * u], np.c_[np.linspace(-.132, .132, 34), -.097 - .022 * np.abs(np.sin(np.linspace(0, 4 * np.pi, 34)))], np.c_[.132 - .052 * sm(.2, 1, u), -.097 + .215 * u]])      # かき氷やさんの前かけ
+    main += [decal(b0, (0, .245), bib * [1.07, 1.05], .012, hexc("f8fbff"), rings=7), decal(b0, (0, .245), bib, .016, BLUE, rings=7)]
+    wv = np.linspace(-.120, .120, 40)
+    main += [decal(b0, (0, .245), np.vstack([np.c_[wv, -.052 + .012 * np.sin(wv * 78)], np.c_[wv[::-1], -.074 + .012 * np.sin(wv[::-1] * 78)]]), .020, hexc("ffffff"), rings=2)]
+    main += [decal(b0, (0, .288), oval(.047, .047, 40), .020, hexc("e8384a"), rings=3)]
+    for k in range(3):                                                  # 赤い丸の中に、雪のしるし
+        v = k * np.pi / 3
+        main.append(decal(b0, (0, .288), stroke([(-.030 * np.sin(v), -.030 * np.cos(v)), (0, 0), (.030 * np.sin(v), .030 * np.cos(v))], [.0045, .0055, .0045]), .024, WHITE, rings=1))
+    for s in (1, -1):                                                   # 肩から生えはじめた、小さな氷
+        main += [crystal((.150 * s, .075, .330), (.262 * s, .120, .470), .034), crystal((.165 * s, .100, .270), (.292 * s, .160, .352), .028), crystal((.085 * s, .150, .330), (.128 * s, .240, .440), .027)]
     for s in (1, -1):
         P, T = melt([tube([(.110 * s, -.080, .090), (.185 * s, -.190, .085)], [.082, .072], n=12, m=18), orb((.195 * s, -.225, .092), (.076, .050, .086), 16, 22)], .0076, 5, 1500, 12)
         ft = bv(P, T)
-        main += paint(P, T, FUR, [], 1.0) + [decal(ft, (.197 * s, .076), oval(.036, .030, 28), .004, PAD, rings=3)] + [decal(ft, ((.197 + x) * s, z), oval(.0125, .0145, 16), .004, PAD, rings=2) for x, z in ((-.040, .122), (-.002, .142), (.036, .124))]
+        main += [cool(g, .02, .19) for g in paint(P, T, FUR, [], 1.0)] + [spike(((.197 + x) * s, -.262, .150 + y), ((.197 + x * 1.25) * s, -.300, .176 + y), .0125, ICY, .8) for x, y in ((-.044, .0), (0, .016), (.044, .0))] + [decal(ft, (.197 * s, .076), oval(.036, .030, 28), .004, PAD, rings=3)] + [decal(ft, ((.197 + x) * s, z), oval(.0125, .0145, 16), .004, PAD, rings=2) for x, z in ((-.040, .122), (-.002, .142), (.036, .124))]
         P, T = melt(limb([(.170 * s, -.030, .330), (.205 * s, -.110, .240), (.150 * s, -.180, .190)], [.062, .060, .054], 16, 16), .0074, 5, 900, 12)
-        main += paint(P, T, FUR, [], 1.0)
+        main += [cool(g, .15, .27) for g in paint(P, T, FUR, [], 1.0)] + [spike(((.150 + x) * s, -.222, .176), ((.140 + x * 1.2) * s, -.262, .146), .0125, ICY, .8) for x in (-.030, 0, .030)]
     main += [gem(orb((0, .215, .150), (.052, .046, .050), 12, 18), FUR, 1.0)]
     # 頭
     c = A([0, -.010, .520])
@@ -684,7 +789,7 @@ def kakiguma():
     b = bv(P, T)
     main += paint(P, T, FUR, [(lambda p: np.where((p[:, 1] < .0) & (p[:, 2] > .62), np.hypot(np.abs(p[:, 0]) - .172, p[:, 2] - .672) - .030, 1.), hexc("ffc0cc"))], 1.1, .12)
     main += [cheek(b, (.158 * s, .455), oval(.032, .020), hexc("ffb0b8")) for s in (1, -1)] + [decal(b, (0, .492), oval(.026, .018, 28), .007, hexc("34405c"), rings=3), decal(b, (-.007, .498), oval(.008, .004, 14), .010, WHITE, rings=1)] + smile(b, .448, .034, .012)
-    eye, shut = round_eyes(b, .094, .530, .032, .038, hexc("4a78b0"), hexc("b8e8ff"), hexc("1c2844"))
+    eye, shut = round_eyes(b, .094, .532, .037, .045, hexc("4a78b0"), hexc("b8e8ff"), hexc("1c2844"))
     main += shaved((0, .010, .672), .98)
     fl = []
     for x, z, k in ((-.350, .720, .030), (.360, .640, .034), (.330, .930, .022), (-.310, .980, .022)):       # 雪のつぶ

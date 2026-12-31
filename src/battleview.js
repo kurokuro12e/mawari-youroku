@@ -30,7 +30,7 @@ const LOOK = {
   kasakura: { face: [[0.56, 3.0], [0.86, 2.9], [1.18, 2.6]] },
   kazekomori: { face: [[0.48, 3.0], [1.04, 2.9]] },
   denchi: { face: [[0.60, 2.4], [1.44, 3.1]] },
-  karebaku: { face: [[0.46, 3.0], [1.14, 3.0]] },
+  karebaku: { face: [[0.40, 2.1], [1.14, 3.0]] },
   kakiguma: { face: [[0.62, 3.0], [1.20, 2.9]] },
   dongurin: { face: [[0.52, 2.9]] },
   kozenigani: { face: [[0.50, 2.7]] },
@@ -540,7 +540,7 @@ export class BattleView {
     const pt = $('point'); pt.hidden = w?.slot === undefined; if (w?.slot !== undefined) { const t = ang(w.slot); pt.style.transform = `translate(${this.cx + Math.cos(t) * this.R}px,${this.cy + Math.sin(t) * this.R}px)`; }
     [...$('fronts').children].forEach((d, k) => { const a = b.at(k); cls(d, 'none', !!a.empty); if (a.empty) return; const q = this.sel?.info(a).name || ''; if (d.children[2].textContent !== q) d.children[2].textContent = q; if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.peak > 0 ? a.u.name.split('・')[0] : a.u.name; cls(d, 'peak', a.peak > 0); d.children[3].replaceChildren('Lv', el('b', '', String(lvOf(this.s, a.id)))); cls(d.children[0], 'long', a.u.name.length > 7); d.lastChild.innerHTML = rankSvg(a.u.rank); d.style.setProperty('--key', KEYS[a.id].color); } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
     const r = this.hud.getBoundingClientRect(), v = new THREE.Vector3();
-    [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0; if (d.hidden) return; v.copy(this.fspot(i, 1.16)).project(st.cam); if (!f.f.boss && !f.f.lord) d.style.transform = `translate(${Math.min(r.width - 8 - (d.halfW ||= d.offsetWidth / 2), Math.max(8 + d.halfW, (v.x + 1) / 2 * r.width))}px,${Math.max(122, (1 - v.y) / 2 * r.height)}px) translate(-50%,-100%)`; d.children[1].firstChild.style[f.f.boss || f.f.lord ? 'height' : 'width'] = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
+    [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0; if (d.hidden) return; v.copy(this.fspot(i, Math.max(1.16, (st.foes[i].high ??= extent(modelKey(f.id))?.h || 1) + 0.10))).project(st.cam); if (!f.f.boss && !f.f.lord) d.style.transform = `translate(${Math.min(r.width - 8 - (d.halfW ||= d.offsetWidth / 2), Math.max(8 + d.halfW, (v.x + 1) / 2 * r.width))}px,${Math.max(122, (1 - v.y) / 2 * r.height)}px) translate(-50%,-100%)`; d.children[1].firstChild.style[f.f.boss || f.f.lord ? 'height' : 'width'] = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
     
     $('bWaza').classList.toggle('glow', b.allies.some((a) => b.can(a.i))); $('bSeal').classList.toggle('glow', b.allies.some((a) => b.sealed(a.i)));
     st.kick = Math.max(0, st.kick - dt * 3); const k = st.kick * 0.09;

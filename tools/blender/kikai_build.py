@@ -596,7 +596,7 @@ def koga():
 
 
 def itoguri():
-    """機巧蜘蛛・糸繰: 前の二本足をかかげ、赤い砲口をむける"""
+    """機巧蜘蛛・糸繰: 背に大きな糸車を負い、赤い糸をくりながら、前の二本足をかかげる"""
     FINER[0] = True
     main, eye, shut, fl = [], [], [], []
     a = A([0, .330, .720])                                                            # まるい腹
@@ -613,6 +613,23 @@ def itoguri():
     P, T = melt([orb((0, -.030, .620), (.165, .180, .125), 22, 32), orb((0, .10, .640), (.110, .110, .100), 16, 24)], .0080, 5, 1800, 10)
     main += paint(P, T, DARK, [], 1.05, .42)
     main += plate([(0, .115, .625), (0, -.02, .632), (0, -.155, .620)], [.120, .142, .118], 1.35, (0, 0, 1), BRASS, .016, GOLD, 18, 30, 1., .46, rivets=4)
+    # 背の糸車: 真ちゅうの輪に、赤い糸を巻く。八本の木の矢
+    THREAD, LAC = hexc("e0263a"), hexc("8e1a2e")
+    w0, wn = a + A([0, .150, .330]), nrm(A([0, -1, .20]))
+    wb = basis(wn)      # 真ん中と軸は bones.py の wheel とそろえる
+    on = lambda v, rr, d=0.: w0 + wb[:, 0] * rr * np.sin(v) + np.cross(wn, wb[:, 0]) * rr * np.cos(v) + wn * d
+    wheel = []                                                                       # 別の部品にして、骨 wheel で回す
+    for rr, d, w_, col in ((.400, .034, .0165, GOLD), (.400, -.034, .0165, GOLD), (.330, .0, .0115, BRASS)):
+        wheel.append(ringof(lambda v: on(v, rr, d), w_, col, 72, 10, .9, .46))
+    for d in np.linspace(-.022, .022, 4):
+        wheel.append(ringof(lambda v: on(v, .404 + .006 * np.sin(9 * v + d * 90), d), .0100, THREAD if abs(d) > .01 else hexc("ff5a5e"), 80, 8, .5, .34))
+    for k in range(8):
+        v = k * np.pi / 4 + .2
+        wheel.append(rod([on(v, .055), on(v, .20), on(v, .392)], [.013, .017, .011], LAC, .85, 12, 14, .40))
+        wheel += put(disc(.020, .040, GOLD, None, .8), wn, on(v, .400))
+    wheel += put(gear(.112, 12, .030, GOLD, 5, 1., .46, LAC), wn, w0 + wn * .030)
+    wheel += put(disc(.050, .058, BRASS, LAC, .9), wn, w0 + wn * .020)
+    main += [rod([a + [.10 * k, .02, .16], w0 + [.052 * k, .012, .012]], [.024, .017], DARK, .95, 10, 14) for k in (1, -1)]
     # 頭
     c = A([0, -.255, .640])
     B, E, Z = [], [], []
@@ -623,9 +640,13 @@ def itoguri():
         for p, n, r_ in (((.066, -.100, .018), (.45, -.88, .15), .046), ((.112, -.045, .058), (.80, -.45, .45), .024), ((.034, -.098, .078), (.20, -.85, .55), .020)):
             r, e, z = lamp(c + A(p) * [s, 1, 1], A(n) * [s, 1, 1], r_, rim=BRASS if r_ > .03 else INK)
             B += r; E += e; Z += z
-        B.append(rod([c + [.055 * s, -.105, -.065], c + [.085 * s, -.165, -.100], c + [.045 * s, -.185, -.175]], [.026, .023, .0015], STEEL, 1., 20, 16, .48))      # きば
+        B.append(rod([c + [.055 * s, -.105, -.065], c + [.085 * s, -.165, -.100], c + [.045 * s, -.185, -.175]], [.030, .027, .0015], STEEL, 1., 20, 16, .48))      # きば
         B.append(rod([c + [.055 * s, -.103, -.063], c + [.075 * s, -.146, -.086]], [.032, .029], BRASS, .8, 6, 16))
     B.append(gem(orb(c + [0, -.122, .066], (.016, .012, .020), 8, 14), GOLD, .6, .5))
+    for s in (1, -1):                                                                 # かぶと飾り: 赤うるしの大きな前立てと、ほほの板
+        B.append(grade(gem(out(*tube([c + [.014 * s, -.108, .092], c + [.075 * s, -.112, .170], c + [.142 * s, -.090, .262], c + [.148 * s, -.060, .372]], [.020, .034, .026, .002], n=26, m=16, exact=True, flat=.30, out=(0, -1, 0))), GOLD, 1., .46), lambda p, z=c[2]: (hexc("fff3c4"), .8 * sm(z + .20, z + .36, p[:, 2]))))
+        B += plate([c + [.112 * s, .020, .030], c + [.146 * s, -.010, -.030], c + [.128 * s, -.050, -.098]], [.040, .048, .016], .9, (s, -.25, .10), hexc("a82438"), .012, GOLD, 14, 16, 1., .44, tr=.0055)
+    B += plate([c + [0, -.030, .108], c + [0, -.098, .098], c + [0, -.128, .052]], [.052, .046, .012], .8, (0, -.45, 1), hexc("a82438"), .012, GOLD, 14, 16, 1., .44, tr=.0055)
     # 砲: あごの下から、赤く光る口
     o, d = c + [0, -.060, -.085], nrm(A([0, -1, -.10]))
     b = basis(d)
@@ -651,12 +672,21 @@ def itoguri():
             main += plate([h + w * .05, h * .5 + kn * .5, kn - w * .02], [.042, .050, .040], 1.75, up_, IRON, .011, None, 14, 18, .95, .46)
             w = nrm(an - kn)
             main += plate([kn + w * .035, kn * .5 + an * .5, an - w * .01], [.036, .046, .034], 1.75, v + [0, 0, .5], hexc("8a6a9c") if i % 2 else hexc("6d81aa"), .011, BRASS, 14, 18, .95, .46, tr=.0050)
-            for p, r_ in ((h + v * .02, .044), (kn, .044), (an, .036)):
+            for p, r_ in ((h + v * .02, .044), (kn, .046), (an, .037)):
                 e_ = nrm(np.cross(v, [0, 0, 1.]))
                 main += put(disc(r_, .036, BRASS, DARK), e_ if e_[1] < 0 else -e_, p)
             main.append(grade(rod([an, an * .55 + tp * .45 + v * .022, tp], [.026, .023, .002], BRASS, 1., 22, 14, .46), lambda p, an=an, tp=tp: (hexc("fff0c0"), sm(.45, 1., np.linalg.norm(p - an, axis=1) / np.linalg.norm(tp - an)))))
+    # かかげた前足の先から、糸でさげた糸巻き
+    v = A([-np.cos(-1.10), np.sin(-1.10), 0])
+    tp = A([-.100, -.095, .620]) + v * .40 * .98 + A([.03, -.30, .16])
+    main += [rod([tp + [0, .012, .010], tp + [.004, .0, -.07], tp + [0, .004, -.150]], [.0052, .0052, .0052], THREAD, .5, 14, 8), gem(out(*lathe([(.004, .075), (.016, .062), (.050, .034), (.058, .0), (.050, -.034), (.016, -.062), (.004, -.090)], tp + [0, .004, -.225], 28, 1., 24)), THREAD, 1., .40)]
+    main += [ringof(lambda t_, z=z, r_=r_: tp + A([r_ * np.sin(t_), .004 + r_ * np.cos(t_), -.225 + z]), .0042, hexc("ff7a78"), 32, 8, 0, .2) for z, r_ in ((.022, .054), (0, .058), (-.022, .054))]
+    main += put(disc(.024, .010, GOLD, None, .8), (0, 0, 1), tp + [0, .004, -.159]) + put(disc(.022, .010, GOLD, None, .8), (0, 0, 1), tp + [0, .004, -.289])
     FINER[0] = False
-    return finish("itoguri", main, eye, shut, fl, -.34)
+    R = finish("itoguri", main, eye, shut, fl, -.34)
+    f, pt = frame(turn(-.34), (0, 0, 0), (0, 0, 0))
+    print("糸車", [np.round(A([v[0], v[2], -v[1]]), 4).tolist() for v in (pt(w0), pt(w0 + wn * .15), pt(w0 + wn * .3))], "糸巻き", np.round(pt(tp), 3).tolist())
+    return {**R, "itoguri@wheel": f(wheel)}
 
 
 def hizuchi():

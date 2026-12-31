@@ -22,6 +22,8 @@ export class Bones {
     }
     this.wings = [['L', 1], ['R', -1]].filter(([s]) => c['wing' + s]).map(([s, k]) => { const ch = c['wing' + s], o = def[this.list.indexOf(ch[0])].at; return { ch, k, r: ch.map((b) => { const p = def[this.list.indexOf(b)].at; return Math.hypot(p.x - o.x, p.y - o.y); }) }; });
   }
+  // 糸車。ふだんはゆっくり、歩く時と腕をふる時は速く回る
+  roll(z, o) { const { wheel: w } = this.c, at = (b) => this.def[this.list.indexOf(b)].at; this.axis ||= at(w[1]).clone().sub(at(w[0])).normalize(); this.spin = (this.spin || 0) + Math.min(0.05, o.dt) * (0.9 + (o.move ? 2.6 : 0) + 7 * Math.min(1.6, Math.abs(z.aR || 0) + Math.abs(z.aL || 0))) * (1 - o.fall); w[0].quaternion.setFromAxisAngle(this.axis, this.spin); }
   bone(name) { return this.list.find((b) => b.name === name) || this.root; }
   // z=姿勢の表の値, o={ t:時計, dt, move:歩いているか, fall:倒れ具合, air:うき具合, hurt, beat:羽ばたきの時計, flap:[ふれ幅,かたむき], body:体, still:ゆれを計らない }
   pose(z, o) {
@@ -40,6 +42,7 @@ export class Bones {
       const ch = c['arm' + d]; if (!ch) continue; const up = z['a' + d] || 0, out = z['o' + d] || 0, wr = z['w' + d] || 0;
       ch.forEach((b, j) => { const w = j ? 0.24 : 0.86; b.rotation.x = -up * w + (j === ch.length - 1 ? wr : 0) + a * 0.045 * Math.sin(o.t - 0.8 - j * 0.9 + (k > 0 ? 0.5 : 0)) + (go && !j && this.legs.length ? 0.45 * s * k : 0) + (j && go ? -0.16 : 0); b.rotation.y = -k * (z.fo || 0) * (j ? z.fe || 1 : 1); b.rotation.z = k * (out * (j ? 0.18 : 0.8) + (j ? 0 : 0.02 * s * a) - (j ? 0 : 0.12 * o.fall)); });
     }
+    if (c.wheel) this.roll(z, o);
     if (c.tool) c.tool[0].rotation.set(-(z.aL || 0) * 0.9, 0, 0.03 * s * a);
     // 足: 歩く時はかわるがわる、宙にいる間はひざをたたむ
     for (const l of this.legs) {
