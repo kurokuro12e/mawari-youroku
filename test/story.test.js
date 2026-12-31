@@ -1,5 +1,5 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict';
-import * as St from '../src/story.js'; import * as Side from '../src/side.js'; import * as R from '../src/rules.js'; import { FOES, ITEMS, LEGENDS, NPCS, UNITS } from '../src/data.js'; import { encode, decode } from '../src/save.js';
+import * as St from '../src/story.js'; import * as Side from '../src/side.js'; import { draw, pictures } from '../src/emaki.js'; import * as R from '../src/rules.js'; import { FOES, ITEMS, LEGENDS, NPCS, UNITS } from '../src/data.js'; import { encode, decode } from '../src/save.js';
 const start = () => { const s = R.newState(); s.name = 'ユウ'; R.chooseStarter(s, 'chochiko'); St.settle(s); return s; };
 const after = (last, lv = 20) => { const s = start(); s.quest.orbs.step = 2; s.quest.nushi.step = 2; s.story = { last, won: 3, lost: 0 }; R.setLv(s, lv); return s; };
 const win = (s, id, r = 0) => R.finishBattle(s, { result: 'win', allies: [], foes: [id], token: {} }, () => r).friend;
@@ -36,7 +36,7 @@ test('レジェンドも ランクAも、段階を踏んで やっと仲間に�
 test('前からの記録: 進んだ分は そのまま。仲間のレジェンドも、いた場所も なくならない', () => {
   const s = start(); s.quest.nushi.step = 2; delete s.story; for (const k of [...LEGENDS[0].need, 'tenshou']) R.join(s, k, 9); const d = decode(encode(s)); St.fix(d); St.settle(d);
   assert.equal(St.current(d).id, 'c2-a'); assert.ok('tenshou' in d.party.hp); assert.deepEqual(R.risen(d), ['tenshou']);
-  const n = start(); n.quest.orbs.step = 2; n.quest.nushi.step = 1; delete n.story; St.settle(n); assert.equal(St.current(n).id, 'r2'); n.quest.nushi.step = 2; St.settle(n); assert.equal(St.current(n).id, 'c1-end', '塔に入ったあとなら、ふもとの勝負は とばす');
+  const n = start(); n.quest.orbs.step = 2; n.quest.nushi.step = 1; delete n.story; St.settle(n); assert.equal(St.current(n).id, 'r2'); n.quest.nushi.step = 2; St.settle(n); assert.equal(St.current(n).id, 'c1-d', '塔に入ったあとなら、ふもとの勝負は とばす');
   const x = start(); x.story = { last: 'nazo' }; assert.equal(St.fix(x).last, null);
 });
 test('寄り道: 3組とも、話→思い出→めざめ→勝負→心が通う→むすび。せりふに しるしが残らない', () => {
@@ -44,7 +44,7 @@ test('寄り道: 3組とも、話→思い出→めざめ→勝負→心が通�
     const s = after(['c2-a', 'c3-a', 'c4-a'][i], 5), L = LEGENDS[i]; s.story.last = ['c2-a', 'c3-a', 'c4-a'][i]; Side.fix(s); assert.equal(Side.talker(s, tale.who), tale); assert.ok(Side.start(s, tale.id)); assert.ok(!Side.start(s, tale.id));
     for (const k of L.need) { assert.equal(win(s, k), k); const d = Side.due(s); assert.equal(d.who, k); Side.finish(s, d); } if (St.WAKE[tale.id] > R.teamLv(s)) assert.equal(Side.due(s), null);
     R.setLv(s, 40); assert.equal(Side.due(s).kind, 'wake'); assert.equal(win(s, tale.id), null); Side.finish(s, Side.due(s)); const c = decode(encode(s)); Side.fix(c); assert.deepEqual(c.side, s.side); assert.equal(win(c, tale.id), tale.id); assert.equal(Side.due(c).kind, 'end'); Side.finish(c, Side.due(c));
-    for (const l of [tale.start, tale.after, tale.end, ...Object.values(tale.each), ['|' + tale.sum], ['|' + tale.why]]) for (const [w, x] of St.read(s, l)) assert.ok(!/[{}|]/.test(w + x) && (x.length <= 64 || l[0].slice(1) === tale.sum || l[0].slice(1) === tale.why) && !/^[a-z]/.test(w), w + x);
+    for (const l of [tale.start, tale.gather, tale.after, tale.end, ...Object.values(tale.each), ['|' + tale.sum], ['|' + tale.why]]) for (const [w, x] of St.read(s, l)) assert.ok(!/[{}|]/.test(w + x) && (x.length <= 64 || l[0].slice(1) === tale.sum || l[0].slice(1) === tale.why) && !/^[a-z]/.test(w), w + x);
     assert.deepEqual(Object.keys(tale.each), L.need);
   }
 });
@@ -54,3 +54,8 @@ test('寄り道: 前からの記録で、もう めざめた遺跡・仲間の�
 });
 test('ライバルの強さ: 隊に合わせて、決まった はばの中で追いついてくる', () => { const q = St.STEPS.find((o) => o.id === 'r4'), s = after('c3-a', 1); assert.equal(St.levelOf(s, q), q.lv); R.setLv(s, 60); assert.equal(St.levelOf(s, q), q.lv + q.room); assert.ok(St.again(s).lv >= 60); });
 test('第六章の あいだだけ、里の人は 主人公をわすれる', () => { assert.ok(!St.forgot(after('c5-end'))); const s = after('c6-a'); assert.ok(St.forgot(s)); for (const n of NPCS) assert.ok(St.chat(s, n.id)); const e = after('c6-end'); assert.ok(!St.forgot(e)); for (const n of NPCS) for (const c of ['c1-end', 'c2-end', 'c3-end', 'c4-end', 'c6-end']) assert.ok(St.chat(after(c), n.id)[0].length < 64); assert.ok(UNITS); });
+test('絵巻: 絵は ぜんぶ描ける。めくる番号は せりふの中にあり、同じ場面の中で だんだん進む', () => {
+  const used = new Set(); for (const q of St.STEPS.filter((q) => q.maki)) { let at = -1; for (const [i, k] of q.maki) { assert.ok(i > at && i < q.lines.length, q.id); at = i; assert.ok(pictures.includes(k), k); used.add(k); } }
+  for (const t of Side.TALES) for (const [m, l] of [[t.maki, t.start], [t.past, t.gather]]) for (const [i, k] of m) { assert.ok(i < l.length); used.add(k); }
+  assert.deepEqual([...used].sort(), [...pictures].sort()); for (const k of pictures) assert.ok(!/undefined|NaN|\[object/.test(draw(k)), k);
+});

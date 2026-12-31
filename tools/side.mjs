@@ -23,11 +23,11 @@ if (part === 'sabi') {
   await G((q) => game.go(q.x, q.z + 3.4, Math.PI), q); ok(await until(() => !!document.querySelector('#sheet .choices button')), '近づくと、たしかめる'); await shot('ask'); await btn('行く！').click(); await fightWin(); ok(await until(ended), '勝つと、章のおわりの幕'); await idle(900); await shot('end'); await p.locator('#chapend').click(); ok(await until(walking), '次の章へ ' + await G(() => game.s.story.last));
 } else {
   const T = await G((id) => { const t = game.side.TALES.find((t) => t.id === id), n = game.npcs.find((n) => n.d.id === t.who).d, u = game.legends.find((l) => l.id === id); return { who: t.who, x: n.x + Math.sin(n.rot || 0) * 1.5, z: n.z + Math.cos(n.rot || 0) * 1.5 - 1.6, ch: t.ch, need: u.need }; }, id), wake = { tenshou: 13, houou: 19, quadra: 26 }[id];
-  if (id === 'houou') await G(() => game.openIsle()); await at(`c${T.ch}-a`, wake, T.x, T.z + 1.6); wants = [['start', /./]]; await idle(700); await p.locator('#act').click();
+  if (id === 'houou') await G(() => game.openIsle()); await at(`c${T.ch}-a`, wake, T.x, T.z + 1.6); wants = [['start', /旅を|五羽で|からくり師/]]; await idle(700); await p.locator('#act').click();
   ok(await stage(1), '里の人から話を聞くと、はじまる'); await idle(700); await shot('card');
   await G((k) => { game.s.party.hp[k] = 1; game.s.party.xp[k] = 1e4; }, T.need[0]); wants = [['memory', /：|ごめん|ひとくち|のぼれ|この子を|桃を食った/]]; ok(await until((k) => game.s.side && Object.values(game.s.side).some((q) => q.told.includes(k)) && game.mode === 'walk', T.need[0]), '仲間が、思い出を語る');
   await p.locator('#menu').click(); await btn('やくそく').click(); await idle(500); await G(() => document.querySelector('.card.side')?.scrollIntoView()); await idle(200); await shot('menu'); await btn('とじる').first().click().catch(() => p.keyboard.press('Escape')); await until(walking);
-  await G((l) => { for (const k of l) { game.s.party.hp[k] = 1; game.s.party.xp[k] = 1e4; } }, T.need.slice(1)); wants = [['wake', /めざめた/]]; ok(await stage(3), 'ぜんぶ聞くと、遺跡がめざめる');
+  await G((l) => { for (const k of l) { game.s.party.hp[k] = 1; game.s.party.xp[k] = 1e4; } }, T.need.slice(1)); wants = [['past', /のぼっていく|長い夜の|帰れん/], ['wake', /めざめた/]]; ok(await stage(3), 'ぜんぶ聞くと、遺跡がめざめる');
   wants = [['meet', /勝負だ|とめるんだ/]]; await G((id) => { const f = game.foes.list.find((f) => f.d.kind === id); game.foes.calm(0); game.go(f.p.x, f.p.z + 4.5, Math.PI); game.fight(f); }, id); await fightWin(); wants = [['after', /わすれてた|きこえました|つながった/]]; ok(await stage(5), '勝つと、なかなおりの場面');
   wants = [['end', /桃|きこえる|ひとりに しないで/]]; await G((id) => { game.s.party.hp[id] = 1; game.s.party.xp[id] = 1; }, id); ok(await until(ended), '仲間になると、むすびの幕'); await idle(900); await shot('fin'); await p.locator('#chapend').click(); ok(await stage(7), 'おしまい');
 }

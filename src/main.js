@@ -27,6 +27,7 @@ import { dragLook, drawMap, markAt, openLook, spotOf, zoomLook } from './minimap
 import { GLINTS, lit, pickGlint } from './glints.js';
 import { MARKS, PIERS } from './land.js';
 import * as Y from './yoigame.js';
+import { covered, furl, unroll } from './emaki.js';
 import { Yoi } from './yoiview.js';
 import { open as playYoi } from './yoiui.js';
 import { onIsle } from './isle.js';
@@ -163,7 +164,7 @@ async function boot() {
   place(R.START); title();
   let last = performance.now();
   renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); if (document.body.classList.contains('flat') || $('play').classList.contains('big')) return;   // 大きい地図は全画面なので、うしろの景色は描かない
-     won ? renderer.render(won.scene, won.cam) : mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
+     covered() ? 0 : won ? renderer.render(won.scene, won.cam) : mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
   Object.assign(window, { game: { refresh, get hero() { return hero; }, get deep() { return world.deep; }, openDeep, yoi: Y, book: () => Y.book(s), foxComes, cam: camState, weather, giants, npcs, homes: H, get pals() { return pals; }, assist, get coop() { return coop; }, get link() { return link; }, get mate() { return mate; }, spot: (x, z) => spotOf($('map'), x, z), day: D, tower: W, climb, openTower, touch, omens, omen: O, sign(k) { signT = 1e9; const q = O.sign(s, O.lords.indexOf(k), onIsle(hero.p.x)); omens.fire(q.kind, hero.p, camState.yaw); ui.toast(q.text, 'omen'); }, quiet() { signT = 1e9; }, get signs() { return signs; }, hurry() { signT = 0; }, marks: MARKS, legends: LEGENDS, units: UNITS, spots: SPOTS, stateOf: (id) => stateOf(s, id), get seek() { return seek; }, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, music, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, get hero() { return hero; }, get rival() { return rival; }, story: St, side: Side, world, npcs, camState, renderer, openIsle, sail, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, cast.boy, cast.girl); }, ready: true } });
 }
 
@@ -225,12 +226,17 @@ function seat() {
 let chapNow = 0, storyT = 0;
 const lead = () => { mode = 'talk'; $('chapcard').className = ''; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; $('play').classList.remove('big'); };
 const unlead = () => { ui.talkEnd(); focus = null; $('menu').disabled = false; input.enabled = true; mode = 'walk'; };
-const readOut = async (l, on) => { let i = 0; for (const [w, x] of l) { on?.[i++]?.(); await ui.say(w, x); } };
+const turnMaki = async (m, i) => { const q = m.find(([k]) => k === i); if (q) { sfx(q[1].startsWith('dark') ? 'omen' : 'door'); await unroll($('top'), q[1]); } };
+// 絵巻の場面のはじめと おわり。まん中では、readOut が絵をめくる
+async function makiOn(maki) { $('fade').className = 'on quick'; await wait(260); for (const n of npcs) if (n.tag) n.tag.visible = false; document.body.classList.add('cine', 'scene'); resize(); $('fade').className = 'quick'; await turnMaki(maki, 0); }
+async function makiOff() { ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); furl(); document.body.classList.remove('cine', 'scene'); snap = true; resize(); badge(); $('fade').className = 'quick'; }
+const readOut = async (l, on, maki) => { let i = 0; for (const [w, x] of l) { if (maki && i) await turnMaki(maki, i); on?.[i]?.(); i++; await ui.say(w, x); } };
 // 場面を見せて、ごほうびをわたし、次へ。n=話し相手
 async function tell(q, lines, n) {
   lead(); if (n) { n.busy = true; n.play('talk'); focus = n; badge(); } if (q.heal) { R.healParty(s); sfx('heal'); }
+  const maki = q.maki && lines === q.lines ? q.maki : null; if (maki) await makiOn(maki);
   const cut = SCENES[q.scene] && (q.kind !== 'boss' || lines === q.win) ? SCENES[q.scene] : null; if (cut) await openScene(q);
-  if (q.kind === 'go') sfx('quest'); await readOut(St.read(s, lines), cut?.line); const r = St.finish(s, q.id); if (q.lamp) sfx('orb'); if (cut) await closeScene(); deepSet(); if (n) { n.play('idle'); }
+  if (q.kind === 'go') sfx('quest'); await readOut(St.read(s, lines), cut?.line, maki); if (maki) await makiOff(); const r = St.finish(s, q.id); if (q.lamp) sfx('orb'); if (cut) await closeScene(); deepSet(); if (n) { n.play('idle'); }
   if (r.ok) {
     const got = [r.gold && `${r.gold}ゴールド`, r.gift && `${ITEMS[r.gift[0]].name}×${r.gift[1]}`, r.exp && `けいけん ${r.exp}`].filter(Boolean); if (got.length) { sfx('clear'); await ui.say('', `${got.join('、')}を もらった！`); if (r.up.length) await ui.say('', R.upText(s, r.up)); }
     if (q.end) { ui.talkEnd(); sfx('clear'); const c = St.CHAPTERS[q.end - 1]; await ui.chapterEnd(St.chapterName(c.n), c.title, q.next ? St.read(s, ['|' + q.next])[0][1] : null, q.clear); }
@@ -301,10 +307,12 @@ async function memory(d) {
   if (d.kind === 'each') { sfx('orb'); await ui.say('', `寄り道「${d.t.title}」　思い出 ${d.n}／${d.all}${d.n === d.all ? '　ぜんぶ そろった！' : ''}`); }
   if (d.kind === 'after') { sfx('clear'); await ui.say('', `${UNITS[d.t.id].name}と、心が近づいた。もういちど戦えば、仲間になってくれるかもしれない。`); }
   if (r.gold) { sfx('clear'); await ui.say('', `${r.gold}ゴールド、${ITEMS[r.gift[0]].name}×${r.gift[1]}、けいけん ${r.exp}を もらった！`); if (r.up.length) await ui.say('', R.upText(s, r.up)); ui.talkEnd(); await ui.chapterEnd('寄り道の物語', d.t.title, St.read(s, ['|' + d.t.sum])[0][1]); }
-  await cineOff(); document.body.classList.remove('memory'); save(true); note([]);
+  await cineOff(); document.body.classList.remove('memory'); save(true);
+  if (d.kind === 'each' && d.n === d.all) { lead(); await makiOn(d.t.past); await readOut(St.read(s, d.t.gather), null, d.t.past); await makiOff(); unlead(); refresh(); }      // ぜんぶそろうと、五百年前の夜が見える
+  note([]);
 }
 async function sideTalk(t, n) {
-  lead(); n.busy = true; n.play('talk'); focus = n; badge(); await readOut(St.read(s, t.start)); Side.start(s, t.id); n.play('idle'); n.busy = false; unlead(); refresh(); save(true); ui.chapterCard('寄り道', t.title); sfx('quest'); badge();
+  lead(); n.busy = true; n.play('talk'); focus = n; badge(); await makiOn(t.maki); await readOut(St.read(s, t.start), null, t.maki); await makiOff(); Side.start(s, t.id); n.play('idle'); n.busy = false; unlead(); refresh(); save(true); ui.chapterCard('寄り道', t.title); sfx('quest'); badge();
 }
 // 歩いている間、つぎの場面を見はる
 function story(dt) {

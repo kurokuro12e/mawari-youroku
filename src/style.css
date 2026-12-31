@@ -528,3 +528,12 @@ body.memory #view{filter:sepia(.32) saturate(1.12) brightness(1.04)}
 .fcard.peak{box-shadow:0 0 0 3px #fff,0 0 14px 5px var(--key)}.slot.peak::after{content:"";position:absolute;inset:-5px;border-radius:50%;box-shadow:0 0 0 3px #fff,0 0 16px 5px var(--key);pointer-events:none}
 #form.ice i{animation-name:formice}@keyframes formice{0%{background:#04102800}24%{background:#041028f2}29%{background:#041028}30%{background:#f4fbff}36%{background:#6fc4ff77}52%,100%{background:#6fc4ff00}}#form.ice b{-webkit-text-stroke-color:#123a8a;background:linear-gradient(90deg,#04102800,#041028 22% 78%,#04102800)}
 #fade.white{background:#fff}.scene #top::after{background:linear-gradient(#0006,#0000 16% 62%,#0007)}
+/* むかし語りの絵巻 */
+#emaki{position:absolute;inset:0;z-index:3;background:#1b1030;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:max(12px,env(safe-area-inset-top)) 12px calc(150px + env(safe-area-inset-bottom));animation:eOpen .55s cubic-bezier(.2,.8,.3,1)}
+@keyframes eOpen{from{clip-path:inset(46% 0 46% 0)}to{clip-path:inset(0)}}
+#emaki>i{height:20px;margin:0 -4px;border:3px solid var(--ink);border-radius:10px;background:linear-gradient(90deg,#f5c542 14px,#0000 14px calc(100% - 14px),#f5c542 calc(100% - 14px)),linear-gradient(#b8503c,#7a2434);position:relative;z-index:1;box-shadow:0 4px 8px #0008}
+#emaki>div{position:relative;margin:-6px 6px;overflow:hidden;border:3px solid var(--ink);background:#f4dfae}#emaki p{position:absolute;inset:0;margin:0;animation:eIn .8s}#emaki p::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 7px #f4dfae,inset 0 0 46px #5a2c1080}
+@keyframes eIn{from{opacity:0}}#emaki svg{width:100%;height:100%;display:block;animation:eDrift 14s ease-in-out infinite alternate}@keyframes eDrift{from{transform:scale(1.03)}to{transform:scale(1.1) translateY(-1.5%)}}
+#emaki .tw{animation:eTw 2.6s ease-in-out infinite alternate}@keyframes eTw{to{opacity:.25}}#emaki .mill{transform-origin:0 -104px;animation:eMill 16s linear infinite}@keyframes eMill{to{transform:rotate(360deg)}}#emaki .bell{transform-origin:200px 240px;animation:eBell 1.5s ease-in-out infinite alternate}@keyframes eBell{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}#emaki .sink{animation:eSink 5s ease-in infinite}@keyframes eSink{from{opacity:1}to{opacity:0;transform:translateY(46px)}}
+#emaki text{font-family:Mawari,sans-serif;font-weight:900}@media (prefers-reduced-motion:reduce){#emaki *,#emaki{animation:none!important}}
+#talk{z-index:4}
