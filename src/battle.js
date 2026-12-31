@@ -17,9 +17,9 @@ export class Battle {
     const team = this.allies.filter((a) => !a.empty), size = team.length;
     // ひとりきりの時は、その子の攻めの力に合わせる。たて役・いやし役を選んでも、長引かないように
     const solo = size === 1 ? Math.min(1, (team[0].u.atk * 1.5 - 2) * team[0].u.spd / 9.5) : 1;
-    this.foes = foes.map((id, i) => { const k = SCALE[FOES[id].lord ? Math.max(5, size) : FOES[id].boss ? Math.max(3, size) : size], g = grown(id, FOES[id].guard || FOES[id].boss ? null : lv), f = { ...g, hp: Math.round(g.hp * k.hp * solo), atk: g.atk * k.atk }; return { id, f, lv: g.lv, i, name: f.name, hp: f.hp, max: f.hp, act: 1.4 + i * 0.8, big: 7 + i * 5, bigs: i, wind: null, stun: first ? 4 : 0 }; });
+    this.foes = foes.map((id, i) => { const k = SCALE[FOES[id].lord ? Math.max(5, size) : FOES[id].boss ? Math.max(3, size) : size], g = grown(id, FOES[id].guard || FOES[id].boss ? null : lv), f = { ...g, hp: Math.round(g.hp * k.hp * solo), atk: g.atk * k.atk }; return { id, f, lv: g.lv, i, name: f.name, hp: f.hp, max: f.hp, act: 1.4 + i * 0.8, big: 7 + i * 5, bigs: i, wind: null, stun: first === 'nap' ? 6 : first ? 4 : 0 }; });
     this.target = 0; this.cool = { item: 0 }; this.settle(true);
-    if (first) this.push('text', { text: '先手をとった！' });
+    if (first) this.push('text', { text: first === 'nap' ? 'ねているすきに、先手をとった！' : '先手をとった！' });
   }
   push(type, d = {}) { this.ev.push({ type, ...d }); }
   slotOf(i) { return (((i + this.rot) % 6) + 6) % 6; }

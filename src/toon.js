@@ -144,6 +144,15 @@ export function toonLights(scene, shadowSize = 1024) {
   return { hemi, key };
 }
 
+// 夜になると、窓や提げ灯りのガラス（この色で塗った所）に火がともる
+export const nightUniforms = { uNight: { value: 0 } };
+export function litAtNight(m) {
+  const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => {
+    was(s, r); Object.assign(s.uniforms, nightUniforms);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(1.35, 0.86, 0.30), uNight * (1.0 - smoothstep(0.03, 0.09, distance(vColor.rgb, vec3(1.0, 0.737, 0.195)))));\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'lit'; return m;
+}
 // 塔の中で、主人公より手前にある高い物をすかす。uCut = 主人公の x, z と、そこからカメラへの向き
 export const cutUniforms = { uCut: { value: new THREE.Vector4(0, 0, 0, 1) } };
 export function cutaway(m) {

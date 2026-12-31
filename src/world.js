@@ -1,6 +1,6 @@
 // めぐり島の見た目と当たり。地形そのものは land.js
 import * as THREE from 'three';
-import { toonMaterial, addOutline, seeThrough, heroCut } from './toon.js';
+import { toonMaterial, addOutline, seeThrough, heroCut, litAtNight, nightUniforms } from './toon.js';
 
 import { onTower } from './tower.js';
 import { RUINS, ruinNear } from './ruins.js';
@@ -110,7 +110,7 @@ export class World {
     this.scene = scene; this.a = assets; this.t = 0;
     this.boxes = [];                                           // 四角い障害物 {x,z,w,d,h}
     this.zones = []; this.rounds = [];                                          // 丸い障害物 {x,z,r}
-    this.mat = toonMaterial({ vertexColors: true }); this.leaf = seeThrough(toonMaterial({ vertexColors: true, gloss: 0.22 })); this.sets = []; this.at = null;
+    this.mat = litAtNight(toonMaterial({ vertexColors: true })); this.hills = []; this.leaf = seeThrough(toonMaterial({ vertexColors: true, gloss: 0.22 })); this.sets = []; this.at = null;
     this.map = paintMap();
     this.ground();
     this.town();
@@ -132,7 +132,7 @@ export class World {
     // 海の向こうの島かげ
     const hill = new THREE.SphereGeometry(1, 24, 12, 0, 6.3, 0, 1.6);
     for (const [x, z, s, h, col] of [[-150, -330, 70, 30, 0x86c6c4], [10, -370, 90, 40, 0x86c6c4], [170, -320, 70, 28, 0x7cc2b8], [300, -160, 60, 26, 0x86c6c4], [290, 60, 70, 30, 0x7cc2b8], [120, 230, 70, 26, 0x86c6c4], [-120, 240, 80, 32, 0x7cc2b8], [-300, 40, 70, 28, 0x86c6c4], [-310, -160, 60, 24, 0x7cc2b8]]) {
-      const m = new THREE.Mesh(hill, new THREE.MeshBasicMaterial({ color: col, fog: false })); m.position.set(x, -2, z); m.scale.set(s, h, s * 0.6); this.scene.add(m);
+      const m = new THREE.Mesh(hill, new THREE.MeshBasicMaterial({ color: col, fog: false })); m.position.set(x, -2, z); m.scale.set(s, h, s * 0.6); this.scene.add(m); this.hills.push([m.material, new THREE.Color(col)]);
     }
   }
 
@@ -160,16 +160,16 @@ export class World {
     // 水面: 深さで色が変わり、岸に泡が立つ。川も湖も海も同じ高さ
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.lineCap = 'round'; g.lineWidth = 6; const r = rng(4);
     for (let i = 0; i < 15; i++) { const x = r() * 256, y = r() * 256, w = 18 + r() * 36; g.strokeStyle = r() < 0.5 ? '#fff' : '#999'; for (const o of [0, -256]) { g.beginPath(); g.moveTo(x + o, y); g.lineTo(x + o + w, y); g.stroke(); } }
-    const wt = new THREE.CanvasTexture(c); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; this.water ??= { uT: { value: 0 }, uW: { value: wt } };
+    const wt = new THREE.CanvasTexture(c); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; this.water ??= { uT: { value: 0 }, uW: { value: wt }, uTint: { value: new THREE.Color(1, 1, 1) } };
     const wm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
     wm.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.water);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aD; varying float vD; varying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvD = aD; vP = position.xz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vD; varying vec2 vP; uniform float uT; uniform sampler2D uW;').replace('#include <map_fragment>', `
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vD; varying vec2 vP; uniform float uT; uniform sampler2D uW; uniform vec3 uTint;').replace('#include <map_fragment>', `
         float st = texture2D(uW, vP / vec2(11.0, 8.0) + vec2(uT * 0.05, 0.0)).r * 0.5 + texture2D(uW, vP / vec2(17.0, 13.0) + vec2(-uT * 0.03, 0.37)).r * 0.4;
         vec3 wc = mix(vec3(0.22, 0.66, 0.84), vec3(0.03, 0.25, 0.62), smoothstep(0.15, 2.4, vD)) + st * 0.28;
         float fm = 1.0 - smoothstep(0.045, 0.075, vD + 0.028 * sin(uT * 1.6 + (vP.x + vP.y) * 0.8));
-        diffuseColor = vec4(mix(wc, vec3(0.93, 0.99, 1.0), fm), mix(0.62, 0.97, smoothstep(0.1, 1.6, vD)) + fm * 0.3);`);
+        diffuseColor = vec4(mix(wc, vec3(0.93, 0.99, 1.0), fm), mix(0.62, 0.97, smoothstep(0.1, 1.6, vD)) + fm * 0.3); diffuseColor.rgb *= uTint;`);
     };
     const v = [], a = [], ix = [], id = new Map(), at = (i, j) => { const k = j * NX + i; if (!id.has(k)) { id.set(k, a.length); v.push(G.x0 + i * G.c, WATER, G.z0 + j * G.c); a.push(WATER - H[k]); } return id.get(k); };
     for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) { const k = j * NX + i; if (Math.min(H[k], H[k + 1], H[k + NX], H[k + NX + 1]) < WATER) { const p = at(i, j), q = at(i + 1, j), s = at(i, j + 1), t = at(i + 1, j + 1); ix.push(p, s, q, q, s, t); } }
@@ -316,6 +316,19 @@ export class World {
   }
 
   // 障害物から押し戻す
+  // 時刻の色を、遠くの島・水・窓の灯り・星と月へ。eye はカメラ
+  air(o, eye) {
+    const c = (this.tint ??= new THREE.Color()).set(o.tint); this.water.uTint.value.copy(c); nightUniforms.uNight.value = o.n; for (const [m, base] of this.hills) m.color.copy(base).multiply(c);
+    if (!this.stars) {
+      const v = [], q = rng(12); for (let i = 0; i < 420; i++) { const a = q() * 6.283, y = 0.03 + q() * 0.95, r = Math.sqrt(1 - y * y); v.push(Math.sin(a) * r * 380, y * 380, Math.cos(a) * r * 380); }
+      const dot = (f, z) => { const k = document.createElement('canvas'); k.width = k.height = z; f(k.getContext('2d'), z / 2); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; return t; };
+      const star = dot((g, h) => { const k = g.createRadialGradient(h, h, 0, h, h, h); k.addColorStop(0, '#fff'); k.addColorStop(0.3, '#fffbe0'); k.addColorStop(1, '#fff0'); g.fillStyle = k; g.fillRect(0, 0, h * 2, h * 2); }, 32);
+      const moon = dot((g, h) => { const k = g.createRadialGradient(h, h, h * 0.4, h, h, h); k.addColorStop(0, '#fff3c088'); k.addColorStop(1, '#fff3c000'); g.fillStyle = k; g.fillRect(0, 0, h * 2, h * 2); g.fillStyle = '#fff4c4'; g.beginPath(); g.arc(h, h, h * 0.52, 0, 7); g.fill(); g.fillStyle = '#f0dc9a'; for (const [x, y, r] of [[-0.18, -0.12, 0.11], [0.16, 0.14, 0.14], [0.1, -0.24, 0.07], [-0.14, 0.24, 0.08]]) { g.beginPath(); g.arc(h + x * h, h + y * h, r * h, 0, 7); g.fill(); } }, 256);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); this.stars = new THREE.Points(g, new THREE.PointsMaterial({ map: star, size: 5, sizeAttenuation: true, transparent: true, depthWrite: false, fog: false })); this.stars.frustumCulled = false; this.stars.renderOrder = -2;
+      this.moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moon, transparent: true, depthWrite: false, fog: false })); this.moon.position.set(-70, 105, -340); this.moon.scale.setScalar(66); this.moon.renderOrder = -1; this.night = new THREE.Group(); this.night.add(this.stars, this.moon); this.scene.add(this.night);
+    }
+    const n = Math.max(0, (o.n - 0.45) / 0.55); this.night.visible = n > 0; this.night.position.set(eye.x, 0, eye.z); this.stars.material.opacity = n * (0.85 + 0.15 * Math.sin(this.t * 1.3)); this.moon.material.opacity = n;
+  }
   resolve(p, r = 0.36) {
     if (onTower(p.x)) return this.tower ? this.tower.resolve(p, r) : p;
     for (let k = 0; k < 2; k++) {

@@ -46,6 +46,7 @@ const LOOK = {
 };
 // 前衛の大きさ。体の高さと幅から決め、SやSSの大きな姿でも、敵や顔をかくさない
 export function fit(id, form, rank) { const e = extent(faceKey(id, form)), big = ['A', 'S', 'SS'].includes(rank); return e ? Math.min((rank === 'SS' ? 1.34 : big ? 1.06 : 0.78) / e.h, (rank === 'SS' ? 0.80 : big ? 0.64 : 0.48) / e.w, 0.95) : 0.5; }
+const tone = new THREE.Color();
 export class Stage {
   constructor(parts, wmat) {
     const s = (this.scene = new THREE.Scene()); s.background = new THREE.Color(0x9fdcf7); s.fog = new THREE.Fog(0xb4e4f2, 24, 60);
@@ -74,6 +75,8 @@ export class Stage {
     if (theme && this.arena?.theme !== theme) { this.arena?.dispose(); this.arena = new Arena(theme, this.parts, this.wmat); this.scene.add(this.arena.obj); }
     this.plain.visible = !theme; if (this.arena) this.arena.obj.visible = !!theme;
     const [a, b, c, d] = LIGHT[theme || 'field'], [key, hemi] = this.lights; key.color.set(a); key.intensity = b; hemi.color.set(c); hemi.intensity = d;
+    const o = theme && !['tower', 'roof'].includes(theme) ? this.air : null, back = this.arena?.own[0]; if (back) back.material.color.set(o ? o.tint : 0xffffff);      // 外の戦いは、時刻の色にそまる
+    if (o?.n) { const n = o.n * 0.75; key.color.lerp(tone.set(o.key), n); key.intensity += (o.k * 1.2 - b) * n; hemi.color.lerp(tone.set(o.hemi), n); hemi.intensity += (o.h * 1.15 - d) * n; }
   }
   // 顔の絵を3Dの姿から撮る。ゲーム中には使わず、tools/faces.mjs が前もって撮って public/faces に置く（先に ready で読んでおく）
   faces(renderer, hero) {

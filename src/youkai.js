@@ -112,7 +112,7 @@ export class Youkai {
     if (!this.body) return;                                    // まだ読んでいる途中
     const mo = this.mo, z = this.ps; let hot = 0; if (mo) { poseAt(mo.m, mo.kind, mo.t, z); const c = mo.kind === 'waza' ? BANG : HIT; hot = mo.t < c ? mo.t / c : Math.max(0, 1 - (mo.t - c) / (this.length() - c)); } else for (const n in z) z[n] = 0;
     this.aur?.update(dt, (1 + 0.55 * hot + 0.6 * Math.sin(this.pop * Math.PI) + 0.06 * Math.sin(this.t * 1.3)) * (1 - this.fall));   // 気は、喜ぶ時に噴き上がる。戦闘の前衛（plain）には出さない
-    if (this.shut) { if ((this.blink -= dt) < -0.12) this.blink = 2 + Math.random() * 3; const c = this.down || this.blink < 0 || this.shake > 0.3; this.shut.visible = c; this.eye.visible = !c; }
+    if (this.shut) { if ((this.blink -= dt) < -0.12) this.blink = 2 + Math.random() * 3; const c = this.down || this.nap || this.blink < 0 || this.shake > 0.3; this.shut.visible = c; this.eye.visible = !c; }
     const f = FLAP[this.name]; let flap = [0, 0];                // 羽ばたき。攻める時と喜ぶ時は大きく速く、倒れたらたたむ
     if (f) { const e = (z.fl || 0) * 1.3 + Math.sin(this.pop * Math.PI); this.beat = (this.beat || 0) + dt * f[2] * (1 + 0.9 * e + (this.move > 0.1 ? 0.8 : 0)); flap = [f[0] * (1 + 0.5 * e) * (1 - this.fall), f[1] - 0.7 * this.fall]; }
     this.fires.forEach(({ p, root }, i) => {                    // 炎は根元を中心に、ゆらぎながら伸び縮みする
@@ -127,6 +127,8 @@ export class Youkai {
     b.position.set(Math.sin(this.shake * 22) * this.shake * 0.12, up * 0.17 + p * 0.35 + (z.y || 0) + this.float * a * (1 + 0.4 * s), 0);
     if (f && this.float) b.position.y += 0.07 * Math.cos(this.beat - 0.4) * a;   // 羽を打ちおろすと、体がうく
     b.rotation.set(-this.shake * 0.25, 0, this.fall * 1.35 + (this.move > 0.1 ? Math.sin(this.t * 0.5) * 0.08 : 0));
+    this.doze = (this.doze || 0) + ((this.nap ? 1 : 0) - (this.doze || 0)) * Math.min(1, dt * 5);
+    if (this.doze > 0.01) { const k = this.doze, h = 0.5 + 0.5 * Math.sin(this.t * 0.55); b.scale.set(1 + k * (0.05 + 0.03 * h), 1 - k * (0.13 - 0.06 * h), 1 + k * (0.05 + 0.03 * h)); b.position.y *= 1 - k; b.rotation.z += k * 0.13; b.rotation.x += k * 0.10; }   // ねむる。ゆっくり息をする
     if (mo) this.leap(z);
     this.rig?.pose(z, { t: this.t, dt, move: this.move > 0.1, fall: this.fall, air: this.float ? 0 : (z.y || 0) / 0.35 + p * 0.6 + (this.move > 0.1 ? 0 : up), hurt: this.shake * Math.sin(this.shake * Math.PI), beat: this.beat || 0, flap, body: b });
   }

@@ -1,0 +1,19 @@
+// ねている妖・連れて歩く妖・気持ちのしるしの確認。node tools/nap.mjs 出力 倍率 [幅 高さ]
+import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
+const { chromium } = createRequire(import.meta.url)('playwright'), [out, sc = 1, w = 390, h = 844] = process.argv.slice(2), port = 9100 + (process.pid % 200);
+const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await br.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(30000);
+const G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/nap-${n}.png` }), idle = (ms) => p.waitForTimeout(ms);
+await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices'))); await begin(p); await G(() => { game.quiet(); game.setLv(6); });
+const at = async (id, dz, dx = 0) => { await G(([id, dz, dx]) => { const f = game.foes.list.find((q) => q.d.id === id); game.go(f.d.x + dx, f.d.z + dz); game.camState.yaw = 0; }, [id, dz, dx]); await p.waitForFunction((id) => { const f = game.foes.list.find((q) => q.d.id === id); return f.y.body && f.pals.every((q) => q.y.body); }, id); };
+const F = (id, k) => G(([id, k]) => game.foes.list.find((q) => q.d.id === id)[k], [id, k]);
+await at('c1', 4.6, 1.5); await idle(1200); await shot('sleep'); ok(await F('c1', 'nap') && await G(() => game.foes.list.find((q) => q.d.id === 'c1').y.shut?.visible !== false), '目をとじて、ねている'); ok(/そっと近づく/.test(await p.locator('#toast').textContent()), 'はじめて見た時に、やり方を伝える');
+// 走って近づくと、起きる
+await p.keyboard.down('ShiftLeft'); await p.keyboard.down('ArrowLeft'); await p.waitForFunction(() => !game.foes.list.find((q) => q.d.id === 'c1').nap); await shot('wake'); ok(true, '近くを走ると、目をさます'); await p.keyboard.up('ArrowLeft'); await p.keyboard.up('ShiftLeft');
+// 歩いて近づくと、ねこみの先手
+await at('d1', 3.4); await p.keyboard.down('ArrowUp'); await p.waitForFunction(() => game.mode === 'meet' || game.mode === 'battle'); await p.keyboard.up('ArrowUp'); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 0.5); ok(await G(() => game.view.b.foes[0].stun > 4), '歩いて近づくと、ねこみに先手をとれる'); await shot('first');
+await G(() => { const b = game.view.b; for (const f of b.foes) b.hit(f, 1e7, b.allies.find((a) => !a.empty), true); }); for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await G(() => { document.getElementById('result')?.dispatchEvent(new Event('pointerdown', { bubbles: true })); if (!document.getElementById('talk').hidden) document.getElementById('talk').dispatchEvent(new Event('pointerdown', { bubbles: true })); }); await idle(70); }
+// 連れて歩く
+await G(() => game.foes.calm(1e9)); await at('i2', 5.5); await idle(1500); await shot('pack'); await p.waitForFunction(() => { const f = game.foes.list.find((q) => q.d.id === 'i2'); return f.pals.length === 1 && f.pals[0].y.obj.visible && Math.hypot(f.pals[0].p.x - f.p.x, f.pals[0].p.z - f.p.z) < 3.5; }); ok(true, '連れが、そばを歩く');
+await G(() => { const f = game.foes.list.find((q) => q.d.id === 'i2'); f.calm = 0; f.rot = Math.atan2(game.hero.p.x - f.p.x, game.hero.p.z - f.p.z); }); await p.waitForFunction(() => game.foes.list.find((q) => q.d.id === 'i2').say > 0); await idle(120); await shot('alert'); ok(true, '見つかると「！」が出る'); console.log('   描画', await G(() => game.renderer.info.render.triangles), '三角形');
+ok(!errs.length, 'エラーなし ' + errs.slice(0, 2)); await br.close(); await srv.close();

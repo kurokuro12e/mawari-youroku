@@ -221,4 +221,4 @@ export function starterSheet(onSel) {
     draw();
   });
 }
-export const innText = `一晩 ${INN_PRICE}G。仲間みんなが元気になり、ここまでを記録します。`;
+export const innText = `一晩 ${INN_PRICE}G。仲間みんなが元気になり、ここまでを記録します。朝まで泊まるか、夜まで休むかを選べます。`;

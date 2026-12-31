@@ -225,7 +225,7 @@ export const SPAWNS = [
   { id: 'f1', kind: 'kazekomori', x: -8, z: -40, move: 'flee', foes: ['kazekomori'] },
   { id: 'f2', kind: 'kazekomori', x: 17, z: -76, move: 'flee', foes: ['kazekomori', 'kazekomori'] },
   { id: 'k3', kind: 'dongurin', x: -48, z: -78, move: 'roam', foes: ['dongurin', 'dongurin'] },
-  { id: 'k4', kind: 'dongurin', x: 30, z: 31, move: 'roam', foes: ['dongurin'] },
+  { id: 'k4', kind: 'dongurin', x: 30, z: 31, move: 'roam', foes: ['dongurin'], nap: true },
   { id: 'k5', kind: 'karebaku', x: -26, z: -140, move: 'roam', foes: ['karebaku', 'kakiguma'] },
   { id: 'k6', kind: 'dongurin', x: 82, z: -104, move: 'roam', foes: ['dongurin', 'dongurin'] },
   { id: 't4', kind: 'kakiguma', x: -40, z: -30, move: 'chase', foes: ['kakiguma'] },
@@ -238,14 +238,14 @@ export const SPAWNS = [
   { id: 'f6', kind: 'kazekomori', x: 12, z: -138, move: 'flee', foes: ['kazekomori', 'karebaku'] },
   // つわもの。体が大きく、気をまとっている
   { id: 'e1', kind: 'kozenigani', x: 83.7, z: -5.4, lv: 15, move: 'roam', foes: ['kozenigani'] },
-  { id: 'e2', kind: 'kakiguma', x: -41.8, z: -92, lv: 18, move: 'roam', foes: ['kakiguma', 'kakiguma'] },
+  { id: 'e2', kind: 'kakiguma', x: -41.8, z: -92, lv: 18, move: 'roam', foes: ['kakiguma', 'kakiguma'], nap: true },
   { id: 'e3', kind: 'denchi', x: 38.9, z: -103, lv: 20, move: 'roam', foes: ['denchi'] },
   { id: 'e4', kind: 'kagitcho', x: 67.8, z: -112.2, lv: 23, move: 'roam', foes: ['kagitcho'] },
   { id: 'e5', kind: 'kozenigani', x: -89.6, z: -111.6, lv: 26, move: 'roam', foes: ['kozenigani', 'kozenigani'] },
   { id: 'e6', kind: 'kazekomori', x: -12.3, z: -132.6, lv: 28, move: 'roam', foes: ['kazekomori', 'kazekomori', 'kazekomori'] },
   // 相棒の候補だった3体
   { id: 's1', kind: 'chochiko', x: -23.3, z: -36.8, move: 'roam', foes: ['chochiko'] },
-  { id: 's2', kind: 'haniusa', x: -35.4, z: -2.2, move: 'roam', foes: ['haniusa'] },
+  { id: 's2', kind: 'haniusa', x: -35.4, z: -2.2, move: 'roam', foes: ['haniusa'], nap: true },
   { id: 's3', kind: 'kasakura', x: 33.6, z: -3.9, move: 'flee', foes: ['kasakura'] },
   { id: 's4', kind: 'chochiko', x: 25.4, z: -124.8, move: 'chase', foes: ['chochiko', 'chochiko'] },
   { id: 's5', kind: 'haniusa', x: 71.7, z: -26.8, move: 'chase', foes: ['haniusa', 'haniusa'] },
@@ -253,14 +253,14 @@ export const SPAWNS = [
   // 7系統。それぞれ、ふんいきの合う場所に
   { id: 'b1', kind: 'kazekomori', x: -22, z: -52, move: 'flee', foes: ['kazekomori'] },
   { id: 'b2', kind: 'kazekomori', x: -78, z: -20, move: 'chase', foes: ['kazekomori', 'kazekomori'] },
-  { id: 'd1', kind: 'denchi', x: 52, z: -20, move: 'roam', foes: ['denchi'] },
+  { id: 'd1', kind: 'denchi', x: 52, z: -20, move: 'roam', foes: ['denchi'], nap: true },
   { id: 'd2', kind: 'denchi', x: 56, z: -92, move: 'chase', foes: ['denchi', 'kazekomori'] },
-  { id: 'c1', kind: 'karebaku', x: -34, z: 14, move: 'roam', foes: ['karebaku'] },
+  { id: 'c1', kind: 'karebaku', x: -34, z: 14, move: 'roam', foes: ['karebaku'], nap: true },
   { id: 'c2', kind: 'karebaku', x: 28, z: -92, move: 'roam', foes: ['karebaku', 'karebaku'] },
-  { id: 'i1', kind: 'kakiguma', x: -8, z: -118, move: 'roam', foes: ['kakiguma'] },
+  { id: 'i1', kind: 'kakiguma', x: -8, z: -118, move: 'roam', foes: ['kakiguma'], nap: true },
   { id: 'i2', kind: 'kakiguma', x: -44, z: -122, move: 'chase', foes: ['kakiguma', 'kakiguma'] },
   { id: 'o1', kind: 'dongurin', x: -28, z: -72, move: 'flee', foes: ['dongurin'] },
-  { id: 'o2', kind: 'dongurin', x: 32, z: -58, move: 'roam', foes: ['dongurin', 'kakiguma'] },
+  { id: 'o2', kind: 'dongurin', x: 32, z: -58, move: 'roam', foes: ['dongurin', 'kakiguma'], nap: true },
   { id: 'g1', kind: 'kozenigani', x: 46, z: 24, move: 'chase', foes: ['kozenigani'] },
   { id: 'g2', kind: 'kozenigani', x: -58, z: 34, move: 'chase', foes: ['kozenigani', 'kozenigani'] },
   { id: 'h1', kind: 'kagitcho', x: 88, z: -70, move: 'flee', foes: ['kagitcho'] },
@@ -273,6 +273,13 @@ export const SPAWNS = [
   { id: 'q3', kind: 'itoguri', x: -57, z: -53, move: 'stay', foes: ['itoguri'], guard: true },
   { id: 'q4', kind: 'hizan', x: 74, z: -78, move: 'stay', foes: ['hizan'], guard: true },
   { id: 'nushi', kind: 'kazenushi', x: NUSHI.x, z: NUSHI.z, move: 'stay', foes: ['kazenushi'], boss: true },
+  // 夜だけ出てくる妖
+  { id: 'n1', kind: 'kazekomori', x: -16, z: -28, lv: 4, move: 'chase', foes: ['kazekomori', 'kazekomori', 'kazekomori'], when: 'night' },
+  { id: 'n2', kind: 'chochiko', x: 12, z: -53, lv: 5, move: 'roam', foes: ['chochiko', 'chochiko'], when: 'night' },
+  { id: 'n3', kind: 'denchi', x: 24, z: -16, lv: 5, move: 'flee', foes: ['denchi'], when: 'night' },
+  { id: 'n4', kind: 'chochiko', x: -46, z: -62, lv: 8, move: 'chase', foes: ['chochiko', 'kazekomori'], when: 'night' },
+  { id: 'n5', kind: 'kagitcho', x: 62, z: -62, lv: 10, move: 'flee', foes: ['kagitcho', 'kagitcho'], when: 'night' },
+  { id: 'n6', kind: 'karebaku', x: -20, z: -100, lv: 9, move: 'roam', foes: ['karebaku', 'chochiko'], when: 'night' },
   // 六灯の塔の中。番人（keeper）をたおすと、頂上への とびらがひらく
   { id: 'tw1', kind: 'chochiko', ...at(0, 9.4, 3.1), lv: 6, move: 'roam', foes: ['chochiko', 'kazekomori'] },
   { id: 'tw2', kind: 'kakiguma', ...at(0, 1.5, -10), lv: 6, move: 'chase', foes: ['kakiguma', 'kakiguma'] },
@@ -284,9 +291,12 @@ export const SPAWNS = [
   ...RUINS.map((r, i) => ({ id: 'u' + i, kind: r.legend, x: r.x, z: r.z, move: 'stay', foes: [r.legend], guard: true, lord: true, ...(LEGENDS.find((l) => l.id === r.legend).rage ? { rage: true } : {}) })),
   // 五彩の島
   ...LANDS.map((l, i) => ({ id: 'g' + i, kind: l.bird, x: l.x, z: l.z, move: 'stay', foes: [l.bird], guard: true })),
-  { id: 'v1', kind: 'karebaku', x: 1010, z: 40, lv: 8, move: 'roam', foes: ['karebaku', 'dongurin'] },
+  { id: 'v1', kind: 'karebaku', x: 1010, z: 40, lv: 8, move: 'roam', foes: ['karebaku', 'dongurin'], nap: true },
   { id: 'v2', kind: 'denchi', x: 1022, z: 4, lv: 9, move: 'chase', foes: ['denchi', 'denchi'] },
   { id: 'v3', kind: 'kakiguma', x: 1012, z: -26, lv: 10, move: 'chase', foes: ['kakiguma', 'kakiguma', 'kakiguma'] },
   { id: 'v4', kind: 'kagitcho', x: 976, z: -24, lv: 11, move: 'flee', foes: ['kagitcho', 'kazekomori'] },
   { id: 'v5', kind: 'kozenigani', x: 986, z: 42, lv: 9, move: 'chase', foes: ['kozenigani', 'kozenigani'] },
 ];
+
+// ねている妖の、起きかけぐあい（0〜1で目をさます）。走る足音は遠くまでひびき、ゆっくりなら気づかれない
+export function stir(n, d, speed, dt) { const k = speed > 4.6 && d < 7 ? 1.8 : speed > 2.6 && d < 3.5 ? 0.45 : -0.3; return Math.min(1, Math.max(0, n + k * dt)); }

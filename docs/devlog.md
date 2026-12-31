@@ -404,3 +404,8 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.
 - 塔の決まりは `src/tower.js`、見た目は `src/towerview.js`、模型は `tools/blender/tower.py`（`world_build.py 出力 tower`）。世界の x=-1000 に、階ごとに90mはなして置く。はじめて入る時に読みこむ。主人公より手前の高い物は `toon.js` の `cutaway` ですかす。
 - 確認: `tools/tower.mjs 出力 倍率 1|2|3|4`（1=1かい 4=2かい 2=3〜4かい 3=頂上）、`tools/again.mjs 出力 倍率 gouga|tenshou|quadra`、`test/tower.test.js`。
 - 描画は塔の1かいで約45万三角形、頂上で約30万三角形（影と輪郭線を含む）。実機のスマホの重さは未確認。
+
+## ねている妖・連れ・昼と夜（2026-12-31）
+
+- `src/foes.js`（`pack/follow/feel`）、`src/data.js`（`nap`・`when`・`stir`）、`src/day.js`（時刻と色）、`src/world.js`（`air`: 星・月・水・島）、`src/toon.js`（`litAtNight`: ガラス色の頂点だけ光らせる。灯りの数は増やさないので軽い）。
+- 確認: `tools/nap.mjs 出力 倍率`、`tools/day.mjs 出力 倍率 1|2`。実機での夜の見やすさは未確認。

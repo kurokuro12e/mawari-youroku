@@ -76,5 +76,11 @@ export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
   g.font = `900 ${12 * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round';
   for (const [n, x, z, id] of names) { const w = g.measureText(n).width / 2 + 4 * u, tx = id === 'mill' ? x - w - 15 * u : Math.min(W - w, Math.max(w, x)), dy = id === 'mill' ? 4 : 25; g.lineWidth = 4.5 * u; g.strokeStyle = '#fff'; g.strokeText(n, tx, z + dy * u); g.fillStyle = INK; g.fillText(n, tx, z + dy * u); }
   you(g, X(p.x), Z(p.z), rot, yaw, u * (big ? 0.85 : 1.1));
+  if (marks.clock) {                                             // 左上に、時刻。太陽か月と、一日のどのあたりか
+    const { part, at } = marks.clock, x = 17 * u, y = 17 * u, r = 11.5 * u, col = { day: ['#7fd0f7', '#ffd23a'], dusk: ['#f79a6c', '#ffe08a'], night: ['#23357c', '#fff0b0'], dawn: ['#f3b4c4', '#fff0c0'] }[part];
+    g.lineWidth = 2.4 * u; g.strokeStyle = INK; g.fillStyle = col[0]; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = col[1]; g.beginPath(); g.arc(x, y, 5.4 * u, 0, 7); g.fill();
+    if (part === 'night') { g.fillStyle = col[0]; g.beginPath(); g.arc(x + 2.8 * u, y - 1.8 * u, 4.8 * u, 0, 7); g.fill(); } else { g.strokeStyle = col[1]; g.lineWidth = 1.7 * u; for (let i = 0; i < 8; i++) { const a = i * 0.785; g.beginPath(); g.moveTo(x + Math.cos(a) * 7 * u, y + Math.sin(a) * 7 * u); g.lineTo(x + Math.cos(a) * 9 * u, y + Math.sin(a) * 9 * u); g.stroke(); } }
+    g.strokeStyle = '#f2b638'; g.lineWidth = 2.6 * u; g.beginPath(); g.arc(x, y, r + 2.4 * u, -1.571, -1.571 + at * 6.283); g.stroke();
+  }
   g.font = `900 ${11 * u}px Mawari, sans-serif`; g.fillStyle = INK; g.beginPath(); g.arc(W - 14 * u, 14 * u, 10 * u, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText('北', W - 14 * u, 18 * u);
 }

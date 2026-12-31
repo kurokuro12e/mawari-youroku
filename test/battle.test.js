@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { Battle } from '../src/battle.js';
 import { play as bot } from './bot.js';
 import * as R from '../src/rules.js';
-import { grown, threat, wildLv, FOES, LEGEND, LEGENDS, RANKS, SPAWNS, STARTERS, UNITS } from '../src/data.js';
+import { stir, grown, threat, wildLv, FOES, LEGEND, LEGENDS, RANKS, SPAWNS, STARTERS, UNITS } from '../src/data.js';
 import { Saver, encode, decode } from '../src/save.js';
 
 const rng = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -274,4 +274,13 @@ test('レジェンドは、よび出される大将だけ。よび出すため�
 test('仲間になりやすさ: ランクAもレジェンドも、数回から10回ほどの勝ちで仲間になる', () => {
   const r = rng(9), row = {}; for (const id of ['gouga', 'tenshou', 'quadra']) { const n = []; for (let i = 0; i < 600; i++) { const s = R.newState(); R.chooseStarter(s, 'chochiko'); let k = 0; do k++; while (!R.finishBattle(s, { result: 'win', allies: [], foes: [id], token: {} }, r).friend); n.push(k); } row[id] = [n.reduce((a, b) => a + b) / n.length, Math.max(...n)]; }
   console.log('仲間になるまでの勝ち数（平均・最長）', JSON.stringify(row)); assert.ok(row.gouga[0] > 2.5 && row.gouga[0] < 6 && row.tenshou[0] > row.gouga[0] && row.tenshou[0] < 8); assert.ok(Object.values(row).every((q) => q[1] <= R.SURE));
+});
+test('ねている妖: ゆっくりなら起きず、走ると目をさます。ねこみの先手は、ふつうの先手より長い', () => {
+  const near = (v) => { let n = 0; for (let d = 9; d > 1.2; d -= v / 60) { n = stir(n, d, v, 1 / 60); if (n >= 1) return true; } return false; };
+  assert.equal(near(2.2), false); assert.equal(near(3.8), false, 'ふつうの歩きでも、まっすぐ近づけばまにあう'); assert.equal(near(7.2), true, '走ると起きる'); let n = 0.8; for (let i = 0; i < 300; i++) n = stir(n, 6, 0, 1 / 60); assert.equal(n, 0, '止まれば、また深くねむる');
+  const s = R.newState(); R.chooseStarter(s, 'chochiko'); const st = (first) => new Battle({ allies: R.battleParty(s), foes: ['karebaku'], first }).foes[0].stun; assert.ok(st('nap') > st(true) && st(true) > st(false)); assert.ok(SPAWNS.filter((d) => d.nap).length >= 6);
+});
+test('一日: 昼→夕方→夜→朝と、とぎれずに色がうつる。夜の妖は夜だけ', async () => {
+  const D = await import('../src/day.js'); let was = D.airAt(0); for (let t = 0; t <= D.LEN; t += 0.5) { const o = D.airAt(t); for (const k of ['sky', 'fog', 'key', 'tint']) for (const b of [16, 8, 0]) assert.ok(Math.abs(((o[k] >> b) & 255) - ((was[k] >> b) & 255)) <= 12, `${k} ${t}`); assert.ok(o.n >= 0 && o.n <= 1); was = o; }
+  assert.deepEqual(D.airAt(0), D.airAt(D.LEN)); assert.equal(D.partOf(D.MORNING), 'day'); assert.equal(D.partOf(D.EVENING), 'night'); const s = { clock: 'x' }; D.fixDay(s); assert.equal(s.clock, D.MORNING); assert.ok(SPAWNS.filter((d) => d.when === 'night').length >= 5);
 });
