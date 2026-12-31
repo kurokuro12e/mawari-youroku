@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .stick-knob{width:58px;height:58px;border-radius:50%;background:var(--red);border:var(--line);box-shadow:inset 0 5px 0 #ff8a6d}
 #stick.on .stick-knob{background:#f06a4f}
 #mapbox{grid-area:m;min-width:0;min-height:0;padding:0;overflow:hidden;border-radius:16px;background:#2c74c8;box-shadow:0 0 0 3px var(--gold),0 0 0 6px var(--ink)}#mapbox:active{transform:none}#map{display:block;width:100%;height:100%}
-#play.big{grid-template:minmax(0,1fr)/1fr;grid-template-areas:"m"}#play.big>:not(#mapbox):not(#mapx){display:none}#mapx{display:none}#play.big #mapx{display:block;position:absolute;right:10px;bottom:10px;min-height:44px;padding:0 16px;font-size:14px}
+#play.big{grid-template:minmax(0,1fr)/1fr;grid-template-areas:"m"}#play.big>:not(#mapbox):not(#mapx):not(#mapz){display:none}#mapx{display:none}#play.big #mapx{display:block;position:absolute;right:10px;bottom:10px;min-height:44px;padding:0 16px;font-size:14px}
 #app:has(#play[hidden]) #goal,#app:has(#talk:not([hidden])) #goal{opacity:0}
 #act{grid-area:a;background:var(--gold);font-weight:900;font-size:clamp(14px,4.3vw,18px);white-space:nowrap;padding:0 2px}
 #act:disabled{background:#8d8aa8}
@@ -417,3 +417,15 @@ body.opening .choices p{-webkit-text-stroke:6px var(--ink);paint-order:stroke fi
 .slot.open .gauge{animation:seal .7s infinite alternate}@keyframes seal{to{box-shadow:0 0 0 6px #e3b8ffaa}}.slot.open .tag{background:#8a3fb0;color:#fff}
 .slot.curse::before{content:"";position:absolute;inset:4px;z-index:1;border-radius:50%;pointer-events:none;background:linear-gradient(45deg,#0000 44%,#f6e3b0 44.5% 55.5%,#0000 56%),linear-gradient(-45deg,#0000 44%,#f6e3b0 44.5% 55.5%,#0000 56%);opacity:.86}
 #ring{cursor:grab}.slot,.rail,#hub{-webkit-user-select:none;user-select:none}
+
+/* 再戦の強さ */
+.grades{gap:7px}.grades .grade{display:grid;grid-template-columns:1fr auto;gap:1px 10px;text-align:left;padding:5px 13px 6px;min-height:52px;align-items:baseline}.grade>b{font-size:19px}.grade .glv{font-size:12px}.grade .glv b{font-size:17px}.grade small{grid-column:1/-1;font-size:12.5px;line-height:1.35;font-weight:700}.grade em{font-style:normal;margin-left:9px;white-space:nowrap}
+.grade.g-easy{background-color:#c9ecd0}.grade.g-usual{background-color:#fff0c4}.grade.g-honki{background-color:#c62f3e;color:#fff}.grade .crown{position:absolute;right:10px;top:-9px;font-style:normal;font-size:12px;background:var(--gold);color:var(--ink);border:2px solid var(--ink);border-radius:9px;padding:0 7px}.grades .grade{position:relative}
+.gtag{font-style:normal;font-size:11px;margin-left:6px;padding:1px 7px;border-radius:8px;border:2px solid var(--ink);background:#c9ecd0;vertical-align:2px}.gtag.g-honki{background:#c62f3e;color:#fff}.foe[data-phase="1"] .gtag.g-honki{background:#e8641e}.foe[data-phase="2"] .gtag.g-honki{background:#7a1fb0}
+#warn.k-still{background:#3a4fb8}#warn.k-swap{background:#8a35b4}#warn.k-charge{background:#c4551a}
+.zcard .crown{position:absolute;right:5px;top:-6px;font-style:normal;font-size:10px;font-weight:900;background:var(--gold);color:var(--ink);border:2px solid var(--ink);border-radius:8px;padding:0 5px}.zcard{position:relative}
+@media (max-height:700px){.grades{gap:5px}.grades>p{margin:0;font-size:14px}.grades .grade{min-height:44px;padding:3px 11px 4px}.grade>b{font-size:16px}.grade small{font-size:11.5px;line-height:1.3}.grades>button:last-child{min-height:44px}}
+
+/* 大きい地図は、画面いっぱい */
+#bottom:has(#play.big){z-index:30}#play.big #mapbox{position:fixed;inset:0;max-width:calc(100dvh*.62);margin:auto;border-radius:0;box-shadow:none;touch-action:none}#play.big #mapbox::after{display:none}
+#mapz{display:none}#play.big #mapz,#play.big #mapx{display:block;position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));min-height:46px;width:132px;font-size:16px;z-index:2}#play.big #mapx{right:calc(50% - min(50vw,31dvh) + 14px)}#play.big #mapz{left:calc(50% - min(50vw,31dvh) + 14px)}:root{--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}

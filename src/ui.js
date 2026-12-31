@@ -1,4 +1,5 @@
 // 文字と操作盤。ゲームの状態は変えず、押されたことだけ main.js へ伝える
+import { GRADES, HABITS, HONKI } from './honki.js';
 import { active, finished, progress } from './requests.js';
 import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST, UNITS, KEYS, STARTERS } from './data.js';
 import { keySvg, rankSvg } from './keys.js';
@@ -68,6 +69,18 @@ export function choose(text, opts) {
     const c = el('div', 'choices'); if (text) c.append(el('p', '', text));
     opts.forEach(([label, val, main]) => c.append(btn(label, () => { sfx(main ? 'ok' : 'back'); r(val); }, main ? 'main' : '')));
     sheet(c);
+  });
+}
+
+// 再戦の強さをえらぶ。3つの札に、強さ・相手のくせ・ごほうびを書く
+export function grade(title, id, lv, wins) {
+  return new Promise((r) => {
+    const c = el('div', 'choices grades'), [habit] = HONKI[id] || []; c.append(el('p', '', `${title}　強さをえらぼう`));
+    for (const [k, g] of Object.entries(GRADES)) {
+      const b = btn('', () => { sfx('ok'); r(k); }, `grade g-${k}`), n = el('b', '', g.name), l = el('span', 'glv', 'Lv '); l.append(el('b', '', String(lv(k))), el('em', '', `ごほうび×${g.gain}`)); b.setAttribute('aria-label', g.name);
+      const t = el('small', '', k === 'honki' && habit ? `技がかわり、弱るほど はげしくなる。「${HABITS[habit].name}」${HABITS[habit].text}` : g.text); b.append(n, l, t); if (k === 'honki' && wins) b.append(el('i', 'crown', `${wins}勝`)); c.append(b);
+    }
+    c.append(btn('ひきかえす', () => { sfx('back'); r(null); })); sheet(c);
   });
 }
 

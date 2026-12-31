@@ -1,4 +1,5 @@
 // 画面に関係しない決まりごと（お金・道具・クエスト）。すべて { ok, msg } を返す
+import { GRADES } from './honki.js';
 import { grown, ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS, LEGENDS } from './data.js';
 
 export const START = { x: 0, z: 9.5, rot: Math.PI };
@@ -153,7 +154,7 @@ export function battleParty(s) {
   return s.party.order.map((id) => { if (!id) return null; const t = unitStats(s, id); return { id, u: unitOf(s, id), form: formOf(s, id), ...t, pal: id === s.partner, hp: Math.max(1, Math.round(t.max * s.party.hp[id])) }; });
 }
 // allies: 戦闘が終わったときの [{id, hp, max}]。1つの戦闘につき一度だけ呼ぶ（token で二重取得を防ぐ）
-export function finishBattle(s, { result, allies, foes, order, token, love = {}, lv = null }, rnd = Math.random) {
+export function finishBattle(s, { result, allies, foes, order, token, love = {}, lv = null, grade = 'usual' }, rnd = Math.random) {
   if (token.used) return { ok: false };
   token.used = true;
   if (order) s.party.order = [...order];
@@ -166,9 +167,10 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {},
   if (result !== 'win') return { ok: true };
   let gold = 0, exp = 0; const drops = [];
   for (const id of foes) { const f = grown(id, FOES[id].guard || FOES[id].boss ? null : lv); gold += f.gold; exp += f.exp; if (rnd() < f.drop[1]) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
-  s.gold += gold; s.wins++;
+  const q = GRADES[grade]; gold = Math.round(gold * q.gain); exp = Math.round(exp * q.gain); s.gold += gold; s.wins++;
+  if (grade === 'honki') for (const id of foes) { s.honki ??= {}; s.honki[id] = (s.honki[id] || 0) + 1; }
   const all = Math.max(1e-6, ...allies.map((a) => a.out || 0)), share = Object.fromEntries(allies.filter((a) => !a.empty).map((a) => [a.id, all > 1e-3 ? 0.9 + 0.35 * (a.out || 0) / all : 1]));
-  const up = gainExp(s, exp, share), friend = befriend(s, foes, rnd, love, lv);
+  const up = gainExp(s, exp, share), friend = befriend(s, foes, rnd, love, lv, q.heart);
   return { ok: true, gold, exp, drops, friend, awake: waiting(s).find((id) => LEGENDS.find((l) => l.id === id).need.includes(friend)) || null, up };
 }
 // 組がそろって遺跡がめざめ、まだ仲間になっていない大将たち。遺跡で戦って勝つまで仲間にならない。セーブには持たず、鍵の数から決める
@@ -177,6 +179,10 @@ export const waiting = (s) => LEGENDS.filter((l) => !(l.id in s.party.hp) && leg
 export const risen = (s) => LEGENDS.filter((l) => legendGot(s, l) === l.need.length).map((l) => l.id);
 export const legendGot = (s, l = LEGENDS[0]) => l.need.filter((id) => id in s.party.hp).length;
 
+// 前にも戦ったことのある、名所の主・大将・ヌシか。再戦では強さを選べる
+export const rematch = (s, id) => !!(s.fought?.[id] || s.party.met[id] || id in s.party.hp || (id === 'kazenushi' && s.quest.nushi.claimed));
+export const honkiWins = (s, id) => s.honki?.[id] || 0;
+
 // ---- 鍵と約束
 export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);
 // 勝ったあと、たおした相手とだけ 心が通うことがある。勝った数と大好物で上がり、SURE 回目には必ず。鍵は1体に1本だけ。
@@ -184,11 +190,11 @@ export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);
 const WARM = { E: 0.16, D: 0.12, C: 0.09, B: 0.06, A: 0.14, SS: 0.08 };
 export const SURE = 12;
 export const chance = (id, met, love = 0, lv = 0) => (met >= SURE ? 1 : (WARM[FOES[id].rank] ?? 0.05) * (lv > 12 ? 0.5 : 1) + (FOES[id].guard ? 0.035 : 0.015) * (met - 1) + 0.25 * love);
-function befriend(s, foes, rnd, love, lv) {
+function befriend(s, foes, rnd, love, lv, heart = 1) {
   for (const id of new Set([...foes].sort((a, b) => (love[b] || 0) - (love[a] || 0)))) {   // 食べものをもらった妖から先に
     if (!UNITS[id]?.friend || id in s.party.hp) continue;
     const met = s.party.met[id] = (s.party.met[id] || 0) + 1;
-    if (rnd() < chance(id, met, love[id], lv)) { join(s, id, FOES[id].lord ? 1 : FOES[id].guard ? FOES[id].lv : lv || undefined); return id; }   // レジェンドはレベル1から
+    if (rnd() < chance(id, met, love[id], lv) * (met >= SURE ? 1 : heart)) { join(s, id, FOES[id].lord ? 1 : FOES[id].guard ? FOES[id].lv : lv || undefined); return id; }   // レジェンドはレベル1から
   }
   return null;
 }

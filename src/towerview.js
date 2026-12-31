@@ -1,4 +1,5 @@
 // 六灯の塔の中の見た目。はじめて入る時に作る。場所と仕掛けの決まりは tower.js
+import { SEA } from './mapart.js';
 import * as THREE from 'three';
 import { BLOW, BRIDGE_W, CHESTS, DOWN, FLOORS, HUB, IR, ISLES, LAMPS, LANES, LEVERS, LIFT, PILLARS, R, SPRING, UP, WALLS, blow, fix, floorAt, laneAt, lit, open, resolve, shaded } from './tower.js';
 import { addOutline, cutUniforms, cutaway, toonMaterial } from './toon.js';
@@ -63,7 +64,8 @@ export class Tower {
   // 頂上。はるか下に、めぐり島と雲の海
   roof(g, m) {
     this.part(g, 'tw_roof', m, 0, 0, { line: 1.8 }); this.part(g, 'tw_arch', m, 0, 14.2, { r: Math.PI, s: 0.9 }); this.fires = this.a.glow_roof ? new THREE.Mesh(this.a.glow_roof, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })) : new THREE.Group(); g.add(this.fires);
-    const t = new THREE.CanvasTexture(this.w.map); t.colorSpace = THREE.SRGBColorSpace; const isle = new THREE.Mesh(new THREE.PlaneGeometry(300, 304).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, fog: false, transparent: true })); isle.position.set(0, -70, -40); const sea = new THREE.Mesh(new THREE.CircleGeometry(420, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x4f97d6, fog: false })); sea.position.set(0, -71, -40); g.add(sea, isle); this.below = [sea, isle];
+    const m0 = this.w.map, back = document.createElement('canvas'); back.width = m0.width; back.height = m0.height; const q0 = back.getContext('2d'); q0.fillStyle = SEA; q0.fillRect(0, 0, back.width, back.height); q0.drawImage(m0, 0, 0);
+    const t = new THREE.CanvasTexture(back); t.colorSpace = THREE.SRGBColorSpace; const isle = new THREE.Mesh(new THREE.PlaneGeometry(300 * 304 / 264, 304 * 308 / 268).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, fog: false, transparent: true })); isle.position.set(0, -70, -40); const sea = new THREE.Mesh(new THREE.CircleGeometry(420, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x4f97d6, fog: false })); sea.position.set(0, -71, -40); g.add(sea, isle); this.below = [sea, isle];
     const c = cloudTex(); this.clouds = [...Array(34)].map((_, i) => { const f = i * 2.4, d = 32 + (i * 17.3) % 95, o = new THREE.Sprite(new THREE.SpriteMaterial({ map: c, transparent: true, depthWrite: false, fog: false })); o.position.set(Math.sin(f) * d, -13 - (i * 7.7) % 15, Math.cos(f) * d); const s = 16 + (i * 5.3) % 18; o.scale.set(s, s / 2, 1); g.add(o); return o; });
     this.swirl = new THREE.Group(); for (let i = 0; i < 26; i++) { const o = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.5), new THREE.MeshBasicMaterial({ map: (this.gust ??= gustTex()), transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, opacity: 0.55 })); const f = i / 26 * 6.283, d = 7 + (i * 3.1) % 8; o.position.set(Math.sin(f) * d, 0.8 + (i * 1.7) % 6, Math.cos(f) * d); o.rotation.y = f; this.swirl.add(o); } this.swirl.position.z = -2; g.add(this.swirl);
   }

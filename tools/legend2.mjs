@@ -18,7 +18,7 @@ if (part === 'field') for (const [i, k] of L.need.entries()) {
  const rage = await G((k) => !!game.legends.find((l) => l.id === k).rage, id);
  if (part !== 'team') {
   const last = L.need.at(-1), rest = L.need.slice(0, -1); await team(rest, 16);
-  await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.guard); f.calm = 0; game.go(f.p.x, f.p.z + 1.8); }, last); const go = p.getByRole('button', { name: 'いどむ', exact: true });
+  await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.guard); f.calm = 0; game.go(f.p.x, f.p.z + 1.8); }, last); const go = p.getByRole('button', { name: /^(いどむ|いつもどおり)$/ });
   for (let j = 0; j < 200 && !await go.isVisible(); j++) { await tap(); await idle(80); } await go.click(); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 2.6 && game.view.st.foes[0].eye?.visible); await shot('battle');
   await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e6, b.allies.find((a) => !a.empty), true); }); ok(await until(/の鍵が、ひとりでに/), '全部そろうと、鍵が鳴る'); await idle(600); await shot('unlock-1');
   for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(80); } ok(await G((k) => game.foes.waiting.includes(k) && !(k in game.s.party.hp), id), '遺跡で待っている');

@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { Battle } from '../src/battle.js';
 import { play as bot } from './bot.js';
 import * as R from '../src/rules.js';
-import { stir, grown, threat, wildLv, FOES, LEGEND, LEGENDS, RANKS, SPAWNS, STARTERS, UNITS } from '../src/data.js';
+import { HABITS, HONKI, HONKI_SAY } from '../src/honki.js';
+import { BIGS, stir, grown, threat, wildLv, FOES, LEGEND, LEGENDS, RANKS, SPAWNS, STARTERS, UNITS } from '../src/data.js';
 import { Saver, encode, decode } from '../src/save.js';
 
 const rng = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -283,4 +284,23 @@ test('ねている妖: ゆっくりなら起きず、走ると目をさます。
 test('一日: 昼→夕方→夜→朝と、とぎれずに色がうつる。夜の妖は夜だけ', async () => {
   const D = await import('../src/day.js'); let was = D.airAt(0); for (let t = 0; t <= D.LEN; t += 0.5) { const o = D.airAt(t); for (const k of ['sky', 'fog', 'key', 'tint']) for (const b of [16, 8, 0]) assert.ok(Math.abs(((o[k] >> b) & 255) - ((was[k] >> b) & 255)) <= 12, `${k} ${t}`); assert.ok(o.n >= 0 && o.n <= 1); was = o; }
   assert.deepEqual(D.airAt(0), D.airAt(D.LEN)); assert.equal(D.partOf(D.MORNING), 'day'); assert.equal(D.partOf(D.EVENING), 'night'); const s = { clock: 'x' }; D.fixDay(s); assert.equal(s.clock, D.MORNING); assert.ok(SPAWNS.filter((d) => d.when === 'night').length >= 5);
+});
+
+test('本気の再戦: 技ごとに、避け方がちがう', () => {
+  const fresh = (id, seed = 4) => { const s = all(R.newState()); R.setLv(s, 14); return new Battle({ allies: R.battleParty(s), foes: [id], rnd: rng(seed), grade: 'honki', team: 14 }); };
+  const wind = (b, kind) => { const f = b.foes[0]; f.f.big = [kind]; f.act = 1e9; b.windUp(f); assert.equal(f.wind.kind, kind); return f; }, run = (b, f, each) => { b.ev = []; for (let i = 0; i < 400 && f.wind; i++) { for (const a of b.allies) a.act = 1e9; f.act = 1e9; each?.(f.wind); b.tick(0.05); } return b.ev.filter((e) => e.type === 'hurt').length; };
+  let b = fresh('tenshou'), f = wind(b, 'still'); assert.equal(run(b, f), 0, '動かなければ当たらない');
+  b = fresh('tenshou'); f = wind(b, 'still'); assert.ok(run(b, f, (w) => { if (w.max - w.t > 1.5 && !w.moved) b.rotate(1); }) >= 3, '動くと、前衛みんなに当たる');
+  b = fresh('tenshou'); f = wind(b, 'still'); b.rotate(1); assert.equal(run(b, f), 0, '出だしの回しおわりは、見のがす');
+  b = fresh('tenshou'); f = wind(b, 'swap'); const u = f.wind.unit; let moved = false; assert.equal(run(b, f, (w) => { if (w.unit !== u) moved = true; if (moved && b.isFront(b.allies[w.unit])) b.rotate(b.slotOf(w.unit) === 2 ? 1 : -1); }), 0); assert.ok(moved, '印が、とちゅうでうつる');
+  b = fresh('tenshou'); f = wind(b, 'twin'); let hits = 0; const g = b.allies.find((a) => a.u.role === 'guard'); run(b, f, (w) => { hits = Math.max(hits, 2 - w.left); if (b.slotOf(g.i) !== w.slot) b.rotate(((w.slot - b.slotOf(g.i) + 6) % 6) <= 3 ? 1 : -1); }); assert.equal(hits, 2); assert.equal(b.ev.filter((e) => e.type === 'dodge').length, 2, '2回とも、たて役が受ける');
+  b = fresh('tenshou'); f = wind(b, 'charge'); b.hit(f, f.wind.need, b.allies[0], true); assert.ok(!f.wind && f.stun > 0, '攻めると、構えがくずれる');
+  b = fresh('koga'); f = b.foes[0]; b.hit(f, 100, b.allies[0]); assert.equal(f.max - f.hp, 45); b.hit(f, 100, b.allies[0], true); b.hit(f, 100, b.allies[0]); assert.equal(f.max - f.hp, 245, 'わざで、かたい守りがくずれる');
+  b = fresh('tenshou'); f = b.foes[0]; b.hit(f, f.max * 0.4, b.allies[0], true); b.hit(f, f.max * 0.4, b.allies[0], true); assert.equal(f.phase, 2); b.windUp(f); assert.ok(f.chain >= 1, '弱ると、大技がつづけて来る');
+});
+test('再戦の強さ: ごほうび・記録・前のセーブ', () => {
+  const win = (grade) => { const s = all(R.newState()); return [R.finishBattle(s, { result: 'win', allies: [], foes: ['gouga'], token: {}, grade }, () => 0.99), s]; };
+  const [e] = win('easy'), [u] = win('usual'), [h, s] = win('honki'); assert.ok(e.gold < u.gold && u.gold < h.gold && e.exp < h.exp); assert.equal(R.honkiWins(s, 'gouga'), 1);
+  const old = R.newState(); delete old.honki; delete old.fought; assert.equal(R.rematch(old, 'gouga'), false); assert.equal(R.honkiWins(old, 'gouga'), 0); old.party.met.gouga = 1; assert.equal(R.rematch(old, 'gouga'), true);
+  for (const id of Object.keys(HONKI)) { const [habit, big] = HONKI[id]; assert.ok(HABITS[habit] && HONKI_SAY[id] && big.every((k) => BIGS[k]), id); }
 });

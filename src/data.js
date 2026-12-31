@@ -204,6 +204,11 @@ export const BIGS = {
   slam: { name: 'ずどんおとし', time: 4.4, hint: '印の場所へ、たて役を回せ！' },
   gale: { name: '大ぶくろ', time: 9, hint: 'わざで、しぼませろ！' },
   fog: { name: 'ふういんの霧', time: 4.6, hint: '輪を3回まわして、吹きはらえ！' },
+  // ここから下は、本気の相手だけが使う
+  swap: { name: 'まどわし撃ち', time: 4.6, hint: '印がうつる！ よく見て、うしろへ！' },
+  twin: { name: '二段おとし', time: 4.2, hint: 'つづけて2回！ たて役を回せ！' },
+  still: { name: 'にらみの構え', time: 4.2, hint: '輪を、うごかすな！' },
+  charge: { name: '力ため', time: 8, hint: 'こうげきで、くずせ！' },
 };
 // 野の妖のレベル。FOES の強さはレベル3の時のもの。里から遠いほど高く、強さも、もらえるけいけんも増える
 export const BASE = 3;

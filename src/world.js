@@ -4,6 +4,7 @@ import { toonMaterial, addOutline, seeThrough, heroCut, litAtNight, nightUniform
 
 import { onTower } from './tower.js';
 import { RUINS, ruinNear } from './ruins.js';
+import { paintIsland } from './mapart.js';
 import { G, GRID, WATER, TOWN, TOWER, TREE, RING, CAPE, LAKE, ROCKS, MILL, FLOWER, BRIDGE, PATHS, sm, rng, streamZ, streamDist, inTown, coast, woods, ground, heightAt, shore } from './land.js';
 import { PIERS, DECK } from './land.js';
 import { Scatter } from './scatter.js';
@@ -92,18 +93,25 @@ function paintBlades() {
   for (let i = 0; i < 95; i++) { const x = r() * 512, y = r() * 512; g.strokeStyle = r() < 0.55 ? '#6c6c6c' : '#989898'; g.lineWidth = 4; for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) for (const k of [-1, 0, 1]) { g.beginPath(); g.moveTo(x + ox + k * 5, y + oy); g.lineTo(x + ox + k * 10, y + oy - 13 - (k ? 0 : 5)); g.stroke(); } }
   return c;
 }
-// 地図の絵: 色分けをはっきり（草=黄緑 森=深緑 丘=うす茶 砂=クリーム 水=青 道=白）
-export function paintMap() {
-  const k = 4, c = document.createElement('canvas'); c.width = G.w * k; c.height = G.h * k; const g = c.getContext('2d'), X = (x) => (x - G.x0) * k, Z = (z) => (z - G.z0) * k;
-  g.imageSmoothingEnabled = true;
-  g.drawImage(survey(0.5, (x, z, h) => { if (h < WATER || (streamDist(x, z) < 2.3 && coast(x, z) > 0)) return WATER - h > 0.9 ? [44, 116, 200] : [84, 178, 236]; if (coast(x, z) < 13 && h < 0.3) return [250, 228, 160]; const f = Math.floor(h / 3); return f >= 1 ? mix([208, 206, 116], [222, 158, 92], Math.min(1, (f - 1) / 3)) : [168, 224, 106]; }), 0, 0, c.width, c.height);
-  // 森は、こんもりした丸で
-  const r = rng(8); for (const [col, o, s] of [['#1f6b3f', 0, 3.4], ['#36a058', -0.7, 2.5]]) { const q = rng(8); g.fillStyle = col; for (let i = 0; i < 5200; i++) { const x = G.x0 + q() * G.w, z = G.z0 + q() * G.h; if (woods(x, z) > 0.4 && coast(x, z) > 10 && streamDist(x, z) > 4) { g.beginPath(); g.arc(X(x), Z(z + o), s * k * 0.62, 0, 7); g.fill(); } } }
-  for (const [w, col] of [[4.4, '#8a5a30'], [2.9, '#fff3cf']]) { g.strokeStyle = col; g.lineWidth = w * k; g.lineCap = g.lineJoin = 'round'; for (const q of curves) { g.beginPath(); q.forEach((p) => g.lineTo(X(p.x), Z(p.z))); g.stroke(); } }
-  g.fillStyle = '#f3b765'; g.strokeStyle = '#8a4a1e'; g.lineWidth = 1.2 * k; g.beginPath(); g.roundRect(X(TOWN.x0), Z(TOWN.z0), 38 * k, 35 * k, 5 * k); g.fill(); g.stroke();
-  g.strokeStyle = '#8a5a30'; g.lineWidth = 5 * k; g.beginPath(); g.moveTo(X(BRIDGE.x), Z(BRIDGE.z - 3.4)); g.lineTo(X(BRIDGE.x), Z(BRIDGE.z + 3.4)); g.stroke();
-  return c;
-}
+// 地図の絵。描き方は mapart.js、ここでは島の中身だけを渡す
+export const paintMap = () => paintIsland({
+  G, coast, ground, water: WATER, stream: streamDist, curves, tint: (x, z) => { const w = woods(x, z); return mix([164, 222, 104], [96, 184, 88], sm(0.1, 0.6, w)); },
+  keep: [{ x: 0, z: -1, r: 25 }, { x: TREE.x, z: TREE.z, r: 9 }, { ...TOWER, r: 11 }, { ...MILL, r: 6 }, { ...CAPE, r: 8 }, { ...RING, r: 8 }, { ...ROCKS, r: 10 }, { ...LAKE, r: 22 }, ...RUINS.filter((q) => q.x < 500).map((q) => ({ x: q.x, z: q.z, r: 13 }))],
+  wood: (x, z, t) => { const w = woods(x, z); return w > 0.4 ? (x < 0 && z < -40 && z > -125 ? (t < 0.45 ? 'pine' : 'deep') : z < -125 ? (t < 0.75 ? 'pine' : 'deep') : t < 0.6 ? 'round' : 'deep') : t < 0.035 ? 'round' : null; },
+  extra(g, X, Z, k, r) {
+    flowers(g, r, X, Z, k * 1.5, FLOWER.x, FLOWER.z, 9, 90); flowers(g, r, X, Z, k * 1.3, -44, -18, 8, 26); flowers(g, r, X, Z, k * 1.3, 70, -40, 8, 26);
+    // 里: 石がきに囲まれた土の広場と、輪の石だたみ
+    g.fillStyle = '#edcb92'; g.strokeStyle = '#6d5a72'; g.lineWidth = 1.5 * k; g.beginPath(); g.roundRect(X(TOWN.x0), Z(TOWN.z0), 38 * k, 35 * k, 5 * k); g.fill(); g.stroke(); g.setLineDash([1.7 * k, 0.7 * k]); g.lineCap = 'butt'; g.strokeStyle = '#d5cde0'; g.lineWidth = 0.8 * k; g.stroke(); g.setLineDash([]); g.lineCap = 'round';
+    for (const [x, z, w, h] of [[-14, 3, 7, 5], [14, 13, 5, 3], [-2, 12.5, 4, 2.4], [15, -13, 3, 3], [-15, -13, 3, 3]]) { g.fillStyle = '#9ed46a'; g.beginPath(); g.ellipse(X(x), Z(z), w * k * 0.7, h * k * 0.7, 0, 0, 7); g.fill(); }
+    for (const q of curves.filter((c) => c.some((p) => inTown(p.x, p.z)))) { g.strokeStyle = '#fbe9bf'; g.lineWidth = 2.4 * k; g.beginPath(); q.filter((p) => inTown(p.x, p.z, 1.6)).forEach((p) => g.lineTo(X(p.x), Z(p.z))); g.stroke(); }
+    for (const [q, c] of [[6.2, '#b9b2cc'], [5.8, '#ece7f2'], [4.6, '#f2c46c'], [3.6, '#ece7f2'], [2.5, '#c9c2da']]) { g.fillStyle = c; g.beginPath(); g.arc(X(0), Z(0), q * k, 0, 7); g.fill(); }
+    // 太鼓橋
+    g.lineCap = 'butt'; for (const [w, c] of [[5.6, '#5a2f1c'], [4.4, '#d9533a']]) { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.moveTo(X(BRIDGE.x), Z(BRIDGE.z - 4)); g.lineTo(X(BRIDGE.x), Z(BRIDGE.z + 4)); g.stroke(); } g.strokeStyle = '#f0c48a'; g.lineWidth = 3 * k; g.beginPath(); g.moveTo(X(BRIDGE.x), Z(BRIDGE.z - 4)); g.lineTo(X(BRIDGE.x), Z(BRIDGE.z + 4)); g.stroke(); g.strokeStyle = '#a5663a'; g.lineWidth = 0.3 * k; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(X(BRIDGE.x - 1.5), Z(BRIDGE.z + i)); g.lineTo(X(BRIDGE.x + 1.5), Z(BRIDGE.z + i)); g.stroke(); } g.lineCap = 'round';
+    // 遺跡の石だたみと、船着き場の桟橋
+    for (const q of RUINS) if (q.x < 500) { g.fillStyle = '#7d768f'; g.beginPath(); g.arc(X(q.x), Z(q.z), 9.4 * k, 0, 7); g.fill(); g.fillStyle = '#d8d2e2'; g.beginPath(); g.arc(X(q.x), Z(q.z), 8.6 * k, 0, 7); g.fill(); g.strokeStyle = '#a79fba'; g.lineWidth = 0.5 * k; for (const v of [6.4, 4.2, 2]) { g.beginPath(); g.arc(X(q.x), Z(q.z), v * k, 0, 7); g.stroke(); } }
+    const d = PIERS[0]; g.fillStyle = '#6b4226'; g.fillRect(X(d.x - 1.7), Z(d.z0), 3.4 * k, (d.z1 - d.z0) * k); g.fillStyle = '#c98a4a'; g.fillRect(X(d.x - 1.2), Z(d.z0), 2.4 * k, (d.z1 - d.z0 - 0.4) * k);
+  },
+});
 
 export class World {
   constructor(scene, assets) {
@@ -111,7 +119,7 @@ export class World {
     this.boxes = [];                                           // 四角い障害物 {x,z,w,d,h}
     this.zones = []; this.rounds = [];                                          // 丸い障害物 {x,z,r}
     this.mat = litAtNight(toonMaterial({ vertexColors: true })); this.hills = []; this.leaf = seeThrough(toonMaterial({ vertexColors: true, gloss: 0.22 })); this.sets = []; this.at = null;
-    this.map = paintMap();
+    const t0 = performance.now(); this.map = paintMap(); this.mapMs = performance.now() - t0;
     this.ground();
     this.town();
     this.field();

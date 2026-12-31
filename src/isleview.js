@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { rng, ground, streamDist } from './land.js';
 import { IG, ISLE_WATER, LANDS, YASHIRO, ISLE_PIER, ISLE_PATHS, OX, isleCoast, isleGrid, isleWoods, landOf } from './isle.js';
+import { paintIsland } from './mapart.js';
 import { survey, blots, roads, smooth } from './world.js';
 import { toonMaterial } from './toon.js';
 
@@ -21,12 +22,16 @@ function paint() {
   for (let ring = 0; ring < 6; ring++) { const r0 = (0.3 + ring) * k, r1 = r0 + 0.9 * k, n = 5 * (1 + ring); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = a + Math.PI * 2 / n - 0.07 * k / Math.max(r0, 10); g.fillStyle = ring === 4 ? LANDS[Math.floor(i / 5)].badge : ['#ece7f2', '#dcd6e6', '#f4f0f8'][(i * 7 + ring) % 3]; g.beginPath(); g.arc(cx, cy, r1, a, b); g.arc(cx, cy, r0, b, a, true); g.fill(); } }
   return c;
 }
-function paintMap() {
-  const k = 4, c = document.createElement('canvas'); c.width = c.height = IG.w * k; const g = c.getContext('2d'), X = (x) => (x - IG.x0) * k, Z = (z) => (z - IG.z0) * k;
-  g.drawImage(survey(0.5, (x, z, h) => { if (h < ISLE_WATER) return ISLE_WATER - h > 0.9 ? [44, 116, 200] : [84, 178, 236]; if (isleCoast(x, z) < 11 && h < 0.3) return [250, 228, 160]; const q = landOf(x, z), v = mix([168, 224, 106], q.l.col, q.t), f = Math.floor(h / 3); return f >= 1 ? mix(v, q.l.dark, Math.min(0.75, f * 0.28)) : v; }, IG), 0, 0, c.width, c.height);
-  for (const [w, col] of [[4.4, '#8a5a30'], [2.9, '#fff3cf']]) { g.strokeStyle = col; g.lineWidth = w * k; g.lineCap = g.lineJoin = 'round'; for (const q of curves) { g.beginPath(); q.forEach((p) => g.lineTo(X(p.x), Z(p.z))); g.stroke(); } }
-  return c;
-}
+const LEAVES = ['fire', 'gold', 'snow', 'dusk', 'teal'], BLADES = ['#d0602e', '#cf9c1e', '#a9c4e6', '#5a429c', '#2a9a94'];
+const paintMap = () => paintIsland({
+  G: IG, coast: isleCoast, ground, water: ISLE_WATER, curves, keep: [{ ...YASHIRO, r: 13 }, ...LANDS.map((l) => ({ x: l.x, z: l.z, r: 8 }))],
+  tint: (x, z) => { const q = landOf(x, z); return mix([164, 222, 104], q.l.col, q.t); }, high: (x, z) => { const q = landOf(x, z); return mix([226, 192, 112], q.l.dark, q.t); }, blade: (x, z) => { const q = landOf(x, z); return q.t > 0.5 ? BLADES[q.k] : '#4c9c40'; },
+  wood: (x, z, t) => { const q = landOf(x, z); return q.t > 0.6 ? (t < [0.30, 0.20, 0.32, 0.80, 0.24][q.k] ? LEAVES[q.k] : null) : t < 0.05 ? 'round' : null; },
+  extra(g, X, Z, k) {
+    const x = X(YASHIRO.x), z = Z(YASHIRO.z); g.fillStyle = '#7d768f'; g.beginPath(); g.arc(x, z, 10 * k, 0, 7); g.fill(); g.fillStyle = '#ded7e6'; g.beginPath(); g.arc(x, z, 9.2 * k, 0, 7); g.fill(); g.lineCap = 'butt'; g.lineWidth = 1.5 * k; LANDS.forEach((l, i) => { const a = Math.atan2(l.z - YASHIRO.z, l.x - YASHIRO.x); g.strokeStyle = l.badge; g.beginPath(); g.arc(x, z, 7.4 * k, a - 0.56, a + 0.56); g.stroke(); }); g.lineCap = 'round';
+    g.fillStyle = '#6b4226'; g.fillRect(X(ISLE_PIER.x - 1.7), Z(ISLE_PIER.z0), 3.4 * k, (ISLE_PIER.z1 - ISLE_PIER.z0) * k); g.fillStyle = '#c98a4a'; g.fillRect(X(ISLE_PIER.x - 1.2), Z(ISLE_PIER.z0), 2.4 * k, (ISLE_PIER.z1 - ISLE_PIER.z0 - 0.4) * k);
+  },
+});
 // 葉のみどりを、その土地の色にぬりかえた部品
 function dye(geo, a, b) {
   if (!geo) return null; const g = geo.clone(), c = geo.attributes.color, n = c.count, out = new Float32Array(n * 4), A = new THREE.Color(a), B = new THREE.Color(b), q = new THREE.Color();

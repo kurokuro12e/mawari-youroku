@@ -10,8 +10,9 @@ export function play(b, seed, skill) {
     const w = b.foes.find((f) => f.wind)?.wind;
     if (w && r() < skill) {
       if (w.kind === 'fog') { b.rotate(1); wait = 0.3; continue; }
-      if (w.kind === 'lock') { const a = b.allies[w.unit]; if (w.slot !== undefined ? b.slotOf(a.i) === w.slot : b.isFront(a)) b.rotate(b.slotOf(w.unit) === 2 ? 1 : -1); continue; }
-      if (w.kind === 'gale') { const j = b.allies.filter((a) => b.ready(a.i) && a.u.waza.power >= 2).sort((x, y) => b.isFront(y) - b.isFront(x))[0]; if (j && b.can(j.i)) { b.waza(j.i, 0.4 + r() * 0.5); wait = 1.5; } else if (j) bring(j); continue; }
+      if (w.kind === 'still') { const k = b.allies.findIndex((a) => b.can(a.i)); if (k >= 0) { b.waza(k, 0.4 + r() * 0.5); wait = 3; } continue; }
+      if (w.kind === 'lock' || w.kind === 'swap') { const a = b.allies[w.unit]; if (w.slot !== undefined ? b.slotOf(a.i) === w.slot : b.isFront(a)) b.rotate(b.slotOf(w.unit) === 2 ? 1 : -1); continue; }
+      if (w.kind === 'gale' || w.kind === 'charge') { const j = b.allies.filter((a) => b.ready(a.i) && a.u.waza.power >= 2).sort((x, y) => b.isFront(y) - b.isFront(x))[0]; if (j && b.can(j.i)) { b.waza(j.i, 0.4 + r() * 0.5); wait = 1.5; } else if (j) bring(j); continue; }
       const near = b.allies.filter((a) => a.u.role === 'guard' && !a.down).map((a) => b.slotOf(a.i)); if (near.includes(w.slot)) continue; const k = near[0] ?? 1; if (k !== w.slot) b.rotate(((w.slot - k + 6) % 6) <= 3 ? 1 : -1); continue;
     }
     const i = b.allies.findIndex((a) => b.can(a.i)); if (i >= 0) { b.waza(i, 0.4 + r() * 0.5); wait = 3; continue; }
