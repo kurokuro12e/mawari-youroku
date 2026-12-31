@@ -9,7 +9,7 @@ import { BANG, HIT, motionOf, poseAt, spanOf } from './motions.js';
 
 const mat = toonMaterial({ vertexColors: true, gloss: 0.95 });
 // 機械の妖は、漆と鋼の照りを足す
-const LACQUER = { enten: 0.8, enten2: 0.9, touten: 0.45, touten2: 0.5, quadra: 1, hizan: 0.7, koga: 0.7, itoguri: 0.7, hizuchi: 0.7 }, shiny = {};
+const LACQUER = { enten: 0.8, enten2: 0.9, touten: 0.45, touten2: 0.5, kouten: 0.5, kouten2: 0.75, quadra: 1, hizan: 0.7, koga: 0.7, itoguri: 0.7, hizuchi: 0.7 }, shiny = {};
 const matOf = (id) => (LACQUER[id] ? shiny[id] ??= toonMaterial({ vertexColors: true, gloss: 1.1, lacquer: LACQUER[id] }) : mat);
 const base = {}, rigs = {}, tmp = new THREE.Vector3(), turnQ = new THREE.Quaternion(), turnE = new THREE.Euler(), jobs = {}, live = new Set(), lost = new Set();
 let fetcher = null;
@@ -62,7 +62,7 @@ const PARTS = ['eye', 'shut', 'flame', 'flame2', 'flame3', 'aura', 'sac', 'float
 // 翼のある妖の羽ばたき: ふれ幅、かたむき（-は下げる）、速さ
 const FLAP = { kazekomori: [0.34, 0.02, 4.6], kazekomori2: [0.24, -0.04, 3.2], hizan: [0.24, -0.10, 3.4], houou: [0.50, -0.34, 3.6], shamo: [0.13, -0.04, 2.4], sagi: [0.20, -0.12, 2.0], raizuku: [0.17, -0.08, 2.6], fubuki: [0.26, -0.16, 2.8], yata: [0.09, 0.05, 1.8], enten: [0.10, 0.02, 9] };
 // 背に回る輪（日輪・雪の結晶）: まん中の高さ、おく行き、速さ
-const HALO = { enten2: [1.72, -0.74, 0.35], touten2: [1.74, -0.92, -0.25] };
+const HALO = { enten2: [1.72, -0.74, 0.35], touten2: [1.74, -0.92, -0.25], kouten2: [2.02, -0.98, 0.18] };
 const a0 = (fall) => 1 - fall;
 export class Youkai {
   // awake=false なら、wake() するまでモデルを読まない（遠くの妖や、隊にいない妖）

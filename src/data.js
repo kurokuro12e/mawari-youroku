@@ -15,6 +15,7 @@ export const ITEMS = {
   soyokaze: { name: 'そよかぜの羽根', kind: 'charm', price: 0, atk: 5, def: 3, text: '隊みんなのこうげき+5 しゅび+3。ヌシが残した、やさしい風。' },
   // 季節の主と心をかわすための品。戦いの間だけ、季節のいちばん深い姿に目ざめさせる。使っても、なくならない
   furin: { name: '夏越しの風鈴', kind: 'awake', for: 'enten', text: '冬の主が、夏の主へおくった風鈴。戦いで鳴らすと、エンテンカブトが「大暑の姿」になる。' },
+  dorei: { name: '四季の土鈴', kind: 'awake', for: 'kouten', text: '四つの季節の土をまぜて焼いた、素焼きの鈴。戦いで鳴らすと、コウテンジシが「大地の姿」になる。' },
   andon: { name: '冬越しの行灯', kind: 'awake', for: 'touten', text: '夏の主が、冬の主へおくった行灯。戦いでともすと、トウテンギュウが「大寒の姿」になる。' },
 };
 // 妖の大好物。あげると、勝ったあとに心が通いやすい
@@ -136,6 +137,8 @@ export const UNITS = {
   // 季節の主。夏と冬の、対になる2体。peak=戦いの間だけの、特別な姿（furin・andon で目ざめる）
   enten: { name: 'エンテンカブト', season: '夏の主', wisp: [0xff4a1a, 0xffb02a, 0xfff2b0], rank: 'SS', role: 'attack', roleName: 'こうげき', hp: 58, hpUp: 10.4, atk: 17, atkUp: 4.1, mag: 16, magUp: 3.9, def: 7, defUp: 1.6, spd: 1.0, waza: { name: '入道雲くずし', kind: 'one', power: 2.9, game: 'mash' }, friend: 'ゴウ……！ この角にのこる風鈴の音を、おまえは聞きわけた。夏の盛りは、おまえのものだ。',
     peak: { by: 'furin', word: '大暑', name: 'エンテンカブト・大暑', hp: 1.3, k: 1.42, waza: { name: '大暑・日輪大落とし', kind: 'all', power: 3.3, game: 'mash' }, say: '日ざしが 仲間をふるいたたせる！' } },
+  kouten: { name: 'コウテンジシ', season: '大地の主', wisp: [0x8a5a1e, 0xffc83a, 0xbff06a], rank: 'SS', role: 'heal', roleName: 'いやし', hp: 74, hpUp: 12.8, atk: 13, atkUp: 3, mag: 17, magUp: 4.1, def: 9, defUp: 2.0, spd: 0.82, waza: { name: '地ならしの金継ぎ', kind: 'heal', power: 0.85, game: 'time' }, friend: '……よく来た、めぐり手。割れたものは、継げばよい。その継ぎ目こそ、いちばん強い。……ともに、歩もう。',
+    peak: { by: 'dorei', word: '大地', name: 'コウテンジシ・大地', hp: 1.42, k: 1.40, waza: { name: '大地・四季ひとめぐり', kind: 'all', power: 3.1, game: 'time' }, say: '大地の息吹が、仲間の傷をふさいでいく！' } },
   touten: { name: 'トウテンギュウ', season: '冬の主', wisp: [0x2a6ad8, 0x9fe4ff, 0xffffff], rank: 'SS', role: 'guard', roleName: 'たて', hp: 72, hpUp: 12.6, atk: 13.5, atkUp: 3.1, mag: 15, magUp: 3.6, def: 9, defUp: 2, spd: 0.8, waza: { name: 'しんしん雪ぶすま', kind: 'shield', power: 1.6, game: 'time' }, friend: '……しずかな手だ。この行灯の火が消えぬかぎり、おまえの寒い夜に、わたしが立とう。',
     peak: { by: 'andon', word: '大寒', name: 'トウテンギュウ・大寒', hp: 1.45, k: 1.36, waza: { name: '大寒・白夜の大とばり', kind: 'all', power: 3.0, game: 'time' }, say: 'こごえる風が 相手の足をとめる！' } },
   kagitcho: { name: 'カギッチョ', rank: 'B', role: 'cheer', roleName: 'はげまし', hp: 29, hpUp: 5.5, atk: 6, atkUp: 1.5, mag: 9, magUp: 2.1, def: 3, defUp: 0.8, spd: 1.15, waza: { name: 'ひみつの錠前', kind: 'cheer', power: 1, game: 'time' }, friend: '……みつかっちゃった。ひみつの鍵、きみにあずけるよ。' },
@@ -167,6 +170,7 @@ export const KEYS = {
   itoguri: { name: 'あやいとの鍵', color: '#9a90c8', promise: '「切れない糸で、つないでおくね」' },
   hizuchi: { name: 'ひばなの鍵', color: '#5f7aa8', promise: '「どんな爆風も、おれが止める」' },
   enten: { name: 'なつごしの鍵', color: '#ff6a1c', promise: '「さむい朝は、おれの背で あたたまれ」' },
+  kouten: { name: 'あわいの鍵', color: '#c8962a', promise: '「割れたら、わたしが 継ごう」' },
   touten: { name: 'ふゆごしの鍵', color: '#5fb8f0', promise: '「つかれた夏は、わたしの雪で ねむれ」' },
   quadra: { name: 'きしんの鍵', color: '#2f4cb8', promise: '「この一刀、主のためだけに」' },
 };
@@ -228,6 +232,7 @@ export const FOES = {
   sabi4: { of: 'kazekomori', form: 1, rust: true, name: 'さびた つばさ', rank: 'S', boss: true, lv: 23, hp: 7800, atk: 60, def: 14, spd: 1.1, exp: 330, gold: 350, drop: ['kizu', 1], big: ['fog', 'lock', 'gale', 'slam'], curse: 0.15, call: [[0.72, 'kazekomori2', 'kazekomori2'], [0.38, 'kakiguma2', 'kazekomori2']], big2: ['twin', 'gale', 'still', 'lock'], cry: 'イトヲ……ダレカ……！' },
   // 季節の主。sumer/huyu は本編で あらぶっている時、enten/touten は心を かわしたあとの手合わせ
   enten: { name: 'エンテンカブト', rank: 'SS', guard: true, season: true, lv: 36, hp: 13200, atk: 128, def: 24, spd: 0.95, exp: 420, gold: 420, drop: ['kizu', 1], big: ['slam', 'charge', 'lock', 'twin', 'still'], curse: 0 },
+  kouten: { name: 'コウテンジシ', rank: 'SS', guard: true, season: true, lv: 38, hp: 15600, atk: 126, def: 28, spd: 0.85, exp: 480, gold: 480, drop: ['kizu', 1], big: ['slam', 'still', 'swap', 'twin', 'lock'], curse: 0 },
   touten: { name: 'トウテンギュウ', rank: 'SS', guard: true, season: true, lv: 36, hp: 14400, atk: 118, def: 28, spd: 0.8, exp: 420, gold: 420, drop: ['kizu', 1], big: ['fog', 'slam', 'still', 'lock', 'charge'], curse: 0.1 },
   natsu: { of: 'enten', form: 0, name: '夏の主', rank: 'SS', boss: true, season: true, lv: 24, hp: 8000, atk: 64, def: 15, spd: 0.95, exp: 340, gold: 360, drop: ['kizu', 1], big: ['slam', 'lock', 'charge', 'slam'], curse: 0.05, call: [[0.62, 'karebaku', 'chochiko2']], big2: ['charge', 'twin', 'lock', 'still'], cry: 'アツク、ナレ……！' },
   fuyu: { of: 'touten', form: 0, name: '冬の主', rank: 'SS', boss: true, season: true, lv: 25, hp: 8600, atk: 62, def: 17, spd: 0.85, exp: 360, gold: 380, drop: ['kizu', 1], big: ['fog', 'slam', 'still', 'lock'], curse: 0.12, call: [[0.62, 'kakiguma', 'kakiguma2']], big2: ['still', 'fog', 'twin', 'lock'], cry: 'シズカニ、ネムレ……。' },

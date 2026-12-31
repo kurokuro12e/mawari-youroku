@@ -244,6 +244,7 @@ export class Battle {
         a.gauge = clamp(a.gauge + dt * (a.curse ? 0 : a.pal ? 2 : 1), 0, 100);   // 相棒は、前でもわざの光がたまりやすい
         if (a.curse && this.alone) { if ((a.bound = (a.bound || 0) + dt) > 8) { a.bound = 0; a.curse = false; this.push('clean', { a: a.i }); } }   // ひとりきりだと うしろへ回せないので、しばらくすると自然にとける
         if (a.curse) { a.poison = (a.poison || 0) + dt; if (a.poison > 2.5) { a.poison = 0; if (a.hp > 1) { a.hp = Math.max(1, a.hp - Math.ceil(a.max * 0.04)); this.push('ache', { a: a.i }); } } }
+        if (this.sky('kouten')) a.hp = Math.min(a.max, a.hp + a.max * 0.02 * dt);   // 大地の息吹で、前の3体の傷が ふさがっていく
         a.act -= dt * a.u.spd * (a.curse ? 0.7 : 1) * (this.sky('enten') ? 1.25 : 1);   // 大暑の日ざしの下では、みんなの手が はやまる
         if (a.act <= 0) { a.act = 2.1 + this.rnd() * 0.3; this.allyAct(a); if (this.result) return; }
       } else {

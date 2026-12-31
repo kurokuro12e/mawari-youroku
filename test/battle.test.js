@@ -213,7 +213,7 @@ test('版8の記録: 仮の姿だった5体は、鍵の数も並びも体力も�
 test('レジェンド: 3体も大将も、勝つと確率で仲間に。そろうと遺跡がめざめ、仲間になったあとも何度でも戦える', () => {
   const s = late(all(R.newState())), win = (f, r = 0) => R.finishBattle(s, { result: 'win', allies: [], foes: [f], token: {} }, () => r);
   for (const k of LEGEND.need) { assert.equal(UNITS[k].rank, 'A'); assert.equal(FOES[k].rank, 'A'); assert.ok(SPAWNS.some((x) => x.kind === k && x.guard)); }
-  assert.deepEqual(Object.keys(UNITS).filter((k) => UNITS[k].rank === 'SS'), LEGENDS.map((l) => l.id)); assert.ok(LEGENDS.every((l) => FOES[l.id]?.lord), '大将は、みんな遺跡で戦う');
+  assert.deepEqual(Object.keys(UNITS).filter((k) => UNITS[k].rank === 'SS' && !UNITS[k].season), LEGENDS.map((l) => l.id)); assert.ok(LEGENDS.every((l) => FOES[l.id]?.lord), '大将は、みんな遺跡で戦う');
   assert.deepEqual(R.waiting(s), []); 
   let r = win('rengesou', 0.99); assert.equal(r.friend, null, '勝っても、仲間になるとはかぎらない'); assert.ok(r.exp > 0 && r.gold > 0); r = win('rengesou'); assert.equal(r.friend, 'rengesou'); r = win('gouga'); assert.equal(R.legendGot(s), 2);
   R.finishBattle(s, { result: 'lose', allies: [], foes: ['suiryu'], token: {} }); assert.ok(!('suiryu' in s.party.hp), '負けたら仲間にならない');

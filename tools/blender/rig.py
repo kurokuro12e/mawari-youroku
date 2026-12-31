@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from bones import HARD, PART, PROP, RIG  # noqa: E402
+from bones import COARSE, HARD, PART, PROP, RIG  # noqa: E402
 from glb import SPAN, Glb, Writer, to_z  # noqa: E402
 
 H = .025                                                         # 体をうめる升目の大きさ
@@ -90,8 +90,12 @@ def solve(P, T, J):
     far = D[:, 1:].min(1) > 5                                      # どの骨ともつながらない島は、近くの体にならう
     if far.any():
         ok = np.flatnonzero(~far)
+        near = KDTree(len(ok))
+        for j, i in enumerate(ok):
+            near.insert(W3[i], j)
+        near.balance()
         for i in np.flatnonzero(far):
-            D[i] = D[ok[np.linalg.norm(W3[ok] - W3[i], axis=1).argmin()]]
+            D[i] = D[ok[near.find(W3[i])[1]]]
     f = (P - lo) / H                                               # 升目の角ばりが出ないよう、まわり8つをならす
     o = np.floor(f).astype(int)
     f -= o
@@ -149,7 +153,9 @@ def wing(P, s):
 def rig(path, show=None):
     import bpy  # noqa: F401  mathutils を使えるようにする
     from mathutils.kdtree import KDTree
+    global H
     k = Path(path).stem
+    H = .025 * COARSE.get(k, 1)
     g = Glb(path)
     M = {}
     span = next((n["scale"][0] for n in g.j["nodes"] if "mesh" in n and "scale" in n), SPAN)
