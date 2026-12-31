@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../src/rules.js';
 import { ART, keySvg } from '../src/keyart.js';
-import { talk, QUEST, NPCS, KEYS, UNITS } from '../src/data.js';
-import { Saver, encode, decode } from '../src/save.js';
+import { talk, QUEST, NPCS, KEYS, UNITS, FOES, SPAWNS } from '../src/data.js';
+import { SPOTS } from '../src/seek.js';
+import { Saver, encode, decode, valid } from '../src/save.js';
 
 class Mem { constructor() { this.m = new Map(); } getItem(k) { return this.m.get(k) ?? null; } setItem(k, v) { this.m.set(k, String(v)); } }
 
@@ -118,9 +119,9 @@ test('野のきらきら: 陸の上に散らばり、拾うと10分は光らな�
   const d = decode(encode(s)); assert.ok(!lit(d, g)); d.time += BACK; assert.ok(lit(d, g));
 });
 
-test('レベルは妖ごと: 隊の6体は全部、ひかえは半分。新しい仲間は隊の平均のレベル。前の記録は全員そのままのレベル', () => {
+test('レベルは妖ごと: 隊の6体は全部、ひかえは3分の1。新しい仲間は隊の平均のレベル。前の記録は全員そのままのレベル', () => {
   const s = full(), out = R.keysOf(s).find((k) => !s.party.order.includes(k)) || (R.join(s, 'kagitcho'), 'kagitcho'), a = s.party.order[0]; s.party.xp = {};
-  const up = R.gainExp(s, R.needExp(1)); assert.equal(R.lvOf(s, a), 2); assert.equal(R.lvOf(s, out), 1); assert.ok(up.includes(a) && !up.includes(out)); assert.equal(R.xpOf(s, out), R.needExp(1) / 2);
+  const up = R.gainExp(s, R.needExp(1)); assert.equal(R.lvOf(s, a), 2); assert.equal(R.lvOf(s, out), 1); assert.ok(up.includes(a) && !up.includes(out)); assert.equal(R.xpOf(s, out), Math.floor(R.needExp(1) / 3));
   R.setLv(s, 9, a); assert.equal(R.lvOf(s, a), 9); assert.equal(R.lvOf(s, s.party.order[1]), 2); assert.ok(R.unitStats(s, a).atk > 0);
   const id = Object.keys(UNITS).find((k) => !(k in s.party.hp)); R.join(s, id); assert.equal(R.lvOf(s, id), 3, '(9+2*5)/6');
   assert.equal(R.lvOf(decode(encode(s)), a), 9); s.party.xp[a] = -1; assert.equal(decode(encode(s)), null);
@@ -149,4 +150,16 @@ test('鍵の絵: 全員に1つずつあり、頭も歯もほかの子とかさ�
   const ids = Object.keys(UNITS); assert.deepEqual(Object.keys(ART).sort(), [...ids].sort());
   for (const part of ['head', 'teeth']) assert.equal(new Set(ids.map((k) => JSON.stringify(ART[k][part]))).size, ids.length, part);
   for (const k of ids) for (const short of [false, true]) assert.ok(!/NaN|undefined|Infinity/.test(keySvg(k, short)), k);
+});
+
+test('はじめの相棒3体は野に出ない。進化形は、ヌシをしずめたあとの野でだけ出会え、その姿で仲間になる', () => {
+  const three = ['chochiko', 'haniusa', 'kasakura'], late = SPAWNS.filter((d) => d.late); assert.ok(!SPAWNS.some((d) => three.includes(d.kind) || d.foes.some((k) => three.includes(k))), '野・夜・塔のどこにも出ない');
+  assert.ok(!SPOTS.some((o) => o.pool.some((k) => three.includes(k)))); for (const k of three) for (const f of [1, 2]) { const id = k + (f + 1), e = FOES[id]; assert.ok(late.some((d) => d.kind === id), id); assert.equal(e.name, UNITS[k].evo[f - 1].name); assert.equal(e.rank, UNITS[k].evo[f - 1].rank); }
+  for (const d of SPAWNS) if (d.foes.some((k) => FOES[k].of)) assert.ok(d.late && d.lv >= UNITS[FOES[d.kind].of].evo[FOES[d.kind].form - 1].lv, d.id);
+  const s = R.newState(); R.chooseStarter(s, 'chochiko'); const win = (k, lv) => R.finishBattle(s, { result: 'win', allies: [], foes: [k], token: {}, lv }, () => 0).friend;
+  assert.equal(win('chochiko2', 16), null, '自分の相棒と同じ子は、ふえない'); assert.equal(win('kasakura2', 16), 'kasakura'); assert.equal(R.formOf(s, 'kasakura'), 1); assert.equal(R.lvOf(s, 'kasakura'), 16); assert.equal(win('haniusa3', 32), 'haniusa'); assert.equal(R.unitOf(s, 'haniusa').rank, 'S'); assert.ok(valid(s));
+});
+test('仲間のならべかえ: レベル・ランク・なまえ・手に入れた順と、その逆', () => {
+  const s = R.newState(); R.chooseStarter(s, 'haniusa'); R.join(s, 'kagitcho', 4); R.join(s, 'chochiko', 9); const by = (k, b = false) => { s.sort = [k, b]; return R.sorted(s); };
+  assert.deepEqual(R.sorted(s), ['haniusa', 'kagitcho', 'chochiko']); assert.deepEqual(by('got', true), ['chochiko', 'kagitcho', 'haniusa']); assert.deepEqual(by('lv'), ['chochiko', 'kagitcho', 'haniusa']); assert.deepEqual(by('rank'), ['kagitcho', 'chochiko', 'haniusa']); assert.deepEqual(by('name'), ['kagitcho', 'chochiko', 'haniusa']); s.sort = ['へん', 1]; assert.equal(R.sorted(s).length, 3);
 });

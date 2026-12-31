@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { toonMaterial, shadeMaterial, addOutline, unpack } from './toon.js';
 import { Bones, boneDef } from './bones.js';
-import { UNITS } from './data.js';
+import { FOES, UNITS } from './data.js';
 import { Aura, AURAS } from './aura.js';
 import { BANG, HIT, motionOf, poseAt, spanOf } from './motions.js';
 
@@ -64,6 +64,7 @@ const FLAP = { kazekomori: [0.34, 0.02, 4.6], kazekomori2: [0.24, -0.04, 3.2], h
 export class Youkai {
   // awake=false なら、wake() するまでモデルを読まない（遠くの妖や、隊にいない妖）
   constructor(name, form = 0, awake = true) {
+    const e = FOES[name]; if (e?.of) { name = e.of; form = e.form; }   // 野に出る進化形
     this.name = name; this.obj = new THREE.Group(); this.form = form; this.body = null; this.fires = [];
     this.blink = 1 + Math.random() * 3; this.t = Math.random() * 6; this.shake = this.fall = this.pop = 0; this.move = 0; this.down = false; this.float = FLY[this.name] || 0;
     this.mo = null; this.ps = {}; this.goal = new THREE.Vector3(0, 0, 1.6); this.rig = null;

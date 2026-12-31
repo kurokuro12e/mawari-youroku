@@ -16,7 +16,7 @@ def setup(ns):
     ST = [C(h) for h in ("d6d0e2", "c6c0d8", "bab3cf", "ccc6da", "aea7c6")]
     DARK, WARM, WOOD, IRON, GOLD, TEAL = C("6e678c"), C("e6d3b0"), C("9a6238"), C("5d5878"), C("f2b638"), C("35a29a")
     GLOW, VOID, WATER, RED, CREAM = C("ffffff"), C("2c2744"), C("6fd4f2"), C("d8492f"), C("fbeed0")
-    for f in (tw_floor, shell_room, tw_wall, tw_pillar, tw_lamp, glow_flame, tw_arch, tw_door, tw_stair, tw_chest, tw_lid, tw_spring, tw_lift, tw_lever, tw_vent, tw_isle, tw_hub, tw_bridge, tw_roof, glow_roof):
+    for f in (tw_floor, shell_room, tw_wall, tw_pillar, tw_lamp, glow_flame, tw_arch, tw_door, tw_stair, tw_chest, tw_lid, tw_spring, tw_lift, tw_lever, tw_vent, tw_isle, tw_hub, tw_bridge, tw_roof, tw_down, glow_roof):
         asset(f)
 
 
@@ -330,6 +330,36 @@ def tw_roof(a):
         band(a, spin(1.18 * np.cos(t), 4.0 + 1.18 * np.sin(t), 1.12, .12, 1.5, t, 48, 10.35), .20, TEAL, 10, 1)
     ivy(a, g, [(-4.0, 9.6, 5.0), (-3.95, 9.5, 3.9), (-4.1, 9.52, 2.8), (-3.95, 9.5, 1.9)], 11, .2)
     ivy(a, g, [(2.4, 10.0, 6.0), (2.75, 9.95, 5.1), (2.65, 9.95, 4.2)], 8, .18)
+
+
+def tw_down(a):
+    """頂上から南へおりる石段。原点は石だたみのふち、-y へおりる。じゅうたん・金の手すり・下の戸口"""
+    g = np.random.default_rng(12)
+    n, d, h = 13, .56, .19
+    for i in range(n):
+        z = -h * (i + 1)
+        a.box((3.3, d + .06, 1.5), ST[(i * 2) % 5], (0, -d * (i + .5), z - .75), bevel=.05, seg=2, line=.8)
+        a.box((1.9, d - .02, .03), RED, (0, -d * (i + .5), z + .012), bevel=.01, line=0)
+        for q in (-1, 1):
+            a.box((.07, d - .02, .034), GOLD, (q * .93, -d * (i + .5), z + .014), bevel=.01, line=0)
+    for q in (-1, 1):
+        for k in range(5):                                  # 段にそって下がる、石の手すり
+            y = -.75 - 1.5 * k
+            z = -h * (-y / d)
+            a.box((.52, 1.46, 2.1), ST[(k + (q > 0)) % 5], (q * 1.9, y, z - .45), bevel=.09, seg=3)
+            a.box((.62, 1.50, .2), WARM, (q * 1.9, y, z + .66), bevel=.06, seg=3)
+        a.cyl(.36, .30, 1.5, ST[1], (q * 1.95, .1, 0), n=26, bevel=.06)
+        a.blob(.36, GOLD, (q * 1.95, .1, 1.76), bump=0)
+    y, z = -d * n, -h * n
+    a.box((4.6, 2.2, 1.4), ST[2], (0, y - 1.1, z - .72), bevel=.08, seg=3)
+    for q in (-1, 1):                                       # 下の戸口
+        for k in range(4):
+            stone(a, g, (.74, .9, .66), (q * 1.52, y - 1.7, z + .33 + .67 * k), jit=.4, col=ST[(k * 2 + (q > 0)) % 5])
+    for i in range(7):
+        t = np.pi * (i + .5) / 7
+        stone(a, g, (.70, .9, .72), (-1.52 * np.cos(t), y - 1.7, z + 2.7 + 1.35 * np.sin(t)), (0, np.degrees(t) - 90, 0), .1, .3, WARM if i % 2 == 0 else ST[1])
+    a.box((2.5, .2, 3.9), VOID, (0, y - 1.9, z + 1.9), bevel=.02, line=0)
+    a.cyl(.95, .95, .2, VOID, (0, y - 1.8, z + 3.0), (90, 0, 0), n=32, line=0)
 
 
 def glow_roof(a):

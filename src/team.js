@@ -3,7 +3,7 @@ import { ruinOf } from './ruins.js';
 import { heard, LORDS, stage } from './omens.js';
 import { faceKey } from './youkai.js';
 import { KEYS, legendOf, UNITS } from './data.js';
-import { honkiWins, lvOf, formOf, legendGot, keysOf, nextForm, waiting, unitOf, unitStats } from './rules.js';
+import { honkiWins, SORTS, sorted, lvOf, formOf, legendGot, keysOf, nextForm, waiting, unitOf, unitStats } from './rules.js';
 import { keySvg, rankSvg } from './keys.js';
 import { WAZA } from './battleview.js';
 import { sfx } from './audio.js';
@@ -53,16 +53,22 @@ export function teamPane(s, st, act, redraw) {
   };
   order.forEach((id, i) => { const b = id ? face(id, 'tslot') : btn('', () => (st.pick || !order.includes(sel) ? put(sel, i) : sfx('back')), 'tslot free'), a = (-150 + i * 60) * Math.PI / 180; b.style.left = `${50 + Math.cos(a) * 35.5}%`; b.style.top = `${50 + Math.sin(a) * 35.5}%`; if (!id) b.setAttribute('aria-label', `${POS[i]}の、あいた枠`); ring.append(b); });
   const hub = el('div', 'thub'), go = btn(st.pick ? 'やめる' : '入れかえ', () => { sfx('ok'); st.pick = !st.pick; redraw(); }); hub.append(el('small', '', 'まえ'), go, el('small', '', 'うしろ')); ring.append(hub);
-  const row = el('div', 'trow'); for (const id of [...rest].sort((a, b) => have.includes(b) - have.includes(a))) if (have.includes(id)) row.append(face(id, 'tres')); else { const d = el('div', 'tres none'); d.innerHTML = keySvg(id, true); d.setAttribute('aria-label', 'まだ出会っていない仲間'); row.append(d); }
+  const row = el('div', 'trow'); for (const id of [...sorted(s, rest.filter((k) => have.includes(k))), ...rest.filter((k) => !have.includes(k))]) if (have.includes(id)) row.append(face(id, 'tres')); else { const d = el('div', 'tres none'); d.innerHTML = keySvg(id, true); d.setAttribute('aria-label', 'まだ出会っていない仲間'); row.append(d); }
   wait.append(el('div', 'tnote', st.pick ? '入れかえる\n枠をタップ' : `ひかえ\n鍵 ${have.length}／${all.length}本`), row);
   root.append(ring, info, wait); return root;
 }
 
+// ならべかえ。もう一度おすと、逆の順になる
+function sortBar(s, act, redraw) {
+  const now = SORTS[s.sort?.[0]] ? s.sort : ['got', false], bar = el('div', 'zsort'), ORDER = { lv: ['高い順', '低い順'], rank: ['高い順', '低い順'], name: ['あ→ん', 'ん→あ'], got: ['古い順', '新しい順'] }; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'ならべかえ');
+  for (const [k, t] of Object.entries(SORTS)) { const on = now[0] === k, b = btn('', () => { sfx('turn', 1); act('sort', [k, on ? !now[1] : false]); redraw(); document.querySelector('.zlist').scrollTop = 0; }, on ? 'on' : ''); b.append(el('b', '', k === 'got' ? '入手' : t), el('small', '', on ? ORDER[k][+now[1]] : '')); b.dataset.sort = k; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${t}にならべる${on ? `（いま${ORDER[k][+now[1]]}。おすと逆になる）` : ''}`); bar.append(b); }
+  return bar;
+}
 // 入手した妖の一覧。まだ出会っていない子は、鍵の影だけ
 export function listPane(s, st, act, redraw) {
   const have = keysOf(s), all = Object.keys(KEYS), root = el('div', 'zukan'), g = el('div', 'zlist');
-  root.append(el('div', 'tnote', `仲間になった妖　${have.length}／${all.length}`), g);
-  for (const id of [...have, ...all.filter((k) => !have.includes(k))]) {
+  root.append(el('div', 'tnote', `仲間になった妖　${have.length}／${all.length}`), sortBar(s, act, redraw), g);
+  for (const id of [...sorted(s), ...all.filter((k) => !have.includes(k))]) {
     if (!have.includes(id)) { const d = el('div', 'zcard none'), k = el('span'); k.innerHTML = keySvg(id, true); const t = el('div'); t.append(el('b', '', '？？？')); if (legendOf(id)) { d.classList.add('shade'); if (UNITS[id].legend) d.classList.add('legend'); const im = el('img'); im.src = art.faces[`shade-${id}`] || ''; im.alt = '影'; k.replaceChildren(im); d.style.setProperty('--c', LORDS[legendOf(id).id].c); t.append(el('small', '', waiting(s).includes(id) ? `${ruinOf(id).name}で、${legendOf(id).rage ? '暴走中！' : '待っている！'}` : id === legendOf(id).id ? `${legendOf(id).group} ${legendGot(s, legendOf(id))}／${legendOf(id).need.length}` : legendOf(id).where[id])); if (id in LORDS && !waiting(s).includes(id)) { const L = legendOf(id); t.lastChild.replaceChildren(L.group + ' ', el('span', '', `${legendGot(s, L)}／${L.need.length}`)); } d.insertAdjacentHTML('beforeend', rankSvg(UNITS[id].rank)); } d.prepend(k, t); if (id in LORDS) { d.classList.add('lord', `s${stage(s, id)}`); if (st.ghost === id) d.classList.add('on'); d.setAttribute('role', 'button'); d.tabIndex = 0; d.setAttribute('aria-label', `${LORDS[id].alias}の影を見る`); d.onclick = () => { sfx('omen'); st.ghost = id; const y = g.scrollTop; redraw(); document.querySelector('.zlist').scrollTop = y; }; } g.append(d); continue; }
     const c = btn('', () => { sfx('turn', 1); st.sel = id; st.ghost = null; const y = g.scrollTop; redraw(); document.querySelector('.zlist').scrollTop = y; }, `zcard${id === st.sel && !st.ghost ? ' on' : ''}`), im = el('img'), t = el('div'), lv = el('small', '', `Lv ${lvOf(s, id)}`);
     im.src = art.faces[faceKey(id, formOf(s, id))] || ''; im.alt = ''; if (s.party.order.includes(id)) lv.append(el('i', '', '隊')); t.append(el('b', '', unitOf(s, id).name), lv); c.style.setProperty('--key', KEYS[id].color); c.append(im, t); c.insertAdjacentHTML('beforeend', rankSvg(unitOf(s, id).rank)); if (honkiWins(s, id)) c.append(el('i', 'crown', '本気')); c.dataset.id = id; g.append(c);

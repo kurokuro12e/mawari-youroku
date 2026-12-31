@@ -51,12 +51,12 @@ export class Fx {
   }
   // 力をためる: まわりから、うずをまいて集まる
   charge(id, p, dt, big = 1) {
-    this.acc = (this.acc || 0) + dt * 34; const [k, a, b] = FX[id] || FX.kazenushi;
+    this.acc = (this.acc || 0) + dt * 34; const [k, a, b] = FX[id] || FX[id.replace(/\d$/, '')] || FX.kazenushi;
     while (this.acc > 1) { this.acc--; const f = Math.random() * 6.28, r = (0.8 + Math.random() * 0.5) * big, q = new THREE.Vector3(p.x + Math.cos(f) * r, p.y + R(0.6) * big, p.z + Math.sin(f) * r * 0.6); this.put(k, a, b, q, new THREE.Vector3(-Math.sin(f) * 1.6, 0.8, Math.cos(f) * 1.2), { life: 0.42, size: 0.20 * big, g: 0, to: p.clone(), over: true }); }
   }
   // 当たった所ではじける
   impact(id, p, big) {
-    const [k, a, b] = FX[id] || FX.kazenushi, n = big ? 20 : 5, z = big ? 1 : 0.55;
+    const [k, a, b] = FX[id] || FX[id.replace(/\d$/, '')] || FX.kazenushi, n = big ? 20 : 5, z = big ? 1 : 0.55;
     if (slashes(id)) for (let i = 0; i < (big ? 4 : 1); i++) this.put('slash', a, a, p.clone().add(new THREE.Vector3(R(0.25) * z, R(0.25) * z, 0.5)), new THREE.Vector3(), { life: 0.20 + i * 0.08, size: (big ? 2.9 : 1.3), g: 0, spin: 0, rot: [0, 1.75, -0.55, 2.6][i] + R(0.15), over: true, grow: 0.5 });
     if (big || !slashes(id)) this.put('flash', a, a, p.clone().add(new THREE.Vector3(0, 0, 0.5)), new THREE.Vector3(), { life: big ? 0.30 : 0.18, size: big ? 2.5 : 1.0, g: 0, spin: 0.6, over: true, grow: 0.5 });
     for (let i = 0; i < n; i++) { const f = i / n * 6.28 + R(0.2), v = (1.8 + Math.random() * 1.8) * (big ? 1.35 : 0.9); this.put(k, a, b, p.clone(), new THREE.Vector3(Math.cos(f) * v, Math.sin(f) * v * 0.8 + 1.4, R(0.6) + 0.5), { life: big ? 0.85 : 0.45, size: (big ? 0.42 : 0.24) * (0.8 + Math.random() * 0.5), over: true }); }
@@ -64,7 +64,7 @@ export class Fx {
   }
   // 仲間をつつむ: 足もとの輪から、立ちのぼる
   bless(id, p, col) {
-    const [k, a, b] = FX[id] || FX.kazenushi; this.ring(new THREE.Vector3(p.x, 0.06, p.z), col, 0.95, true, 0.7);
+    const [k, a, b] = FX[id] || FX[id.replace(/\d$/, '')] || FX.kazenushi; this.ring(new THREE.Vector3(p.x, 0.06, p.z), col, 0.95, true, 0.7);
     for (let i = 0; i < 9; i++) { const f = i / 9 * 6.28; this.put(k, a, b, new THREE.Vector3(p.x + Math.cos(f) * 0.55, 0.1 + Math.random() * 0.3, p.z + Math.sin(f) * 0.4), new THREE.Vector3(-Math.sin(f) * 0.7, 1.3 + Math.random() * 0.9, Math.cos(f) * 0.4), { life: 0.95, size: 0.25, g: 0, over: i % 2 === 0 }); }
   }
   tick(dt) {

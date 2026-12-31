@@ -1,6 +1,6 @@
 // 画面に関係しない決まりごと（お金・道具・クエスト）。すべて { ok, msg } を返す
 import { GRADES } from './honki.js';
-import { grown, ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS, LEGENDS } from './data.js';
+import { grown, ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS, LEGENDS, RANKS } from './data.js';
 
 export const START = { x: 0, z: 9.5, rot: Math.PI };
 
@@ -142,8 +142,8 @@ export const upText = (s, up) => (up.length > 2 ? '妖たちのレベルが上�
 export function healParty(s) { for (const k of Object.keys(s.party.hp)) s.party.hp[k] = 1; }
 // share[id]: 1ふつう。戦闘では、まえに長く出ていた子ほど多くもらい、レベルに差がつく
 export function gainExp(s, n, share = {}) {
-  const up = [];                                                 // 隊の6体は全部、ひかえは半分もらう。上がった子は元気になる
-  for (const id of keysOf(s)) { const a = lvOf(s, id); s.party.xp[id] = xpOf(s, id) + (s.party.order.includes(id) ? Math.round(n * (share[id] ?? 1)) : Math.floor(n / 2)); if (lvOf(s, id) > a) { up.push(id); s.party.hp[id] = 1; } }
+  const up = [];                                                 // 隊の6体は全部、ひかえは3分の1もらう。上がった子は元気になる
+  for (const id of keysOf(s)) { const a = lvOf(s, id); s.party.xp[id] = xpOf(s, id) + (s.party.order.includes(id) ? Math.round(n * (share[id] ?? 1)) : Math.floor(n / 3)); if (lvOf(s, id) > a) { up.push(id); s.party.hp[id] = 1; } }
   return up;
 }
 export function unitStats(s, id) {
@@ -184,6 +184,13 @@ export const rematch = (s, id) => !!(s.fought?.[id] || s.party.met[id] || id in 
 export const honkiWins = (s, id) => s.honki?.[id] || 0;
 
 // ---- 鍵と約束
+export const SORTS = { lv: 'レベル', rank: 'ランク', name: 'なまえ', got: '手に入れた順' };
+// 仲間のならび。s.sort = [ならべ方, 逆か]。party.hp は仲間になった順に入っている
+export function sorted(s, ids = keysOf(s)) {
+  const [by, back] = SORTS[s.sort?.[0]] ? s.sort : ['got', false], got = Object.keys(s.party.hp), at = (id) => got.indexOf(id), lv = (a, b) => lvOf(s, b) - lvOf(s, a), rank = (a, b) => RANKS.indexOf(unitOf(s, b).rank) - RANKS.indexOf(unitOf(s, a).rank);
+  const f = { lv: (a, b) => lv(a, b) || rank(a, b), rank: (a, b) => rank(a, b) || lv(a, b), name: (a, b) => unitOf(s, a).name.localeCompare(unitOf(s, b).name, 'ja'), got: () => 0 }[by];
+  const out = [...ids].sort((a, b) => f(a, b) || at(a) - at(b)); return back ? out.reverse() : out;
+}
 export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);
 // 勝ったあと、たおした相手とだけ 心が通うことがある。勝った数と大好物で上がり、SURE 回目には必ず。鍵は1体に1本だけ。
 // 名所の主（A）とレジェンド（SS）は1回の戦いが長いので、勝つたびに上がる分が大きい
@@ -191,10 +198,11 @@ const WARM = { E: 0.16, D: 0.12, C: 0.09, B: 0.06, A: 0.14, SS: 0.08 };
 export const SURE = 12;
 export const chance = (id, met, love = 0, lv = 0) => (met >= SURE ? 1 : (WARM[FOES[id].rank] ?? 0.05) * (lv > 12 ? 0.5 : 1) + (FOES[id].guard ? 0.035 : 0.015) * (met - 1) + 0.25 * love);
 function befriend(s, foes, rnd, love, lv, heart = 1) {
-  for (const id of new Set([...foes].sort((a, b) => (love[b] || 0) - (love[a] || 0)))) {   // 食べものをもらった妖から先に
+  for (const k of new Set([...foes].sort((a, b) => (love[b] || 0) - (love[a] || 0)))) {
+    const f = FOES[k], id = f.of || k;                           // 進化した姿の野の妖は、その姿のまま仲間になる   // 食べものをもらった妖から先に
     if (!UNITS[id]?.friend || id in s.party.hp) continue;
     const met = s.party.met[id] = (s.party.met[id] || 0) + 1;
-    if (rnd() < chance(id, met, love[id], lv) * (met >= SURE ? 1 : heart)) { join(s, id, FOES[id].lord ? 1 : FOES[id].guard ? FOES[id].lv : lv || undefined); return id; }   // レジェンドはレベル1から
+    if (rnd() < chance(k, met, love[k], lv) * (met >= SURE ? 1 : heart)) { join(s, id, FOES[id].lord ? 1 : FOES[id].guard ? FOES[id].lv : lv || undefined); if (f.form) s.party.form[id] = f.form; return id; }   // レジェンドはレベル1から
   }
   return null;
 }

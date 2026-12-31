@@ -217,7 +217,7 @@ export class Battle {
   // ねらっている敵に食べものをあげる。1体に1回。大好物なら夢中になって、しばらく手が止まる
   feed(food) {
     const f = this.foe; if (this.result || this.cool.item > 0 || !f || f.love || f.f.boss || f.f.guard) return false;
-    const like = LIKES[f.id] === food; f.love = like ? 1 : 0.35; this.cool.item = 6;
+    const like = LIKES[f.f.of || f.id] === food; f.love = like ? 1 : 0.35; this.cool.item = 6;
     if (!f.wind) f.stun = Math.max(f.stun || 0, like ? 3.5 : 1.2);
     this.push('feed', { f: f.i, food, like }); return true;
   }

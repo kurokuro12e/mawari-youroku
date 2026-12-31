@@ -201,7 +201,7 @@ async function starter() {
   ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); pick.close(); pick = null; mode = 'talk'; snap = true; ui.closeSheet(); $('area').hidden = false; $('fade').className = 'quick'; return id;
 }
 
-const refresh = () => { ui.hud(s); world.isle?.light(s.party.hp); world.tower?.set(s); foes.boss = s.quest.nushi.step >= 1; foes.gate = !!s.tower?.gate; foes.told = !!s.napTip; foes.lords = R.risen(s); foes.waiting = R.waiting(s); lightRuins(); omens.set(s); };
+const refresh = () => { ui.hud(s); world.isle?.light(s.party.hp); world.tower?.set(s); foes.boss = s.quest.nushi.step >= 1; foes.late = s.quest.nushi.step >= 2; foes.gate = !!s.tower?.gate; foes.told = !!s.napTip; foes.lords = R.risen(s); foes.waiting = R.waiting(s); lightRuins(); omens.set(s); };
 const lightRuins = (waiting = R.waiting(s)) => world.ruins.state(s.party.hp, waiting, (id) => O.share(s, id));
 // 頼みごとのある人の頭の上に、印を出す（黄=たのみたい、緑=わたせる、紫=うわさがある）
 const TAGS = {};
@@ -343,9 +343,9 @@ async function fight(f, first, wild = false, help = null) {                    /
     }
     if (f.d.keeper) await ui.say('', 'ガコン……！ 頂上への とびらがひらいた！');
     if (r.friend && !f.d.lord) {
-      const k = r.friend, g = $('keyget'); await ui.say(UNITS[k].name, UNITS[k].friend);
+      const k = r.friend, g = $('keyget'); await ui.say(R.unitOf(s, k).name, UNITS[k].friend);
       g.innerHTML = keySvg(k); g.hidden = false; sfx('clear'); await ui.say('', `約束の証に「${KEYS[k].name}」をもらった！`);
-      await ui.say(UNITS[k].name, KEYS[k].promise.slice(1, -1)); await ui.say('', s.party.order.includes(k) ? '輪のあいた枠に、鍵を通した。いっしょに戦える！' : 'メニューの「へんせい」で、隊に入れられる。'); g.hidden = true;
+      await ui.say(R.unitOf(s, k).name, KEYS[k].promise.slice(1, -1)); await ui.say('', s.party.order.includes(k) ? '輪のあいた枠に、鍵を通した。いっしょに戦える！' : 'メニューの「へんせい」で、隊に入れられる。'); g.hidden = true;
     }
   }
   ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); view.close(); tidy();
@@ -508,7 +508,7 @@ async function touch(q) {
   if (q.kind === 'spring') { R.healParty(s); sfx('heal'); refresh(); save(true); ui.toast('つめたい水で、みんなの傷がなおった！'); return; }
   if (q.kind === 'lift') { const up = !q.f; s.tower.lift = true; await climb({ ...(up ? W.at(3, 6.0, 7.6) : W.at(0, 6.9, 10.2)), rot: Math.PI }); ui.toast(up ? 'のぼり台で、4かいへ' : 'のぼり台で、1かいへ。これからは、ここから4かいへ のぼれる'); }
 }
-const towerThings = () => { const f = W.floorAt(hero.p.x, hero.p.z).i, t = s.tower, o = (kind, x, z, off) => ({ kind, off, ...W.at(f, x, z) }); return [...(f < 4 ? [o('up', W.UP.x, W.UP.z, !W.open(s, f))] : []), o('down', 0, f === 4 ? 10.6 : W.DOWN.z), ...W.LAMPS.filter((l) => l.f === f).map((l) => o('lamp', l.x, l.z, !t.lamps.includes(l.id))), ...W.CHESTS.filter((c) => c.f === f && !t.chests.includes(c.id)).map((c) => o('chest', c.x, c.z)), ...(f === 2 ? W.LEVERS.map((l) => o('lever', l.x, l.z)) : []), ...(f === W.SPRING.f ? [o('spring', W.SPRING.x, W.SPRING.z)] : []), ...W.LIFT.filter((l) => l.f === f).map((l) => o('lift', l.x, l.z, !f && !t.lift))]; };
+const towerThings = () => { const f = W.floorAt(hero.p.x, hero.p.z).i, t = s.tower, o = (kind, x, z, off) => ({ kind, off, ...W.at(f, x, z) }); return [...(f < 4 ? [o('up', W.UP.x, W.UP.z, !W.open(s, f))] : []), o('down', 0, f === 4 ? W.EXIT.z : W.DOWN.z), ...W.LAMPS.filter((l) => l.f === f).map((l) => o('lamp', l.x, l.z, !t.lamps.includes(l.id))), ...W.CHESTS.filter((c) => c.f === f && !t.chests.includes(c.id)).map((c) => o('chest', c.x, c.z)), ...(f === 2 ? W.LEVERS.map((l) => o('lever', l.x, l.z)) : []), ...(f === W.SPRING.f ? [o('spring', W.SPRING.x, W.SPRING.z)] : []), ...W.LIFT.filter((l) => l.f === f).map((l) => o('lift', l.x, l.z, !f && !t.lift))]; };
 // いまの空・霧・光。塔の中はその階の色、外は時刻の色
 const NOON = D.airAt(100); let part = null;
 function sky() {
@@ -565,10 +565,11 @@ function present(id, list, ghost) {               // ghost: まだ会ってい�
 $('menu').onclick = async () => {
   if (mode !== 'walk') return;
   sfx('ok'); mode = 'menu'; input.enabled = false; input.reset(); document.body.classList.add('menu'); $('play').classList.remove('big');
-  await new Promise((r) => ui.menuSheet(s, (a, x, y, z) => {
-    if (a === 'show') present(x, y, z); else if (a === 'use') result(R.use(s, x)); else if (a === 'place') result(R.placeKey(s, x, y), 'door'); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else if (a === 'name') { s.name = x; save(); } else { s.sound = x; setVolume(x); sfx('ok'); }
+  let out = false; await new Promise((r) => ui.menuSheet(s, (a, x, y, z) => {
+    if (a === 'tower') return W.onTower(hero.p.x);
+    if (a === 'show') present(x, y, z); else if (a === 'use') result(R.use(s, x)); else if (a === 'place') result(R.placeKey(s, x, y), 'door'); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else if (a === 'name') { s.name = x; save(); } else if (a === 'leave') { out = true; } else if (a === 'sort') { s.sort = x; } else { s.sound = x; setVolume(x); sfx('ok'); }
   }, r));
-  document.body.classList.remove('menu', 'flat'); $('mtabs').hidden = true; present(null); ui.closeSheet(); input.enabled = true; mode = 'walk'; save();
+  document.body.classList.remove('menu', 'flat'); $('mtabs').hidden = true; present(null); ui.closeSheet(); input.enabled = true; mode = 'walk'; save(); if (out) await climb({ ...W.GATE, rot: 0 });
 };
 addEventListener('keydown', (e) => { if (['Enter', 'Space'].includes(e.code) && !e.repeat && document.activeElement?.tagName !== 'BUTTON') { if (!ui.talkNext()) $('act').click(); } });
 addEventListener('visibilitychange', () => pauseAudio(document.hidden)); addEventListener('pageshow', () => pauseAudio(false)); for (const t of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(t, () => wake(true), true);

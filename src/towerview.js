@@ -40,6 +40,8 @@ export class Tower {
       if (i === 2) this.bridge(g, m); else put('tw_floor', m, 0, 0, { line: 0, shadow: false });
       put('tw_arch', m, 0, -14.6, { s: 1.0 }); put('tw_stair', m, 0, -14.7, { line: 1.4, shadow: false }); this.doors[i] = put('tw_door', m, 0, -14.6); put('tw_arch', m, 0, 14.6, { r: Math.PI });
     }
+    // 出口の案内。どの階でも、遠くから見える
+    const ex = this.sign(i ? '下の階へ' : 'そとへ', '#ffd84a', true); ex.position.set(0, i === 4 ? 3.3 : 2.9, i === 4 ? 13.2 : 14.0); g.add(ex); (this.signs ??= []).push(ex); if (!f.open) { const u = this.sign('上の階へ', '#8fe0ff', false); u.position.set(0, 2.9, -13.6); g.add(u); this.ups ??= []; this.ups[i] = u; }
     // 壁は、2mずつの石をならべる
     for (const [x0, z0, x1, z1] of WALLS[i]) { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / 2), r = -Math.atan2(z1 - z0, x1 - x0); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, q = put('tw_wall', m, x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, { r }); q.scale.x = l / n / 2; } }
     for (const [x, z] of PILLARS[i]) put('tw_pillar', m, x, z);
@@ -55,6 +57,10 @@ export class Tower {
       this.gusts = LANES.map((l, k) => { put('tw_vent', m, -14.1, (l.z0 + l.z1) / 2, { s: 1.15 }); return [...Array(18)].map((_, n) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.5), new THREE.MeshBasicMaterial({ map: (this.gust ??= gustTex()), transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })); o.rotation.x = -0.75; o.visible = false; g.add(o); return { o, k, u: (n * 0.618) % 1, z: l.z0 + 0.5 + ((n * 0.37) % 1) * (l.z1 - l.z0 - 1), y: 0.35 + ((n * 0.71) % 1) * 1.5, v: 0.8 + ((n * 0.29) % 1) * 0.5 }; }); });
     }
   }
+  sign(text, col, down) {
+    const t = canvas(384, 176, (c) => { c.font = '900 52px Mawari, sans-serif'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = '#2a1626'; c.fillStyle = col; c.beginPath(); c.roundRect(28, 8, 328, 88, 26); c.fill(); c.stroke(); c.beginPath(); const y = down ? 104 : 164, k = down ? 1 : -1; c.moveTo(150, y); c.lineTo(234, y); c.lineTo(192, y + 56 * k); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#2a1626'; c.fillText(text, 192, 71); });
+    const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, fog: false })); o.scale.set(2.5, 1.146, 1); o.renderOrder = 6; return o;
+  }
   bridge(g, m) {
     const deep = new THREE.Mesh(new THREE.CircleGeometry(R + 0.4, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: canvas(256, 256, (c) => { const k = c.createRadialGradient(128, 128, 10, 128, 128, 128); k.addColorStop(0, '#0c0820'); k.addColorStop(0.7, '#1e1648'); k.addColorStop(1, '#3a2f74'); c.fillStyle = k; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#6a5ac044'; c.lineWidth = 3; for (let r = 24; r < 128; r += 18) { c.beginPath(); c.arc(128, 128, r, r, r + 4.6); c.stroke(); } }) })); deep.position.y = -7; g.add(deep); this.deep = deep;
     for (const [i, [x, z]] of ISLES.entries()) this.part(g, 'tw_isle', m, x, z, { r: i * 1.3 }); this.part(g, 'tw_hub', m, 0, 0);
@@ -63,14 +69,14 @@ export class Tower {
   }
   // 頂上。はるか下に、めぐり島と雲の海
   roof(g, m) {
-    this.part(g, 'tw_roof', m, 0, 0, { line: 1.8 }); this.part(g, 'tw_arch', m, 0, 14.2, { r: Math.PI, s: 0.9 }); this.fires = this.a.glow_roof ? new THREE.Mesh(this.a.glow_roof, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })) : new THREE.Group(); g.add(this.fires);
+    this.part(g, 'tw_roof', m, 0, 0, { line: 1.8 }); this.part(g, 'tw_down', m, 0, 13.25); this.part(g, 'tw_arch', m, 0, 13.9, { r: Math.PI, s: 1.28 }); this.fires = this.a.glow_roof ? new THREE.Mesh(this.a.glow_roof, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })) : new THREE.Group(); g.add(this.fires);
     const m0 = this.w.map, back = document.createElement('canvas'); back.width = m0.width; back.height = m0.height; const q0 = back.getContext('2d'); q0.fillStyle = SEA; q0.fillRect(0, 0, back.width, back.height); q0.drawImage(m0, 0, 0);
     const t = new THREE.CanvasTexture(back); t.colorSpace = THREE.SRGBColorSpace; const isle = new THREE.Mesh(new THREE.PlaneGeometry(300 * 304 / 264, 304 * 308 / 268).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, fog: false, transparent: true })); isle.position.set(0, -70, -40); const sea = new THREE.Mesh(new THREE.CircleGeometry(420, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x4f97d6, fog: false })); sea.position.set(0, -71, -40); g.add(sea, isle); this.below = [sea, isle];
     const c = cloudTex(); this.clouds = [...Array(34)].map((_, i) => { const f = i * 2.4, d = 32 + (i * 17.3) % 95, o = new THREE.Sprite(new THREE.SpriteMaterial({ map: c, transparent: true, depthWrite: false, fog: false })); o.position.set(Math.sin(f) * d, -13 - (i * 7.7) % 15, Math.cos(f) * d); const s = 16 + (i * 5.3) % 18; o.scale.set(s, s / 2, 1); g.add(o); return o; });
     this.swirl = new THREE.Group(); for (let i = 0; i < 26; i++) { const o = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.5), new THREE.MeshBasicMaterial({ map: (this.gust ??= gustTex()), transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, opacity: 0.55 })); const f = i / 26 * 6.283, d = 7 + (i * 3.1) % 8; o.position.set(Math.sin(f) * d, 0.8 + (i * 1.7) % 6, Math.cos(f) * d); o.rotation.y = f; this.swirl.add(o); } this.swirl.position.z = -2; g.add(this.swirl);
   }
   // カメラの向き。手前の物をすかすのに使う
-  view(p, eye) { const x = eye.x - p.x, z = eye.z - p.z, l = Math.hypot(x, z) || 1; cutUniforms.uCut.value.set(p.x, p.z, x / l, z / l); }
+  view(p, eye) { const x = eye.x - p.x, z = eye.z - p.z, l = Math.hypot(x, z) || 1; cutUniforms.uCut.value.set(p.x, p.z, x / l, z / l); for (const o of [...this.signs, ...this.ups]) if (o.parent.visible) o.material.opacity = Math.max(0, Math.min(1, (Math.hypot(o.parent.position.x + o.position.x - eye.x, o.parent.position.z + o.position.z - eye.z) - 5.5) / 2.5)); }
   set(s) {
     this.s = s; const t = fix(s); for (const [id, q] of Object.entries(this.lamps)) q.to = t.lamps.includes(id) ? 1 : 0; for (const [id, q] of Object.entries(this.chests)) q.to = t.chests.includes(id) ? 1 : 0; this.calm = s.quest.nushi.step === 2;
   }
@@ -85,6 +91,7 @@ export class Tower {
     for (const q of Object.values(this.lamps)) { q.on += (q.to - q.on) * Math.min(1, dt * 3.5); q.q.visible = q.on > 0.02; const k = q.on * (1 + 0.05 * Math.sin(this.t * 9) + 0.03 * Math.sin(this.t * 23)); q.q.children[0].scale.set(q.on, k, q.on); q.h.material.opacity = 0.85 * k; }
     for (const q of Object.values(this.chests)) { q.on += (q.to - q.on) * Math.min(1, dt * 5); q.o.rotation.x = -1.9 * q.on; }
     this.doors.forEach((d, i) => { const k = d.userData.k = (d.userData.k ?? 0) + ((open(this.s, i) ? 1 : 0) - (d.userData.k ?? 0)) * Math.min(1, dt * 1.8); d.position.y = 4.3 * k; d.visible = k < 0.96; });
+    this.signs.forEach((o, i) => { o.position.y = (i === 4 ? 3.3 : 2.9) + 0.12 * Math.sin(this.t * 3); }); this.ups.forEach((o, i) => { o.visible = open(this.s, i); o.position.y = 2.9 + 0.12 * Math.sin(this.t * 3 + 1); });
     if (f === 1) {
       this.wind = 0; LANES.forEach((l, k) => { const b = blow(k, this.t); for (const q of this.gusts[k]) { q.u = (q.u + dt * q.v * (b === 1 ? 0.62 : 0.12)) % 1; q.o.visible = b > 0; const x = -13.4 + q.u * 27; q.o.position.set(x, q.y, q.z + 0.3 * Math.sin(this.t * 5 + q.u * 9)); q.o.scale.x = b === 1 ? 3.4 : 1.2; q.o.material.opacity = (b === 1 ? 0.8 : 0.35) * Math.min(1, q.u * 6, (1 - q.u) * 6); } });
       if (live) { const x = p.x - FLOORS[1].x, z = p.z - FLOORS[1].z, k = laneAt(x, z); if (k >= 0 && blow(k, this.t) === 1 && !shaded(x, z)) { this.wind = 1; if (x > 12.7) out = 'blown'; else p.x += BLOW.v * dt; } }

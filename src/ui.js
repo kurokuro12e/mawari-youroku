@@ -203,6 +203,7 @@ export function menuSheet(s, act, close, first = 'へんせい') {
       for (const r of active(s)) { const n = progress(s, r), d = el('div', `card favor${n >= r.n ? ' full' : ''}`, r.name), b = el('i'), u = el('u'); u.style.width = `${n / r.n * 100}%`; b.append(u); d.append(el('p', '', n >= r.n ? 'できた！ 頼んだ人に、知らせに行こう' : r.goal), b, el('b', '', `${n}／${r.n}`)); l.append(d); }
       const past = finished(s); if (past.length) { const d = el('div', 'card', `はたした頼みごと　${past.length}`); d.append(el('p', '', past.map((r) => r.name).join('　'))); l.append(d); }
     } else {
+      if (act('tower')) l.append(row('塔の外へ出る', '入り口の前にもどる。ともした灯りは、そのまま残る', btn('出る', () => { act('leave'); close(); })));
       const c = el('div', 'card', '音の大きさ'), v = el('div', 'vol');
       for (const [t, x] of [['なし', 0], ['小', 0.35], ['中', 0.8], ['大', 1.3]]) v.append(btn(t, () => { act('sound', x); draw(); }, s.sound === x ? 'on' : ''));
       c.append(v, el('p', '', '曲と効果音の大きさ。')); l.append(c);

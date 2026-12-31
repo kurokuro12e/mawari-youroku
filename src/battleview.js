@@ -85,7 +85,7 @@ export class Stage {
     toonLights(sc).key.position.set(-1.6, 2.6, 5); renderer.setPixelRatio(1); renderer.setSize(192, 192, false);
     const col = { attack: 0xffc9a8, guard: 0xcfcbe2, heal: 0xc4f0d0, cheer: 0xffe9a0 };
     const forms = Object.entries(UNITS).flatMap(([id, u]) => (u.evo || []).map((_, i) => [id, i + 1]));
-    const foes = Object.keys(FOES).filter((k) => !UNITS[k]);
+    const foes = Object.keys(FOES).filter((k) => !UNITS[k] && !FOES[k].of);
     for (const [id, form] of [...Object.keys(UNITS).map((k) => [k, 0]), ...forms, ...foes.map((k) => [k, 0])]) {
       const y0 = new Youkai(id, form), o = y0.obj; sc.background = new THREE.Color(UNITS[id] ? col[UNITS[id].role] : 0xf2b3a4); sc.add(o);
       const [y, d] = LOOK[id]?.face[form] || (id === 'kazenushi' ? [1.12, 2.9] : [0.56, 2.9]);

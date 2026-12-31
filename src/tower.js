@@ -11,7 +11,7 @@ export const FLOORS = [
 ].map((f, i) => ({ ...f, i, x: TX, z: -i * GAP }));
 export const floorAt = (x, z) => FLOORS[Math.max(0, Math.min(FLOORS.length - 1, Math.round(-z / GAP)))];
 export const at = (i, x, z) => ({ x: TX + x, z: FLOORS[i].z + z });
-export const DOWN = { x: 0, z: 12.6 }, UP = { x: 0, z: -12.6 };      // 下り口と、のぼり階段の前
+export const DOWN = { x: 0, z: 12.6 }, UP = { x: 0, z: -12.6 }, EXIT = { x: 0, z: 11.6 };      // 下り口と、のぼり階段の前
 export const GATE = { x: 2, z: -82.2 };                               // 野にある、塔の入り口の前
 // 低い石の壁 [x0, z0, x1, z1]
 export const WALLS = [
@@ -81,7 +81,7 @@ export function resolve(p, r, s) {
 export function reach(s, p) {
   const f = floorAt(p.x, p.z), x = p.x - f.x, z = p.z - f.z, t = fix(s), d = (q) => Math.hypot(q.x - x, q.z - z);
   if (f.i < 4 && d(UP) < 1.9) return { kind: 'up', f: f.i, text: open(s, f.i) ? 'のぼる' : 'しらべる' };
-  if (d(f.i === 4 ? { x: 0, z: 10.6 } : DOWN) < 1.5) return { kind: 'down', f: f.i, text: f.i ? 'おりる' : 'でる' };
+  if (f.i === 4 ? d(EXIT) < 3.4 : d(DOWN) < 1.7) return { kind: 'down', f: f.i, text: f.i ? 'おりる' : 'でる' };
   const l = LAMPS.find((q) => q.f === f.i && d(q) < 1.9 && !t.lamps.includes(q.id)); if (l) return { kind: 'lamp', o: l, text: 'ともす' };
   const c = CHESTS.find((q) => q.f === f.i && d(q) < 1.9 && !t.chests.includes(q.id)); if (c) return { kind: 'chest', o: c, text: 'あける' };
   if (f.i === 2) { const v = LEVERS.find((q) => d(q) < 1.6); if (v) return { kind: 'lever', o: v, text: 'まわす' }; }
@@ -90,4 +90,4 @@ export function reach(s, p) {
   return null;
 }
 // 地図の星: つぎに行く所
-export function aim(s, p) { const f = floorAt(p.x, p.z).i; if (f === 4) return at(4, 0, -3.4); const l = f < 3 && LAMPS.find((q) => q.f === f && !fix(s).lamps.includes(q.id)); return l ? at(f, l.x, l.z) : at(f, UP.x, UP.z); }
+export function aim(s, p) { const f = floorAt(p.x, p.z).i; if (f === 4) return s.quest.nushi.step === 2 ? at(4, EXIT.x, EXIT.z) : at(4, 0, -3.4); const l = f < 3 && LAMPS.find((q) => q.f === f && !fix(s).lamps.includes(q.id)); return l ? at(f, l.x, l.z) : at(f, UP.x, UP.z); }
