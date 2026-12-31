@@ -44,6 +44,25 @@ export function bendable(m, u, normal = true) {
   };
   m.customProgramCacheKey = () => key; return m;
 }
+// 体の動き。腕（体から離れた所）をふり、胴をねじる・おじぎ・横へしならせる。骨のない模型を、なめらかに曲げる
+// a=(腕のはじまり, ぼかし, 下, 上) q=(肩の高さ, 体の高さ, 右ふり, 左ふり) o=(右上げ, 左上げ, ねじり, おじぎ) v=(横しなり, 前のび, 腕のうしろのはし)
+const WARP = `uniform vec4 wA, wQ, wO, wV;
+mat2 wR(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+void warp(inout vec3 p, inout vec3 n) {
+  if (wA.x > 0.) { float r = step(p.x, 0.), w = smoothstep(wA.x - wA.y, wA.x + wA.y, abs(p.x)) * smoothstep(wA.z - .08, wA.z + .08, p.y) * (1. - smoothstep(wA.w - .08, wA.w + .08, p.y)) * smoothstep(wV.z - .07, wV.z + .07, p.z); vec2 c = vec2((1. - 2. * r) * (wA.x - wA.y), wQ.x);
+    mat2 lift = wR(w * mix(wO.y, -wO.x, r)), swing = wR(-w * mix(wQ.w, wQ.z, r)); p.xy = lift * (p.xy - c) + c; n.xy = lift * n.xy; p.yz = swing * (p.yz - vec2(c.y, 0.)) + vec2(c.y, 0.); n.yz = swing * n.yz; }
+  float k = clamp(p.y / wQ.y, 0., 1.3); k = k * k * (3. - 2. * min(k, 1.)); p.z += wV.y * smoothstep(0., .5, p.z);
+  mat2 t = wR(-wO.z * k), b = wR(wO.w * k * .8), s = wR(-wV.x * k); p.xz = t * p.xz; n.xz = t * n.xz; p.yz = b * p.yz; n.yz = b * n.yz; p.xy = s * p.xy; n.xy = s * n.xy;
+}`;
+export function warpable(m, u, wing = false) {
+  const before = m.onBeforeCompile, key = m.customProgramCacheKey(), at = wing ? 'bendP(position)' : 'position';
+  m.onBeforeCompile = (s, r) => {
+    before?.call(m, s, r); Object.assign(s.uniforms, { wA: u.a, wQ: u.q, wO: u.o, wV: u.v });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + WARP).replace('#include <defaultnormal_vertex>', `{ vec3 wp = ${at}; warp(wp, objectNormal); }\n#include <defaultnormal_vertex>`)
+      .replace('#include <project_vertex>', '{ vec3 wn = vec3(0.0); warp(transformed, wn); }\n#include <project_vertex>').replace(/vec3 ln = ([^;]+);/, `vec3 ln = $1; { vec3 wq = ${at}; warp(wq, ln); }`);
+  };
+  m.customProgramCacheKey = () => 'warp' + (wing ? 'w' : '') + m.type + key; return m;
+}
 export function outlineMaterial(px = 2, { color = INK, skinned = false, instanced = false, own = false } = {}) {
   const key = [px, color, skinned, instanced].join();
   if (!own && cache.has(key)) return cache.get(key);

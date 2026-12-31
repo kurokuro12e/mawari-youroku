@@ -1,0 +1,23 @@
+// 攻撃と必殺技の確認。決まる瞬間に効き目が出るか、動きのあと元の場所へもどるかを確かめ、連続で撮る。node tools/waza.mjs 出力 倍率 妖,妖,妖[:段階] [幅 高さ]（倍率 0 は確かめるだけ、ほかは撮るだけ）
+import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
+const { chromium } = createRequire(import.meta.url)('playwright'), [out, sc = 1, who = 'tenshou,quadra,houou', w = 390, h = 844] = process.argv.slice(2), port = 9400 + (process.pid % 500);
+const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await br.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: Math.max(1, Math.abs(+sc)) }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => /THREE.*(error|Shader)/i.test(m.text()) && errs.push(m.text().slice(0, 500))); p.setDefaultTimeout(40000);
+const G = (f, a) => p.evaluate(f, a), [ids, form = 0] = who.split(':'), team = ids.split(',');
+await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices'))); await begin(p); await G(() => game.foes.calm(1e9));
+await G(([o, f]) => { const s = game.s; s.party.order = [...o, null, null, null, null, null, null].slice(0, 6); s.party.hp = Object.fromEntries(o.map((k) => [k, 1])); s.party.form = Object.fromEntries(o.map((k) => [k, f])); game.setLv([14, 28, 40][f]); s.partner = o[0]; s.wins = 3; game.fight({ d: { foes: ['kakiguma'] }, p: {}, y: { obj: {} } }, false); }, [team, +form]);
+await p.waitForFunction(() => game.mode === 'battle' && game.view.b); await G(() => { const b = game.view.b; b.foes.forEach((f) => { f.hp = f.max = 1e9; f.big = 1e9; f.cd = 1e9; }); }); await p.waitForFunction(() => game.view.time > 2.2);
+if (+sc === 0) for (let n = 0; n < team.length; n++) {
+  const r = await G(async (n) => {
+    const v = game.view, b = v.b, y = v.body(n), log = { max: 0 }, raf = () => new Promise((r) => requestAnimationFrame(r)); for (let k = 0; k < 6 && !b.isFront(b.allies[n]); k++) { b.rotate(1); await raf(); } for (let k = 0; k < 30; k++) await raf();
+    b.allies.forEach((a) => { a.gauge = 0; if (!a.empty) a.hp = a.max * 0.6; }); b.allies[n].gauge = 100; v.quiz(b.allies[n]); const pad = document.querySelector('#quiz .pad'); while (!y.mo || y.mo.kind !== 'waza') { pad.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); await raf(); }
+    window.shots = []; const ev = b.ev, push = ev.push; let hitAt = null; ev.push = function (...a) { if (a[0].type === 'waza') hitAt = y.mo ? y.mo.t : -1; return push.apply(this, a); }; const cv = document.querySelector('canvas');
+    while (y.mo?.kind === 'waza') { log.max = Math.max(log.max, Math.hypot(y.body.position.x, y.body.position.y, y.body.position.z)); await raf(); if (window.want && y.mo) await window.snap(y.mo.t); } ev.push = push; for (let k = 0; k < 3; k++) await raf(); log.hitAt = hitAt; log.name = b.allies[n].u.waza.name; log.rest = y.mo?.kind === 'attack' ? 0 : Math.hypot(y.body.position.x, y.body.position.z); return log;
+  }, n).catch((e) => ({ err: e.message }));
+  ok(!r.err && r.hitAt >= 0.78 && r.hitAt < 1.0, `${team[n]}「${r.name}」: 動きの決まる瞬間に効き目が出る（${r.err || r.hitAt?.toFixed(2)}秒）`); ok(r.max > 0.25 && r.rest < 0.2, `${team[n]}: 大きく動き、元の場所へもどる（${r.max?.toFixed(2)}・${r.rest?.toFixed(2)}）`);
+}
+if (+sc) for (let n = 0; n < team.length; n++) for (const [i, t] of [0.3, 0.62, 0.84, 0.95].entries()) {   // 撮る: 時間を止めて、その瞬間の姿を写す
+  await G(async ([n, t]) => { const v = game.view, b = v.b, y = v.body(n), raf = () => new Promise((r) => requestAnimationFrame(r)); v.tick = v.constructor.prototype.tick; while (y.mo) await raf(); for (let k = 0; k < 6 && b.at(1) !== b.allies[n]; k++) { b.rotate(1); await raf(); } for (let k = 0; k < 25; k++) await raf(); const a = b.allies[n]; a.gauge = 100; b.begin(n); v.caster = n; v.cutin(a, a.u.waza.name); v.aimAt(n); y.waza(); v.bang = () => { v.bang = null; b.waza(n, 1); }; const c = document.getElementById('cutin').getAnimations()[0]; c?.pause(); while (y.mo && y.mo.t < t) { v.tick(1 / 40); if (c) c.currentTime = Math.min(779, y.mo ? y.mo.t * 1000 : 779); } await raf(); v.tick = () => {}; }, [n, t]);
+  await p.waitForTimeout(150); await p.screenshot({ path: `${out}/waza-${team[n]}${+form ? +form + 1 : ''}-${i}.png`, clip: { x: 0, y: 0, width: +w, height: Math.round(+h * 0.56) } }); await G(() => { const v = game.view; v.tick = v.constructor.prototype.tick; });
+}
+ok(!errs.length, 'エラーなし ' + errs.slice(0, 2)); await br.close(); await srv.close();

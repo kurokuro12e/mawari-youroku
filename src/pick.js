@@ -75,5 +75,7 @@ export class Show {
     this.t += dt; this.pop = Math.min(1, this.pop + dt * 5); const k = 1 - (1 - this.pop) ** 3;
     y.obj.rotation.y = Math.sin(this.t * 0.7) * 0.42 - 0.12; y.update(dt); this.root.scale.setScalar(0.86 + 0.14 * k);
   }
-  close() { Object.values(this.list).forEach((y) => y.sleep()); this.st.scene.remove(this.root); this.hid.forEach((o) => { o.visible = true; }); }
+  // ふれると、攻撃と必殺技をかわるがわる見せる
+  act() { const y = this.list[this.id]; if (!y || y.mo || this.evo) return null; y.goal.set(0, 0, 0.35); const k = (this.turnNo = !this.turnNo) ? 'attack' : 'waza'; y.play(k); return k; }
+  close() { Object.values(this.list).forEach((y) => { y.mo = null; y.sleep(); }); this.st.scene.remove(this.root); this.hid.forEach((o) => { o.visible = true; }); }
 }
