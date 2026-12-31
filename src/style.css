@@ -449,8 +449,8 @@ body.opening .choices p{-webkit-text-stroke:6px var(--ink);paint-order:stroke fi
 .num.miss{color:#c9d6ea;font-size:19px}
 
 /* ボスの体力は、画面の左に縦に置く。上はボスの姿のために空けておく */
-#foecards .foe.boss{left:7px;top:max(7px,env(safe-area-inset-top));width:34px;height:54%;min-height:0;padding:36px 0 0;background:none!important;border:0;display:flex;gap:2px;align-items:flex-start;overflow:visible}
+#foecards .foe.boss{left:7px;top:max(7px,env(safe-area-inset-top));width:46px;height:54%;min-height:0;padding:36px 0 0;background:none!important;border:0;display:flex;gap:2px;align-items:flex-start;overflow:visible}
 #foecards .foe.boss .rank{left:0;top:0}.foe.boss>i{flex:none;order:-1;position:relative;margin-left:9px;width:16px;min-width:0;height:100%;border-radius:9px}.foe.boss>i u{position:absolute;left:0;right:0;bottom:0;width:100%;transition:height .2s}
-.foe.boss>b{writing-mode:vertical-rl;font-size:12px;line-height:1.2;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;padding-top:3px;white-space:nowrap}.foe.boss .lvb{margin:5px 0 0;text-combine-upright:all}.foe.boss .lvb b{display:inline;font-size:13px}.foe.boss .gtag{margin:5px 0 0;padding:5px 0;-webkit-text-stroke:0;display:inline-block}
+.foe.boss>b{min-width:19px;writing-mode:vertical-rl;font-size:12px;line-height:1.2;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;padding-top:3px;white-space:nowrap}.foe.boss .lvb{margin:5px 0 0;text-combine-upright:all}.foe.boss .lvb b{display:inline;font-size:13px}.foe.boss .gtag{margin:5px 0 0;padding:5px 0;-webkit-text-stroke:0;display:inline-block}
 .big #warn{left:52px}.big #pals{left:auto;right:6px;top:74px}
 .ptag{min-width:76px;padding:2px 4px 4px}.ptag.hot{background:#ffb0a0;opacity:1;animation:hot .5s ease-in-out infinite alternate}.ptag.hot.on{background:var(--gold)}.ptag.hot small{color:#c62f3e}.ptag.hot u{background:var(--red)}@keyframes hot{to{box-shadow:0 0 0 5px #ff5a3cb0}}
