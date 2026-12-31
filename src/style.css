@@ -401,4 +401,4 @@ body.opening .choices p{-webkit-text-stroke:6px var(--ink);paint-order:stroke fi
 @media (prefers-reduced-motion:reduce){.zcard.none.lord{animation:none}}
 .zlist{grid-template-columns:repeat(2,minmax(0,1fr))}.zcard.none.legend span{width:42px;height:42px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 88%,#fff),color-mix(in srgb,var(--c) 45%,#1c1a40) 82%)}
 .zcard.none.legend{gap:6px}.zcard.none.legend small{white-space:normal;line-height:1.2;padding-right:14px;display:block}
-.zcard.none.lord small{white-space:nowrap;padding-right:0}
+.zcard.none.lord small{padding-right:18px}.zcard.none.lord small span{all:unset;white-space:nowrap}
