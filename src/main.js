@@ -253,7 +253,7 @@ async function rivalTalk() {
   await readOut(free ? [[name, 'また、勝負する？ こんどこそ、負けないからね！']] : St.intro(s, q)); if (!free) s.story.met = q.id; ui.sheet();
   const go = R.teamSize(s) && await ui.choose(`${name}との勝負（めやす レベル${lv}）`, [['勝負する！', true, true], ['したくしてくる', false]]); ui.closeSheet(); rival.play('idle');
   if (!go) { await ui.say(name, 'じゃあ、待ってる。にげたら、ゆるさないよ！'); rival.busy = false; unlead(); save(); return; }
-  rival.busy = false; unlead(); save(true); const r = await fight({ d: { kind: m.foes[0], foes: m.foes, lv, rival: name, song: ['r5', 'r6', 'r7', 'free'].includes(m.id) ? 'boss' : 'battle' }, p: { ...hero.p }, y: { obj: {} } }, false);
+  rival.busy = false; unlead(); save(true); const r = await fight({ d: { kind: m.foes[0], foes: m.foes, lv, rival: name, song: ['r5', 'r6', 'r7', 'r8', 'free'].includes(m.id) ? 'boss' : 'battle' }, p: { ...hero.p }, y: { obj: {} } }, false);
   if (r === 'lose') s.story.lost++; if (r !== 'win') return;
   if (!free) { await tell(q, q.win, rival); return; } lead(); focus = rival; s.gold += lv * 15; await ui.say(name, 'くうっ、やっぱり強い！ ……でも、たのしかった！'); await ui.say('', `${lv * 15}ゴールドをもらった！`); unlead(); refresh(); save(true);
 }
@@ -319,7 +319,7 @@ async function sideTalk(t, n) {
 // 歩いている間、つぎの場面を見はる
 function story(dt) {
   if ((storyT += dt) < 0.25) return false; storyT = 0; if (!s.partner) return false; if (St.settle(s)) { refresh(); save(true); }
-  const n = St.chapter(s), q = St.current(s); if (n !== chapNow) { const fresh = s.story.card !== n; chapNow = n; s.story.card = n; if (fresh && n <= St.LASTCH) { ui.chapterCard(St.chapterName(n), St.CHAPTERS[n - 1].title); sfx('quest'); } seat(); badge(); }
+  const n = St.chapter(s), q = St.current(s); if (n !== chapNow) { const fresh = s.story.card !== n; chapNow = n; s.story.card = n; if (fresh) { ui.chapterCard(St.chapterName(n), St.CHAPTERS[n - 1].title); sfx('quest'); } seat(); badge(); }
   if (sideStory()) return true;
   if (!q) return false; const d = q.x === undefined ? 99 : Math.hypot(q.x - hero.p.x, q.z - hero.p.z);
   if (q.kind === 'auto' && q.ok(s)) { tell(q, q.lines); return true; }

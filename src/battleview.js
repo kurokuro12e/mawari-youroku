@@ -51,6 +51,11 @@ const LOOK = {
 };
 const PEAK = { enten: ['hot', 0xffb02a], touten: ['ice', 0x9fe4ff], kouten: ['earth', 0xffd23a] };     // 特別な姿の、演出の色
 // 前衛の大きさ。体の高さと幅から決め、SやSSの大きな姿でも、敵や顔をかくさない
+// 敵の名札が かさならないよう、左から順に すきまをあけ、画面の中に おさめる
+export function apart(l, width, gap = 4, edge = 6) {
+  l.sort((a, b) => a.x - b.x); let x = edge; for (const q of l) { q.x = Math.max(q.x, x + q.h); x = q.x + q.h + gap; }
+  x = width - edge; for (const q of [...l].reverse()) { q.x = Math.min(q.x, x - q.h); x = q.x - q.h - gap; } return l;
+}
 export function fit(id, form, rank) { const e = extent(faceKey(id, form)), big = ['A', 'S', 'SS'].includes(rank); return e ? Math.min((rank === 'SS' ? 1.34 : big ? 1.06 : 0.78) / e.h, (rank === 'SS' ? 0.80 : big ? 0.64 : 0.48) / e.w, 0.95) : 0.5; }
 const tone = new THREE.Color();
 export class Stage {
@@ -540,7 +545,8 @@ export class BattleView {
     const pt = $('point'); pt.hidden = w?.slot === undefined; if (w?.slot !== undefined) { const t = ang(w.slot); pt.style.transform = `translate(${this.cx + Math.cos(t) * this.R}px,${this.cy + Math.sin(t) * this.R}px)`; }
     [...$('fronts').children].forEach((d, k) => { const a = b.at(k); cls(d, 'none', !!a.empty); if (a.empty) return; const q = this.sel?.info(a).name || ''; if (d.children[2].textContent !== q) d.children[2].textContent = q; if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.peak > 0 ? a.u.name.split('・')[0] : a.u.name; cls(d, 'peak', a.peak > 0); d.children[3].replaceChildren('Lv', el('b', '', String(lvOf(this.s, a.id)))); cls(d.children[0], 'long', a.u.name.length > 7); d.lastChild.innerHTML = rankSvg(a.u.rank); d.style.setProperty('--key', KEYS[a.id].color); } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
     const r = this.hud.getBoundingClientRect(), v = new THREE.Vector3();
-    [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0; if (d.hidden) return; v.copy(this.fspot(i, Math.max(1.16, (st.foes[i].high ??= extent(modelKey(f.id))?.h || 1) + 0.10))).project(st.cam); if (!f.f.boss && !f.f.lord) d.style.transform = `translate(${Math.min(r.width - 8 - (d.halfW ||= d.offsetWidth / 2), Math.max(8 + d.halfW, (v.x + 1) / 2 * r.width))}px,${Math.max(122, (1 - v.y) / 2 * r.height)}px) translate(-50%,-100%)`; d.children[1].firstChild.style[f.f.boss || f.f.lord ? 'height' : 'width'] = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
+    const plates = []; $('foecards').classList.toggle('three', b.foes.length > 2 && !b.foes.some((f) => f.f.boss || f.f.lord)); [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0; if (d.hidden) return; v.copy(this.fspot(i, Math.max(1.16, (st.foes[i].high ??= extent(modelKey(f.id))?.h || 1) + 0.10))).project(st.cam); if (!f.f.boss && !f.f.lord) plates.push({ d, h: d.halfW ||= d.offsetWidth / 2, x: (v.x + 1) / 2 * r.width, y: Math.max(122, (1 - v.y) / 2 * r.height) }); d.children[1].firstChild.style[f.f.boss || f.f.lord ? 'height' : 'width'] = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
+    apart(plates, r.width); for (const q of plates) q.d.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,-100%)`;
     
     $('bWaza').classList.toggle('glow', b.allies.some((a) => b.can(a.i))); $('bSeal').classList.toggle('glow', b.allies.some((a) => b.sealed(a.i)));
     st.kick = Math.max(0, st.kick - dt * 3); const k = st.kick * 0.09;

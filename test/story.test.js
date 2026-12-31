@@ -3,9 +3,9 @@ import * as St from '../src/story.js'; import * as Side from '../src/side.js'; i
 const start = () => { const s = R.newState(); s.name = 'ユウ'; R.chooseStarter(s, 'chochiko'); St.settle(s); return s; };
 const after = (last, lv = 20) => { const s = start(); s.quest.orbs.step = 2; s.quest.nushi.step = 2; s.story = { last, won: 3, lost: 0 }; R.setLv(s, lv); return s; };
 const win = (s, id, r = 0) => R.finishBattle(s, { result: 'win', allies: [], foes: [id], token: {} }, () => r).friend;
-test('物語: はじめから さいごまで、行き止まりなく進む。章は7つ、ライバルとは7回たたかう', () => {
+test('物語: はじめから さいごまで、行き止まりなく進む。章は7つと、そのあと。ライバルとは8回たたかう', () => {
   const s = start(), seen = [], rivals = []; let guard = 0;
-  while (!St.cleared(s) && guard++ < 200) {
+  while (!St.over(s) && guard++ < 200) {
     const q = St.current(s); if (seen.at(-1) !== q.ch) seen.push(q.ch); assert.ok(St.goal(s) || q.ch === 1 || ['auto', 'wake'].includes(q.kind), q.id);
     if (q.kind === 'when') { const was = q.id;
       if (q.id === 'c1-a') { s.quest.orbs.step = 1; s.quest.orbs.got.push('hana'); } else if (q.id === 'c1-b') { s.quest.orbs.step = 2; s.quest.nushi.step = 1; } else if (q.id === 'c1-c') s.quest.nushi.step = 2;
@@ -16,7 +16,7 @@ test('物語: はじめから さいごまで、行き止まりなく進む。�
     if (q.who) assert.ok(NPCS.some((n) => n.id === q.who)); assert.ok(St.finish(s, q.id).ok); assert.ok(!St.finish(s, q.id).ok);
   }
   assert.ok(LEGENDS.every((l) => [l.id, ...l.need].every((k) => !(k in s.party.hp))), '本編は、レジェンドもランクAも いなくても終わる');
-  assert.ok(St.cleared(s)); assert.deepEqual(seen, [1, 2, 3, 4, 5, 6, 7]); assert.equal(rivals.length, 7); assert.equal(St.wins(s), 7); assert.equal(St.recap(s).length, 7); assert.equal(St.chapter(decode(encode(s))), 8);
+  assert.ok(St.cleared(s)); assert.deepEqual(seen, [1, 2, 3, 4, 5, 6, 7, 8]); assert.equal(rivals.length, 8); assert.equal(St.wins(s), 8); assert.equal(St.recap(s).length, 8); assert.equal(St.chapter(decode(encode(s))), 8);
   rivals.reduce((a, q) => { assert.ok(q.lv > a, 'だんだん強くなる'); return q.lv; }, 0);
 });
 test('ライバル: 相手は えらばなかったほう。せりふに、しるしが残らない。相棒3体は連れていない', () => {
@@ -53,10 +53,15 @@ test('寄り道: 前からの記録で、もう めざめた遺跡・仲間の�
   const h = after('c6-end', 40); for (const k of [...LEGENDS[2].need, 'quadra']) R.join(h, k, 14); Side.fix(h, (id) => St.woke(h, id)); assert.deepEqual(R.risen(h), ['quadra']); Side.start(h, 'quadra'); const kinds = []; for (let d; (d = Side.due(h));) { kinds.push(d.kind); Side.finish(h, d); } assert.deepEqual(kinds, ['each', 'each', 'each', 'each', 'after', 'end']);
 });
 test('ライバルの強さ: 隊に合わせて、決まった はばの中で追いついてくる', () => { const q = St.STEPS.find((o) => o.id === 'r4'), s = after('c3-a', 1); assert.equal(St.levelOf(s, q), q.lv); R.setLv(s, 60); assert.equal(St.levelOf(s, q), q.lv + q.room); assert.ok(St.again(s).lv >= 60); });
-test('第六章の あいだだけ、里の人は 主人公をわすれる', () => { assert.ok(!St.forgot(after('c5-end'))); const s = after('c6-a'); assert.ok(St.forgot(s)); for (const n of NPCS) assert.ok(St.chat(s, n.id)); const e = after('c6-end'); assert.ok(!St.forgot(e)); for (const n of NPCS) for (const c of ['c1-end', 'c2-end', 'c3-end', 'c4-end', 'c6-end']) assert.ok(St.chat(after(c), n.id)[0].length < 64); assert.ok(UNITS); });
+test('第六章の あいだだけ、里の人は 主人公をわすれる', () => { assert.ok(!St.forgot(after('c5-end'))); const s = after('c6-a'); assert.ok(St.forgot(s)); for (const n of NPCS) assert.ok(St.chat(s, n.id)); const e = after('c6-end'); assert.ok(!St.forgot(e)); for (const n of NPCS) for (const c of ['c1-end', 'c2-end', 'c3-end', 'c4-end', 'c6-end', 'e-end']) assert.ok(St.chat(after(c), n.id)[0].length < 64); assert.ok(UNITS); });
 test('絵巻: 絵は ぜんぶ描ける。めくる番号は せりふの中にあり、同じ場面の中で だんだん進む', () => {
   const used = new Set(); for (const q of St.STEPS.filter((q) => q.maki)) { let at = -1; for (const [i, k] of q.maki) { assert.ok(i > at && i < q.lines.length, q.id); at = i; assert.ok(pictures.includes(k), k); used.add(k); } }
   for (const t of Side.TALES) for (const [m, l] of [[t.maki, t.start], [t.past, t.gather]]) for (const [i, k] of m) { assert.ok(i < l.length); used.add(k); }
   assert.deepEqual([...used].sort(), [...pictures].sort()); for (const k of pictures) assert.ok(!/undefined|NaN|\[object/.test(draw(k)), k);
 });
 test('野の妖の印は、ひとつも重ならない', async () => { const { SPAWNS } = await import('../src/data.js'), ids = SPAWNS.map((d) => d.id); assert.deepEqual(ids.filter((k, i) => ids.indexOf(k) !== i), []); });
+test('そのあとの物語: 本編をおえた記録から始まる。その間も、ライバルは広場にいて、季節の主にも会える', () => {
+  const s = after('c6-end', 40); assert.ok(St.cleared(s) && !St.over(s)); assert.equal(St.chapter(s), 8); assert.equal(St.current(s).id, 'e-a'); assert.deepEqual(St.stand(s), { ...St.HOME, step: null }); assert.ok(St.opens(s, 'enten')); assert.equal(St.why(s, 'enten'), null);
+  for (const q of St.STEPS.filter((q) => q.ch === 8)) { assert.equal(St.current(s).id, q.id); const at = St.stand(s); assert.ok(at); assert.equal(at.step, q.kind === 'rival' ? q : null); const g = s.gold; St.finish(s, q.id); assert.equal(s.gold, g + (q.gold || 0)); St.finish(s, q.id); assert.equal(s.gold, g + (q.gold || 0), 'ごほうびは一度だけ'); }
+  assert.ok(St.over(s)); assert.equal(St.current(s), null); assert.match(St.goal(s), /勝負/); assert.equal(St.stand(s).step, null);
+});

@@ -1,4 +1,4 @@
-// 物語とライバルの確認。node tools/story.mjs 出力 幅 高さ 倍率 部分（pick rival gate chapter maki1〜maki4 forget roof end）
+// 物語とライバルの確認。node tools/story.mjs 出力 幅 高さ 倍率 部分（pick rival gate chapter maki1〜maki4 forget roof end after1 after2）
 import { createRequire } from 'node:module';
 import { preview } from 'vite';
 import { mkdirSync } from 'node:fs';
@@ -62,5 +62,19 @@ if (part === 'roof') {
 if (part === 'end') {
   await begin(p, 'chochiko', null); await at('r7', 34, 0, 9); await G(() => game.openTower()); await G(() => game.climb({ ...game.tower.at(4, 0, 6), rot: Math.PI })); await idle(700); await G(() => { const q = game.story.current(game.s); game.go(q.x, q.z + 3, Math.PI); }); await idle(500); ok(await until(chosen), 'ワスレとの対面'); await btn('行く！').click(); await until(() => game.mode === 'battle' && !!game.view.b); await idle(1500); await shot('last-fight'); await fightWin(); await past(); ok(await until(ended), '終章の幕'); await idle(1500); await shot('last-end'); await p.locator('#chapend').click(); await until(walking);
   ok(await G(() => game.story.cleared(game.s) && game.story.chapter(game.s) === 8), '物語をおえた'); await G(() => game.go(0.6, 9.6, Math.PI)); await idle(900); await shot('after'); await G(() => game.go(1.8, 8.6, Math.PI)); await idle(400); await p.locator('#act').click(); ok(await until(chosen), 'おえたあとも、ライバルと戦える');
+}
+// そのあとの物語を、画面をさわって はじめから おわりまで
+if (/^after[12]$/.test(part)) {
+  await begin(p, 'chochiko', null); const first = part === 'after1'; await at(first ? 'c6-end' : 'e-d', 38, 0, 9); if (!first) await G(() => { for (const l of game.legends) game.s.side[l.id] = { n: 7, told: [...l.need] }; }); await idle(900); if (first) await shot('after-card'); if (first) ok(/そのあとの物語/.test(await p.locator('#chapcard').innerText()), 'そのあとの物語の はじまり');
+  const meet = async (id) => { await G((id) => { const n = game.npcs.find((n) => n.d.id === id).obj.position; game.go(n.x + 0.5, n.z + 1.4, Math.PI); }, id); await idle(500); await p.locator('#act').click(); };
+  for (let n = 0; n < 12; n++) {
+    const q = await G(() => { const q = game.story.current(game.s); return q && { id: q.id, kind: q.kind, who: q.who, x: q.x, z: q.z, goal: game.story.goal(game.s) }; }); if (!q) break;
+    if (first && q.kind === 'rival') break; if (q.goal && q.id !== 'e-a') ok((await p.locator('#goal').innerText()).includes(q.goal), `${q.id} 目的が読める`); await shot(q.id + '-goal');
+    if (q.kind === 'talk') await meet(q.who); if (q.kind === 'go') await G(([x, z]) => game.go(x, z + 1, 0), [q.x, q.z]);
+    if (q.kind === 'rival') { await G(([x, z]) => game.go(x, z + 2.4, Math.PI), [q.x, q.z]); ok(await until(chosen), `${q.id} 勝負の前にたしかめる`); await btn('勝負する！').click(); await fightWin(); await past(); }
+    await idle(700); await shot(q.id); ok(await until((id) => game.s.story.last === id, q.id), `${q.id} 進んだ`); if (q.id === 'e-end') { ok(await until(ended), 'おしまいの幕'); await idle(900); await shot('after-end'); await p.locator('#chapend').click(); } await until(walking);
+  }
+  if (!first) { ok(await G(() => game.story.over(game.s) && game.s.story.won === 4), 'さいごまで進んだ'); await meet('mio'); await idle(500); await shot('after-mio'); ok(await until(walking), '里の人と話せる'); ok(said.some((t) => /きょうそう/.test(t)), 'おわったあとの、ひとこと');
+  await G(() => game.go(1.8, 8.6, Math.PI)); await idle(400); await p.locator('#act').click(); ok(await until(chosen), 'おえたあとも、ライバルと戦える'); }
 }
 ok(!errs.length, 'エラーなし ' + errs.slice(0, 3).join(' / ')); await br.close(); server.httpServer.close(); process.exit();
