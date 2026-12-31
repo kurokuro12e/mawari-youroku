@@ -39,7 +39,7 @@ if (part === '1') {
     const n = await G((k) => game.legends.find((q) => q.id === k).need, id); if (id === 'houou') await G(() => game.openIsle()); await G(() => { game.foes.calm(0); }); await team([...n, ...SIX].slice(0, 6), lv); await G((n) => { for (const k of n) game.s.party.hp[k] = 1; }, n); await idle(200);
     await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.lord); game.foes.waiting = [k]; f.calm = 0; game.fight(f, false); }, id); for (let i = 0; i < 300 && await G(() => game.mode !== 'battle'); i++) { await tap(); await idle(70); }
     await p.waitForFunction(() => game.view.time > 2.6 && game.view.st.foes[0].body); await shot('ruin-' + id); ok(await G((k) => game.stage.arena.theme === { tenshou: 'sky', houou: 'sun', quadra: 'gear' }[k] && !(k in game.s.party.hp), id), `${id}: その場の遺跡で戦いになる。勝つまでは仲間ではない`); console.log('   描画', await G(() => game.renderer.info.render.triangles), '三角形');
-    await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e7, b.allies[0], true); }); for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(70); } ok(await G((k) => k in game.s.party.hp, id), `${id}: 勝つと仲間になる`);
+    await G(() => { const b = game.view.b; game.setLv(40); for (const k in game.s.party.hp) game.s.party.form[k] = game.units[k].evo?.length || 0; b.hit(b.foes[0], 1e7, b.allies[0], true); }); for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(70); } ok(await G((k) => k in game.s.party.hp, id), `${id}: 勝つと仲間になる`);
   };
   const m = { tenshou: 15, houou: 20, quadra: 30 }, id = part; await lord(id, m[id]);
 }

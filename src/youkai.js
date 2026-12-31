@@ -15,7 +15,7 @@ const base = {}, rigs = {}, tmp = new THREE.Vector3(), turnQ = new THREE.Quatern
 let fetcher = null;
 export const faceKey = (id, form = 0) => (form ? id + (form + 1) : id);   // 姿の名前（顔の絵とモデルのファイル名）
 export const modelKey = (id, form = 0) => faceKey(id, form);
-export const allKeys = () => [...new Set(Object.keys(UNITS).flatMap((id) => [0, ...(UNITS[id].evo || []).map((_, i) => i + 1)].map((f) => modelKey(id, f)))), 'kazenushi'];
+export const allKeys = () => [...new Set(Object.keys(UNITS).flatMap((id) => [0, ...(UNITS[id].evo || []).map((_, i) => i + 1)].map((f) => modelKey(id, f)))), 'kazenushi', 'wasure'];
 export function setFetcher(f) { fetcher = f; }                 // f(ファイル名) → gltf。読めなければ失敗を投げる
 export const missing = (keys) => keys.filter((k) => lost.has(k));
 export const loaded = () => Object.keys(jobs).filter((k) => jobs[k].done);

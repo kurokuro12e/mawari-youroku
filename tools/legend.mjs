@@ -1,5 +1,5 @@
 // レジェンド3体との出会い・勝利・大将の解放を通しで確かめ、撮る。node tools/legend.mjs 出力先 [倍率] [組 1か2か3]（同時に走らせられる）
-import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
+import { begin, sleepy, woken } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out = 'docs/screenshots', sc = 1, part = 1] = process.argv.slice(2), port = 5960 + +part;
 const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await br.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: +sc }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(40000);
@@ -11,7 +11,7 @@ await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.
 const team = (order, form, lv) => G(([o, f, l]) => { const s = game.s; s.party.order = o; s.party.hp = Object.fromEntries(o.filter(Boolean).map((k) => [k, 1])); game.setLv(l); s.party.form = f; s.partner = o.find(Boolean); s.wins = 3; }, [order, form, lv]);
 const spots = { gouga: [53, -120], suiryu: [65.4, 7], rengesou: [-34, -107.5] }, names = { gouga: '剛牙', suiryu: 'スイリュウ', rengesou: 'レンゲソウ' };
 if (+part !== 2) {                                              // 1: はじめの2体、3: 3体めと解放
-  const last = +part === 3; await team(['haniusa', 'chochiko', 'kasakura', ...(last ? ['gouga', 'suiryu', null] : [null, null, null])], { haniusa: 1, chochiko: 1, kasakura: 1 }, 16); let i = last ? 2 : 0;
+  const last = +part === 3; await team(['haniusa', 'chochiko', 'kasakura', ...(last ? ['gouga', 'suiryu', null] : [null, null, null])], { haniusa: 2, chochiko: 2, kasakura: 2 }, 40); let i = last ? 2 : 0;
   for (const [id, [x, z]] of Object.entries(spots).slice(last ? 2 : 0, last ? 3 : 2)) {
     await G(([x, z]) => { game.go(x + 1.2, z + 5.5, Math.PI); game.camState.yaw = 0.2; }, [x, z]); await p.waitForFunction((k) => game.foes.list.find((f) => f.d.kind === k && f.d.guard).y.body, id); await idle(900);
     ok(await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.guard), h = game.hero.obj.position; return f.y.obj.visible && Math.hypot(h.x - f.p.x, h.z - f.p.z) < 8; }, id), `${names[id]}が名所で待っている`); await shot('field-' + id);
@@ -19,11 +19,11 @@ if (+part !== 2) {                                              // 1: はじめ�
     for (let j = 0; j < 60 && !await p.getByRole('button', { name: /^(いどむ|いつもどおり)$/ }).isVisible(); j++) { await tap(); await idle(90); }
     if (!i) { await p.getByRole('button', { name: 'ひきかえす', exact: true }).click(); await p.waitForFunction(() => game.mode === 'walk'); ok(await G((k) => !(k in game.s.party.hp), id), 'ひきかえせる'); await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.guard); f.calm = 0; game.go(f.p.x, f.p.z + 1.8); }, id); for (let j = 0; j < 90 && !await p.getByRole('button', { name: /^(いどむ|いつもどおり)$/ }).isVisible(); j++) { await tap(); await idle(90); } }
     await p.getByRole('button', { name: /^(いどむ|いつもどおり)$/ }).click(); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 2.6 && game.view.st.foes[0].eye?.visible && game.view.st.foes[0].shake < 0.1 && !game.view.st.foes[0].mo); await shot('battle-' + id);
-    await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e6, b.allies.find((a) => !a.empty), true); }); ok(await until(/約束の証/), `${names[id]}と心が通うと、鍵をもらう`); i++;
+    if (last) await sleepy(p, 'tenshou'); await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e6, b.allies.find((a) => !a.empty), true); }); ok(await until(/約束の証/), `${names[id]}と心が通うと、鍵をもらう`); i++;
     if (i < 3) { await walk(); await idle(400); ok(await G((k) => !game.foes.list.find((q) => q.d.kind === k && q.d.guard).y.obj.visible, id), '勝ったあとは、しばらく名所からいなくなる'); ok(await G(() => !('tenshou' in game.s.party.hp)), `${i}体では、まだ解放されない`); }
   }
   if (last) {
-  ok(await until(/三本の鍵/), '3体そろうと、三本の鍵が鳴る'); await idle(700); await shot('unlock-1'); ok(await G(() => { const r = document.getElementById('top').getBoundingClientRect(); return document.body.classList.contains('cine') && r.height >= innerHeight - 1; }), 'めざめは全画面');
+  ok(await until(/三本の鍵/), '3体そろうと、三本の鍵が鳴る'); await woken(p, 'tenshou'); await idle(700); await shot('unlock-1'); ok(await G(() => { const r = document.getElementById('top').getBoundingClientRect(); return document.body.classList.contains('cine') && r.height >= innerHeight - 1; }), 'めざめは全画面');
   for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(80); } ok(await G((k) => game.foes.waiting.includes(k) && !(k in game.s.party.hp), 'tenshou'), '遺跡で待っている');
   await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.lord); f.calm = 0; game.go(f.p.x, f.p.z + 1.9); }, 'tenshou'); await p.waitForFunction(() => game.mode !== 'walk');
   for (let j = 0; j < 80 && await p.locator('#burst').isHidden(); j++) { await tap(); await idle(90); } await idle(1700); await shot('unlock-2'); for (let i = 0; i < 300 && await G(() => game.mode !== 'battle'); i++) { await tap(); await idle(80); } await p.waitForFunction(() => game.view.time > 1); await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e7, b.allies.find((a) => !a.empty), true); }); await until(/解放された/); await idle(1500); await shot('unlock-3');

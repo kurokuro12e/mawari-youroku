@@ -22,8 +22,9 @@ from tensei_build import tensei
 from houou_build import houou
 from kikai_build import hizan, hizuchi, itoguri, koga, quadra
 from goshiki_build import fubuki, raizuku, sagi, shamo, yata
+from wasure_build import wasure
 
-CAST = [chochiko, chochiko2, chochiko3, kasakura, kasakura2, kasakura3, haniusa, haniusa2, haniusa3, kazekomori, kazekomori2, denchi, denchi2, karebaku, karebaku2, dongurin, kozenigani, kakiguma, kakiguma2, kagitcho, gouga, suiryu, rengesou, tensei, shamo, sagi, raizuku, fubuki, yata, houou, hizan, koga, itoguri, hizuchi, quadra, kazenushi]
+CAST = [chochiko, chochiko2, chochiko3, kasakura, kasakura2, kasakura3, haniusa, haniusa2, haniusa3, kazekomori, kazekomori2, denchi, denchi2, karebaku, karebaku2, dongurin, kozenigani, kakiguma, kakiguma2, kagitcho, gouga, suiryu, rengesou, tensei, shamo, sagi, raizuku, fubuki, yata, houou, hizan, koga, itoguri, hizuchi, quadra, kazenushi, wasure]
 
 
 def seen(P, N, T):

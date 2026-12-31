@@ -169,15 +169,15 @@ export const LEGENDS = [{ group: '大地の三獣', yet: { gouga: 'グハハ、�
   meet: { hizan: 'キィィン！ この丘の風は、おれの刃で切りきざむ！', koga: 'グルルル……。だれだ。ここから先は、とおさん！', itoguri: 'カタ、カタ……。わたしの糸に、かかったわね。', hizuchi: 'ジジジ……。おう、近よると、やけどするぜ！', quadra: 'ギ、ギギ……。敵影、確認。斬ル……斬ル……！' } }];
 export const LEGEND = LEGENDS[0], legendOf = (id) => LEGENDS.find((l) => l.id === id || l.need.includes(id));
 export const FOES = {
-  shamo: { name: 'ホムラシャモ', rank: 'A', guard: true, lv: 9, hp: 1350, atk: 27, def: 3, spd: 0.9, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'slam', 'lock'], curse: 0 },
-  sagi: { name: 'シズクサギ', rank: 'A', guard: true, lv: 9, hp: 1350, atk: 23, def: 4, spd: 0.85, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'lock', 'fog'], curse: 0.15 },
-  raizuku: { name: 'ライズク', rank: 'A', guard: true, lv: 9, hp: 1550, atk: 25, def: 5, spd: 0.7, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'fog', 'lock'], curse: 0.05 },
-  fubuki: { name: 'フブキダカ', rank: 'A', guard: true, lv: 9, hp: 1250, atk: 24, def: 3, spd: 1.05, exp: 45, gold: 80, drop: ['kizu', 1], big: ['lock', 'slam', 'lock'], curse: 0 },
-  yata: { name: 'ヨイノヤタ', rank: 'A', guard: true, lv: 9, hp: 1350, atk: 24, def: 4, spd: 0.95, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'lock', 'slam'], curse: 0.2 },
-  hizan: { name: '飛斬', rank: 'A', guard: true, lv: 9, hp: 1250, atk: 25, def: 4, spd: 1.05, exp: 45, gold: 80, drop: ['kizu', 1], big: ['lock', 'slam', 'lock'], curse: 0 },
-  koga: { name: '鋼牙', rank: 'A', guard: true, lv: 9, hp: 1400, atk: 27, def: 5, spd: 0.85, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'lock', 'slam'], curse: 0 },
-  itoguri: { name: '糸繰', rank: 'A', guard: true, lv: 9, hp: 1350, atk: 23, def: 4, spd: 0.95, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'lock', 'fog'], curse: 0.2 },
-  hizuchi: { name: '火槌', rank: 'A', guard: true, lv: 9, hp: 1550, atk: 26, def: 6, spd: 0.7, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'fog', 'slam'], curse: 0 },
+  shamo: { name: 'ホムラシャモ', rank: 'A', guard: true, lv: 14, hp: 2000, atk: 38, def: 6, spd: 0.9, exp: 75, gold: 120, drop: ['kizu', 1], big: ['slam', 'slam', 'lock'], curse: 0 },
+  sagi: { name: 'シズクサギ', rank: 'A', guard: true, lv: 14, hp: 2000, atk: 32, def: 7, spd: 0.85, exp: 75, gold: 120, drop: ['kizu', 1], big: ['fog', 'lock', 'fog'], curse: 0.15 },
+  raizuku: { name: 'ライズク', rank: 'A', guard: true, lv: 14, hp: 2300, atk: 35, def: 8, spd: 0.7, exp: 75, gold: 120, drop: ['kizu', 1], big: ['slam', 'fog', 'lock'], curse: 0.05 },
+  fubuki: { name: 'フブキダカ', rank: 'A', guard: true, lv: 14, hp: 1900, atk: 34, def: 6, spd: 1.05, exp: 75, gold: 120, drop: ['kizu', 1], big: ['lock', 'slam', 'lock'], curse: 0 },
+  yata: { name: 'ヨイノヤタ', rank: 'A', guard: true, lv: 14, hp: 2000, atk: 34, def: 7, spd: 0.95, exp: 75, gold: 120, drop: ['kizu', 1], big: ['fog', 'lock', 'slam'], curse: 0.2 },
+  hizan: { name: '飛斬', rank: 'A', guard: true, lv: 21, hp: 3100, atk: 55, def: 12, spd: 1.05, exp: 130, gold: 180, drop: ['kizu', 1], big: ['lock', 'slam', 'lock'], curse: 0 },
+  koga: { name: '鋼牙', rank: 'A', guard: true, lv: 21, hp: 3500, atk: 59, def: 13, spd: 0.85, exp: 130, gold: 180, drop: ['kizu', 1], big: ['slam', 'lock', 'slam'], curse: 0 },
+  itoguri: { name: '糸繰', rank: 'A', guard: true, lv: 21, hp: 3400, atk: 51, def: 12, spd: 0.95, exp: 130, gold: 180, drop: ['kizu', 1], big: ['fog', 'lock', 'fog'], curse: 0.2 },
+  hizuchi: { name: '火槌', rank: 'A', guard: true, lv: 21, hp: 3900, atk: 57, def: 14, spd: 0.7, exp: 130, gold: 180, drop: ['kizu', 1], big: ['slam', 'fog', 'slam'], curse: 0 },
   // 遺跡で戦う大将。lv は、いどむ目安のレベル
   tenshou: { name: 'ゴクウテンセイ', rank: 'SS', guard: true, lord: true, lv: 15, hp: 2900, atk: 40, def: 8, spd: 1.1, exp: 160, gold: 200, drop: ['kizu', 1], big: ['slam', 'lock', 'slam', 'fog', 'lock'], curse: 0.05 },
   houou: { name: 'カグラホウオウ', rank: 'SS', guard: true, lord: true, lv: 20, hp: 4200, atk: 54, def: 11, spd: 1, exp: 240, gold: 300, drop: ['kizu', 1], big: ['fog', 'slam', 'lock', 'fog', 'slam'], curse: 0.12 },
@@ -193,7 +193,7 @@ export const FOES = {
   chochiko2: { of: 'chochiko', form: 1, name: 'バケチョウ', rank: 'B', hp: 250, atk: 12, def: 2, spd: 0.95, exp: 13, gold: 24, drop: ['kizu', 0.5], big: ['lock', 'fog', 'lock'], curse: 0.15 },
   haniusa2: { of: 'haniusa', form: 1, name: 'ドグウサ', rank: 'B', hp: 310, atk: 11, def: 4, spd: 0.68, exp: 13, gold: 24, drop: ['dango', 0.5], big: ['slam', 'lock', 'slam'], curse: 0 },
   kasakura2: { of: 'kasakura', form: 1, name: 'バケカサ', rank: 'B', hp: 255, atk: 11, def: 2, spd: 0.85, exp: 13, gold: 24, drop: ['kizu', 0.5], big: ['fog', 'slam', 'fog'], curse: 0.2 },
-  chochiko3: { of: 'chochiko', form: 2, name: 'ダイカエン', rank: 'S', hp: 300, atk: 13, def: 3, spd: 0.95, exp: 20, gold: 45, drop: ['kizu', 1], big: ['lock', 'slam', 'fog', 'lock'], curse: 0.15 },
+  chochiko3: { of: 'chochiko', form: 2, name: 'ダイカエン', rank: 'S', hp: 245, atk: 9.5, def: 2, spd: 0.95, exp: 20, gold: 45, drop: ['kizu', 1], big: ['lock', 'slam', 'fog', 'lock'], curse: 0.15 },
   haniusa3: { of: 'haniusa', form: 2, name: 'シンツチオウ', rank: 'S', hp: 370, atk: 12, def: 5, spd: 0.72, exp: 20, gold: 45, drop: ['dango', 1], big: ['slam', 'lock', 'slam', 'fog'], curse: 0 },
   kasakura3: { of: 'kasakura', form: 2, name: 'アマノカイオウ', rank: 'S', hp: 310, atk: 12, def: 3, spd: 0.88, exp: 20, gold: 45, drop: ['kizu', 1], big: ['fog', 'slam', 'lock', 'fog'], curse: 0.2 },
   kazekomori: { name: 'カゼコウモリ', rank: 'D', hp: 200, atk: 10, def: 1, spd: 1.1, exp: 7, gold: 12, drop: ['kizu', 0.3], big: ['lock', 'fog'], curse: 0.1 },
@@ -204,9 +204,11 @@ export const FOES = {
   kozenigani: { name: 'コゼニガニ', rank: 'C', hp: 250, atk: 12, def: 4, spd: 0.72, exp: 9, gold: 40, drop: ['kizu', 0.3], big: ['slam', 'lock'], curse: 0 },
   kagitcho: { name: 'カギッチョ', rank: 'B', hp: 260, atk: 12, def: 3, spd: 0.95, exp: 14, gold: 30, drop: ['kizu', 0.5], big: ['lock', 'fog'], curse: 0.25 },
   // ライバルだけが連れている進化形。野には出ない
-  kazekomori2: { of: 'kazekomori', form: 1, name: 'オオダコバット', rank: 'A', hp: 250, atk: 12, def: 2, spd: 1.12, exp: 12, gold: 0, drop: ['kizu', 0], big: ['lock', 'fog', 'lock'], curse: 0.15 },
-  kakiguma2: { of: 'kakiguma', form: 1, name: 'コオリヤマ', rank: 'S', hp: 320, atk: 13, def: 4, spd: 0.7, exp: 14, gold: 0, drop: ['kizu', 0], big: ['slam', 'fog', 'slam'], curse: 0 },
-  denchi2: { of: 'denchi', form: 1, name: 'ボルトデンデン', rank: 'S', hp: 300, atk: 13, def: 3, spd: 0.9, exp: 14, gold: 0, drop: ['kizu', 0], big: ['lock', 'slam', 'lock'], curse: 0.1 },
+  kazekomori2: { of: 'kazekomori', form: 1, name: 'オオダコバット', rank: 'A', hp: 215, atk: 9, def: 2, spd: 1.08, exp: 12, gold: 0, drop: ['kizu', 0], big: ['lock', 'fog', 'lock'], curse: 0.15 },
+  kakiguma2: { of: 'kakiguma', form: 1, name: 'コオリヤマ', rank: 'S', hp: 260, atk: 9.5, def: 3, spd: 0.7, exp: 14, gold: 0, drop: ['kizu', 0], big: ['slam', 'fog', 'slam'], curse: 0 },
+  denchi2: { of: 'denchi', form: 1, name: 'ボルトデンデン', rank: 'S', hp: 245, atk: 9.5, def: 2, spd: 0.9, exp: 14, gold: 0, drop: ['kizu', 0], big: ['lock', 'slam', 'lock'], curse: 0.1 },
+  // さいごの敵。名前をわすれられた妖
+  wasure: { name: 'ワスレ', rank: 'SS', boss: true, lv: 33, hp: 14500, atk: 122, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['fog', 'lock', 'slam', 'fog', 'lock', 'fog'], curse: 0.3 },
   kazenushi: { name: '大風のヌシ', rank: 'A', boss: true, lv: 10, hp: 3000, parts: true, atk: 13, def: 4, spd: 0.85, exp: 60, gold: 60, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15 },
 };
 // 予告つきの大技。避け方がそれぞれ違う

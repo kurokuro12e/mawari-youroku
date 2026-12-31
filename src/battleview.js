@@ -42,7 +42,7 @@ const LOOK = {
   raizuku: { face: [[0.96, 2.3]] },
   fubuki: { face: [[0.98, 2.0]] },
   yata: { face: [[1.17, 1.9]] },
-  hizan: { face: [[1.12, 1.7]] }, koga: { face: [[0.98, 1.9]] }, itoguri: { face: [[0.70, 1.9]] }, hizuchi: { face: [[0.80, 2.3]] }, quadra: { face: [[1.36, 2.1]] },
+  hizan: { face: [[1.12, 1.7]] }, koga: { face: [[0.98, 1.9]] }, itoguri: { face: [[0.70, 1.9]] }, hizuchi: { face: [[0.80, 2.3]] }, quadra: { face: [[1.36, 2.1]] }, wasure: { face: [[1.50, 1.9]] },
   houou: { face: [[1.72, 1.9]] },
 };
 // 前衛の大きさ。体の高さと幅から決め、SやSSの大きな姿でも、敵や顔をかくさない
@@ -121,7 +121,7 @@ export class BattleView {
     $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); d.append(el('small'), el('span', 'lvb'), el('span', 'rk')); return d; }));
     for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); }
     const n = b.foes.length;
-    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; y.wake(); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); y.size = f.f.boss ? 4.15 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(faceKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(faceKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); if (f.parts) { y.sky(); y.home.z = -5; y.obj.position.copy(y.home); } return y; });
+    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; y.wake(); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); y.size = f.id === 'wasure' ? 1.75 : f.f.boss ? 4.15 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(faceKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(faceKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); if (f.parts) { y.sky(); y.home.z = -5; y.obj.position.copy(y.home); } return y; });
     this.partTags();
     this.aimOff();
     this.hud.classList.toggle('big', b.foes.some((f) => f.f.boss || f.f.lord)); $('pals').hidden = true; this.palKey = '';

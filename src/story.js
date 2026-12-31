@@ -148,7 +148,7 @@ const NAMES = Object.fromEntries(NPCS.map((n) => [n.id, n.name]));
 export const read = (s, lines = []) => lines.map((l) => { const i = l.indexOf('|'), w = l.slice(0, i); return [w === 'r' ? rivalOf(s).name : NAMES[w] || UNITS[w]?.name || w, fill(s, l.slice(i + 1))]; });
 export const intro = (s, q) => read(s, q.seen ? q.again : s.story?.met === q.id ? q.again || q.lines : [...(q.first && !wins(s) ? q.first : []), ...q.lines]);
 // いまの目的と、地図の星。null なら、第一章のもとの決まりを使う
-export function goal(s) { const q = current(s); if (!q) return `${rivalOf(s).name}と、また勝負する（六つ輪の前）`; const g = typeof q.goal === 'function' ? q.goal(s) : q.goal; return g ? fill(s, g) : null; }
+export function goal(s) { const q = current(s); if (!q) return nushi(s) >= 2 ? `${rivalOf(s).name}と、また勝負する` : null; const g = typeof q.goal === 'function' ? q.goal(s) : q.goal; return g ? fill(s, g) : null; }
 export function stars(s) {
   const q = current(s); if (!q) return []; if (q.stars) return q.stars(s); if (q.who) return man(q.who); if (q.near) return ruin(q.near)(); return q.x === undefined ? [] : [{ x: q.x, z: q.z }];
 }

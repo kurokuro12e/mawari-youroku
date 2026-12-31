@@ -245,8 +245,8 @@ test('遺跡: 大将ごとに1つ。地面はたいらで、門から石だた�
 });
 test('レジェンド3体の強さ: きたえて予告に応じれば勝てる。はじめたばかりや放置では勝てない', () => {
   for (const k of LEGENDS.flatMap((l) => l.need)) {
-    const row = [[3, 0.9], [6, 0.9], [9, 0.9], [9, 0]].map(([lv, skill]) => { let w = 0, t = 0; for (let i = 0; i < 30; i++) { const b = play([k], i * 7 + 3, lv, skill); w += b.result === 'win'; t += b.time; } return [w / 30, t / 30]; });
-    console.log(UNITS[k].name, ['Lv3', 'Lv6', 'Lv9', 'Lv9放置'].map((n, i) => `${n} ${row[i][0].toFixed(2)} ${row[i][1].toFixed(0)}秒`).join(' / '));
+    const L = FOES[k].lv, row = [[Math.round(L / 3), 0.9], [Math.round(L * 2 / 3), 0.9], [L, 0.9], [L, 0]].map(([lv, skill]) => { let w = 0, t = 0; for (let i = 0; i < 30; i++) { const b = play([k], i * 7 + 3, lv, skill); w += b.result === 'win'; t += b.time; } return [w / 30, t / 30]; });
+    console.log(UNITS[k].name, ['3分の1', '3分の2', `Lv${L}`, '放置'].map((n, i) => `${n} ${row[i][0].toFixed(2)} ${row[i][1].toFixed(0)}秒`).join(' / '));
     assert.ok(row[2][0] >= 0.85 && row[2][1] > 25 && row[2][1] < 130, k); assert.ok(row[0][0] < 0.5, k + ' 早すぎ'); assert.ok(row[3][0] < row[2][0], k + ' 放置');
   }
 });
@@ -277,9 +277,9 @@ test('レベルは妖ごと: まえで戦った子ほど、けいけんを多く
 test('野の妖は、場所ごとのレベルを持つ。仲間になる時は、そのレベルのまま。名所の主もそのまま。レジェンドだけレベル1から', () => {
   const lv = SPAWNS.filter((d) => !d.guard && !d.boss && !d.late && !/^e/.test(d.id)).map(wildLv); assert.ok(lv.every((n) => n >= 1 && n <= 12) && Math.min(...lv) <= 2 && Math.max(...lv) >= 9, String(lv));
   const s = all(R.newState()); R.setLv(s, 5); const a = R.battleParty(s), b = new Battle({ allies: a, foes: ['kozenigani'], lv: 8 }), c = new Battle({ allies: a, foes: ['kozenigani'], lv: 2 });
-  assert.ok(b.foes[0].max > c.foes[0].max && b.foes[0].lv === 8); assert.equal(new Battle({ allies: a, foes: ['shamo'], lv: 8 }).foes[0].lv, 9, 'レジェンドは、めやすのレベルをしめす');
+  assert.ok(b.foes[0].max > c.foes[0].max && b.foes[0].lv === 8); assert.equal(new Battle({ allies: a, foes: ['shamo'], lv: 8 }).foes[0].lv, 14, 'レジェンドは、めやすのレベルをしめす');
   s.party.met.kozenigani = R.SURE - 1; const r = R.finishBattle(s, { result: 'win', allies: b.allies, foes: ['kozenigani'], token: { used: false }, lv: 8 }, () => 0.99); assert.equal(r.friend, 'kozenigani'); assert.equal(R.lvOf(s, 'kozenigani'), 8);
-  late(s); R.finishBattle(s, { result: 'win', allies: b.allies, foes: ['shamo'], token: { used: false } }, () => 0); assert.equal(R.lvOf(s, 'shamo'), 9);
+  late(s); R.finishBattle(s, { result: 'win', allies: b.allies, foes: ['shamo'], token: { used: false } }, () => 0); assert.equal(R.lvOf(s, 'shamo'), 14);
 });
 test('仲間になるのは、たおした相手だけ。なかなか ならず、大好物と勝った数で上がり、いつかは必ず', () => {
   const r = rng(5), foes = ['kakiguma', 'karebaku'], wins = []; for (let n = 0; n < 400; n++) { const s = R.newState(); R.chooseStarter(s, 'chochiko'); let k = 0, f; do { k++; f = R.finishBattle(s, { result: 'win', allies: [], foes: ['kakiguma'], token: {} }, r).friend; } while (!f); assert.equal(f, 'kakiguma'); wins.push(k); }

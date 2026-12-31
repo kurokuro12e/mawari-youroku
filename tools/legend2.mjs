@@ -1,5 +1,5 @@
 // レジェンドのほかの組: 名所で待つ姿、大将の解放、編成画面、戦闘を確かめて撮る。node tools/legend2.mjs 出力先 倍率 大将の名前 field|unlock|team（暴走する大将は、編成と戦闘を team で） [幅 高さ]
-import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
+import { begin, sleepy, woken } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out, sc = 1, id = 'houou', part = 'unlock', w = 390, h = 844] = process.argv.slice(2), port = 9300 + (process.pid % 700);
 const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await br.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => /THREE.*(error|Shader)/i.test(m.text()) && errs.push(m.text().slice(0, 300))); p.setDefaultTimeout(40000);
@@ -17,10 +17,10 @@ if (part === 'field') for (const [i, k] of L.need.entries()) {
 } else {
  const rage = await G((k) => !!game.legends.find((l) => l.id === k).rage, id);
  if (part !== 'team') {
-  const last = L.need.at(-1), rest = L.need.slice(0, -1); await team(rest, 16);
+  const last = L.need.at(-1), rest = L.need.slice(0, -1); await team(rest, 40);
   await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.guard); f.calm = 0; game.go(f.p.x, f.p.z + 1.8); }, last); const go = p.getByRole('button', { name: /^(いどむ|いつもどおり)$/ });
   for (let j = 0; j < 200 && !await go.isVisible(); j++) { await tap(); await idle(80); } await go.click(); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 2.6 && game.view.st.foes[0].eye?.visible); await shot('battle');
-  await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e6, b.allies.find((a) => !a.empty), true); }); ok(await until(/の鍵が、ひとりでに/), '全部そろうと、鍵が鳴る'); await idle(600); await shot('unlock-1');
+  await sleepy(p, id); await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e6, b.allies.find((a) => !a.empty), true); }); ok(await until(/の鍵が、ひとりでに/), '全部そろうと、鍵が鳴る'); await woken(p, id); await idle(600); await shot('unlock-1');
   for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(80); } ok(await G((k) => game.foes.waiting.includes(k) && !(k in game.s.party.hp), id), '遺跡で待っている');
   await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.lord); f.calm = 0; game.go(f.p.x, f.p.z + 1.9); }, id); await p.waitForFunction(() => game.mode !== 'walk');
   for (let j = 0; j < 100 && await p.locator('#burst').isHidden(); j++) { await tap(); await idle(80); }
