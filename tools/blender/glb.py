@@ -109,7 +109,7 @@ class Writer:
             at["TEXCOORD_0"] = self.acc(np.asarray(uv, np.float32), "VEC2", target=34962)
         if joints is not None:
             at["JOINTS_0"] = self.acc(joints.astype(np.uint8), "VEC4", target=34962)
-            at["WEIGHTS_0"] = self.acc(weights.astype(np.float32), "VEC4", target=34962)
+            at["WEIGHTS_0"] = self.acc(weights, "VEC4", True, 34962) if weights.dtype == np.uint8 else self.acc(weights.astype(np.float32), "VEC4", target=34962)
         t = np.asarray(tri).reshape(-1)
         return {"attributes": at, "indices": self.acc(t.astype(np.uint16 if len(pos) < 65536 else np.uint32), "SCALAR", target=34963), "material": mat}
 

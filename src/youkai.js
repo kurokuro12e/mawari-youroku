@@ -1,16 +1,17 @@
-// 妖の見た目と動き。骨は使わず、跳ねる・伸び縮みする・傾く動きで見せる
+// 妖の見た目と動き。全員が骨を持ち（bones.js）、体ごと跳ねる・伸び縮みする動きと合わせて見せる
 // モデルは1体・1段階ごとに別のファイル。使うときに読み、使わなくなったら手放す
 import * as THREE from 'three';
-import { toonMaterial, addOutline, unpack, bendable, warpable, outlineMaterial } from './toon.js';
+import { toonMaterial, addOutline, unpack } from './toon.js';
+import { Bones, boneDef } from './bones.js';
 import { UNITS } from './data.js';
 import { Aura, AURAS } from './aura.js';
-import { ARMS, BANG, HIT, motionOf, poseAt, spanOf } from './motions.js';
+import { BANG, HIT, motionOf, poseAt, spanOf } from './motions.js';
 
 const mat = toonMaterial({ vertexColors: true, gloss: 0.95 });
 // 機械の妖は、漆と鋼の照りを足す
 const LACQUER = { quadra: 1, hizan: 0.7, koga: 0.7, itoguri: 0.7, hizuchi: 0.7 }, shiny = {};
 const matOf = (id) => (LACQUER[id] ? shiny[id] ??= toonMaterial({ vertexColors: true, gloss: 1.1, lacquer: LACQUER[id] }) : mat);
-const base = {}, tmp = new THREE.Vector3(), turnQ = new THREE.Quaternion(), turnE = new THREE.Euler(), jobs = {}, live = new Set(), lost = new Set();
+const base = {}, rigs = {}, tmp = new THREE.Vector3(), turnQ = new THREE.Quaternion(), turnE = new THREE.Euler(), jobs = {}, live = new Set(), lost = new Set();
 let fetcher = null;
 export const faceKey = (id, form = 0) => (form ? id + (form + 1) : id);   // 姿の名前（顔の絵とモデルのファイル名）
 export const modelKey = (id, form = 0) => faceKey(id, form);
@@ -23,12 +24,13 @@ export function ready(keys, step) {
   return Promise.all([...new Set(keys)].map(async (k) => {
     if (!jobs[k]) {
       const j = (jobs[k] = { done: false });
-      j.p = fetcher(`youkai/${k}`).then((g) => { drop(k); lost.delete(k); g.scene.traverse((o) => { if (o.isMesh) base[o.name] = unpack(o); }); if (!base[k]) throw new Error('empty'); }).catch(() => { lost.add(k); }).then(() => { j.done = true; if (lost.has(k)) delete jobs[k]; for (const y of live) if (y.want === k) { y.id = null; y.dress(); } });
+      j.p = fetcher(`youkai/${k}`).then((g) => { drop(k); lost.delete(k); g.scene.traverse((o) => { if (!o.isMesh) return; if (o.isSkinnedMesh && o.name === k) rigs[k] = boneDef(o); base[o.name] = unpack(o); if (o.userData.bone) base[o.name].userData.bone = o.userData.bone; }); if (!base[k]) throw new Error('empty'); }).catch(() => { lost.add(k); }).then(() => { j.done = true; if (lost.has(k)) delete jobs[k]; for (const y of live) if (y.want === k) { y.id = null; y.dress(); } });
     }
     await jobs[k].p; step?.();
   }));
 }
 function drop(k) {
+  delete rigs[k];
   for (const n of Object.keys(base)) if (n.split('@')[0] === k) { const g = base[n].geometry || base[n]; g.dispose(); if (base[n].isMesh && base[n].userData.own) base[n].material.dispose(); delete base[n]; }
 }
 // 使っていない子のモデルを手放す。keep: 残しておく姿
@@ -42,6 +44,10 @@ export function extent(key) {
   const g = base[key]?.geometry || base[key]; if (!g || !jobs[key]?.done) return null; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; const wing = ['L', 'R'].map((s) => { const m = base[`${key}@wing${s}`], q = m?.geometry || m; if (q && !q.boundingBox) q.computeBoundingBox(); return q?.boundingBox; }).filter(Boolean);
   return { h: Math.max(b.max.y, ...wing.map((q) => q.max.y)) + 1.5 * (FLY[key.replace(/\d$/, '')] || 0), w: Math.max(b.max.x, -b.min.x, ...wing.map((q) => Math.max(q.max.x, -q.min.x))) };
 }
+// 骨のある部品は、その子の骨につないで作る
+function skin(id, rig) {
+  const g = base[id], c = g.attributes.color, m = new THREE.SkinnedMesh(g, matOf(id.split('@')[0])); m.bind(rig.skeleton, new THREE.Matrix4()); m.frustumCulled = false; addOutline(m, 2.3, (i) => c.getW(i)); m.castShadow = true; return m;
+}
 function build(id) {
   let m;
   if (base[id]?.isMesh) m = base[id];
@@ -54,13 +60,13 @@ function build(id) {
 }
 const PARTS = ['eye', 'shut', 'flame', 'flame2', 'flame3', 'aura', 'sac', 'float'], FLY = { kazekomori: 0.20, tenshou: 0.10, houou: 0.08, hizan: 0.12 };
 // 翼のある妖の羽ばたき: ふれ幅、かたむき（-は下げる）、速さ
-const FLAP = { hizan: [0.24, -0.10, 3.4], houou: [0.50, -0.34, 3.6], shamo: [0.13, -0.04, 2.4], sagi: [0.20, -0.12, 2.0], raizuku: [0.17, -0.08, 2.6], fubuki: [0.26, -0.16, 2.8], yata: [0.09, 0.05, 1.8] };
+const FLAP = { kazekomori: [0.34, 0.02, 4.6], kazekomori2: [0.24, -0.04, 3.2], hizan: [0.24, -0.10, 3.4], houou: [0.50, -0.34, 3.6], shamo: [0.13, -0.04, 2.4], sagi: [0.20, -0.12, 2.0], raizuku: [0.17, -0.08, 2.6], fubuki: [0.26, -0.16, 2.8], yata: [0.09, 0.05, 1.8] };
 export class Youkai {
   // awake=false なら、wake() するまでモデルを読まない（遠くの妖や、隊にいない妖）
   constructor(name, form = 0, awake = true) {
     this.name = name; this.obj = new THREE.Group(); this.form = form; this.body = null; this.fires = [];
     this.blink = 1 + Math.random() * 3; this.t = Math.random() * 6; this.shake = this.fall = this.pop = 0; this.move = 0; this.down = false; this.float = FLY[this.name] || 0;
-    this.mo = null; this.ps = {}; this.goal = new THREE.Vector3(0, 0, 1.6); this.wu = { a: { value: new THREE.Vector4() }, q: { value: new THREE.Vector4(1, 1, 0, 0) }, o: { value: new THREE.Vector4() }, v: { value: new THREE.Vector4() } }; this.own = [];
+    this.mo = null; this.ps = {}; this.goal = new THREE.Vector3(0, 0, 1.6); this.rig = null;
     if (awake) this.wake();
   }
   get want() { return faceKey(this.name, this.form); }
@@ -68,31 +74,20 @@ export class Youkai {
   sleep() { live.delete(this); this.bare(); this.aur?.dispose(); this.aur = null; if (this.body) this.obj.remove(this.body); this.body = this.id = null; this.fires = []; return this; }
   // 進化の段階ごとの姿に作りかえる。まだ読んでいなければ、届くまでは前の姿のまま
   setForm(n) { if (this.form !== n) { this.form = n; if (live.has(this)) this.dress(); } return this; }
-  bare() { for (const m of this.own) m.dispose(); this.own = []; for (const m of this.wings || []) m.traverse((o) => o.isMesh && o.material.dispose()); this.wings = []; }
-  // 翼: 体ごとに自分の材質を持ち、しならせる
-  wing(k, s) {
-    const m = build(k), g = m.geometry, u = { p: { value: new THREE.Vector3() }, w: { value: new THREE.Vector4(0, 0, 0, s) } }; m.frustumCulled = false;
-    if (!g.userData.root) { const p = g.attributes.position, c = new THREE.Vector3(); let n = 0, lo = 9; for (let i = 0; i < p.count; i++) lo = Math.min(lo, p.getX(i) * s); for (let i = 0; i < p.count; i++) if (p.getX(i) * s < lo + 0.07) { c.x += p.getX(i); c.y += p.getY(i); c.z += p.getZ(i); n++; } g.userData.root = c.divideScalar(n); }
-    u.p.value.copy(g.userData.root); m.material = bendable(toonMaterial({ vertexColors: true, gloss: 0.95, lacquer: LACQUER[this.name] || 0 }), u); for (const o of m.children) { o.material = bendable(outlineMaterial(2.3, { own: true }), u, false); o.frustumCulled = false; }
-    warpable(m.material, this.wu, true); for (const o of m.children) warpable(o.material, this.wu, true);
-    m.userData.u = u; this.wings.push(m); return m;
-  }
-  // 体と部品に、この子だけの材質をつける（動きの量が1体ずつちがうので）
-  soft(m) {
-    if (m.userData.own) return m;
-    m.traverse((o) => { if (!o.isMesh) return; o.material = warpable(o.name === 'line' ? outlineMaterial(2.3, { own: true }) : toonMaterial({ vertexColors: true, gloss: LACQUER[this.name] ? 1.1 : 0.95, lacquer: LACQUER[this.name] || 0 }), this.wu); o.frustumCulled = false; this.own.push(o.material); });
-    return m;
-  }
+  bare() { this.rig?.dispose(); this.rig = null; }
   // 部品: 目・閉じた目・炎・大ぶくろ・まわりにうかぶ物
   dress() {
     const id = this.want; if (this.id === id && !lost.has(id)) return;
     if (!jobs[id]?.done && !lost.has(id)) { ready([id]); return; }
-    this.id = id; if (this.body) this.obj.remove(this.body); this.bare(); this.body = this.soft(build(id)); this.obj.add(this.body); this.fires = []; const e = extent(id); this.tall = e ? Math.max(0.6, e.h - 1.5 * (FLY[this.name] || 0)) : 0.9; this.wu.a.value.set(...(ARMS[id] || [0, 1, 0, 0])); this.wu.q.value.set(ARMS[id]?.[4] || 1, this.tall, 0, 0); this.aur?.dispose(); this.aur = AURAS[id] && base[id] && !this.plain ? new Aura(id) : null;
-    for (const [k, s] of [['L', 1], ['R', -1]]) if (base[`${id}@wing${k}`]) this.body.add(this.wing(`${id}@wing${k}`, s));
+    this.id = id; if (this.body) this.obj.remove(this.body); this.bare(); this.rig = rigs[id] ? new Bones(rigs[id]) : null; this.body = this.rig ? skin(id, this.rig) : build(id); if (this.rig) this.body.add(this.rig.root); this.obj.add(this.body); this.fires = []; const e = extent(id); this.tall = e ? Math.max(0.6, e.h - 1.5 * (FLY[this.name] || 0)) : 0.9; this.aur?.dispose(); this.aur = AURAS[id] && base[id] && !this.plain ? new Aura(id) : null;
+    for (const k of ['L', 'R']) if (base[`${id}@wing${k}`]) this.body.add(skin(`${id}@wing${k}`, this.rig));
     if (this.aur) this.obj.add(this.aur.obj);
     for (const k of PARTS) {
       this[k === 'float' ? 'around' : k] = null; if (!base[`${id}@${k}`]) continue;
-      const p = this.soft(build(`${id}@${k}`)); this.body.add(p); if (k === 'float') this.around = p; else if (!k.startsWith('flame')) this[k] = p;
+      const g0 = base[`${id}@${k}`], bone = (g0.geometry || g0).userData.bone; let p;
+      if (this.rig && !bone) { p = skin(`${id}@${k}`, this.rig); this.body.add(p); if (k === 'eye' || k === 'shut') this[k] = p; continue; }
+      p = build(`${id}@${k}`); if (this.rig) { const b = this.rig.bone(bone), h = new THREE.Group(); h.position.copy(this.rig.def[this.rig.list.indexOf(b)].at).negate(); h.add(p); b.add(h); } else this.body.add(p);
+      if (k === 'float') this.around = p; else if (!k.startsWith('flame')) this[k] = p;
       else { const g = p.geometry; g.boundingBox || g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new THREE.Vector3()); this.fires.push({ p, root: new THREE.Vector3(c.x, b.min.y, c.z) }); }
     }
   }
@@ -113,10 +108,8 @@ export class Youkai {
     const mo = this.mo, z = this.ps; let hot = 0; if (mo) { poseAt(mo.m, mo.kind, mo.t, z); const c = mo.kind === 'waza' ? BANG : HIT; hot = mo.t < c ? mo.t / c : Math.max(0, 1 - (mo.t - c) / (this.length() - c)); } else for (const n in z) z[n] = 0;
     this.aur?.update(dt, (1 + 0.55 * hot + 0.6 * Math.sin(this.pop * Math.PI) + 0.06 * Math.sin(this.t * 1.3)) * (1 - this.fall));   // 気は、喜ぶ時に噴き上がる。戦闘の前衛（plain）には出さない
     if (this.shut) { if ((this.blink -= dt) < -0.12) this.blink = 2 + Math.random() * 3; const c = this.down || this.blink < 0 || this.shake > 0.3; this.shut.visible = c; this.eye.visible = !c; }
-    if (this.wings.length) {                                    // 羽ばたき。攻める時と喜ぶ時は大きく速く、倒れたらたたむ
-      const f = FLAP[this.name] || [0.2, 0, 2.4], e = (z.fl || 0) * 1.3 + Math.sin(this.pop * Math.PI); this.beat = (this.beat || 0) + dt * f[2] * (1 + 0.9 * e + (this.move > 0.1 ? 0.8 : 0));
-      for (const w of this.wings) { const v = w.userData.u.w.value; v.x = this.beat + 0.25 * Math.sin(this.beat); v.y = f[0] * (1 + 0.5 * e) * (1 - this.fall); v.z = f[1] - 0.7 * this.fall; }
-    }
+    const f = FLAP[this.name]; let flap = [0, 0];                // 羽ばたき。攻める時と喜ぶ時は大きく速く、倒れたらたたむ
+    if (f) { const e = (z.fl || 0) * 1.3 + Math.sin(this.pop * Math.PI); this.beat = (this.beat || 0) + dt * f[2] * (1 + 0.9 * e + (this.move > 0.1 ? 0.8 : 0)); flap = [f[0] * (1 + 0.5 * e) * (1 - this.fall), f[1] - 0.7 * this.fall]; }
     this.fires.forEach(({ p, root }, i) => {                    // 炎は根元を中心に、ゆらぎながら伸び縮みする
       const w = this.t + i * 1.9, big = 1 + 0.05 * Math.sin(w * 1.7) + 0.22 * hot + 0.2 * Math.sin(this.pop * Math.PI) - 0.3 * this.fall, side = 1 - (big - 1) * 0.3;
       p.rotation.set(0.04 * Math.sin(w * 1.1), 0, 0.05 * Math.sin(w * 0.9)); p.scale.set(side, big, side); p.position.copy(root).sub(tmp.copy(root).multiply(p.scale).applyEuler(p.rotation));
@@ -127,12 +120,13 @@ export class Youkai {
     const q = (this.move > 0.1 ? (up - 0.4) * 0.12 : s * 0.035) * a + p * 0.16 - this.shake * 0.18 + (z.s || 0) - this.fall * 0.28;
     b.scale.set(1 - q * 0.55, 1 + q, 1 - q * 0.55);
     b.position.set(Math.sin(this.shake * 22) * this.shake * 0.12, up * 0.17 + p * 0.35 + (z.y || 0) + this.float * a * (1 + 0.4 * s), 0);
-    if (this.wings.length && this.float) b.position.y += 0.07 * Math.cos(this.beat - 0.4) * a;   // 羽を打ちおろすと、体がうく
+    if (f && this.float) b.position.y += 0.07 * Math.cos(this.beat - 0.4) * a;   // 羽を打ちおろすと、体がうく
     b.rotation.set(-this.shake * 0.25, 0, this.fall * 1.35 + (this.move > 0.1 ? Math.sin(this.t * 0.5) * 0.08 : 0));
-    // 息づかいのしなりと、攻撃・必殺技の姿勢
-    const w = this.wu, idle = (this.move > 0.1 ? 0.05 : 0.022) * a; w.q.value.z = z.aR || 0; w.q.value.w = z.aL || 0; w.o.value.set(z.oR || 0, z.oL || 0, (z.tw || 0) + idle * Math.sin(this.t * 0.5), (z.be || 0) - 0.5 * this.shake * Math.sin(this.shake * Math.PI)); w.v.value.set((z.si || 0) + idle * Math.sin(this.t * 0.5 + 1), z.re || 0, ARMS[this.id]?.[5] ?? -9, 0);
-    if (!mo) return;
-    b.position.x += this.goal.x * z.go + z.x; b.position.z += this.goal.z * z.go; b.rotation.x += z.rx; b.rotation.y += z.ry; b.rotation.z += z.rz;
+    if (mo) this.leap(z);
+    this.rig?.pose(z, { t: this.t, dt, move: this.move > 0.1, fall: this.fall, air: this.float ? 0 : (z.y || 0) / 0.35 + p * 0.6 + (this.move > 0.1 ? 0 : up), hurt: this.shake * Math.sin(this.shake * Math.PI), beat: this.beat || 0, flap, body: b });
+  }
+  leap(z) {
+    const b = this.body; b.position.x += this.goal.x * z.go + z.x; b.position.z += this.goal.z * z.go; b.rotation.x += z.rx; b.rotation.y += z.ry; b.rotation.z += z.rz;
     if (z.fx || z.fz) { const c = this.tall * 0.45; turnQ.setFromEuler(turnE.set(z.fx, 0, z.fz)); b.quaternion.multiply(turnQ); tmp.set(0, c, 0).applyQuaternion(b.quaternion); b.position.y += c - tmp.y; b.position.x -= tmp.x; b.position.z -= tmp.z; }
   }
 }

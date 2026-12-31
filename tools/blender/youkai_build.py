@@ -1,4 +1,4 @@
-"""仲間の妖と野の妖を書き出す。骨は入れず、動きはプログラムで付ける。
+"""仲間の妖と野の妖を書き出す。形を書き出したあと、rig.py で骨を入れる。
 python youkai_build.py 出力フォルダ [名前...]   1体・1段階ごとに 名前.glb を書く（出力が .glb なら1つにまとめる）。前 -Y、上 +Z、高さは約1"""
 import sys
 from pathlib import Path
@@ -10,6 +10,7 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, str(Path(__file__).parent))
 from chara_build import bl_apply, bl_mesh, lin, vnormals  # noqa: E402
 from glb import SPAN, Writer  # noqa: E402
+from rig import rig  # noqa: E402
 from starters_build import kazenushi
 from chochi_build import chochiko, chochiko2, chochiko3  # noqa: E402
 from hani_build import haniusa, haniusa2, haniusa3  # noqa: E402
@@ -84,6 +85,7 @@ def main(path_):
     for f in [f for f in CAST if len(sys.argv) < 3 or f.__name__ in sys.argv[2:]]:   # 名前を足すと、その子だけ作る（試し用）
         if not one and w.j["meshes"]:
             w.save(f"{path_}/{last}.glb")
+            rig(f"{path_}/{last}.glb")
             w, mat = fresh()
         last = f.__name__
         got = f()
@@ -115,6 +117,8 @@ def main(path_):
             out.append((P, vnormals(P, T), T, p["col"], p["line"]))
         add(f.__name__, out)
     w.save(path_ if one else f"{path_}/{last}.glb")
+    if not one:
+        rig(f"{path_}/{last}.glb")
 
 
 if __name__ == "__main__":

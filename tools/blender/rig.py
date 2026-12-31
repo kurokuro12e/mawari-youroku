@@ -1,0 +1,262 @@
+"""できた .glb に骨と、骨への結びつき（重み）を入れる。python rig.py フォルダ [名前...]
+重みは、体の中を通る道のりで決める（腕が胴のすぐ横にあっても、胴の骨には引かれない）。もう骨が入っているファイルも、入れ直せる"""
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+from bones import HARD, PART, PROP, RIG  # noqa: E402
+from glb import SPAN, Glb, Writer, to_z  # noqa: E402
+
+H = .025                                                         # 体をうめる升目の大きさ
+STIFF = ("arm", "leg", "f", "b", "c", "head", "ear", "hat", "tool")
+
+
+def chains(k, wings=()):
+    """[(名前, 親の番号, はじめ, おわり)]。0番は動きの土台"""
+    J, at = [("root", -1, np.zeros(3), np.zeros(3))], {"root": 0}
+    for n, (par, *q) in [*RIG[k].items(), *wings]:
+        p, _, i = par.partition(".")
+        par = at["root"] if p == "root" else at[p + i] if i else at[p]
+        for i, (a, b) in enumerate(zip(q, q[1:])):
+            J.append((f"{n}{i}", par, np.array(a, float), np.array(b, float)))
+            par = at[f"{n}{i}"] = at[n] = len(J) - 1
+    return J, at
+
+
+def solve(P, T, J):
+    """升目で体をうめ、骨ごとの道のりを出す → 頂点ごとの重み(頂点数×骨)"""
+    lo = P.min(0) - 3 * H
+    n = np.ceil((P.max(0) + 3 * H - lo) / H).astype(int) + 1
+    S = np.zeros(n, bool)
+    A, B, C = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
+    r = max(2, int(np.ceil(max(np.linalg.norm(B - A, axis=1).max(), np.linalg.norm(C - A, axis=1).max()) / H * 1.5)))
+    g = [(i / r, j / r) for i in range(r + 1) for j in range(r + 1 - i)]
+    for u, v in g:                                                # 面が通る升目
+        S[tuple(((A + (B - A) * u + (C - A) * v - lo) / H + .5).astype(int).T)] = True
+    out = np.zeros(n, bool)
+    out[0, 0, 0] = True
+    while True:                                                   # 外がわを満たし、残りが体の中
+        q = out.copy()
+        for ax in range(3):
+            a, b = [slice(None)] * 3, [slice(None)] * 3
+            a[ax], b[ax] = slice(1, None), slice(None, -1)
+            q[tuple(a)] |= q[tuple(b)]
+            q[tuple(b)] |= q[tuple(a)]
+        q &= ~S
+        if (q == out).all():
+            break
+        out = q
+    hit = np.zeros(n, int)                                        # 見えない面は省いてあり、穴があく。6方向のうち5方向を面に囲まれた所も、体の中とする
+    for ax in range(3):
+        hit += np.maximum.accumulate(S, ax)
+        hit += np.flip(np.maximum.accumulate(np.flip(S, ax), ax), ax)
+    S = ~out | (hit >= 5)
+    depth, e = np.zeros(n), S.copy()
+    while e.any():                                                # 表面からの深さ＝その場所の太さ
+        depth[e] += H
+        for ax in range(3):
+            e = e & np.roll(e, 1, ax) & np.roll(e, -1, ax)
+    X = np.argwhere(S)
+    ix = np.full(n, -1)
+    ix[tuple(X.T)] = np.arange(len(X))
+    off = [(i, j, k) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1) if (i, j, k) != (0, 0, 0)]
+    NB = [(ix[tuple((X + o).T)], H * np.linalg.norm(o)) for o in off]
+    D = np.full((len(X) + 1, len(J)), 9., np.float32)
+    W3 = X * H + lo
+    deep = lambda p: depth[tuple(X[np.linalg.norm(W3 - p, axis=1).argmin()])]
+    lim = {}                                                      # 手足は、先のほうの太さまでしか受けもたない（つけ根で胴を取らないように）
+    for name, _, a, c in J[1:]:
+        g = name.rstrip("0123456789") if not name.startswith(("tn", "tl", "c")) else name[:-1]
+        lim[name] = g
+    tip = {}
+    for name, _, a, c in J[1:]:
+        if not name.startswith(("sp", "neck", "head", "base", "hat")):
+            tip[lim[name]] = min(tip.get(lim[name], 9), max(H, deep((a + c) / 2) if name.endswith("0") and lim[name] + "1" not in lim else deep(c)))
+    for b, (name, _, a, c) in enumerate(J[1:], 1):
+        for u in np.linspace(0, 1, max(3, int(np.linalg.norm(c - a) / H * 1.5))):
+            d = np.linalg.norm(W3 - (a + (c - a) * u), axis=1)
+            i = d.argmin()
+            D[i, b] = min(D[i, b], d[i] - .9 * min(depth[tuple(X[i])], tip.get(lim[name], 9)))
+    while True:
+        q = D.copy()
+        for i, w in NB:
+            np.minimum(q[:-1], D[i] + w, out=q[:-1])
+        if np.allclose(q, D, atol=1e-5):
+            break
+        D = q
+    D = D[:-1]
+    far = D[:, 1:].min(1) > 5                                      # どの骨ともつながらない島は、近くの体にならう
+    if far.any():
+        ok = np.flatnonzero(~far)
+        for i in np.flatnonzero(far):
+            D[i] = D[ok[np.linalg.norm(W3[ok] - W3[i], axis=1).argmin()]]
+    f = (P - lo) / H                                               # 升目の角ばりが出ないよう、まわり8つをならす
+    o = np.floor(f).astype(int)
+    f -= o
+    V, s = np.zeros((len(P), len(J))), np.zeros(len(P))
+    for c in np.ndindex(2, 2, 2):
+        i = ix[tuple((o + c).T)]
+        w = np.prod(np.where(c, f, 1 - f), axis=1) * (i >= 0) + 1e-9 * (i >= 0)
+        V += D[i] * w[:, None]
+        s += w
+    V /= np.maximum(s, 1e-12)[:, None]
+    V[:, 0] = 99
+    sig = np.array([.05 if j[0].startswith(STIFF) else .085 for j in J])
+    W = np.exp(-((V - V.min(1, keepdims=True)) / sig) ** 2)
+    return W / W.sum(1, keepdims=True)
+
+
+def parts(P, T):
+    """つながった部品の番号（同じ場所の頂点は同じとみる）"""
+    _, w = np.unique(np.round(P * 5e3).astype(int), axis=0, return_inverse=True)
+    w = w.reshape(-1)
+    L, t = np.arange(w.max() + 1), w[T]
+    while True:
+        m = L[t].min(1)
+        q = L.copy()
+        for i in range(3):
+            np.minimum.at(q, t[:, i], m)
+        q = q[q]
+        if (q == L).all():
+            return np.unique(L[w], return_inverse=True)[1].reshape(-1), t, w
+        L = q
+
+
+def pack(W):
+    i = np.argsort(-W, axis=1)[:, :4]
+    w = np.take_along_axis(W, i, 1)
+    w /= w.sum(1, keepdims=True)
+    q = np.floor(w * 255 + .5).astype(int)
+    q[:, 0] += 255 - q.sum(1)
+    i[q == 0] = 0
+    return i.astype(np.uint8), q.astype(np.uint8)
+
+
+def wing(P, s):
+    """翼の骨。根元から羽先へ、4本"""
+    lo = (P[:, 0] * s).min()
+    o = P[P[:, 0] * s < lo + .07].mean(0)
+    r = np.linalg.norm(P[:, :2] - o[:2], axis=1)
+    rs = [0, *(r.max() * np.array([.22, .45, .70, .97]))]
+    q = [o]
+    for a in rs[1:]:
+        q.append(P[abs(r - a) < r.max() * .06].mean(0))
+    return o, r, rs, q
+
+
+def rig(path, show=None):
+    import bpy  # noqa: F401  mathutils を使えるようにする
+    from mathutils.kdtree import KDTree
+    k = Path(path).stem
+    g = Glb(path)
+    M = {}
+    for m in g.j["meshes"]:
+        a = m["primitives"][0]
+        at = a["attributes"]
+        M[m["name"]] = (g.acc(at["POSITION"])[:, :3] / 32767 * SPAN, g.acc(at["NORMAL"])[:, :3] / 32767, g.acc(at["COLOR_0"]) / 255, g.acc(a["indices"]).reshape(-1, 3).astype(int))
+    P, _, _, T = M[k]
+    ws = {s: wing(M[f"{k}@wing{s}"][0], d) for s, d in (("L", 1), ("R", -1)) if f"{k}@wing{s}" in M}
+    J, at = chains(k, [(f"wing{s}", ("sp", *w[3])) for s, w in ws.items()])
+    body = [j for j in J if not (ws and j[0].startswith("wing"))]
+    W = np.zeros((len(P), len(J)))
+    W[:, :len(body)] = solve(P, T, body)
+    L, t, wl = parts(P, T)
+    n = L.max() + 1
+    lo, hi = np.full((n, 3), 9.), np.full((n, 3), -9.)
+    np.minimum.at(lo, L, P)
+    np.maximum.at(hi, L, P)
+    size = np.linalg.norm(hi - lo, axis=1)
+    mean = np.zeros((n, len(J)))
+    np.add.at(mean, L, W)
+    mean /= mean.sum(1, keepdims=True)
+    small = size < .13                                            # 爪・飾りなどの小さな部品は、形をくずさない
+    W[small[L]] = mean[L][small[L]]
+    if k in HARD:
+        h = size < HARD[k]
+        one = np.eye(len(J))[mean.argmax(1)]
+        W[h[L]] = one[L][h[L]]
+    big = ~small[L] if k not in HARD else size[L] >= HARD[k]
+    for _ in range(6):                                            # つなぎ目を、となりの頂点とならす
+        s, c = np.zeros((wl.max() + 1, len(J))), np.zeros(wl.max() + 1)
+        for i in range(3):
+            for j in range(3):
+                np.add.at(s, t[:, i], W[T[:, j]])
+                np.add.at(c, t[:, i], 1)
+        s /= np.maximum(c, 1)[:, None]
+        W[big] = .5 * W[big] + .5 * s[wl][big]
+    for b, a, c in PROP.get(k, []):
+        q = ((lo > np.array(a)) & (hi < np.array(c))).all(1)[L]
+        b = b.replace(".", "")
+        W[q] = np.eye(len(J))[at[b]]
+        print("  小道具", b, "部品", len(np.unique(L[q])), "頂点", int(q.sum()))
+    W[W < .02] = 0
+    W /= W.sum(1, keepdims=True)
+    kd = KDTree(len(P))
+    for i, p in enumerate(P):
+        kd.insert(p, i)
+    kd.balance()
+    w = Writer()
+    mat = w.material("toon", pbrMetallicRoughness={"metallicFactor": 0, "roughnessFactor": 1})
+    for i, (nm, par, a, _) in enumerate(J):
+        w.node(name=nm, translation=[round(float(x), 5) for x in (a - J[par][2] if par >= 0 else a)])
+        if par >= 0:
+            w.j["nodes"][par].setdefault("children", []).append(i)
+    w.j["scenes"][0]["nodes"].append(0)
+    ibm = np.tile(np.diag([SPAN, SPAN, SPAN, 1.]).T, (len(J), 1, 1))   # 位置は1/SPANで書いてあるので、ここでもどす
+    for i, j in enumerate(J):
+        ibm[i][3, :3] = -j[2]
+    w.j["skins"] = [{"joints": list(range(len(J))), "skeleton": 0, "inverseBindMatrices": w.acc(ibm.reshape(-1, 16).astype(np.float32), "MAT4")}]
+    res = {}
+    for name, (p, nr, c, tr) in M.items():
+        part = name.partition("@")[2]
+        kw, v = {}, None
+        if part == "":
+            v = W
+        elif part.startswith("wing"):
+            _, r, rs, _ = ws[part[4]]
+            v = np.zeros((len(p), len(J)))
+            i0, z = at[part + "0"], np.array(rs[1:4])
+            u = np.clip((r[:, None] - z) / (z * .55) + .5, 0, 1)
+            u = u * u * (3 - 2 * u)
+            v[:, i0] = 1 - u[:, 0]
+            for i in range(3):
+                v[:, i0 + i + 1] = u[:, i] - (u[:, i + 1] if i < 2 else 0)
+        elif part in ("eye", "shut") or part == "aura":
+            v = W[[kd.find(q)[1] for q in p]]
+            if part == "aura":                                     # 部品ごとに、近い骨へまるごと
+                l, _, _ = parts(p, tr)
+                s = np.zeros((l.max() + 1, len(J)))
+                np.add.at(s, l, v)
+                v = (s / s.sum(1, keepdims=True))[l]
+        else:                                                      # 炎やうかぶ物は、いちばん近い骨の子にする
+            q = p[p[:, 1] < p[:, 1].min() + .05].mean(0)
+            b = W[[i for _, i, _ in kd.find_n(q, 30)]].sum(0).argmax() if part not in ("float",) else 0
+            res[name] = b
+        to = PART.get(k, {}).get(part)
+        if isinstance(to, str):
+            v, res[name] = None, at[to]
+        elif to:
+            d = np.full((len(p), len(J)), 9.)
+            for i, (jn, _, ja, jb) in enumerate(J):
+                if jn.startswith(to):
+                    u = np.clip(((p - ja) @ (jb - ja)) / max((jb - ja) @ (jb - ja), 1e-9), 0, 1)
+                    d[:, i] = np.linalg.norm(p - ja - u[:, None] * (jb - ja), axis=1)
+            v = np.exp(-((d - d.min(1, keepdims=True)) / .09) ** 2)
+            v /= v.sum(1, keepdims=True)
+            res.pop(name, None)
+        if v is not None:
+            kw = dict(zip(("joints", "weights"), pack(v)))
+        w.j["meshes"].append({"name": name, "primitives": [w.prim(to_z(p), to_z(nr), tr, mat, c, small=True, **kw)]})
+        w.j["scenes"][0]["nodes"].append(w.node(name=name, mesh=len(w.j["meshes"]) - 1, scale=[SPAN] * 3, **({"skin": 0} if v is not None else {"extras": {"bone": J[res[name]][0]}})))
+    w.save(path)
+    print(k, "骨", len(J), " ".join(f"{n.split('@')[1]}→{J[b][0]}" for n, b in res.items()), "使われない骨:", [j[0] for i, j in enumerate(J) if i and W[:, i].max() < .5 and not (ws and j[0].startswith("wing"))])
+    return P, T, W, J
+
+
+if __name__ == "__main__":
+    d = Path(sys.argv[1])
+    for f in sorted(d.glob("*.glb")):
+        if len(sys.argv) < 3 or f.stem in sys.argv[2:]:
+            rig(str(f))

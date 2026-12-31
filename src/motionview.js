@@ -14,9 +14,10 @@ const cam = new THREE.PerspectiveCamera(20, W / H, 0.05, 100), yaw = +(q.get('ya
 for (const [i, s] of ids.entries()) {
   const m = s.match(/^(\D+)(\d?)$/), id = m[1], form = m[2] ? m[2] - 1 : 0; await ready([faceKey(id, form)]); const e = extent(faceKey(id, form)); sizes.push(`${s} ${e.h.toFixed(2)} ${e.w.toFixed(2)}`);
   for (let k = 0; k < n; k++) {
-    const y = new Youkai(id, form, false); y.plain = true; y.wake(); y.t = 0; y.obj.rotation.y = yaw; sc.add(y.obj); y.goal = new THREE.Vector3(0, 0, +(q.get('goal') || 2.2)); if (kind) y[kind](); const T = kind ? (y.length?.() || 0.4) : 0, stop = n > 1 ? T * (k + 0.5) / n : 0; for (let t = 0; t < stop; t += 1 / 120) y.update(1 / 120); if (!kind) y.update(0.001);
-    const wide = kind ? Math.max(e.h, e.w * 2) * 1.35 + 0.5 : Math.max(e.h, e.w * 2) * 1.12, d = wide / 2 / Math.tan(Math.PI / 18), c = kind ? 0.55 : 0; cam.position.set(-Math.sin(-yaw) * c * -1 * 0 + (kind ? Math.sin(yaw) * c : 0), wide * 0.5 + d * 0.12, d); cam.lookAt(cam.position.x, wide * 0.46, 0);
-    const a = i * n + k, x = (a % cols) * W, z = (rows - 1 - Math.floor(a / cols)) * H; r.setViewport(x, z, W, H); r.setScissor(x, z, W, H); r.clear(); r.render(sc, cam); sc.remove(y.obj); y.sleep();
+    const y = new Youkai(id, form, false); y.plain = true; y.wake(); y.t = 0; y.obj.rotation.y = yaw; sc.add(y.obj); y.goal = new THREE.Vector3(0, 0, +(q.get('goal') || 2.2)); if (kind) y[kind](); if (q.has('move')) y.move = 1; const T = kind ? (y.length?.() || 0.4) : q.has('move') ? 0.571 : 0, stop = n > 1 ? T * (k + 0.5) / n : 0; for (let t = 0; t < stop; t += 1 / 120) y.update(1 / 120); if (!kind) y.update(0.001);
+    if (q.has('bones') && y.rig) { const h = new THREE.SkeletonHelper(y.rig.root); h.material.depthTest = false; h.material.vertexColors = false; h.material.color.set(0x00e5ff); h.renderOrder = 9; y.obj.updateMatrixWorld(true); h.updateMatrixWorld(true); sc.add(h); y.bonesView = h; }
+    const wide = q.has('fit') ? Math.max(e.h, e.w * 2) * 1.2 : kind ? Math.max(e.h, e.w * 2) * 1.35 + 0.5 : Math.max(e.h, e.w * 2) * 1.12, d = wide / 2 / Math.tan(Math.PI / 18), c = kind ? 0.55 : 0; cam.position.set(-Math.sin(-yaw) * c * -1 * 0 + (kind ? Math.sin(yaw) * c : 0), wide * 0.5 + d * 0.12, d); cam.lookAt(cam.position.x, wide * 0.46, 0);
+    const a = i * n + k, x = (a % cols) * W, z = (rows - 1 - Math.floor(a / cols)) * H; r.setViewport(x, z, W, H); r.setScissor(x, z, W, H); r.clear(); r.render(sc, cam); sc.remove(y.obj); if (y.bonesView) sc.remove(y.bonesView); y.sleep();
   }
 }
 window.info = sizes; window.ready = true;
