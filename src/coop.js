@@ -6,6 +6,7 @@ export const CALLS = ['こっち！', 'まって！', 'いくよ！', 'ありが
 const num = (v, a, b) => (Number.isFinite(v) && v >= a && v <= b ? v : null), int = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : null), r2 = (v) => Math.round(v * 100) / 100;
 const list = (v, n, f) => { if (!Array.isArray(v) || v.length > n) return null; const o = v.map(f); return o.includes(null) ? null : o; }, FAR = 3000, HP = 1e7;
 const THEMES = /^[a-z_]{1,16}$/;
+const three = (v) => { const l = Array.isArray(v) && v.length === 3 ? list(v, 3, (n) => num(n, 0, HP)) : null; return l; };   // 部位の傷（左の羽・頭・右の羽）
 // 形と範囲がおかしい物は null
 export function check(m) {
   if (!m || typeof m !== 'object') return null; const pos = () => { const x = num(m.x, -FAR, FAR), z = num(m.z, -FAR, FAR); return x === null || z === null ? null : { x, z }; }, id = typeof m.id === 'string' && m.id.length < 24 ? m.id : null;
@@ -20,8 +21,8 @@ export function check(m) {
     if (i >= 0 && (SPAWNS[i].kind !== m.kind || SPAWNS[i].foes.join() !== foes.join())) return null; return { k: 'f', id, i, ...p, foes, lv, team, kind: m.kind, grade: m.grade, theme: m.theme, song: m.song };
   }
   if (m.k === 'j') return id && { k: 'j', id };
-  if (m.k === 's') { const max = list(m.max, 3, (v) => num(v, 1, HP)), hp = list(m.hp, 3, (v) => num(v, 0, HP)); return id && max && hp && max.length === hp.length ? { k: 's', id, max, hp } : null; }
-  if (m.k === 'd') { const d = list(m.d, 3, (v) => num(v, 0, HP)), u = list(m.u, 3, (q) => (q === 0 ? 0 : Array.isArray(q) && Object.hasOwn(UNITS, q[0]) ? [q[0], int(q[1], 0, 2) ?? 0, num(q[2], 0, 1) ?? 0, num(q[3], 0, 1) ?? 0] : null)); return id && d && u ? { k: 'd', id, d, u, b: !!m.b } : null; }
+  if (m.k === 's') { const max = list(m.max, 3, (v) => num(v, 1, HP)), hp = list(m.hp, 3, (v) => num(v, 0, HP)); const p = three(m.p); return id && max && hp && max.length === hp.length ? { k: 's', id, max, hp, ...(p ? { p } : {}) } : null; }
+  if (m.k === 'd') { const d = list(m.d, 3, (v) => num(v, 0, HP)), u = list(m.u, 3, (q) => (q === 0 ? 0 : Array.isArray(q) && Object.hasOwn(UNITS, q[0]) ? [q[0], int(q[1], 0, 2) ?? 0, num(q[2], 0, 1) ?? 0, num(q[3], 0, 1) ?? 0] : null)); const p = three(m.p); return id && d && u ? { k: 'd', id, d, u, b: !!m.b, ...(p ? { p } : {}) } : null; }
   if (m.k === 'z') return id && Object.hasOwn(UNITS, m.u) ? { k: 'z', id, u: m.u, form: int(m.form, 0, 2) ?? 0 } : null;
   if (m.k === 'o') return id && ['win', 'lose', 'flee'].includes(m.r) ? { k: 'o', id, i: int(m.i, -1, SPAWNS.length - 1) ?? -1, r: m.r } : null;
   return null;
@@ -44,7 +45,7 @@ export class Coop {
     if (this.b?.co && t >= n.d) { n.d = t + 0.2; this.report(); }
     for (const f of api.foes.list) if (f.net && t - f.net.t > 1.2) f.net = null;
   }
-  report() { const b = this.b; this.api.send({ k: 'd', id: this.my.id, d: b.mine, u: b.front.map((a) => (a.empty ? 0 : [a.id, a.form || 0, r2(a.hp / a.max), r2(a.gauge / 100)])), b: b.bench }); }
+  report() { const b = this.b; this.api.send({ k: 'd', id: this.my.id, d: b.mine, ...(b.foes[0].dealt ? { p: b.foes[0].dealt } : {}), u: b.front.map((a) => (a.empty ? 0 : [a.id, a.form || 0, r2(a.hp / a.max), r2(a.gauge / 100)])), b: b.bench }); }
   // ---- 戦いの、はじめと終わり
   began(b, info) { this.b = b; this.units = []; if (info.id) { this.my = info; return; } this.my = { ...info, id: `${this.host ? 'h' : 'g'}${Date.now().toString(36)}${this.n++}` }; this.api.send({ k: 'f', ...this.my }); }
   ended(r) { if (!this.my) return; const { id, i } = this.my; if (this.b?.co) this.report(); this.api.send({ k: 'o', id, i, r }); this.b = this.my = null; this.units = []; if (this.F?.id === id) this.F = null; }
@@ -60,9 +61,9 @@ export class Coop {
     else if (m.k === 'arm') api.setArm(m.v);
     else if (m.k === 'e') api.onCall(m.n);
     else if (m.k === 'f') { this.free(); this.F = m; const f = api.foes.list[m.i]; if (f) f.busy = true; api.onFight(m); }
-    else if (m.k === 'j') { const snap = same && !this.b.result && this.b.share(this.name); if (snap) { api.send({ k: 's', id: m.id, ...snap }); api.onJoined(); } else if (same && this.b.co) api.send({ k: 's', id: m.id, max: this.b.foes.map((f) => f.max), hp: this.b.foes.map((f) => f.hp) }); else api.send({ k: 'o', id: m.id, i: -1, r: 'flee' }); }
+    else if (m.k === 'j') { const snap = same && !this.b.result && this.b.share(this.name); if (snap) { api.send({ k: 's', id: m.id, ...snap }); api.onJoined(); } else if (same && this.b.co) api.send({ k: 's', id: m.id, ...this.b.state() }); else api.send({ k: 'o', id: m.id, i: -1, r: 'flee' }); }
     else if (m.k === 's') this.reply(m.id, m);
-    else if (m.k === 'd') { if (same && this.b.co && m.d.length === this.b.foes.length) { this.units = m.u; this.b.hear(m.d, m.b); } }
+    else if (m.k === 'd') { if (same && this.b.co && m.d.length === this.b.foes.length) { this.units = m.u; this.b.hear(m.d, m.b, m.p); } }
     else if (m.k === 'z') { if (same && this.b.co) { this.b.cheerUp(); api.onWaza(m); } }
     else if (m.k === 'o') {
       this.reply(m.id, null); if (this.F?.id === m.id) { const F = this.F; this.free(); if (m.r === 'win' && F.i >= 0 && !same) { const f = api.foes.list[F.i]; if (f.dead <= 0) api.foes.beaten(f); } api.onOver(F, m.r); }

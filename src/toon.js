@@ -29,6 +29,17 @@ export function toonMaterial({ gloss, lacquer = 0, ...opts } = {}) {
   return m;
 }
 
+// 部位ごとに色をかえられる素材。part[骨の番号]=部位（0〜2、なければ-1）、tint[部位]=色と こさ
+export function partMaterial(part, tint) {
+  const m = toonMaterial({ vertexColors: true, gloss: 0.95 }), f = m.onBeforeCompile, w = [0, 1, 2].map((k) => part.map((p, i) => (p === k ? `step(abs(i - ${i}.0), 0.5)` : '')).filter(Boolean).join(' + ') || '0.0');
+  m.onBeforeCompile = (s) => {
+    f(s); s.uniforms.uTint = { value: tint };
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPart;\nvec3 partOf(float i) { return vec3(${w.join(', ')}); }`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart = partOf(skinIndex.x) * skinWeight.x + partOf(skinIndex.y) * skinWeight.y + partOf(skinIndex.z) * skinWeight.z + partOf(skinIndex.w) * skinWeight.w;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPart;\nuniform vec4 uTint[3];').replace('#include <color_fragment>', '#include <color_fragment>\nfor (int i = 0; i < 3; i++) diffuseColor.rgb = mix(diffuseColor.rgb, uTint[i].rgb * (0.45 + 0.75 * dot(diffuseColor.rgb, vec3(0.33))), uTint[i].a * vPart[i]);');
+  };
+  m.customProgramCacheKey = () => 'part' + part.join(); return m;
+}
+
 // 正体のわからない影。まっ黒な体に、ふちだけ色の光がまわる
 export function shadeMaterial(color) {
   const m = new THREE.MeshToonMaterial({ gradientMap: ramp, color: 0x000000, transparent: true });

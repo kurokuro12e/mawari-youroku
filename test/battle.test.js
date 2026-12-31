@@ -99,17 +99,33 @@ test('強さの調整: 300戦の勝率と長さ', () => {
     assert.ok(good.win >= 0.9, `${k} 予告に応じれば勝てる`); assert.ok(good.t > 14 && good.t < 80, `${k} 長さ`); assert.ok(good.t < none.t || none.win < good.win, `${k} 操作に意味がある`);
   }
   for (const lv of [2, 3, 4, 5]) { const a = run(['kazenushi'], lv, 0.9), z = run(['kazenushi'], lv, 0); rows['b' + lv] = [a, z]; console.log('ヌシ Lv' + lv, 'まわす', a.win, a.t.toFixed(0) + '秒', '／放置', z.win); }
-  assert.ok(rows.b4[0].win >= 0.8 && rows.b4[1].win < 0.2 && rows.b4[0].t > 45 && rows.b4[0].t < 150, 'ヌシは、したくをして予告に応じれば勝てる');
+  assert.ok(rows.b4[0].win >= 0.8 && rows.b4[1].win < 0.2 && rows.b4[0].t > 90 && rows.b4[0].t < 200, 'ヌシは、したくをして予告に応じれば勝てる');
   assert.ok(rows['2体'][1].win < 0.5, '2体を放置では勝ちにくい');
-  for (const pal of ['chochiko', 'haniusa', 'kasakura']) { const r = [['karebaku'], ['kakiguma', 'kakiguma'], ['kazenushi']].map((f, i) => { let win = 0, t = 0; for (let k = 0; k < 30; k++) { const b = play(f, k * 11 + 5, [1, 2, 4][i], 0.9, pal); win += b.result === 'win'; t += b.time; } return [win / 30, t / 30]; }); console.log('相棒', pal, r.map((x) => `${x[0].toFixed(2)} ${x[1].toFixed(0)}秒`).join(' / ')); assert.ok(r.every((x) => x[0] >= 0.8 && x[1] < 150), `${pal} でも進める`); }
+  for (const pal of ['chochiko', 'haniusa', 'kasakura']) { const r = [['karebaku'], ['kakiguma', 'kakiguma'], ['kazenushi']].map((f, i) => { let win = 0, t = 0; for (let k = 0; k < 30; k++) { const b = play(f, k * 11 + 5, [1, 2, 4][i], 0.9, pal); win += b.result === 'win'; t += b.time; } return [win / 30, t / 30]; }); console.log('相棒', pal, r.map((x) => `${x[0].toFixed(2)} ${x[1].toFixed(0)}秒`).join(' / ')); assert.ok(r.every((x) => x[0] >= 0.8 && x[1] < 200), `${pal} でも進める`); }
   assert.equal(new Set(SPAWNS.filter((x) => !x.boss && !x.guard && !x.keeper).map((x) => x.move)).size, 3);
 });
 
 test('章ボス: わざで吸いこみを止める。間に合わないと輪が半回転', () => {
   const go = () => { const b = make(['kazenushi']), f = b.foes[0]; f.bigs = 1; b.windUp(f); assert.equal(f.wind.kind, 'gale'); return [b, f]; };
-  let [b, f] = go(); b.hit(f, f.wind.need - 1, b.allies[0]); assert.ok(f.wind); b.hit(f, 5, b.allies[0]); assert.equal(f.wind, null); assert.ok(f.stun > 0);
+  let [b, f] = go(); f.part = 1; b.hit(f, Math.floor(f.wind.need / 1.5) - 1, b.allies[0], true); assert.ok(f.wind); b.hit(f, 5, b.allies[0], true); f.part = 0; assert.equal(f.wind, null); assert.ok(f.stun > 0);
   const h = f.hp; b.hit(f, 10, b.allies[0]); assert.equal(h - f.hp, 15, 'しぼんでいる間はよく効く');
   [b, f] = go(); b.strike(f); assert.equal(b.rot, 3); assert.ok(b.allies.slice(0, 3).every((a) => a.hp < a.max)); assert.equal(f.wind, null);
+});
+test('章ボス: 左右の羽と頭をねらい分ける。羽は風を弱め、頭は大きく効くが はずれやすく、羽でかくされる', () => {
+  const go = () => { const b = make(['kazenushi']); b.rnd = () => 0.5; return [b, b.foes[0]]; }, loss = (b, f, k, waza = true) => { f.part = k; const h = f.hp; b.hit(f, 10, b.allies[0], waza); return h - f.hp; };
+  let [b, f] = go(); assert.equal(loss(b, f, 0), 10); assert.equal(loss(b, f, 1), 15, '頭は大ダメージ'); b.rnd = () => 0.1; assert.equal(loss(b, f, 1, false), 0, 'ふつうの攻撃は、頭に はずれる'); assert.equal(b.ev.at(-1).type, 'miss'); assert.equal(loss(b, f, 1), 15, 'わざは かならず当たる'); assert.equal(loss(b, f, 2, false), 10);
+  assert.equal(f.parts[0].hp, f.parts[0].max - 10); assert.equal(f.parts[1].hp, f.parts[1].max - 30);
+  [b, f] = go(); assert.ok(b.aimPart(1)); b.veil(f, 7); assert.notEqual(f.part, 1, 'かくされたら、羽へうつる'); assert.ok(!b.aimPart(1)); assert.ok(b.aimPart(2)); for (let t = 0; t < 7.2; t += 0.1) b.tickParts(f, 0.1); assert.ok(b.aimPart(1), '羽をひらけば、またねらえる');
+  // 片方の羽: 風が弱く、輪は回されない。頭もかくせない
+  const gale = (n) => { const [b, f] = go(); for (let k = 0; k < n; k++) b.wound(f, k * 2, 1e6); f.stun = 0; f.bigs = 1; b.windUp(f); return [b, f, f.wind.kind, f.wind.need]; }, [b0, f0, , n0] = gale(0), [b1, f1, , n1] = gale(1); assert.ok(n1 < n0 * 0.75); b0.strike(f0); b1.strike(f1); assert.equal(b0.rot, 3); assert.equal(b1.rot, 0); const low = (q) => q.allies.reduce((t, a) => t + a.max - a.hp, 0); assert.ok(low(b1) < low(b0) * 0.75);
+  assert.notEqual(gale(2)[2], 'gale', '両方の羽が傷つくと、風をおこせない');
+  [b, f] = go(); b.wound(f, 0, 1e6); assert.equal(f.part, 2, 'つぎの羽へ'); assert.equal(f.stun, 0); b.wound(f, 2, 1e6); assert.ok(f.stun >= 8); assert.equal(f.part, 1); f.hide = 0; const m = f.parts[0].max; for (let t = 0; t < 18; t += 0.1) { b.tickParts(f, 0.1); if (b.wings(f)) assert.equal(f.veil, 0); } assert.equal(b.wings(f), 0); assert.ok(f.parts[0].max > m, 'なおった羽は、すこし丈夫になる');
+  [b, f] = go(); b.wound(f, 1, 1e6); assert.ok(f.stun >= 4 && f.parts[1].broken > 0);
+});
+test('章ボス: ふたりの時も、部位の傷を分け合う', () => {
+  const mk = () => { const b = make(['kazenushi']); b.rnd = () => 0.5; return b; }, A = mk(), B = mk(), snap = A.share('B'); assert.equal(snap.p.length, 3); B.adopt(snap, 'A'); assert.deepEqual(A.foes[0].parts.map((p) => p.max), B.foes[0].parts.map((p) => p.max));
+  A.foes[0].part = 2; A.hit(A.foes[0], 50, A.allies[0], true); B.hear(A.mine, false, A.foes[0].dealt); B.hear(A.mine, false, A.foes[0].dealt); assert.equal(B.foes[0].parts[2].hp, A.foes[0].parts[2].hp); assert.equal(B.foes[0].hp, A.foes[0].hp);
+  A.part(); assert.ok(A.foes[0].parts.every((p) => p.hp <= p.max && p.hp > 0));
 });
 test('章ボスの報酬は一度だけ。順番どおりにしか進まない。前の版からも引きつぐ', () => {
   const s = R.newState(); assert.ok(!R.acceptNushi(s).ok); assert.ok(!R.claimNushi(s).ok);
@@ -135,7 +151,7 @@ test('最初の相棒: 3体で属性と役割が違い、選んだ1体だけ持�
 test('少ない仲間: 1〜3体でも、予告に応じれば勝てる。あいた枠は戦わない', () => {
   const run = (ids, foes, lv) => { let win = 0, t = 0; for (let i = 0; i < 40; i++) { const s = R.newState(); R.chooseStarter(s, ids[0]); ids.slice(1).forEach((k) => R.join(s, k)); if (lv > 1) R.gainExp(s, R.needExp(lv - 1)); const b = play(foes, i * 7 + 3, lv, 0.9, null, new Battle({ allies: R.battleParty(s), foes, rnd: rng(i * 7 + 3) })); win += b.result === 'win'; t += b.time; assert.ok(b.allies.every((a) => !a.empty || (a.hp === 0 && a.down))); } return [win / 40, t / 40]; };
   for (const p of ['chochiko', 'haniusa', 'kasakura']) for (const [ids, f, lv] of [[[p], ['karebaku'], 1], [[p], ['kakiguma'], 1], [[p], ['kazekomori'], 1], [[p, 'karebaku'], ['kakiguma'], 1], [[p, 'karebaku', 'kakiguma'], ['kakiguma', 'karebaku'], 2], [[p, 'karebaku', 'kakiguma'], ['kazenushi'], 4]]) {
-    const [w, t] = run(ids, f, lv); console.log(ids.join('+'), f.join('+'), 'Lv' + lv, w.toFixed(2), t.toFixed(0) + '秒'); assert.ok(w >= 0.8 && t < 75, ids + ' ' + f);
+    const [w, t] = run(ids, f, lv); console.log(ids.join('+'), f.join('+'), 'Lv' + lv, w.toFixed(2), t.toFixed(0) + '秒'); assert.ok(w >= 0.8 && t < (f[0] === 'kazenushi' ? 220 : 75), ids + ' ' + f);
   }
 });
 

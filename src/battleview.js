@@ -3,7 +3,7 @@ import { GRADES } from './honki.js';
 import * as THREE from 'three';
 import { toonLights, toonMaterial, addOutline } from './toon.js';
 import { Youkai, extent, faceKey } from './youkai.js';
-import { FRONT } from './battle.js';
+import { FRONT, HEAD, PARTS } from './battle.js';
 import { Fx } from './fx.js';
 import { BANG, HIT } from './motions.js';
 import { isFood, BIGS, FOES, ITEMS, UNITS, KEYS } from './data.js';
@@ -121,7 +121,8 @@ export class BattleView {
     $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); d.append(el('small'), el('span', 'lvb'), el('span', 'rk')); return d; }));
     for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); }
     const n = b.foes.length;
-    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; y.wake(); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); y.size = f.f.boss ? 1.95 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(faceKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(faceKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
+    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; y.wake(); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); y.size = f.f.boss ? 3.7 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(faceKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(faceKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); if (f.parts) { y.sky(); y.home.z = -5; y.obj.position.copy(y.home); } return y; });
+    this.partTags();
     $('pals').hidden = true; this.palKey = '';
     $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', f.f.boss || f.f.lord ? 'foe boss' : 'foe'); const nm = el('b', '', f.name), lv = el('span', 'lvb', 'Lv'); lv.append(el('b', '', f.lv ? String(f.lv) : '？')); nm.append(lv); if (b.grade !== 'usual') nm.append(el('em', `gtag g-${b.grade}`, GRADES[b.grade].name)); d.append(nm, el('i')); d.lastChild.append(el('u')); d.insertAdjacentHTML('beforeend', rankSvg(f.f.rank)); d.onclick = () => b.aim(i) && sfx('ok'); return d; }));
     for (const y of Object.values(this.st.allies)) y.obj.visible = false;
@@ -179,13 +180,14 @@ export class BattleView {
     this.ring.addEventListener('click', (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);   // なぞったあとに、下のボタンを押したことにしない
     $('turnL').onclick = () => this.turn(-1); $('turnR').onclick = () => this.turn(1);
     $('bWaza').onclick = () => { if (this.busy() || this.sel) return; this.pickWaza(); };
-    $('bAim').onclick = () => { if (this.busy() || this.sel) return; const n = this.b.foes.length; for (let k = 1; k <= n; k++) if (this.b.aim((this.b.target + k) % n)) { sfx('ok'); this.say(`${this.b.foe.name}をねらえ！`); break; } };
+    $('bAim').onclick = () => { if (this.busy() || this.sel) return; if (this.b.foe?.parts) { const f = this.b.foe; for (let k = 1; k <= 3; k++) if (this.aimPart((f.part + k) % 3)) break; return; } const n = this.b.foes.length; for (let k = 1; k <= n; k++) if (this.b.aim((this.b.target + k) % n)) { sfx('ok'); this.say(`${this.b.foe.name}をねらえ！`); break; } };
     $('bSeal').onclick = () => { if (this.busy() || this.sel) return; const b = this.b, a = b.allies.find((x) => b.sealed(x.i)); if (a) return this.unseal(a); const f = b.allies.find((x) => x.curse); this.no(f ? (b.alone ? 'ひとりの時は、しばらくすると とける' : `${f.u.name}を、うしろへ回してから！`) : 'ふういんされた仲間はいない'); };
     $('bItem').onclick = () => { if (!this.busy() && !this.sel) this.bag(); };
     $('bFast').onclick = () => { if (!this.b) return; this.s.fast = !this.s.fast; sfx('ok'); this.speed(); this.say(`はやさ×${this.s.fast ? 2 : 1}`); };
     // 上の画面の敵に、じかにふれてもねらえる
     $('top').addEventListener('click', (e) => {
-      if (this.busy() || this.b.foes.length < 2 || e.target.closest('button')) return; const r = this.hud.getBoundingClientRect(); let best = 70, k = -1;
+      if (this.busy() || (this.b.foes.length < 2 && !this.b.foe?.parts) || e.target.closest('button')) return; const r = this.hud.getBoundingClientRect(); let best = 70, k = -1;
+      if (this.b.foe?.parts) { best = 110; for (let i = 0; i < 3; i++) { const v = this.st.foes[0].part(i).project(this.st.cam), d = Math.hypot(e.clientX - r.left - (v.x + 1) / 2 * r.width, e.clientY - r.top - (1 - v.y) / 2 * r.height); if (d < best) { best = d; k = i; } } if (k >= 0) this.aimPart(k); return; }
       this.b.foes.forEach((f, i) => { if (f.hp <= 0) return; const v = this.fspot(i, 0.45).project(this.st.cam), d = Math.hypot(e.clientX - r.left - (v.x + 1) / 2 * r.width, (e.clientY - r.top - (1 - v.y) / 2 * r.height) * 0.7); if (d < best) { best = d; k = i; } });
       if (k >= 0 && this.b.aim(k)) { sfx('ok'); this.say(`${this.b.foes[k].name}をねらえ！`); }
     });
@@ -205,6 +207,30 @@ export class BattleView {
   twist(i) { const k = this.cards[i].kv; k.classList.remove('twist'); void k.offsetWidth; k.classList.add('twist'); }
   say(t, bad) { const e = $('btext'); e.textContent = t; e.className = ''; void e.offsetWidth; e.className = bad ? 'on bad' : 'on'; }
   no(t, quiet) { if (!quiet) sfx('no'); this.say(t); }
+
+  // ---- ヌシの部位。名前・傷み具合のふだを、羽と頭のそばに出す。ふれると、そこをねらう
+  aimPart(k) {
+    const b = this.b, f = b.foe; if (b.hidden(f, k)) { this.no('頭は、羽でかくれている。羽をねらえ！'); return false; }
+    if (!b.aimPart(k)) return false; sfx('ok'); this.say(k === HEAD ? '頭をねらえ！ 大ダメージだが、はずれやすい' : `${PARTS[k].name}をねらえ！ 風のわざが弱くなる`); return true;
+  }
+  partTags() {
+    const f = this.b.foes[0], box = $('parts'); box.hidden = !f.parts; if (!f.parts) return box.replaceChildren();
+    box.replaceChildren(...PARTS.map((p, k) => { const d = el('button', 'ptag'), i = el('i'); i.append(el('u')); d.append(el('b', '', p.name), i, el('small')); d.onclick = () => { if (!this.busy() && !this.sel) this.aimPart(k); }; return d; }), el('div', 'aimpt'));
+    box.lastChild.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 14V4h10M26 4h10v10M36 26v10H26M14 36H4V26"/><circle cx="20" cy="20" r="4"/></svg>';
+  }
+  partTick(f, y, dt) {
+    const b = this.b, q = y.air, r = this.hud.getBoundingClientRect(), go = (v, to, s) => v + (to - v) * Math.min(1, dt * s), low = f.stun > 0 && b.wings(f) === 2, v = new THREE.Vector3();
+    q.lift = go(q.lift, low || f.hp <= 0 ? 0 : 1, low ? 7 : 2.4); q.fold = go(q.fold, f.veil > 0 ? 1 : 0, 6); y.obj.position.y = q.lift * 1.15;
+    f.parts.forEach((p, k) => {
+      const e = $('parts').children[k], hid = b.hidden(f, k), rate = p.hp / p.max, st = p.broken > 0 ? 'broken' : hid ? 'hid' : rate < 0.5 ? 'weak' : '', t = q.tint[k]; q.hurt[k] = go(q.hurt[k], p.broken > 0 ? 1 : 0, 6);
+      if (p.broken > 0) t.set(0.62, 0.30, 0.86, go(t.w, 0.72, 6)); else { const c = 0.5 + 0.5 * Math.sin(this.time * 6); t.set(1.35, 0.30, 0.18, go(t.w, rate < 0.5 ? 0.42 + 0.22 * c : (1 - rate) * 0.5, 8)); }   // 弱るほど赤く、傷つくと紫に
+      const on = f.part === k, c = `ptag p${k} ${st}${on ? ' on' : ''}`; if (e.className !== c) e.className = c; const w = Math.round(rate * 100) + '%', u = e.children[1].firstChild; if (u.style.width !== w) u.style.width = w;
+      const s = st === 'broken' ? (k === HEAD ? 'めまい' : '傷ついた') : hid ? 'かくれた' : st === 'weak' ? 'よわってる' : k === HEAD ? '大ダメージ' : '風を弱める'; if (e.children[2].textContent !== s) e.children[2].textContent = s;
+      const x = [48, r.width / 2, r.width - 48][k], h = r.height * 0.655; e.style.transform = `translate(${x}px,${h}px) translate(-50%,-50%)`;
+    });
+    y.part(f.part, v).project(this.st.cam); $('parts').lastChild.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${(1 - v.y) / 2 * r.height}px) translate(-50%,-50%)`;
+    $('parts').hidden = f.hp <= 0;
+  }
 
   // 食べものをあげる。手もとから敵へ、弧をえがいて飛んでいく
   feed(id) {
@@ -326,7 +352,8 @@ export class BattleView {
   }
   body(i) { return this.st.allies[this.b.allies[i].id]; }
   spot(i, h = 1.1) { const o = this.body(i).obj.position; return new THREE.Vector3(o.x, h, o.z); }
-  fspot(i, h = 1.0) { const y = this.st.foes[i]; return new THREE.Vector3(y.home.x, h * y.size, y.home.z); }
+  hitAt(e, h) { const y = this.st.foes[e.f]; return y.air && e.k !== undefined ? y.part(e.k) : this.fspot(e.f, h); }   // 当たる所。部位があれば、そこ
+  fspot(i, h = 1.0) { const y = this.st.foes[i]; return new THREE.Vector3(y.home.x, h * y.size + (y.air ? y.obj.position.y : 0), y.home.z); }
   act(i, k) { this.body(i)[k](); }
   foeAim(i, a) { const y = this.st.foes[i], o = this.body(a).obj.position; this.bit = i; this.point(y, y.home.x + (o.x - y.home.x) * 0.55, y.home.z + (o.z - y.home.z) * 0.62); }
   events() {
@@ -336,7 +363,9 @@ export class BattleView {
       if (e.type === 'rotate') { sfx('turn', e.n); }
       else if (e.type === 'attack') { this.aimAt(e.a, b.foes[e.f]); this.act(e.a, 'attack'); }
       else if (e.type === 'cast') this.act(e.a, 'cheer');
-      else if (e.type === 'hit') { const show = () => { const y = st.foes[e.f]; if (!y) return; y.hurt(); this.float(this.fspot(e.f, b.foes[e.f].f.boss ? 0.42 : 0.8), e.dmg, e.waza ? 'big' : ''); sfx(e.waza ? 'smash' : 'hit'); st.fx.impact(b.allies[e.a]?.id, this.fspot(e.f, 0.5), e.waza); if (e.waza) st.kick = 1.1; }; e.waza ? show() : this.soon(show); }
+      else if (e.type === 'hit') { const show = () => { const y = st.foes[e.f]; if (!y) return; y.hurt(); this.float(this.hitAt(e, 0.8), e.dmg, e.waza ? 'big' : ''); sfx(e.waza ? 'smash' : 'hit'); st.fx.impact(b.allies[e.a]?.id, this.hitAt(e, 0.5), e.waza); if (e.waza) st.kick = 1.1; }; e.waza ? show() : this.soon(show); }
+      else if (e.type === 'miss') this.soon(() => { if (!st.foes[e.f]) return; this.float(this.hitAt(e, 0.8), 'はずれ', 'miss'); sfx('dodge'); });
+      else if (e.type === 'part') { const y = st.foes[e.f], at = y.part(e.k); if (e.state === 'break') { sfx('smash'); st.kick = 1.4; st.fx.ring(at, 0xc79bea, 1.6, false, 0.5); y.hurt(); } else if (e.state === 'fall') { st.kick = 2; sfx('beat'); this.soon(() => st.fx.ring(new THREE.Vector3(0, 0.06, y.home.z), 0xffffff, 4.4, true, 0.6), 0.25); } else if (e.state === 'hide') sfx('warn'); else if (e.state === 'heal') sfx('heal'); }
       else if (e.type === 'bite') { this.foeAim(e.f, e.a); st.foes[e.f].attack(); }
       else if (e.type === 'strike') { if (st.foes[e.f].mo?.kind !== 'waza') st.foes[e.f].waza(BANG - 0.05); st.fx.ring(new THREE.Vector3(0, 0.06, 1.6), 0xffffff, 3.2, true, 0.5); this.big = e.f; st.kick = e.kind === 'gale' ? 1.8 : 1; sfx('smash'); }
       else if (e.type === 'hurt') { const big = this.big, who = b.foes[big ?? this.bit]?.id; const show = () => { this.act(e.a, 'hurt'); if (fr) { this.float(this.spot(e.a), e.dmg, 'red'); st.fx.impact(who, this.spot(e.a, 0.6), false); } sfx('hurt'); cls(this.cards[e.a].e, 'jolt', true); setTimeout(() => this.cards[e.a]?.e.classList.remove('jolt'), 260); }; big !== undefined ? show() : this.soon(show); }
@@ -415,7 +444,7 @@ export class BattleView {
       }
       this.body(i).down = a.down; this.body(i).update(dt);
     });
-    st.foes.forEach((y, i) => { const f = b.foes[i]; if (f.wind && f.wind.t < BANG && !y.mo && !this.halted()) { this.foeAim(i, b.at(1).i ?? 0); y.waza(BANG - f.wind.t); } if (f.wind && f.wind.t < 1.6 && f.hp > 0) st.fx.charge(f.id, this.fspot(i, 0.5), dt * 0.7, 1.6); y.update(dt); if (f.wind) y.body.position.x += Math.sin(this.time * 40) * 0.025; y.puff = (y.puff || 0) + ((f.wind?.kind === 'gale' ? 1 - f.wind.spun / f.wind.need * 0.7 : f.stun > 0 && f.f.boss ? -0.7 : 0) - (y.puff || 0)) * Math.min(1, dt * 5); y.obj.scale.setScalar(y.size * (f.hp > 0 || !y.down ? 1 : Math.max(0.001, 1 - (y.gone = (y.gone || 0) + dt * 1.3)))); });
+    st.foes.forEach((y, i) => { const f = b.foes[i]; if (f.wind && f.wind.t < BANG && !y.mo && !this.halted()) { this.foeAim(i, b.at(1).i ?? 0); y.waza(BANG - f.wind.t); } if (f.wind && f.wind.t < 1.6 && f.hp > 0) st.fx.charge(f.id, this.fspot(i, 0.5), dt * 0.7, 1.6); if (y.air) this.partTick(f, y, dt); y.update(dt); if (f.wind) y.body.position.x += Math.sin(this.time * 40) * 0.025; y.puff = (y.puff || 0) + ((f.wind?.kind === 'gale' ? 1 - f.wind.spun / f.wind.need * 0.7 : f.stun > 0 && f.f.boss ? -0.7 : 0) - (y.puff || 0)) * Math.min(1, dt * 5); y.obj.scale.setScalar(y.size * (f.hp > 0 || !y.down ? 1 : Math.max(0.001, 1 - (y.gone = (y.gone || 0) + dt * 1.3)))); });
     st.mark.visible = w?.slot !== undefined; if (st.mark.visible) { const t = ang(w.slot); st.mark.position.set(Math.cos(t) * 1.6, 0.03, lane(Math.sin(t))); st.mark.scale.setScalar(1.1 + 0.15 * Math.sin(this.time * 10)); }
     // 文字
     const wn = $('warn'); if (w) { { const c = `on k-${w.kind}`; if (wn.className !== c) wn.className = c; } const n = `${wind.name}の${BIGS[w.kind].name}`; if (wn.dataset.n !== n) { wn.dataset.n = n; wn.children[0].textContent = n; } wn.children[1].textContent = w.kind === 'fog' ? `輪をまわして、はらえ！ あと${3 - w.spun}回` : w.kind === 'gale' ? `${BIGS.gale.hint}（あと${Math.max(0, w.need - w.spun)}）` : w.kind === 'charge' ? `${BIGS.charge.hint}（あと${Math.max(0, w.need - w.spun)}）` : w.kind === 'twin' ? (w.left ? BIGS.twin.hint : 'もう1回！ たて役を回せ！') : w.kind === 'lock' && w.slot !== undefined ? '印の場所から、にげろ！' : BIGS[w.kind].hint; wn.children[2].firstChild.style.width = w.t / w.max * 100 + '%'; } else wn.className = '';
@@ -426,6 +455,7 @@ export class BattleView {
     
     $('bWaza').classList.toggle('glow', b.allies.some((a) => b.can(a.i))); $('bSeal').classList.toggle('glow', b.allies.some((a) => b.sealed(a.i)));
     st.kick = Math.max(0, st.kick - dt * 3); const k = st.kick * 0.09;
-    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, 3.9 - 0.35 * this.zoom + (Math.random() - 0.5) * k, 9.6 - 0.9 * this.zoom); if (cy) this.zx = cy.obj.position.x; st.cam.lookAt((this.zx || 0) * 0.18 * this.zoom, 1.13, 0);
+    const up2 = b.foes[0].parts ? 1 : 0, fov = up2 ? 48 : 36; if (st.cam.fov !== fov) { st.cam.fov = fov; st.cam.updateProjectionMatrix(); }   // ヌシは大きいので、下から見上げる
+    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, (up2 ? 3.2 : 3.9) - 0.35 * this.zoom + (Math.random() - 0.5) * k, 9.6 - 0.9 * this.zoom); if (cy) this.zx = cy.obj.position.x; st.cam.lookAt((this.zx || 0) * 0.18 * this.zoom, up2 ? (st.cam.aspect > 0.9 ? 1.95 : 2.35) : 1.13, 0);
   }
 }

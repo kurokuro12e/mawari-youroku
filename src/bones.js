@@ -38,7 +38,7 @@ export class Bones {
     // 腕: 肩でふり、ひじと手首が少しおくれてついてくる
     for (const [d, k] of [['R', -1], ['L', 1]]) {
       const ch = c['arm' + d]; if (!ch) continue; const up = z['a' + d] || 0, out = z['o' + d] || 0, wr = z['w' + d] || 0;
-      ch.forEach((b, j) => { const w = j ? 0.24 : 0.86; b.rotation.x = -up * w + (j === ch.length - 1 ? wr : 0) + a * 0.045 * Math.sin(o.t - 0.8 - j * 0.9 + (k > 0 ? 0.5 : 0)) + (go && !j && this.legs.length ? 0.45 * s * k : 0) + (j && go ? -0.16 : 0); b.rotation.z = k * (out * (j ? 0.18 : 0.8) + (j ? 0 : 0.02 * s * a) - (j ? 0 : 0.12 * o.fall)); });
+      ch.forEach((b, j) => { const w = j ? 0.24 : 0.86; b.rotation.x = -up * w + (j === ch.length - 1 ? wr : 0) + a * 0.045 * Math.sin(o.t - 0.8 - j * 0.9 + (k > 0 ? 0.5 : 0)) + (go && !j && this.legs.length ? 0.45 * s * k : 0) + (j && go ? -0.16 : 0); b.rotation.y = -k * (z.fo || 0) * (j ? z.fe || 1 : 1); b.rotation.z = k * (out * (j ? 0.18 : 0.8) + (j ? 0 : 0.02 * s * a) - (j ? 0 : 0.12 * o.fall)); });
     }
     if (c.tool) c.tool[0].rotation.set(-(z.aL || 0) * 0.9, 0, 0.03 * s * a);
     // 足: 歩く時はかわるがわる、宙にいる間はひざをたたむ

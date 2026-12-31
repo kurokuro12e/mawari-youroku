@@ -203,13 +203,13 @@ export const FOES = {
   dongurin: { name: 'ドングリン', rank: 'C', hp: 235, atk: 10, def: 2, spd: 0.8, exp: 9, gold: 15, drop: ['dango', 0.35], big: ['fog', 'lock'], curse: 0.15 },
   kozenigani: { name: 'コゼニガニ', rank: 'C', hp: 250, atk: 12, def: 4, spd: 0.72, exp: 9, gold: 40, drop: ['kizu', 0.3], big: ['slam', 'lock'], curse: 0 },
   kagitcho: { name: 'カギッチョ', rank: 'B', hp: 260, atk: 12, def: 3, spd: 0.95, exp: 14, gold: 30, drop: ['kizu', 0.5], big: ['lock', 'fog'], curse: 0.25 },
-  kazenushi: { name: '大風のヌシ', rank: 'A', boss: true, lv: 10, hp: 1150, atk: 15, def: 4, spd: 0.85, exp: 60, gold: 60, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15 },
+  kazenushi: { name: '大風のヌシ', rank: 'A', boss: true, lv: 10, hp: 3000, parts: true, atk: 13, def: 4, spd: 0.85, exp: 60, gold: 60, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15 },
 };
 // 予告つきの大技。避け方がそれぞれ違う
 export const BIGS = {
   lock: { name: 'ねらいうち', time: 4.2, hint: '印の仲間を、うしろへ回せ！' },
   slam: { name: 'ずどんおとし', time: 4.4, hint: '印の場所へ、たて役を回せ！' },
-  gale: { name: '大ぶくろ', time: 9, hint: 'わざで、しぼませろ！' },
+  gale: { name: '大ぶくろ', time: 9, hint: 'わざで、羽をねらえ！' },
   fog: { name: 'ふういんの霧', time: 4.6, hint: '輪を3回まわして、吹きはらえ！' },
   // ここから下は、本気の相手だけが使う
   swap: { name: 'まどわし撃ち', time: 4.6, hint: '印がうつる！ よく見て、うしろへ！' },

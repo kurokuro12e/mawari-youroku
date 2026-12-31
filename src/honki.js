@@ -14,7 +14,7 @@ export const HONKI = {
   shamo: ['rush', ['swap', 'twin', 'still'], 1.3, 0.07], sagi: ['seal', ['fog', 'still', 'swap'], 1.5, 0.07], raizuku: ['wall', ['twin', 'charge', 'slam'], 1.42, 0.07], fubuki: ['rush', ['swap', 'still', 'lock'], 1.56, 0.08], yata: ['seal', ['swap', 'fog', 'still'], 1.4, 0.07],
   hizan: ['rush', ['still', 'swap', 'twin'], 1.34, 0.08], koga: ['wall', ['twin', 'slam', 'charge'], 1.32, 0.07], itoguri: ['seal', ['still', 'fog', 'swap'], 1.55, 0.07], hizuchi: ['wall', ['charge', 'twin', 'fog'], 1.42, 0.065],
   gouga: ['wide', ['twin', 'charge', 'slam'], 1.45, 0.075], suiryu: ['sap', ['fog', 'charge', 'swap'], 1.68, 0.075], rengesou: ['sap', ['still', 'swap', 'fog'], 1.68, 0.08],
-  tenshou: ['rush', ['still', 'twin', 'swap', 'charge', 'fog'], 1.4, 0.05], houou: ['wide', ['charge', 'fog', 'twin', 'still', 'swap'], 1.14, 0.055], quadra: ['wall', ['twin', 'still', 'swap', 'charge', 'fog'], 0.96, 0.028], kazenushi: ['wide', ['gale', 'twin', 'still', 'swap', 'fog'], 3.4, 0.09],
+  tenshou: ['rush', ['still', 'twin', 'swap', 'charge', 'fog'], 1.4, 0.05], houou: ['wide', ['charge', 'fog', 'twin', 'still', 'swap'], 1.14, 0.055], quadra: ['wall', ['twin', 'still', 'swap', 'charge', 'fog'], 0.96, 0.028], kazenushi: ['wide', ['gale', 'twin', 'still', 'swap', 'fog'], 2.7, 0.09],
 };
 // 本気の相手は、隊のレベルに追いついてくる
 export const honkiLv = (lv, team) => Math.max(lv, team || 0);

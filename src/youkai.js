@@ -1,7 +1,7 @@
 // 妖の見た目と動き。全員が骨を持ち（bones.js）、体ごと跳ねる・伸び縮みする動きと合わせて見せる
 // モデルは1体・1段階ごとに別のファイル。使うときに読み、使わなくなったら手放す
 import * as THREE from 'three';
-import { toonMaterial, shadeMaterial, addOutline, unpack } from './toon.js';
+import { toonMaterial, partMaterial, shadeMaterial, addOutline, unpack } from './toon.js';
 import { Bones, boneDef } from './bones.js';
 import { FOES, UNITS } from './data.js';
 import { Aura, AURAS } from './aura.js';
@@ -61,6 +61,7 @@ function build(id) {
 const PARTS = ['eye', 'shut', 'flame', 'flame2', 'flame3', 'aura', 'sac', 'float'], FLY = { kazekomori: 0.20, tenshou: 0.10, houou: 0.08, hizan: 0.12 };
 // 翼のある妖の羽ばたき: ふれ幅、かたむき（-は下げる）、速さ
 const FLAP = { kazekomori: [0.34, 0.02, 4.6], kazekomori2: [0.24, -0.04, 3.2], hizan: [0.24, -0.10, 3.4], houou: [0.50, -0.34, 3.6], shamo: [0.13, -0.04, 2.4], sagi: [0.20, -0.12, 2.0], raizuku: [0.17, -0.08, 2.6], fubuki: [0.26, -0.16, 2.8], yata: [0.09, 0.05, 1.8] };
+const a0 = (fall) => 1 - fall;
 export class Youkai {
   // awake=false なら、wake() するまでモデルを読まない（遠くの妖や、隊にいない妖）
   constructor(name, form = 0, awake = true) {
@@ -70,6 +71,10 @@ export class Youkai {
     this.mo = null; this.ps = {}; this.goal = new THREE.Vector3(0, 0, 1.6); this.rig = null;
     if (awake) this.wake();
   }
+  // 部位のある相手（ヌシ）。空を飛ぶ姿・頭をかくす羽・傷んだ羽を、戦いの画面から動かす。tint は 左の羽・頭・右の羽（画面で見た向き）
+  sky() { this.air = { fold: 0, hurt: [0, 0, 0], lift: 1, t: 0, tint: [0, 1, 2].map(() => new THREE.Vector4(1, 0, 0, 0)) }; if (live.has(this)) { this.id = null; this.dress(); } return this; }
+  // 部位の場所（世界の座標）
+  part(k, out = new THREE.Vector3()) { const b = this.rig?.bone(['armR1', 'head0', 'armL1'][k]); if (!b) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return b.localToWorld(out.set([-0.12, 0, 0.12][k], k === 1 ? 0.12 : 0.05, k === 1 ? 0.25 : 0.05)); }
   get want() { return faceKey(this.name, this.form); }
   wake() { if (!live.has(this)) { live.add(this); this.dress(); } return this; }
   sleep() { live.delete(this); this.bare(); this.aur?.dispose(); this.aur = null; if (this.body) this.obj.remove(this.body); this.body = this.id = null; this.fires = []; return this; }
@@ -80,7 +85,7 @@ export class Youkai {
   dress() {
     const id = this.want; if (this.id === id && !lost.has(id)) return;
     if (!jobs[id]?.done && !lost.has(id)) { ready([id]); return; }
-    this.id = id; if (this.body) this.obj.remove(this.body); this.bare(); this.rig = rigs[id] ? new Bones(rigs[id]) : null; this.body = this.rig ? skin(id, this.rig) : build(id); if (this.rig) this.body.add(this.rig.root); this.obj.add(this.body); this.fires = []; const e = extent(id); this.tall = e ? Math.max(0.6, e.h - 1.5 * (FLY[this.name] || 0)) : 0.9; this.aur?.dispose(); this.aur = AURAS[id] && base[id] && !this.plain ? new Aura(id) : null;
+    this.id = id; if (this.body) this.obj.remove(this.body); this.bare(); this.rig = rigs[id] ? new Bones(rigs[id]) : null; this.body = this.rig ? skin(id, this.rig) : build(id); if (this.rig) this.body.add(this.rig.root); this.obj.add(this.body); this.fires = []; if (this.air && this.rig) { this.airMat?.dispose(); this.airMat = partMaterial(this.rig.list.map((b) => ['armR', 'head', 'armL'].findIndex((n) => b.name.startsWith(n))), this.air.tint); this.body.material = this.airMat; } const e = extent(id); this.tall = e ? Math.max(0.6, e.h - 1.5 * (FLY[this.name] || 0)) : 0.9; this.aur?.dispose(); this.aur = AURAS[id] && base[id] && !this.plain ? new Aura(id) : null;
     for (const k of ['L', 'R']) if (base[`${id}@wing${k}`]) this.body.add(skin(`${id}@wing${k}`, this.rig));
     if (this.aur) this.obj.add(this.aur.obj);
     for (const k of PARTS) {
@@ -112,6 +117,10 @@ export class Youkai {
     if (this.mo && ((this.mo.t += dt) >= this.length() || this.down)) this.mo = null;
     if (!this.body) return;                                    // まだ読んでいる途中
     const mo = this.mo, z = this.ps; let hot = 0; if (mo) { poseAt(mo.m, mo.kind, mo.t, z); const c = mo.kind === 'waza' ? BANG : HIT; hot = mo.t < c ? mo.t / c : Math.max(0, 1 - (mo.t - c) / (this.length() - c)); } else for (const n in z) z[n] = 0;
+    if (this.air) {                                            // 羽ばたいて うかぶ。傷んだ羽は下がり、かくす時は前へたたむ
+      const q = this.air, m = 1 - q.fold; q.t += dt * (2.6 + 1.6 * Math.min(1, z.y || 0)); const w = Math.sin(q.t), l = q.lift * a0(this.fall); z.fo = 1.5 * q.fold; z.fe = 1.1; z.re = (z.re || 0) - 0.2 * q.fold; z.y = (z.y || 0) * 0.5 + 0.05 * Math.cos(q.t - 0.4) * l;
+      for (const [d, k] of [['R', 0], ['L', 2]]) z['o' + d] = (z['o' + d] || 0) * m + (0.42 * w * l + 0.12) * m * (1 - 0.6 * q.hurt[k]) - 0.75 * q.hurt[k] * m - 0.25 * (1 - q.lift) - 0.5 * q.fold; z.kL = z.kR = -0.35 * l + 0.08 * Math.sin(q.t * 0.5) * l; z.be = (z.be || 0) + 0.12 * l * m + 0.35 * (1 - q.lift);
+    }
     this.aur?.update(dt, (1 + 0.55 * hot + 0.6 * Math.sin(this.pop * Math.PI) + 0.06 * Math.sin(this.t * 1.3)) * (1 - this.fall));   // 気は、喜ぶ時に噴き上がる。戦闘の前衛（plain）には出さない
     if (this.shut) { if ((this.blink -= dt) < -0.12) this.blink = 2 + Math.random() * 3; const c = this.down || this.nap || this.blink < 0 || this.shake > 0.3; this.shut.visible = c; this.eye.visible = !c; }
     const f = FLAP[this.name]; let flap = [0, 0];                // 羽ばたき。攻める時と喜ぶ時は大きく速く、倒れたらたたむ

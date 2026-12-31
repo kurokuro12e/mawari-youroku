@@ -28,11 +28,11 @@ function moodTex(k) {
   })();
 }
 // 強いほど体が大きい。レベル1で小さめ、つわもので2倍ほど
-export const bulk = (d, lv) => (d.boss ? 1.6 : d.guard ? 1.5 : d.keeper ? 1.9 : 1.08 + 0.036 * lv);
+export const bulk = (d, lv) => (d.boss ? 2.2 : d.guard ? 1.5 : d.keeper ? 1.9 : 1.08 + 0.036 * lv);
 export class Foes {
   constructor(scene, world) {
     this.world = world;
-    this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind, 0, false); const lv = wildLv(d) || FOES[d.kind].lv, size = bulk(d, lv); y.obj.scale.setScalar(size); scene.add(y.obj); return { d, y, lv, size, k: -1, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false, nap: !!d.nap, noise: 0, pals: this.pack(d, lv, scene) }; });
+    this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind, 0, false); const lv = wildLv(d) || FOES[d.kind].lv, size = bulk(d, lv); y.obj.scale.setScalar(size); scene.add(y.obj); if (d.boss) y.sky(); return { d, y, lv, size, k: -1, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false, nap: !!d.nap, noise: 0, pals: this.pack(d, lv, scene) }; });
   }
   // いっしょに歩く連れ。戦いに出てくる相手が、そのまま見える
   pack(d, lv, scene) {
@@ -100,7 +100,7 @@ export class Foes {
         if (d < 0.35 + 0.55 * f.size && !f.calm && !hit) hit = { foe: f, first: !f.alert && !front };
       }
       if (this.follow(f, dt, hero, active, d < 30) && !hit) hit = { foe: f, first: slept ? 'nap' : !f.alert && !front }; f.y.nap = f.nap; this.feel(f, dt);
-      f.y.move = sp > 2 ? 1 : sp ? 0.5 : 0; f.y.obj.position.set(f.p.x, heightAt(f.p.x, f.p.z), f.p.z); f.y.obj.rotation.y = f.rot; f.y.update(dt); this.mark(f, d, dt);
+      f.y.move = sp > 2 ? 1 : sp ? 0.5 : 0; f.y.obj.position.set(f.p.x, heightAt(f.p.x, f.p.z) + (f.d.boss ? 0.8 : 0), f.p.z); f.y.obj.rotation.y = f.rot; f.y.update(dt); this.mark(f, d, dt);
     }
     return hit;
   }
