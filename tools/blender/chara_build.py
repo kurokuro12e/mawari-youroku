@@ -113,6 +113,8 @@ def weights(tag, p):
     S, base = ("Left" if s > 0 else "Right"), tag.rstrip("-1")
     if base in ("face", "head", "hair"):
         add("Head", one)
+    elif base == "long":                                           # 背中へ流れる長い髪: 下へいくほど体の動きにつく
+        chain(["Spine2", "Neck", "Head"], [1.02, 1.13], p[:, 2], .09)
     elif base == "neck":
         chain(["Spine2", "Neck", "Head"], [1.045, 1.115], p[:, 2], .03)
     elif base == "keys":
@@ -284,7 +286,7 @@ def lin(c):
 def build(name, cfg, outdir):
     chunks = []                                                    # P, N, T, 色(rgb)+線, tag
     skin = cfg["skin"]
-    for P, T, tag in body_skin(cfg.get("fine", False), bl_apply, bl_mesh):
+    for P, T, tag in body_skin(cfg.get("fine", False), bl_apply, bl_mesh, cfg.get("head")):
         N = vnormals(P, T)
         if tag == "face":                                          # 顔の影をきれいに見せるため、法線をなめらかな丸に寄せる
             c = A([0, .010, POS["Head"][2] + .12])

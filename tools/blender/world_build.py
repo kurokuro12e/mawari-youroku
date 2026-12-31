@@ -308,9 +308,23 @@ def tower(a):
         P = lambda d: ((r + d) * np.sin(t), -(r + d) * np.cos(t), z)
         a.poly([(u * 1.45, v * 1.28) for u, v in pts], .16, C("e6d3b0"), P(0), (0, 0, np.degrees(t)), .03, line=.7)
         a.poly(pts, .16, GLASS, P(.04), (0, 0, np.degrees(t)), .02, line=.4)
-    for i, (d, h) in enumerate(((3.9, .17), (3.62, .34), (3.34, .51))):   # 南の石段と、戸口
-        a.box((1.9, .62, h), STONE, (0, -d, h / 2), bevel=.04)
-    a.box((1.9, .9, .30), STONE_D, (0, -2.9, .62), bevel=.05)
+    # 南の大階段。地面の下から戸口まで、ひとつづき（高さは src/land.js の towerStep と同じ）
+    a.box((2.7, 1.0, .50), STONE_D, (0, -3.10, .51), bevel=.05)
+    for i in range(14):
+        y, top = -3.30 - .245 * (i + .5), .77 - .135 * i
+        a.box((2.5, .262, 2.3), [STONE, C("d2cfe0")][i % 2], (0, y, top - 1.15), bevel=.03, line=.8)
+        a.box((1.16, .20, .02), RED, (0, y - .012, top + .006), bevel=.006, line=.3)                         # まんなかの赤い敷物
+        a.box((1.16, .02, .135), C("b8322c"), (0, y - .134, top - .066), bevel=.004, line=.2)
+    a.box((1.16, .62, .02), RED, (0, -3.02, .776), bevel=.006, line=.3)
+    for s in (-1, 1):                                       # 両わきの石の手すりと、灯り
+        for i in range(7):
+            y, top = -3.30 - .49 * (i + .5), .77 - .27 * i
+            a.box((.24, .50, 2.6), STONE_D, (s * 1.36, y, top + .16 - 1.3), bevel=.04, line=.8)
+            a.box((.32, .52, .09), C("e6d3b0"), (s * 1.36, y, top + .19), (28.9, 0, 0), bevel=.03, line=.7)
+        for y, z in ((-3.36, .72), (-6.60, -1.05)):
+            a.box((.44, .44, 2.2), STONE, (s * 1.36, y, z - .55), bevel=.05)
+            a.box((.54, .54, .12), GOLD, (s * 1.36, y, z + .60), bevel=.04)
+            a.blob(.21, GLASS, (s * 1.36, y, z + .88), (1, 1, 1.2), sub=3, bump=0, line=.7)
     for s in (-1, 1):
         a.cyl(.20, .17, 1.75, CREAM, (s * .84, -3.02, .76), n=22, bevel=.04)
         a.cyl(.17, .26, .16, C("e6d3b0"), (s * .84, -3.02, 2.48), n=22, bevel=.03)
@@ -318,12 +332,42 @@ def tower(a):
     a.poly([(-1.25, 0), (1.25, 0), (.72, .42), (0, .72), (-.72, .42)], 1.15, TEAL, (0, -2.75, 2.64), bevel=.05)
     pts = [(-.60, 0), (.60, 0)] + [(.60 * np.cos(b), 1.15 + .56 * np.sin(b)) for b in np.linspace(0, np.pi, 14)]
     a.poly([(u * 1.18, v * 1.09) for u, v in pts], .6, C("e6d3b0"), (0, -2.5, .76), bevel=.04)
-    a.poly(pts, .6, BEAM, (0, -2.56, .77), bevel=.03)
-    a.box((.03, .1, 1.62), C("5a3622"), (0, -2.84, 1.58), bevel=.01, line=0)
-    for s in (-1, 1):
-        a.blob(.06, GOLD, (s * .14, -2.90, 1.5), sub=2, bump=0, line=.5)
+    a.poly(pts, .6, C("ffcf6a"), (0, -2.54, .77), bevel=.01, line=.4)                                        # 中から もれる灯り
+    a.poly([(u * .62, v * .80) for u, v in pts], .6, C("fff0b4"), (0, -2.55, .77), bevel=.01, line=0)
+    arch = [(-.70, -2.90, .77), (-.70, -2.90, 1.9)] + [(.70 * np.cos(b), -2.90, 1.92 + .66 * np.sin(b)) for b in np.linspace(np.pi, 0, 13)] + [(.70, -2.90, 1.9), (.70, -2.90, .77)]
+    for (x0, y0, z0), (x1, y1, z1) in zip(arch[:-1], arch[1:]):
+        L = np.hypot(x1 - x0, z1 - z0)
+        a.box((.17, .26, L + .05), C("e6d3b0"), ((x0 + x1) / 2, y0, (z0 + z1) / 2), (0, np.degrees(np.arctan2(x1 - x0, z1 - z0)), 0), bevel=.03, line=.5)
     ruins.ivy(a, g, [(-1.9, -1.75, 5.3), (-2.02, -1.72, 4.2), (-1.92, -1.8, 3.0), (-2.05, -1.78, 1.8)], 13, .17)
     ruins.ivy(a, g, [(1.95, -1.2, 7.4), (2.02, -1.2, 6.4), (2.1, -1.15, 5.2)], 9, .15)
+
+
+DOOR = [(0, 0), (.60, 0)] + [(.60 * np.cos(b), 1.15 + .56 * np.sin(b)) for b in np.linspace(0, np.pi / 2, 8)]
+
+
+def leaf_door(a, s, at, turn):
+    """とびらの片側。s: 右 1・左 -1"""
+    c, r = np.cos(np.radians(turn)), np.sin(np.radians(turn))
+    P = lambda x, y, z: (at[0] + x * c - y * r, at[1] + x * r + y * c, at[2] + z)
+    pts = [(s * (u - .60), v) for u, v in DOOR]
+    a.poly(pts if s > 0 else pts[::-1], .10, BEAM, P(0, 0, 0), (0, 0, turn), bevel=.02)
+    for z in (.32, .98):
+        a.box((.50, .15, .10), GOLD, P(-s * .29, 0, z), (0, 0, turn), .02, line=.5)
+    a.blob(.065, GOLD, P(-s * .48, -.09, .72), sub=2, bump=0, line=.5)
+
+
+@asset
+def tower_shut(a):
+    """塔の戸口: とじたとびら"""
+    for s in (-1, 1):
+        leaf_door(a, s, (s * .605, -2.90, .77), 0)
+
+
+@asset
+def tower_open(a):
+    """塔の戸口: 外へひらいたとびら"""
+    for s in (-1, 1):
+        leaf_door(a, s, (s * .62, -2.98, .77), s * 104)
 
 
 @asset

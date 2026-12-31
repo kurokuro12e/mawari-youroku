@@ -1,0 +1,21 @@
+// 六灯の塔の大階段: 下から歩いてのぼり、戸口まで行けて、中へ入れるかを確かめて撮る。node tools/gate.mjs 出力 倍率 [幅 高さ]
+import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
+const { chromium } = createRequire(import.meta.url)('playwright'), [out, sc = 1, w = 390, h = 844] = process.argv.slice(2), port = 9300 + (process.pid % 300);
+const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, build: process.env.DIST ? { outDir: process.env.DIST } : {}, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await br.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc }), errs = []; p.on('pageerror', (e) => errs.push(e.stack.slice(0, 400)));
+const G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/gate-${n}.png` }), idle = (ms) => p.waitForTimeout(ms);
+await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')));
+await begin(p); await G(() => { game.foes.calm(1e9); game.s.day = 0.4; });
+await G(() => { game.go(2, -70, Math.PI); game.camState.yaw = 0; }); await idle(1200); await shot('shut'); ok(await G(() => !game.world.gateSign.visible), '入れないうちは、とびらがしまっている');
+await G(() => { game.s.quest.nushi.step = 1; game.foes.boss = true; }); await idle(500); await shot('far'); ok(await G(() => game.world.gateSign.visible), '入れるときは、とびらがひらいて光る');
+const walk = async (key, test, ms = 25000) => { await p.keyboard.down(key); const r = await p.waitForFunction(test, null, { timeout: ms, polling: 60 }).then(() => true, () => false); await p.keyboard.up(key); return r; };
+await G(() => { window.track = []; const t = setInterval(() => { const h = game.hero; if (h.p.x > -500) track.push([h.p.x, h.p.z, h.obj?.position.y ?? h.p.y]); }, 50); });
+ok(await walk('ArrowUp', () => game.hero.p.z < -80.5), '階段をのぼりはじめる'); await idle(300); await shot('climb');
+ok(await walk('ArrowUp', () => game.hero.p.z < -84.4), '戸口の前まで歩いてのぼれる'); await idle(500); await shot('door');
+const jump = await G(() => { let m = 0; for (let i = 1; i < track.length; i++) { const [a, b] = [track[i - 1], track[i]]; m = Math.max(m, Math.abs(b[2] - a[2]) - Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.8); } return +m.toFixed(2); }); ok(jump < 0.3, `足もとが急にとばない ${jump}`);
+await p.waitForFunction(() => document.getElementById('act').textContent === 'はいる' && !document.getElementById('act').disabled);
+const side = await G(() => { const r = []; for (const [x, z] of [[4.6, -83], [-0.6, -83], [2, -85.6], [4.3, -84.6], [8.5, -88]]) { const q = { x, z }; game.world.resolve(q); r.push([+q.x.toFixed(2), +q.z.toFixed(2)]); } return r; }); console.log(JSON.stringify(side)); ok(side[2][1] > -85 && Math.hypot(side[4][0] - 2, side[4][1] + 91) > 7, 'かべと手すりは、すりぬけない');
+await G(() => { game.camState.yaw = 0.75; }); await idle(700); await shot('side'); await G(() => { game.go(9, -76, -2.4); game.camState.yaw = 0.6; }); await idle(900); await shot('slant');
+await G(() => { game.camState.yaw = 0; game.go(2, -84.1, Math.PI); }); await p.waitForFunction(() => document.getElementById('act').textContent === 'はいる'); await p.locator('#act').click(); ok(await p.waitForFunction(() => game.hero.p.x < -900 && game.mode === 'walk', null, { timeout: 20000 }).then(() => true, () => false), '塔の中へ入れる');
+await G(() => { const q = game.tower.at(0, 0, 11.8); game.go(q.x, q.z, 0); }); await p.waitForFunction(() => document.getElementById('act').textContent === 'でる' && !document.getElementById('act').disabled); await p.locator('#act').click(); ok(await p.waitForFunction(() => game.hero.p.x > -100 && game.mode === 'walk', null, { timeout: 20000 }).then(() => true, () => false), '外へもどれる'); await idle(700); await shot('out');
+ok(await walk('ArrowDown', () => game.hero.p.z > -76.5), '階段をおりられる'); ok(!errs.length, 'エラーなし ' + errs.join('|')); await br.close(); await srv.close(); process.exit();

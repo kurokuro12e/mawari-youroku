@@ -5,7 +5,7 @@ import { toonMaterial, addOutline, seeThrough, heroCut, litAtNight, nightUniform
 import { onTower } from './tower.js';
 import { RUINS, ruinNear } from './ruins.js';
 import { paintIsland } from './mapart.js';
-import { G, GRID, WATER, TOWN, TOWER, TREE, RING, CAPE, LAKE, ROCKS, MILL, FLOWER, BRIDGE, PATHS, sm, rng, streamZ, streamDist, inTown, coast, woods, ground, heightAt, shore } from './land.js';
+import { G, GRID, WATER, TOWN, TOWER, TREE, RING, CAPE, LAKE, ROCKS, MILL, FLOWER, BRIDGE, PATHS, sm, rng, streamZ, streamDist, inTown, coast, woods, ground, heightAt, shore, STAIR } from './land.js';
 import { PIERS, DECK } from './land.js';
 import { Scatter } from './scatter.js';
 export { heightAt, areaName, wet, inTown } from './land.js';
@@ -210,6 +210,18 @@ export class World {
     return m;
   }
 
+  // 塔の戸口: 入れるときは とびらがひらき、光がこぼれて、矢印がはずむ
+  sign() {
+    const y = ground(TOWER.x, TOWER.z) + 1.56, c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fffbe0'); q.addColorStop(0.4, '#ffcf5a88'); q.addColorStop(1, '#ff9a2000'); g.fillStyle = q; g.fillRect(0, 0, 64, 64);
+    const o = this.gateSign = new THREE.Group(), map = new THREE.CanvasTexture(c), lit = (k) => ({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: k }); map.colorSpace = THREE.SRGBColorSpace;
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial(lit(0.75))); halo.position.set(0, 1.5, -0.5); halo.scale.set(5.4, 5.8, 1); const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial(lit(0.7))); pool.position.set(0, 0.05, 0.9);
+    const a = new THREE.Shape(); a.moveTo(0, -0.62); a.lineTo(0.62, 0.06); a.lineTo(0.25, 0.06); a.lineTo(0.25, 0.62); a.lineTo(-0.25, 0.62); a.lineTo(-0.25, 0.06); a.lineTo(-0.62, 0.06); a.closePath();
+    const back = new THREE.Mesh(new THREE.ShapeGeometry(a), new THREE.MeshBasicMaterial({ color: 0x3a1420, fog: false })), face = new THREE.Mesh(new THREE.ShapeGeometry(a), new THREE.MeshBasicMaterial({ color: 0xffd23a, fog: false })); back.scale.set(1.22, 1.2, 1); face.position.z = 0.02;
+    this.arrow = new THREE.Group(); this.arrow.add(back, face); this.arrow.position.set(0, 5.9, 1.4); this.arrow.scale.setScalar(1.25); o.add(halo, pool, this.arrow); o.position.set(TOWER.x, y, STAIR.door); this.scene.add(o); this.doorway(false);
+  }
+
+  doorway(open) { this.doors?.forEach((d, i) => { if (d) d.visible = !!i === !!open; }); if (this.gateSign) this.gateSign.visible = !!open; }
+
   scatter(list, lods) { this.sets.push(new Scatter(this.scene, this.leaf, list, lods.filter((l) => l.geo))); }
   // 桟橋と、わきにつないだ渡し舟
   dock(p) {
@@ -240,7 +252,9 @@ export class World {
   }
 
   field() {
-    this.one('tower', TOWER.x, TOWER.z, { round: 7.0, line: 2.2, s: 2 });
+    this.one('tower', TOWER.x, TOWER.z, { line: 2.2, s: 2 }); this.rounds.push({ x: TOWER.x, z: TOWER.z, r: 7.1, tower: true });
+    this.doors = ['tower_shut', 'tower_open'].map((k) => this.one(k, TOWER.x, TOWER.z, { line: 1.8, s: 2 })); this.sign();
+    for (const s of [-1, 1]) for (let z = STAIR.top - 0.3; z < STAIR.end + 0.2; z += 0.5) this.rounds.push({ x: STAIR.x + s * 2.74, z, r: 0.26 });
     this.one('bridge', BRIDGE.x, BRIDGE.z, { y: 0.05 });
     for (const s of [-1, 1]) for (let z = -2.9; z <= 2.95; z += 0.45) this.rounds.push({ x: BRIDGE.x + s * 1.5, z: BRIDGE.z + z, r: 0.16 });
     const ms = 1.35; this.one('windmill', MILL.x, MILL.z, { round: 2.6, s: ms });
@@ -341,6 +355,7 @@ export class World {
     if (onTower(p.x)) return this.tower ? this.tower.resolve(p, r) : p;
     for (let k = 0; k < 2; k++) {
       for (const c of this.around(p.x, p.z)) {
+        if (c.tower && Math.abs(p.x - STAIR.x) < STAIR.w && p.z > STAIR.door - 1) continue;      // 階段の上は通れる
         const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + r;
         if (d < m) { if (d > 1e-4) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } else p.x += m; }
       }
@@ -348,6 +363,7 @@ export class World {
         const hx = b.w / 2 + r, hz = b.d / 2 + r, dx = p.x - b.x, dz = p.z - b.z;
         if (Math.abs(dx) < hx && Math.abs(dz) < hz) { if (hx - Math.abs(dx) < hz - Math.abs(dz)) p.x = b.x + Math.sign(dx || 1) * hx; else p.z = b.z + Math.sign(dz || 1) * hz; }
       }
+      if (Math.abs(p.x - STAIR.x) < STAIR.w && p.z > STAIR.door - 1 && p.z < STAIR.end) { p.z = Math.max(p.z, STAIR.door + r); if (p.z < STAIR.top - 0.2) p.x = Math.min(STAIR.x + 1.6, Math.max(STAIR.x - 1.6, p.x)); }
       shore(p);                                                // 止まるのは、胸より深い海だけ
     }
     return p;
@@ -367,6 +383,7 @@ export class World {
   }
 
   update(dt, cam, hero, look) {
+    if (this.gateSign?.visible) { this.arrow.position.y = 5.9 + 0.32 * Math.sin(this.t * 4); this.arrow.rotation.y = Math.atan2(cam.x - this.gateSign.position.x, cam.z - this.gateSign.position.z); }
     if (this.haze) { this.haze.material.size = 1.9 + 0.25 * Math.sin((this.ht = (this.ht || 0) + dt) * 2.6); this.haze.material.opacity = 0.75 + 0.25 * Math.sin(this.ht * 1.7); this.haze.position.y = 0.12 * Math.sin(this.ht * 1.9); }
     if (this.glint) { this.glint.material.size = 1.75 + 0.35 * Math.sin((this.gt = (this.gt || 0) + dt) * 3.4); this.glint.position.y = 0.07 * Math.sin(this.gt * 2.1); }
     this.t += dt;

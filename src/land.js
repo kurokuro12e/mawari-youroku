@@ -53,9 +53,13 @@ export function ground(x, z) {
   const u = Math.min(NX - 1.001, Math.max(0, (x - G.x0) / G.c)), v = Math.min(NZ - 1.001, Math.max(0, (z - G.z0) / G.c)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * NX + i;
   return a + b < 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + NX] - H[k]) * b : H[k + NX + 1] + (H[k + NX] - H[k + NX + 1]) * (1 - a) + (H[k + 1] - H[k + NX + 1]) * (1 - b);
 }
+// 六灯の塔の、南の大階段。戸口の前の石だたみから、地面まで ひとつづき
+export const STAIR = { x: TOWER.x, w: 2.5, top: TOWER.z + 6.6, end: TOWER.z + 13.46, door: TOWER.z + 6.05 };
+const LAND_Y = ground(TOWER.x, TOWER.z) + 1.56;
+export const onStair = (x, z) => Math.abs(x - STAIR.x) < STAIR.w && z > STAIR.door - 0.4 && z < STAIR.end;
 export function heightAt(x, z) {
   if (onTower(x)) return 0;
-  const h = ground(x, z); if (onPier(x, z)) return Math.max(h, DECK); const q = deckAt(x, z); if (q !== null) return Math.max(h, q);
+  const h = ground(x, z); if (onStair(x, z)) return Math.max(h, LAND_Y - Math.max(0, z - STAIR.top) * 0.551); if (onPier(x, z)) return Math.max(h, DECK); const q = deckAt(x, z); if (q !== null) return Math.max(h, q);
   return onBridge(x, z) ? Math.max(h, 0.25 + 0.42 * Math.cos((z - BRIDGE.z) / 3.1 * Math.PI / 2)) : h;
 }
 export const wet = (x, z) => (onTower(x) || onBridge(x, z) || onPier(x, z) ? 0 : Math.max(0, WATER - ground(x, z)));   // 水の深さ

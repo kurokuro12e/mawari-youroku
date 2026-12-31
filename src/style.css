@@ -36,9 +36,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #status{grid-area:s;display:flex;align-items:center;gap:22px;padding-left:6px;color:var(--paper);font-size:17px}
 #status .lv b{font-size:23px;margin-left:3px}
 .gold{color:var(--gold);white-space:nowrap}.gold b{font-size:23px;margin-right:2px}
-#goal{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);height:34px;transition:opacity .2s;display:flex;align-items:center;gap:9px;padding:0 12px;background:var(--paper);border:var(--line);border-radius:12px;font-size:15px;white-space:nowrap;overflow:hidden}
+#goal{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);min-height:34px;transition:opacity .2s;display:flex;align-items:center;gap:9px;padding:5px 12px;background:var(--paper);border:var(--line);border-radius:12px;font-size:15px;line-height:1.3}
 #goal b{flex:none;padding:0 9px;background:var(--red);color:#fff;border-radius:8px;font-size:13px}
-#goal span{overflow:hidden;text-overflow:ellipsis}
+#goal span{text-wrap:balance;word-break:auto-phrase}
 #stick{grid-area:k;position:relative;border-radius:18px;background:#1b1a3a;border:var(--line);display:grid;place-items:center;touch-action:none}
 .stick-base{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:var(--night2);border:5px dotted var(--gold);box-shadow:inset 0 0 0 3px var(--ink)}
 .stick-knob{width:58px;height:58px;border-radius:50%;background:var(--red);border:var(--line);box-shadow:inset 0 5px 0 #ff8a6d}
@@ -72,7 +72,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .choices button.main{background:var(--gold);font-weight:900}
 .vol{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
 .vol button{padding:0;font-size:14px}.vol .on{background:var(--gold)}
-@media (max-height:700px){#play{grid-template-rows:minmax(0,1fr) 38px 62px;gap:6px 7px}#play{grid-template-columns:112px minmax(0,1fr) 104px}#menu{min-height:38px}#goal{height:30px;font-size:13px}#dash svg{height:26px}.stick-base{width:98px;height:98px}.stick-knob{width:50px;height:50px}#talk{min-height:96px}#line{font-size:16px}.choices{gap:9px}.choices button{min-height:48px}}
+@media (max-height:700px){#play{grid-template-rows:minmax(0,1fr) 38px 62px;gap:6px 7px}#play{grid-template-columns:112px minmax(0,1fr) 104px}#menu{min-height:38px}#goal{min-height:30px;font-size:13px}#dash svg{height:26px}.stick-base{width:98px;height:98px}.stick-knob{width:50px;height:50px}#talk{min-height:96px}#line{font-size:16px}.choices{gap:9px}.choices button{min-height:48px}}
 @media (prefers-reduced-motion:reduce){.crest,#call,#next.on{animation:none}}
 
 /* 戦闘 */

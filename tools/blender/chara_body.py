@@ -39,7 +39,16 @@ def join(*ms):
     return np.vstack(P), np.vstack(T)
 
 
-def head(n, m):
+# 主人公2人の頭の形。あごまでを短くし、男の子はあごの線を出し、女の子はほおを丸く あご先を小さくする
+HEADS = {
+    "boy": dict(Z=[1.103, 1.108, 1.118, 1.133, 1.153, 1.178, 1.210, *Z[7:]], HW=[.018, .037, .057, .075, .090, .101, .108, .112, .112, .101, .076, .042, .010], nose=(1.172, 1.0)),
+    "girl": dict(Z=[1.108, 1.112, 1.121, 1.135, 1.154, 1.178, 1.210, *Z[7:]], HW=[.011, .024, .042, .064, .088, .105, .112, .113, .112, .101, .076, .042, .010], nose=(1.167, .62)),
+}
+
+
+def head(n, m, kind=None):
+    k = HEADS.get(kind, {})
+    Z, HW, (nz, nk) = k.get("Z", globals()["Z"]), k.get("HW", globals()["HW"]), k.get("nose", (1.184, 1.0))
     # 上下の端を細かく、正面を細かく分ける
     t = (1 - np.cos(np.linspace(.03, np.pi - .03, n))) / 2
     z = Z[0] + (Z[-1] - Z[0]) * t
@@ -57,10 +66,10 @@ def head(n, m):
     P, T = grid_mesh(g)
     x, y, zz = P.T
     f = sm(-.04, -.08, y)
-    nose = np.exp(-(x / .0135) ** 2) * np.where(zz > 1.184, np.exp(-((zz - 1.184) / .027) ** 2), np.exp(-((zz - 1.184) / .0125) ** 2))
+    nose = np.exp(-(x / .0135) ** 2) * np.where(zz > nz, np.exp(-((zz - nz) / .027) ** 2), np.exp(-((zz - nz) / .0125) ** 2))
     eye = np.exp(-((np.abs(x) - .052) / .030) ** 2 - ((zz - 1.225) / .028) ** 2)
     cheek = np.exp(-((np.abs(x) - .058) / .030) ** 2 - ((zz - 1.165) / .026) ** 2)
-    P[:, 1] = y + f * (-.0185 * nose + .0045 * eye - .0035 * cheek)
+    P[:, 1] = y + f * (-.0185 * nk * nose + .0045 * eye - .0035 * cheek)
     return P, T
 
 
@@ -123,9 +132,9 @@ def hand(s, faces, apply, mesh):
     return (P, T) if s > 0 else (P * [-1, 1, 1], T[:, ::-1])
 
 
-def body_skin(fine, apply, mesh):
+def body_skin(fine, apply, mesh, kind=None):
     """顔・首・手。[(P, T, tag)]"""
-    h = head(46, 56) if fine else head(26, 34)
+    h = head(46, 56, kind) if fine else head(26, 34)
     e = (12, 22) if fine else (8, 14)
     out = [(*join(h, ear(1, *e), ear(-1, *e)), "face"), (*neck(), "neck")]
     for s in (1, -1):

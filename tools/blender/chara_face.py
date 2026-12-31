@@ -22,6 +22,8 @@ def curve(pts, n=40):
 
 def draw_face(c):
     """c: iris / brow / lash / style の辞書。座標は中央(0,0)、右が画面右、上が正。1.0 = 顔の半幅"""
+    if c.get("art"):
+        return draw_star(c)
     W = N * SS
     out = Image.new("RGBA", (N * 2, N * 2), (*c.get("skin_edge", (120, 60, 50)), 0))
 
@@ -106,6 +108,161 @@ def draw_face(c):
                 stroke([(.235, -.245), (.285, -.335), (.270, -.420)], [.006, .014, .006], s, (*c["skin_line"], 255))
                 stroke([(.585, .02), (.645, .06)], [.006, .013], s, (*c["skin_line"], 255))
                 stroke([(.590, -.04), (.660, -.045)], [.006, .013], s, (*c["skin_line"], 255))
+        return im.resize((N, N), Image.LANCZOS)
+    for k in range(4):
+        out.paste(one(k), ((k % 2) * N, (k // 2) * N))
+    b = io.BytesIO()
+    out.save(b, "PNG", optimize=True)
+    return b.getvalue()
+
+
+# ---------------------------------------------------------------- 主人公2人の顔。男の子と女の子で、目の形から別に描く
+STAR = {
+    # 男の子: 横に切れた力強い目、太いまゆ、にっと上がる口、ほおのばんそうこう
+    "boy": dict(ex=.415, ey=-.045, inn=(-.205, .010), top=[(-.210, .012), (-.120, .160), (.030, .226), (.165, .204), (.238, .100)], low=[(.224, .020), (.145, -.170), (.0, -.208), (-.115, -.168), (-.184, -.056)],
+                lid=[.030, .066, .078, .070, .030], under=[.024, .016, .010], iris=(.134, .206), ic=(-.012, -.002), crease=[(-.110, .228), (.040, .286), (.175, .256)],
+                brow=[(-.235, .322), (-.060, .362), (.120, .412), (.270, .376)], brow_w=[.070, .108, .090, .014], nose=-.345, mouth=-.565),
+    # 女の子: 縦に大きいまるい目、はね上がるまつげ、細くやわらかいまゆ、ほおの赤み
+    "girl": dict(ex=.405, ey=-.080, inn=(-.200, -.010), top=[(-.205, -.020), (-.150, .150), (-.010, .262), (.140, .232), (.236, .080)], low=[(.215, -.030), (.140, -.205), (.005, -.250), (-.115, -.205), (-.176, -.090)],
+                 lid=[.022, .058, .082, .084, .046], under=[.022, .014, .008], iris=(.162, .250), ic=(-.004, .004), crease=[(-.120, .275), (.020, .334), (.165, .292)],
+                 brow=[(-.190, .405), (-.040, .452), (.110, .440), (.225, .385)], brow_w=[.026, .040, .034, .010], nose=-.385, mouth=-.560),
+}
+
+
+def draw_star(c):
+    from PIL import ImageFilter
+    W, k0, girl = N * SS, STAR[c["art"]], c["art"] == "girl"
+    U = W / 2
+    out = Image.new("RGBA", (N * 2, N * 2), (*c.get("skin_edge", (120, 60, 50)), 0))
+    deep, main, glow = (np.array(c[k], float) for k in ("iris_deep", "iris", "iris_glow"))
+    lash = (*c.get("lash_col", INK[:3]), 255)
+
+    def one(kind):
+        im = Image.new("RGBA", (W, W), (*c["skin_edge"], 0))
+        d = ImageDraw.Draw(im)
+        P = lambda p, s=1: [(U + s * x * U, U - y * U) for x, y in np.asarray(p, float)]
+
+        def stroke(p, w, s=1, col=lash, on=None):
+            q = curve(p, 60)
+            ww = np.interp(np.linspace(0, 1, len(q)), np.linspace(0, 1, len(w)), w) * U
+            for (x, y), r in zip(P(q, s), ww):
+                (on or d).ellipse([x - r / 2, y - r / 2, x + r / 2, y + r / 2], fill=col)
+
+        def soft(cx, cy, rx, ry, col, a, blur):
+            """ふちのぼけた色（ほおの赤み）"""
+            nonlocal im, d
+            m = Image.new("L", (W, W), 0)
+            x, y = P([(cx, cy)])[0]
+            ImageDraw.Draw(m).ellipse([x - rx * U, y - ry * U, x + rx * U, y + ry * U], fill=a)
+            m = m.filter(ImageFilter.GaussianBlur(blur * U))
+            lay = Image.new("RGBA", (W, W), (*col, 0))
+            lay.putalpha(m)
+            im = Image.alpha_composite(im, lay)
+            d = ImageDraw.Draw(im)
+        for s in (1, -1):
+            soft(.585 * s, -.335, .125, .060, (255, 116, 108), 150 if girl else 70, .045)
+        for s in (1, -1):
+            ex, ey = k0["ex"], k0["ey"]
+            off = np.array([ex, ey])
+            if kind in (0, 3):
+                g = 1.0 if kind == 0 else 1.10
+                T, L = curve(k0["top"], 60) * [1, g] + off, curve(k0["low"], 60) * [1, g] + off
+                m = Image.new("L", (W, W), 0)
+                ImageDraw.Draw(m).polygon(P(np.vstack([T, L]), s), fill=255)
+                # 白目: 上はまぶたの影で青みがかる
+                yy, xx = np.mgrid[0:W, 0:W]
+                X, Y = (xx - U) / U * s, (U - yy) / U
+                tv = np.interp(X, T[:, 0], T[:, 1])
+                sh = np.clip((tv - Y) / .10, 0, 1)[..., None]
+                eye = np.array([204, 200, 230.]) * (1 - sh) + np.array([255, 253, 252.]) * sh
+                # ひとみ: 上は深く、下へ明るい。ふちは濃い色の輪
+                cx, cy = ex + k0["ic"][0], ey + k0["ic"][1]
+                rx, ry = np.array(k0["iris"]) * (1 if kind == 0 else .80)
+                q = np.hypot((X - cx) / rx, (Y - cy) / ry)
+                v = np.clip((Y - cy) / ry * .5 + .5, 0, 1)[..., None]
+                col = glow * (1 - np.clip(v / .46, 0, 1)) + main * np.clip(v / .46, 0, 1)
+                hi = np.clip((v - .46) / .42, 0, 1)
+                col = col * (1 - hi) + deep * hi
+                aa = lambda r, w=.018: np.clip((r - q) / w + .5, 0, 1)[..., None]
+                col = col * aa(.90, .06) + deep * .72 * (1 - aa(.90, .06))
+                pu = np.clip((1 - np.hypot((X - cx) / (rx * .43), (Y - cy - ry * .06) / (ry * .46))) / .05 + .5, 0, 1)[..., None]
+                col = col * (1 - pu) + deep * .34 * pu
+                # 下のほうの、三日月の照り返し
+                cr = np.clip((.80 - q) / .05 + .5, 0, 1) * np.clip((np.hypot((X - cx) / (rx * .86), (Y - cy - ry * .34) / (ry * .92)) - 1) / .10 + .2, 0, 1)
+                col = col * (1 - .62 * cr[..., None]) + np.minimum(glow * 1.12 + 30, 255) * .62 * cr[..., None]
+                eye = eye * (1 - aa(1.0)) + col * aa(1.0)
+                sh2 = np.clip((tv - Y - .012) / .075, 0, 1)[..., None]
+                eye = eye * (.60 + .40 * sh2)
+                e = Image.fromarray(np.uint8(np.clip(eye, 0, 255))).convert("RGBA")
+                ed = ImageDraw.Draw(e)
+                # 光: 左右とも画面の左上に大きく、右下に小さく
+                hx = cx * s
+                for ox, oy, a, b in ((-.34, .42, .36, .27), (.36, -.44, .17, .13)) + (((.30, .30, .10, .08),) if girl else ()):
+                    x, y = P([(hx + ox * rx, cy + oy * ry)])[0]
+                    ed.ellipse([x - a * rx * U, y - b * ry * U, x + a * rx * U, y + b * ry * U], fill=(255, 255, 255, 255))
+                im.paste(e, (0, 0), m)
+                d = ImageDraw.Draw(im)
+                top = np.asarray(k0["top"]) * [1, g] + off
+                stroke(top, k0["lid"], s)
+                stroke((np.asarray(k0["low"]) * [1, g] + off)[:3], k0["under"], s)
+                stroke(np.asarray(k0["crease"]) * [1, g] + off, [.004, .012, .005], s, (*c["skin_line"], 255))
+                t = top[-1]
+                if girl:                                          # 外へはね上がる、3本のまつげ
+                    stroke([t + [-.035, .055], t + [.030, .080], t + [.085, .135]], [.058, .034, .006], s)
+                    stroke([t + [-.010, .012], t + [.045, .024], t + [.092, .060]], [.050, .026, .005], s)
+                    stroke([t + [-.110, .125], t + [-.070, .178], t + [-.034, .222]], [.042, .022, .005], s)
+                else:                                             # 切れ長の目じり
+                    stroke([t + [-.030, .030], t + [.004, .012], t + [.022, .010]], [.056, .034, .010], s)
+            elif kind == 1:
+                b = [(-.190, -.050), (-.060, -.112), (.080, -.112), (.222, -.030)]
+                stroke(np.asarray(b) + off, [.022, .052, .056, .026], s)
+                if girl:
+                    stroke(np.asarray([(.170, -.070), (.235, -.080), (.285, -.056)]) + off, [.040, .022, .005], s)
+                    stroke(np.asarray([(.205, -.040), (.260, -.030), (.300, .006)]) + off, [.036, .020, .005], s)
+            else:
+                b = [(-.185, -.080), (-.070, .050), (.070, .058), (.205, -.070)]
+                stroke(np.asarray(b) + off, [.024, .058, .060, .026], s)
+                if girl:
+                    stroke(np.asarray([(.170, -.020), (.235, -.010), (.285, .026)]) + off, [.040, .022, .005], s)
+            up = {3: .070, 2: .030}.get(kind, 0)
+            b = np.asarray(k0["brow"]) + [ex, ey + up]
+            if kind in (2, 3):
+                b[0, 1] += .035
+            stroke(b, k0["brow_w"], s, (*c["brow"], 255))
+        # 鼻: 男の子は短い影線、女の子は小さな点
+        nz, mz, sl = k0["nose"], k0["mouth"], (*c["skin_line"], 255)
+        stroke([(.000, nz + .010), (.014, nz), (.004, nz - .010)] if girl else [(.010, nz + .036), (.040, nz - .012), (.004, nz - .026)], [.006, .015, .006] if girl else [.008, .020, .008], 1, sl)
+        lip, deepm, tongue = (158, 52, 62, 255), (122, 30, 46, 255), (240, 122, 118, 255)
+        if kind == 2:                                             # 笑い
+            w = .118 if girl else .165
+            m = curve([(-w, mz + .046), (0, mz + .026), (w, mz + .046)])
+            u = curve([(w, mz + .046), (w * .62, mz - .085), (-w * .62, mz - .085), (-w, mz + .046)])
+            shape = Image.new("L", (W, W), 0)
+            ImageDraw.Draw(shape).polygon(P(np.vstack([m, u])), fill=255)
+            lay = Image.new("RGBA", (W, W), deepm)
+            ld = ImageDraw.Draw(lay)
+            x, y = P([(0, mz - .100)])[0]
+            ld.ellipse([x - w * .72 * U, y - .058 * U, x + w * .72 * U, y + .058 * U], fill=tongue)
+            if not girl:
+                ld.polygon(P([(-w, mz + .07), (w, mz + .07), (w * .86, mz + .004), (-w * .86, mz + .004)]), fill=(255, 253, 248, 255))
+            im.paste(lay, (0, 0), shape)
+            d = ImageDraw.Draw(im)
+            stroke([(-w, mz + .046), (0, mz + .026), (w, mz + .046)], [.014, .020, .014])
+            stroke([(w, mz + .046), (w * .62, mz - .085), (-w * .62, mz - .085), (-w, mz + .046)], [.012, .015, .015, .012])
+        elif kind == 3:
+            x, y = P([(0, mz)])[0]
+            a, b = (.046, .056) if girl else (.060, .066)
+            d.ellipse([x - a * U, y - b * U, x + a * U, y + b * U], fill=deepm, outline=lash, width=int(.014 * U))
+        elif girl:                                                # 口角の上がった小さな口と、下くちびるの影
+            stroke([(-.092, mz + .030), (-.048, mz - .002), (0, mz - .012), (.048, mz - .002), (.092, mz + .030)], [.010, .018, .020, .018, .010], 1, lip)
+            stroke([(-.026, mz - .056), (0, mz - .062), (.026, mz - .056)], [.004, .010, .004], 1, sl)
+        else:                                                     # 片方をぐっと上げた、じしんのある口
+            stroke([(-.120, mz + .006), (-.030, mz - .020), (.080, mz - .002), (.158, mz + .058)], [.012, .024, .026, .014])
+            stroke([(.150, mz + .078), (.176, mz + .056), (.176, mz + .030)], [.005, .012, .005], 1, sl)
+        if not girl:                                              # ほおの ばんそうこう（本人の左）
+            q = lambda x, y: (.600 + x * .940 - y * .342, -.395 + x * .342 + y * .940)
+            d.polygon(P([q(x, y) for x, y in curve([(-.105, -.036), (-.118, 0), (-.105, .036), (0, .040), (.105, .036), (.118, 0), (.105, -.036), (0, -.040), (-.105, -.036)])]), fill=(255, 236, 200, 255), outline=(176, 96, 64, 255), width=int(.011 * U))
+            d.polygon(P([q(*v) for v in ((-.038, -.036), (.038, -.036), (.038, .036), (-.038, .036))]), fill=(246, 206, 158, 255))
         return im.resize((N, N), Image.LANCZOS)
     for k in range(4):
         out.paste(one(k), ((k % 2) * N, (k // 2) * N))

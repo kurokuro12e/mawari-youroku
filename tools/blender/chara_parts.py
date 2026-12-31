@@ -342,8 +342,9 @@ def make_parts(c):
 SKIN, SKIN_L = hexc("ffd2ab"), hexc("ffdcbb")
 _f = dict(iris=(122, 70, 34), brow=(74, 42, 30), skin_line=(196, 104, 78), skin_edge=(150, 80, 64))
 _h = dict(_f, iris=(150, 86, 40), brow=(58, 52, 88), brow_w=.080, tilt=.045, brow_z=.415, eye_h=.330, eye_w=1.12, eye_y=-.02)      # 大きな目の、のびのびした少年
+_star = dict(_f, art="boy", iris=(196, 112, 28), iris_deep=(84, 38, 20), iris_glow=(255, 206, 92), brow=(46, 42, 78))
 CAST = {
-    "hero": dict(outfit="hero", hair="hero", hair_col=hexc("4d4a6e"), skin=SKIN, cols=(HOOD, TEE, PANTS), face=dict(_h), anim=True, fine=True, scale=.95),
+    "hero": dict(outfit="hero", hair="hero", hair_col=hexc("4d4a6e"), skin=SKIN, cols=(HOOD, TEE, PANTS), face=dict(_star), head="boy", anim=True, fine=True, scale=.95),
     "hero_tpose": dict(outfit="hero", hair="hero", hair_col=hexc("4d4a6e"), skin=SKIN, cols=(HOOD, TEE, PANTS), face=dict(_h), plain=True, scale=.95),
     "inn": dict(outfit="apron", hair="inn", hair_col=hexc("d9803a"), skin=SKIN_L, cols=(hexc("3f9a8c"), CREAM, NAVY), scale=.99,
                 face=dict(_f, iris=(52, 128, 104), brow=(150, 78, 34), brow_w=.050, tilt=.02, brow_z=.37, soft=1, lash=True, blush=True)),

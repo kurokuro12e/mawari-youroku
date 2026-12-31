@@ -12,7 +12,7 @@ export const FLOORS = [
 export const floorAt = (x, z) => FLOORS[Math.max(0, Math.min(FLOORS.length - 1, Math.round(-z / GAP)))];
 export const at = (i, x, z) => ({ x: TX + x, z: FLOORS[i].z + z });
 export const DOWN = { x: 0, z: 12.6 }, UP = { x: 0, z: -12.6 }, EXIT = { x: 0, z: 11.6 };      // 下り口と、のぼり階段の前
-export const GATE = { x: 2, z: -82.2 };                               // 野にある、塔の入り口の前
+export const GATE = { x: 2, z: -84.1 };                               // 野にある、塔の入り口の前。大階段をのぼった所
 // 低い石の壁 [x0, z0, x1, z1]
 export const WALLS = [
   [[-14.6, 6.4, 4.5, 6.4], [-4.5, 0, 14.6, 0], [-14.6, -6.6, 5.2, -6.6], [-4.5, 0, -4.5, 3.2], [5.2, -6.6, 5.2, -3.4], [-5.6, -10.4, -5.6, -14]],
