@@ -60,6 +60,9 @@ export class Door {
   }
 }
 
+// 鍵だけ。ワスレの光輪から飛んでくる
+export function flyKey(id) { const g = new THREE.Group(), k = crestOf(id), m = new THREE.MeshBasicMaterial({ color: 0xffd86a, toneMapped: false }), rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.62, 10), m), a = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.07, 0.07), m), b = a.clone(); k.scale.setScalar(1.25); rod.position.y = -0.42; a.position.set(0.1, -0.58, 0); b.position.set(0.1, -0.7, 0); g.add(k, rod, a, b); return g; }
+
 // ランクの印。六つ輪にちなんだ、角の丸い六角の札
 const RANK = { E: ['#9a94ad', '#c4bfd3'], D: ['#3f9d5c', '#7ed08e'], C: ['#2f7fd0', '#79b9f2'], B: ['#8a4fc8', '#bf92ee'], A: ['#e0492f', '#ff8f68'], S: ['#e9a400', '#ffe27a'], SS: ['#d3246e', '#ffd84a'] };
 export function rankSvg(r) {

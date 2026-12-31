@@ -12,17 +12,17 @@ const seen = () => G(() => { const V = game.view, bad = []; V.b.foes.forEach((f,
 await calm(); await shot('start'); ok(!(await seen()).length, 'はじめは、本体だけが見える');
 let n = from ? 1 : 0; const cut = (r) => G((r) => { const b = game.view.b, f = b.foes.find((q) => q.hp > 0 && q.lord === undefined); f.stun = 0; for (const x of b.kin(f)) { x.stun = 0; b.hit(x, 1e7, b.allies[0], true); } if (r) b.hit(f, Math.max(1, f.hp - 1 > f.max * 0.98 ? f.max * 0.9 : f.hp), b.allies[0], true); }, r);
 if (from) { await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e7, b.allies[0], true); }); await p.waitForFunction(() => game.view.show?.on === false && game.view.show.t > 0.8); await shot('form-a'); await p.waitForFunction(() => !game.view.show || game.view.show.t > 2.7); await shot('form-b'); await p.waitForFunction(() => !game.view.show); ok(await G(() => !game.view.b.result && game.stage.arena.theme === 'doom'), '勝ちにならず、第2形態があらわれる'); ok(!(await seen()).length, '古い姿は消えている'); }
-for (const forms = who === 'wasure' ? 2 : 1; n < forms; n++) {
+for (const forms = from === '3' ? 0 : who === 'wasure' ? 2 : 1; n < forms; n++) {
   for (let left = (await front()).left, k = 0; left > 0; left--, k++) {
     if (!(n && !k)) await cut(true); await p.waitForFunction((l) => { const b = game.view.b, f = b.foes.find((q) => q.hp > 0 && q.lord === undefined); f.stun = 0; return f.waves.filter((w) => !w.done).length < l && b.kin(f).length; }, left); await calm();
-    await idle(500); if (!k) await shot(`cry${n}`); await idle(1300); await shot(`call${n}-${k}`); const q = await front(), bad = await seen(); ok(q.kin > 0 && !bad.length, `${n + 1}の姿・${k + 1}回目の仲間よび: ${q.kin}体が見える ${bad}`);
+    const gate = await G(() => game.view.gates.length); if (gate) for (const [q, z] of [['key', 0.7], ['door', 1.75], ['out', 2.5]]) { await p.waitForFunction((z) => !game.view.gates.length || game.view.gates[0].t > z, z); if (k !== 1) await shot(`${q}${n}-${k}`); } else { await idle(500); if (!k) await shot(`cry${n}`); } await p.waitForFunction(() => !game.view.gates.length); await idle(500); await shot(`call${n}-${k}`); const q = await front(), bad = await seen(); ok(q.kin > 0 && !bad.length, `${n + 1}の姿・${k + 1}回目の仲間よび: ${q.kin}体が見える ${bad}`);
     if (!k) { await p.locator('#bAim').click(); await idle(250); const m = await G(() => [...document.querySelectorAll('#aims .spot')].length); ok(m >= q.kin, `仲間と本体の両方をねらえる（${m}か所）`); await shot(`aim${n}`); await p.locator('#bAim').click();
       const c = await G(() => { const V = game.view, r = document.getElementById('top').getBoundingClientRect(), i = V.b.kin(V.b.foes.find((q) => q.hp > 0 && q.lord === undefined)).at(-1).i, v = V.fspot(i, 0.5).project(V.st.cam); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height, i]; }); await p.mouse.click(c[0], c[1]); await idle(200); ok(await G((i) => game.view.b.target === i, c[2]), 'よばれた仲間に ふれて、ねらえる'); }
     await cut(false); await idle(700); const z = await front(); ok(z.kin === 0 && z.stun > 0, 'みんな たおすと、本体がひるむ'); if (!k) await shot(`bare${n}`);
   }
   if (n === 0 && forms === 2) break;                              // つづきは wasure:2 で
 }
-if (from) for (const [k, x] of [['order', { need: -2 }], ['doom', { need: 2 }]]) {
+if (from === '3') for (const [k, x] of [['order', { need: -2 }], ['doom', { need: 2 }]]) {
   await calm(); await G(([k, x]) => { const f = game.view.b.foes.find((q) => q.hp > 0 && q.lord === undefined); f.stun = 0; f.wind = { kind: k, t: 60, max: 60, spun: 0, ...x }; }, [k, x]); await idle(400); await shot(k);
   if (k === 'order') { await p.locator('#turnR').click(); ok(await G(() => !!game.view.b.foes.find((q) => q.wind)), '逆へ回しても、とけない'); for (let i = 0; i < 3; i++) await p.locator('#turnL').click(); } else await G(() => { const b = game.view.b; for (let i = 0; i < 2; i++) { const a = b.front.find((q) => !q.empty); a.gauge = 100; b.waza(a.i, 1); } });
   ok(await G(() => !game.view.b.foes.find((q) => q.wind)), k === 'order' ? '言われた向きに回すと、神託がとける' : 'わざ2回で、鐘が止まる');

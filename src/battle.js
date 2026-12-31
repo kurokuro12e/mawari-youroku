@@ -32,7 +32,7 @@ export class Battle {
   // ボスが とちゅうで呼ぶ仲間と、つぎの姿を、はじめから数に入れておく（ふたりの時も、番号がずれない）
   muster(f) {
     const make = (id, o, x) => { const g = { ...FOES[id], ...o }, q = { id, f: g, honki: false, phase: 0, chain: -1, open: 0, lv: f.lv, i: this.foes.length, name: g.name, hp: 0, max: Math.round(g.hp), act: 1.6 + 0.7 * (this.foes.length % 2), big: 1e9, bigs: 0, wind: null, stun: 0, away: true, ...x }; this.foes.push(q); return q; };
-    f.waves = (f.f.call || []).map(([at, ...ids]) => ({ at, done: false, who: ids.map((id) => make(id, { hp: f.max * KIN * (ids.length > 1 ? 1 : 1.5), atk: f.f.atk * (ids.length > 1 ? 0.42 : 0.6), def: f.f.def * 0.7, spd: 0.85, curse: 0.08, call: null, big2: null, big: ['lock'], habit: null, boss: false, lord: false, rage: false, guard: true, parts: false }, { lord: f.i, shadow: !!f.f.shadow }).i) }));
+    f.waves = (f.f.call || []).map(([at, ...ids]) => ({ at, done: false, who: ids.map((id) => make(id, { hp: f.max * KIN * (ids.length > 1 ? 1 : 1.5) * (f.f.strong && !FOES[id].hand ? f.f.strong : 1), atk: f.f.atk * (ids.length > 1 ? 0.42 : 0.6), def: f.f.def * 0.7, spd: 0.85, curse: 0.08, call: null, big2: null, big: f.f.strong && ids.length < 2 ? ['slam', 'lock', 'twin'] : ['lock'], habit: null, boss: false, lord: false, rage: false, guard: true, parts: false }, { lord: f.i, gate: !!f.f.keys && !FOES[id].hand, ...(f.f.strong && ids.length < 2 ? { big: 7 } : {}) }).i) }));
     if (f.f.next) { const k = f.max / FOES[f.id].hp, a = f.f.atk / FOES[f.id].atk, n = FOES[f.f.next], g = make(f.f.next, { hp: n.hp * k, atk: n.atk * a }, { big: 6, form: f.i }); f.next = g.i; this.muster(g); }
   }
   kin(f) { return f.waves?.length ? this.foes.filter((x) => x.lord === f.i && x.hp > 0) : []; }
@@ -42,7 +42,7 @@ export class Battle {
   beckon(f, dt) {
     if (f.wait > 0) { f.wait -= dt; return; }
     const w = f.waves.find((q) => !q.done); if (!w || f.wind || f.stun > 0 || f.hp > Math.round(f.max * w.at) || this.kin(f).length) return;
-    w.done = true; for (const i of w.who) this.enter(this.foes[i]); f.big = Math.max(f.big, 5); f.act = Math.max(f.act, 1.6); this.push('call', { f: f.i, who: w.who, text: f.f.cry });
+    w.done = true; for (const i of w.who) { const x = this.enter(this.foes[i]); if (x.gate) x.act += 2.4; } f.big = Math.max(f.big, 5); f.act = Math.max(f.act, 1.6); this.push('call', { f: f.i, who: w.who, text: f.f.cry });
     const k = this.kin(f)[0]; if (k) { this.target = k.i; this.push('aim', { i: k.i }); } else this.bare(f);
   }
   // かばう仲間が みんな いなくなった

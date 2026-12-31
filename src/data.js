@@ -208,10 +208,10 @@ export const FOES = {
   kakiguma2: { of: 'kakiguma', form: 1, name: 'コオリヤマ', rank: 'S', hp: 260, atk: 9.5, def: 3, spd: 0.7, exp: 14, gold: 0, drop: ['kizu', 0], big: ['slam', 'fog', 'slam'], curse: 0 },
   denchi2: { of: 'denchi', form: 1, name: 'ボルトデンデン', rank: 'S', hp: 245, atk: 9.5, def: 2, spd: 0.9, exp: 14, gold: 0, drop: ['kizu', 0], big: ['lock', 'slam', 'lock'], curse: 0.1 },
   // さいごの敵。名前をわすれられた妖
-  wasure: { name: 'ワスレ', rank: 'SS', boss: true, lv: 33, hp: 12500, atk: 122, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['fog', 'lock', 'slam', 'fog', 'lock', 'twin'], curse: 0.3, call: [[0.68, 'gouga', 'shamo'], [0.34, 'hizan', 'yata']], shadow: true, cry: 'ワスレラレタ 者ヨ、来イ', next: 'wasure2' },
+  wasure: { name: 'ワスレ', rank: 'SS', boss: true, lv: 33, hp: 12500, atk: 122, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['fog', 'lock', 'slam', 'fog', 'lock', 'twin'], curse: 0.3, call: [[0.8, 'kakiguma2', 'denchi2'], [0.54, 'raizuku', 'koga'], [0.27, 'tenshou']], keys: true, strong: 1.45, cry: '鍵ヨ、ヒラケ', next: 'wasure2' },
   // 第2形態。手が本体を守り、大技も「むき・まつ・わざ」で切りぬける物に変わる
-  wasure2: { name: 'ワスレ・開眼', rank: 'SS', boss: true, lv: 33, hp: 14000, atk: 128, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['order', 'still', 'doom', 'order', 'swap', 'still'], curse: 0.2, call: [[1, 'wasurete', 'wasurete'], [0.62, 'wasurete', 'wasurete'], [0.28, 'wasurete', 'wasurete']], cry: '忘却ノ手ヨ' },
-  wasurete: { name: '忘却の手', rank: 'S', guard: true, hp: 600, atk: 40, def: 12, spd: 0.8, exp: 0, gold: 0, drop: ['kizu', 0], big: ['lock'], curse: 0.2 },
+  wasure2: { name: 'ワスレ・開眼', rank: 'SS', boss: true, lv: 33, hp: 14000, atk: 128, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['order', 'still', 'doom', 'order', 'swap', 'still'], curse: 0.2, call: [[1, 'wasurete', 'wasurete'], [0.74, 'houou'], [0.48, 'wasurete', 'wasurete'], [0.22, 'quadra']], keys: true, strong: 1.45, cry: 'スベテ、ワスレヨ' },
+  wasurete: { name: '忘却の手', rank: 'S', guard: true, hand: true, hp: 600, atk: 40, def: 12, spd: 0.8, exp: 0, gold: 0, drop: ['kizu', 0], big: ['lock'], curse: 0.2 },
   kazenushi: { name: '大風のヌシ', rank: 'A', boss: true, lv: 10, hp: 2800, parts: true, atk: 13, def: 4, spd: 0.85, exp: 60, gold: 60, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15, call: [[0.68, 'kazekomori', 'kazekomori'], [0.34, 'kazekomori2']], big2: ['gale', 'twin', 'lock', 'gale', 'still'], cry: '風の子たち、手をかしてくれ！' },
 };
 // 予告つきの大技。避け方がそれぞれ違う
