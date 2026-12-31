@@ -24,9 +24,10 @@ from kikai_build import hizan, hizuchi, itoguri, koga, quadra
 from goshiki_build import fubuki, raizuku, sagi, shamo, yata
 from tsui_build import enten, enten2, touten, touten2
 from kouten_build import kouten, kouten2
+from yoi_build import kakegane
 from wasure_build import wasure, wasure2, wasurete
 
-CAST = [chochiko, chochiko2, chochiko3, kasakura, kasakura2, kasakura3, haniusa, haniusa2, haniusa3, kazekomori, kazekomori2, denchi, denchi2, karebaku, karebaku2, dongurin, kozenigani, kakiguma, kakiguma2, kagitcho, gouga, suiryu, rengesou, tensei, shamo, sagi, raizuku, fubuki, yata, houou, hizan, koga, itoguri, hizuchi, quadra, kazenushi, wasure, wasure2, wasurete, enten, enten2, touten, touten2, kouten, kouten2]
+CAST = [kakegane, chochiko, chochiko2, chochiko3, kasakura, kasakura2, kasakura3, haniusa, haniusa2, haniusa3, kazekomori, kazekomori2, denchi, denchi2, karebaku, karebaku2, dongurin, kozenigani, kakiguma, kakiguma2, kagitcho, gouga, suiryu, rengesou, tensei, shamo, sagi, raizuku, fubuki, yata, houou, hizan, koga, itoguri, hizuchi, quadra, kazenushi, wasure, wasure2, wasurete, enten, enten2, touten, touten2, kouten, kouten2]
 
 
 def seen(P, N, T):

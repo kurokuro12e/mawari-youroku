@@ -1,6 +1,6 @@
 // あわいの大空洞。立ち岩の金のひびからおりる、地の底の国。大地の主が眠っている。場所と形の決まりだけ（画面を持たず、テストからも使う）
 // めぐり島と同じ座標の、ずっと西（x=-1500 のあたり）に置いてある
-export const CX = -1500, onDeep = (x) => x < -1300;
+export const CX = -1500, onDeep = (x) => x < -1300 && x > -1800;
 export const HOLE = { x: 54, z: -121.5 };                            // 野にある、金のひび
 export const at = (x, z) => ({ x: CX + x, z });
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

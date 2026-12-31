@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from bones import COARSE, HARD, PART, PROP, RIG  # noqa: E402
+from bones import COARSE, FAN, HARD, PART, PROP, RIG  # noqa: E402
 from glb import SPAN, Glb, Writer, to_z  # noqa: E402
 
 H = .025                                                         # 体をうめる升目の大きさ
@@ -68,7 +68,7 @@ def solve(P, T, J):
     deep = lambda p: depth[tuple(X[np.linalg.norm(W3 - p, axis=1).argmin()])]
     lim = {}                                                      # 手足は、先のほうの太さまでしか受けもたない（つけ根で胴を取らないように）
     for name, _, a, c in J[1:]:
-        g = name.rstrip("0123456789") if not name.startswith(("tn", "tl", "c")) else name[:-1]
+        g = name.rstrip("0123456789") if not name.startswith(("tn", "tl", "nt", "c")) else name[:-1]
         lim[name] = g
     tip = {}
     for name, _, a, c in J[1:]:
@@ -90,6 +90,8 @@ def solve(P, T, J):
     far = D[:, 1:].min(1) > 5                                      # どの骨ともつながらない島は、近くの体にならう
     if far.any():
         ok = np.flatnonzero(~far)
+        import bpy  # noqa: F401
+        from mathutils.kdtree import KDTree
         near = KDTree(len(ok))
         for j, i in enumerate(ok):
             near.insert(W3[i], j)
@@ -198,6 +200,25 @@ def rig(path, show=None):
         b = b.replace(".", "")
         W[q] = np.eye(len(J))[at[b]]
         print("  小道具", b, "部品", len(np.unique(L[q])), "頂点", int(q.sum()))
+    if k in FAN:                                                    # 重なりあう尾: 部品ごとに、いちばん近い1本の骨だけで曲げる
+        pre, reach, box = FAN[k]
+        ds = np.full((len(P), len(J)), 9.)
+        for i, (jn, _, ja, jb) in enumerate(J):
+            if jn.startswith(pre):
+                u = np.clip(((P - ja) @ (jb - ja)) / max((jb - ja) @ (jb - ja), 1e-9), 0, 1)
+                ds[:, i] = np.linalg.norm(P - ja - u[:, None] * (jb - ja), axis=1)
+        names = sorted({j[0][:-1] for j in J if j[0].startswith(pre)})
+        for q in range(n):
+            v = np.flatnonzero(L == q)
+            if not box((lo[q] + hi[q]) / 2):
+                continue
+            cost = {m: np.sort(ds[v][:, [i for i, j in enumerate(J) if j[0][:-1] == m]].min(1))[:max(3, len(v) // 3)].mean() for m in names}
+            m = min(cost, key=cost.get)
+            if cost[m] > reach:
+                continue
+            d = np.where([j[0][:-1] == m for j in J], ds[v], 9.)
+            z = np.exp(-((d - d.min(1, keepdims=True)) / .09) ** 2)
+            W[v] = z / z.sum(1, keepdims=True)
     W[W < .02] = 0
     W /= W.sum(1, keepdims=True)
     kd = KDTree(len(P))

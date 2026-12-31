@@ -40,6 +40,7 @@ export const ATTACK = {
   enten: hit({ go: -0.06, rx: -0.10, hd: -0.35, el: 0.5, aR: 0.5, aL: 0.5, ja: 0.4 }, { go: 0.42, rx: 0.16, hd: 0.75, el: 1, aR: -0.2, aL: -0.2, ja: 1 }, { hd: -0.6, rx: -0.16, el: 0.7 }),   // 大角ですくい上げる
   touten: hit({ go: -0.08, hd: 0.55, rx: 0.03, kR: 0.8 }, { go: 0.46, hd: 0.25, rx: 0.05, ja: 0.6 }, { hd: -0.75, rx: -0.10, ja: 1 }),   // ひづめでかき、角で突き上げる
   kouten: hit({ go: -0.05, hd: -0.35, rx: -0.16, kR: 1.5, ja: 0.8 }, { go: 0.34, hd: 0.45, rx: 0.12, kR: -0.5, s: -0.06, ja: 1 }, { hd: -0.2, rx: -0.02, ja: 1 }),   // 前足をふり上げ、大地をふみぬく
+  kakegane: hit({ tw: -0.7, aR: -0.5, oR: 0.4, x: -0.12 }, { go: 0.40, x: 0.10, y: 0.10, tw: 0.9, aR: 1.5, wR: 0.6, be: 0.15 }, { tw: 1.1, aL: 0.8 }),   // すべりこんで、札で なぎはらう
   koga: hit({ go: -0.08, rx: -0.10, s: -0.10 }, { go: 0.42, y: 0.16, rx: 0.28, re: 0.12 }),                       // かみつき
   itoguri: hit({ rx: -0.42, y: 0.05, aR: 0.7, aL: 0.6 }, { go: 0.30, rx: 0.2, s: -0.08, aR: -0.7, aL: -0.8 }),       // 前あしで突く
   hizuchi: hit({ tw: -0.7, aR: -0.6 }, { go: 0.32, tw: 0.9, aR: 1.6, rx: 0.15 }),                                 // 鉄のこぶし
@@ -81,6 +82,7 @@ export const WAZA = {
   yata: [k(0.3, { be: 0.55, fl: 0.2 }), k(0.55, { be: -0.3, y: 0.35, tw: 0.6, fl: 1.4 }), k(BANG, { y: 0.55, be: -0.25, tw: -0.3, rx: -0.15, fl: 2 }), k(1.15, { y: 0.05, be: 0.4 }), k(1.55, {})],
   houou: [k(0.3, { y: -0.05, be: 0.4, fl: 0.4 }), k(0.58, { y: 0.75, ry: P, si: 0.25, fl: 1.6 }), k(BANG, { y: 0.95, ry: T, be: -0.3, fl: 2.2 }), k(1.2, { y: 0.4, si: -0.2, fl: 1.4 }), k(1.65, { ry: T })],
   hizan: [k(0.22, { x: -0.8, y: 0.35, rz: -0.9, go: 0.1 }), k(0.45, { x: 0.8, go: 0.55, rz: 0.9, y: 0.25 }), k(0.62, { x: -0.6, go: 0.35, rz: -0.9, y: 0.45 }), k(BANG, { x: 0.1, go: 0.88, rz: 0.5, y: 0.05, fz: T }), k(1.05, { x: 0.5, go: 0.5, y: 0.6, rx: -0.4, fz: T, fl: 1 }), k(1.55, { fz: T })],
+  kakegane: [k(0.20, { y: 0.10, aR: 1.0, aL: 1.0, oR: 0.5, oL: 0.5, be: -0.15, s: -0.06 }), k(0.42, { y: 0.55, ry: P * 1.4, aR: 0.4, aL: 0.4, oR: 1.2, oL: 1.2, go: 0.20 }), k(0.62, { y: 0.80, ry: T, aR: 1.9, aL: 1.5, be: -0.35, go: 0.34 }), k(BANG, { y: 0.16, ry: T, go: 0.62, aR: 0.5, aL: 1.6, tw: 0.8, be: 0.40, kR: 0.5 }), k(1.10, { go: 0.58, ry: T, tw: 0.6, aR: 0.6, aL: 1.2, be: 0.1 }), k(1.7, { ry: T })],   // 宙で一回り、九尾をひらいて 札をはなつ
   koga: [k(0.3, { go: -0.12, s: -0.18, rx: -0.08 }), k(0.42, { go: -0.12, s: -0.18, x: 0.05 }), k(0.6, { go: 0.45, y: 0.65, rx: -0.3, x: 0 }), k(BANG, { go: 0.80, y: 0.12, rx: 0.42, re: 0.18 }), k(0.92, { go: 0.78, rx: -0.12, re: 0 }), k(1.02, { go: 0.80, rx: 0.36, re: 0.16 }), k(1.6, {})],
   itoguri: [k(0.28, { ry: -0.45, rx: -0.25, y: 0.05 }), k(0.55, { ry: 0.45, rx: -0.40, y: 0.10 }), k(BANG, { ry: 0, rx: -0.55, y: 0.28, s: 0.08, aR: 0.9, aL: 0.8 }), k(1.05, { rx: 0.15, s: -0.12 }), k(1.5, {})],
   hizuchi: [k(0.2, { aR: 1.2, aL: -0.6, tw: 0.4 }), k(0.36, { aR: -0.6, aL: 1.2, tw: -0.4 }), k(0.56, { y: 0.5, oR: 1.0, oL: 1.0, s: 0.08 }), k(BANG, { y: 0, s: -0.18, aR: 1.0, aL: 1.0 }), k(1.1, { s: 0.04, oR: 0.7, oL: 0.7 }), k(1.5, {})],
@@ -97,10 +99,10 @@ export const FX = {
   kouten: ['rock', 0xffc42e, 0x7fe05a], enten: ['flame', 0xff5a14, 0xffd23a], touten: ['snow', 0x9fe0ff, 0xffffff],
   chochiko: ['flame', 0xffa22e, 0xff5a1e], haniusa: ['rock', 0xc98a4a, 0xffd27a], kasakura: ['drop', 0x5ac8ff, 0xe6fbff], kazekomori: ['wind', 0xb9a0ff, 0xffffff], denchi: ['bolt', 0xffe23a, 0x7ab8ff], karebaku: ['steam', 0xffc46a, 0xffffff], kakiguma: ['snow', 0x9fe4ff, 0xffffff],
   dongurin: ['leaf', 0x6cc84a, 0xf0a030], kozenigani: ['coin', 0xffcf3a, 0xfff3b0], kagitcho: ['star', 0xffd23a, 0x7fe05a], gouga: ['rock', 0xa8896a, 0xffe0b0], suiryu: ['drop', 0x35c8d8, 0xdffcff], rengesou: ['petal', 0xff86b8, 0xfff0f6], tenshou: ['flame', 0xffc62e, 0xff6a1e],
-  shamo: ['flame', 0xff5a22, 0xffc03a], sagi: ['drop', 0x3aa6ff, 0xd8f2ff], raizuku: ['bolt', 0xffd42e, 0xb89aff], fubuki: ['snow', 0xbfe6ff, 0xffffff], yata: ['feather', 0x7a56d8, 0xffc94a], houou: ['feather', 0xff7a2a, 0xffe05a], hizan: ['feather', 0x9fb8e8, 0xffffff], koga: ['spark', 0xb8d0ff, 0xff5a3a],
+  shamo: ['flame', 0xff5a22, 0xffc03a], sagi: ['drop', 0x3aa6ff, 0xd8f2ff], raizuku: ['bolt', 0xffd42e, 0xb89aff], fubuki: ['snow', 0xbfe6ff, 0xffffff], yata: ['feather', 0x7a56d8, 0xffc94a], houou: ['feather', 0xff7a2a, 0xffe05a], hizan: ['feather', 0x9fb8e8, 0xffffff], kakegane: ['feather', 0xff6a1e, 0xffe08a], koga: ['spark', 0xb8d0ff, 0xff5a3a],
   itoguri: ['star', 0xc08aff, 0xffffff], hizuchi: ['spark', 0xff8a2a, 0xffe27a], quadra: ['petal', 0xd8142e, 0x3a62e8], wasure: ['star', 0xd8a83a, 0x8a1c3a], wasure2: ['star', 0xff2a3a, 0x2a0410], wasurete: ['star', 0xff3a4a, 0xe8dcff], kazenushi: ['wind', 0xa8d8f0, 0xffffff],
 };
-const SLASH = new Set(['hizan', 'koga', 'quadra', 'fubuki', 'tenshou', 'kazekomori']); export const slashes = (id) => SLASH.has(id);
+const SLASH = new Set(['kakegane', 'hizan', 'koga', 'quadra', 'fubuki', 'tenshou', 'kazekomori']); export const slashes = (id) => SLASH.has(id);
 // その姿の動き。姿ごとのものがなければ、前の姿のものを使う
 const pick = (t, id, form) => { for (let f = form; f >= 0; f--) { const m = t[f ? id + (f + 1) : id]; if (m) return m; } return t.kakiguma; };
 export const motionOf = (kind, id, form = 0) => pick(kind === 'waza' ? WAZA : ATTACK, id, form);

@@ -137,6 +137,16 @@ Object.assign(paint, {
     b.disc(0, 3.35, 1.62, '#ffd2a0'); b.disc(0, 3.35, 1.5, '#0c0206');
     for (const [y, k, a, c] of [[1.3, 1.5, '#5a1020', '#2a0410'], [0.85, 1.9, '#7a1826', '#3a0814']]) for (let x = -12.5; x < 13; x += k * 1.2) b.cloud(x + r() * 0.8, y, k, a, c, r);
   },
+  // 宵あかり島。大きな月と、灯りのともった御殿
+  yoi(b, r, g) {
+    b.sky(['#0b0d33', '#33205e', '#8a3c62']); b.glow(-4.4, 4.9, 5, '#ffd98a99'); b.disc(-4.4, 4.9, 0.95, '#ffe9b4');
+    for (let i = 0; i < 90; i++) { g.fillStyle = i % 3 ? '#ffffffaa' : '#ffe0a0cc'; g.beginPath(); g.arc(b.X(-13 + r() * 26), b.Y(3.4 + r() * 3.6), 1 + r() * 2.4, 0, 7); g.fill(); }
+    b.glow(0, 2.6, 8, '#ff9a3a88'); const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(b.X(x - w / 2), b.Y(y + h), w * PX, h * PX); };
+    const roof = (y, w, h) => { g.fillStyle = '#241a4a'; g.beginPath(); g.moveTo(b.X(-w), b.Y(y + 0.14)); g.quadraticCurveTo(b.X(-w * 0.72), b.Y(y + 0.06), b.X(-w * 0.62), b.Y(y + h)); g.lineTo(b.X(w * 0.62), b.Y(y + h)); g.quadraticCurveTo(b.X(w * 0.72), b.Y(y + 0.06), b.X(w), b.Y(y + 0.14)); g.lineTo(b.X(w * 0.94), b.Y(y - 0.1)); g.lineTo(b.X(-w * 0.94), b.Y(y - 0.1)); g.fill(); g.strokeStyle = '#f0b93a'; g.lineWidth = 5; g.beginPath(); g.moveTo(b.X(-w * 0.94), b.Y(y - 0.1)); g.lineTo(b.X(w * 0.94), b.Y(y - 0.1)); g.stroke(); };
+    for (const [y, w, h, n] of [[1.0, 9.6, 1.5, 9], [3.0, 6.4, 1.1, 7], [4.6, 3.8, 0.9, 5]]) { box(0, y, w, h, '#8a2434'); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * w / n; box(x, y + 0.14, w / n * 0.74, h * 0.74, '#ffce6a'); box(x, y + 0.14, w / n * 0.06, h * 0.74, '#8a2434'); box(x, y + h * 0.5, w / n * 0.74, 0.05, '#8a2434'); } roof(y + h + 0.06, w * 0.68, 0.62); }
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const x = s * (5.6 + i * 1.35), y = 2.9 - 0.25 * Math.sin(i * 1.1); b.glow(x, y, 0.95, '#ffb04a99'); g.fillStyle = '#ffd98a'; g.beginPath(); g.ellipse(b.X(x), b.Y(y), 0.2 * PX, 0.27 * PX, 0, 0, 7); g.fill(); g.fillStyle = '#5a1c30'; g.fillRect(b.X(x - 0.12), b.Y(y + 0.32), 0.24 * PX, 0.07 * PX); g.fillRect(b.X(x - 0.12), b.Y(y - 0.25), 0.24 * PX, 0.07 * PX); }
+    box(0, 0, 27, 1.05, '#2a1838'); for (let x = -13; x < 13; x += 0.62) { box(x, 0.4, 0.1, 0.95, '#b8323a'); } box(0, 1.28, 27, 0.1, '#e0483a');
+  },
   roof(b, r) {
     b.sky(['#2c3a86', '#6a7cc8', '#cfd8f6']); b.glow(0, 3.6, 7, '#eaf2ffcc');
     for (const [x, y, k] of [[-4.6, 4.7, 1.5], [5, 5.0, 1.6], [-9.4, 4.2, 1.7], [9.8, 3.35, 1.6]]) b.cloud(x, y, k, '#aab4e4', '#6c78b8', r);
@@ -155,6 +165,7 @@ function near(geo, name) {
 // 地面。base=地の色 spots=まだら ring=味方の輪の色
 const GROUND = {
   tower: { base: '#a79dc8', spots: ['#9c92be', '#b2a8d2', '#aaa0cc'], ring: '#f2c85a', rim: '#6a5f96' }, roof: { base: '#8f9ad0', spots: ['#8691c8', '#9aa5da', '#8f9ad0'], ring: '#ffd45a', rim: '#4f5a9a' }, omen: { base: '#6a5a8a', spots: ['#5e4f7e', '#766696', '#6a5a8a'], ring: '#ffd45a', rim: '#3a2a55' }, doom: { base: '#7a3a4a', spots: ['#6a3040', '#8a4454', '#7a3a4a'], ring: '#ff5a4a', rim: '#2a0812' },
+  yoi: { base: '#7a4638', spots: ['#7a4638', '#7a4638', '#7a4638'], ring: '#f0b93a', rim: '#a83a34' },
   summer: { base: '#e0b04a', spots: ['#d4a23e', '#eac05c', '#f0cc70'], ring: '#ff7a2a', rim: '#a8401a' }, winter: { base: '#e6f1fc', spots: ['#d6e6f8', '#f4faff', '#dcebfa'], ring: '#5fb8f0', rim: '#3a6cb0' }, deep: { base: '#5c6078', spots: ['#535770', '#686c86', '#747890'], ring: '#ffc23a', rim: '#6a4212' }, clash: { base: '#b8a0b8', spots: ['#ac94b0', '#c4acc0', '#b8a0c4'], ring: '#ffd45a', rim: '#5a3a78' },
   field: { base: '#78d457', spots: ['#6cc94e', '#8ae062', '#9be86c'], ring: '#e2c58c', rim: '#c9a566' }, wood: { base: '#4fa04f', spots: ['#458f49', '#5cb058', '#6cb85c'], ring: '#a88a5c', rim: '#7f6640' },
   shore: { base: '#f4dfa4', spots: ['#ecd292', '#fae9ba', '#f0d89a'], ring: '#d8b070', rim: '#b98f52' }, hill: { base: '#b8c458', spots: ['#a8b44c', '#c8d068', '#d4cc70'], ring: '#d8a878', rim: '#b07f54' }, storm: { base: '#5b7f86', spots: ['#51737c', '#688d92', '#74989a'], ring: '#b8b4cc', rim: '#7f7c9c' },
@@ -164,6 +175,7 @@ function ground(theme) {
   const c = document.createElement('canvas'), p = 58, D = 26, g = (c.width = W * p, c.height = D * p, c.getContext('2d')), o = GROUND[theme], r = seed(31), X = (x) => (x + W / 2) * p, Z = (z) => (z - BACK) * p;
   g.fillStyle = o.base; g.fillRect(0, 0, c.width, c.height);
   for (let i = 0; i < 210; i++) { g.fillStyle = o.spots[i % 3]; g.beginPath(); g.ellipse(r() * c.width, r() * c.height, 18 + r() * 60, 10 + r() * 24, 0, 0, 7); g.fill(); }
+  if (theme === 'yoi') for (let z = 0; z < c.height; z += 30) for (let x = -r() * 200; x < c.width;) { const w = 150 + r() * 200; g.fillStyle = ['#84503e', '#75463a', '#90583f', '#6c4034'][Math.floor(r() * 4)]; g.fillRect(x + 1.5, z + 1.5, w - 3, 27); x += w; }
   if (theme === 'clash') for (const [x0, c0] of [[0, '#e0b04a'], [1, '#e6f1fc']]) { const k = g.createLinearGradient(X(-5), 0, X(5), 0); k.addColorStop(x0 ? 0.45 : 0, c0 + (x0 ? '00' : '')); k.addColorStop(x0 ? 1 : 0.55, c0 + (x0 ? '' : '00')); g.fillStyle = k; g.fillRect(0, 0, c.width, c.height); }
   if (theme === 'summer' || theme === 'clash') { g.strokeStyle = '#a8703088'; g.lineWidth = 4; for (let i = 0; i < 46; i++) { let x = r() * (theme === 'clash' ? c.width * 0.42 : c.width), z = r() * c.height, a = r() * 6; g.beginPath(); g.moveTo(x, z); for (let k = 0; k < 4; k++) { a += (r() - 0.5) * 1.6; x += Math.cos(a) * 30; z += Math.sin(a) * 18; g.lineTo(x, z); } g.stroke(); } }
   if (theme === 'shore') { const edge = (x, k) => Z(-6.6 + k) + 14 * Math.sin(x * 0.012 + k * 3) + 7 * Math.sin(x * 0.031); for (const [k, col] of [[0.75, '#e3c684'], [0.28, '#ffffff'], [0, '#a8ecec'], [-1.2, '#6fd8e4']]) { g.fillStyle = col; g.beginPath(); g.moveTo(0, 0); for (let x = 0; x <= c.width; x += 12) g.lineTo(x, edge(x, k)); g.lineTo(c.width, 0); g.fill(); } }
@@ -173,6 +185,7 @@ function ground(theme) {
 }
 const flat = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 const PROPS = {
+  yoi: { lantern: [[-3.9, -4.4, 1.15], [3.9, -4.4, 1.15], [-4.9, -0.8, 1.15], [4.9, -0.8, 1.15]] },
   tower: { tw_pillar: [[-4.6, -5.4, 1.15], [4.6, -5.4, 1.15]], tw_lamp: [[-3.4, -4.4, 0.95], [3.4, -4.4, 0.95]], tw_arch: [[0, -11.5, 1.05]], tw_stair: [[0, -11.6, 1.05]] },
   field: { windmill: [[-5.6, -12.4, 0.62]], sails: [], fence: [[4.4, -8.4, 1.1], [7.1, -8.6, 1.1]], tree: [[6.6, -10.4, 1.15], [-7.8, -8.4, 1.2]], flower_r: [[-3.35, -2.6, 1.5], [4.2, -3.4, 1.5], [-3.4, -5.4, 1.3]], flower_w: [[3.7, -1.4, 1.5], [-4.8, -4.2, 1.4], [2.7, -6.2, 1.3]], grass: [[-3.5, -0.4, 1.5], [3.6, 0.4, 1.5], [-2.2, -6.6, 1.4], [5, -5.6, 1.6]] },
   wood: { tree2: [[-5.6, -7.2, 1.7], [5.9, -7.6, 1.75], [-7.6, -11, 1.7], [8, -11, 1.6]], rock: [[4.4, -2.6, 1]], grass: [[-3.6, -1, 1.6], [3.5, 0.2, 1.6], [-4.6, -3.2, 1.7], [2.6, -6.4, 1.5]] },
@@ -181,7 +194,7 @@ const PROPS = {
   summer: { boulder: [[-6.2, -8.2, 1.0], [6.4, -9, 1.2]], rock: [[-4.6, -3.2, 1.1], [4.8, -4.4, 1.3]], tree: [[8.2, -11, 1.2], [-8.6, -11, 1.3]], grass: [[-3.6, -0.6, 1.6], [3.6, 0.2, 1.6], [-2.4, -6.6, 1.5], [5, -5.6, 1.6]] }, winter: { boulder: [[-6.2, -8.2, 1.1], [6.6, -9, 1.2]], rock: [[-4.6, -3.4, 1.1], [4.9, -4.2, 1.2]], tree2: [[8.2, -10.6, 1.5], [-8.4, -10.6, 1.6], [5.4, -12, 1.4]], grass: [[-3.6, -0.6, 1.3], [3.7, 0.2, 1.3]] }, deep: { dp_low: [[-5.6, -4.6, 0.9], [5.8, -5.2, 1.0], [-3.8, -10, 0.9], [4.4, -10.4, 0.9]], dp_cliff: [[-8.4, -10.5, 0.85], [8.6, -11, 0.9]] }, clash: { boulder: [[-6.2, -8.2, 1.1], [6.6, -8.8, 1.2]], rock: [[-4.6, -3.4, 1.1], [4.9, -4.2, 1.2]], tower: [[0, -14.2, 0.62]] },
   storm: { boulder: [[-6, -8.4, 1.0], [6.2, -8.8, 1.1]], lantern: [[-3.9, -4.4, 1.15], [3.9, -4.4, 1.15], [-4.9, -0.8, 1.15], [4.9, -0.8, 1.15]], rock: [[-5.2, -5.6, 1.1], [5.4, -5.8, 1.2]], tower: [[0, -14.2, 0.62]] },
 };
-export const LIGHT = { summer: [0xffe4b0, 2.35, 0xffe2c8, 1.7], winter: [0xe8f2ff, 2.05, 0xd4e4ff, 1.85], deep: [0xffe6b8, 2.05, 0xc4c0e4, 1.55], clash: [0xfff0e8, 2.1, 0xe0d4f8, 1.65], tower: [0xfff0d8, 2.0, 0xd8d0f8, 1.7], roof: [0xf4f6ff, 2.15, 0xd4dcff, 1.75], omen: [0xffdca0, 1.95, 0xb8a4e0, 1.35], doom: [0xffb0a0, 1.9, 0xb87898, 1.25], field: [0xfff3dc, 2.1, 0xdfe6ff, 1.75], wood: [0xf4ffd0, 1.95, 0xd0f0dc, 1.65], shore: [0xfffbe8, 2.2, 0xdff0ff, 1.8], hill: [0xffe0b0, 2.2, 0xf0dcf0, 1.65], storm: [0xe4e6ff, 1.95, 0xc4c8f4, 1.6], sky: [0xfff2c8, 2.2, 0xe6e8ff, 1.75], sun: [0xffd8a0, 2.25, 0xffd8c8, 1.6], gear: [0xffc8c0, 1.9, 0xb898c0, 1.35] };
+export const LIGHT = { yoi: [0xffdcae, 2.05, 0xc8b4ec, 1.6], summer: [0xffe4b0, 2.35, 0xffe2c8, 1.7], winter: [0xe8f2ff, 2.05, 0xd4e4ff, 1.85], deep: [0xffe6b8, 2.05, 0xc4c0e4, 1.55], clash: [0xfff0e8, 2.1, 0xe0d4f8, 1.65], tower: [0xfff0d8, 2.0, 0xd8d0f8, 1.7], roof: [0xf4f6ff, 2.15, 0xd4dcff, 1.75], omen: [0xffdca0, 1.95, 0xb8a4e0, 1.35], doom: [0xffb0a0, 1.9, 0xb87898, 1.25], field: [0xfff3dc, 2.1, 0xdfe6ff, 1.75], wood: [0xf4ffd0, 1.95, 0xd0f0dc, 1.65], shore: [0xfffbe8, 2.2, 0xdff0ff, 1.8], hill: [0xffe0b0, 2.2, 0xf0dcf0, 1.65], storm: [0xe4e6ff, 1.95, 0xc4c8f4, 1.6], sky: [0xfff2c8, 2.2, 0xe6e8ff, 1.75], sun: [0xffd8a0, 2.25, 0xffd8c8, 1.6], gear: [0xffc8c0, 1.9, 0xb898c0, 1.35] };
 export const SEASONAL = { summer: [1, 0, 999, 0], winter: [0, 1, -999, 0], clash: [1, 1, 0, 0] };      // 季節の主の舞台では、草木も その季節の色になる
 export const HIGH = ['roof', 'omen', 'doom'];                          // 塔のてっぺんの空
 export class Arena {

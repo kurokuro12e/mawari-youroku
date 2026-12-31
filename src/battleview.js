@@ -44,7 +44,7 @@ const LOOK = {
   raizuku: { face: [[0.96, 2.3]] },
   fubuki: { face: [[0.98, 2.0]] },
   yata: { face: [[1.17, 1.9]] },
-  hizan: { face: [[1.12, 1.7]] }, koga: { face: [[0.98, 1.9]] }, itoguri: { face: [[0.70, 1.9]] }, hizuchi: { face: [[0.80, 2.3]] }, quadra: { face: [[1.36, 2.1]] }, wasure2: { face: [[1.50, 1.9]] }, wasurete: { face: [[0.80, 1.8]] }, wasure: { face: [[1.50, 1.9]] },
+  kakegane: { face: [[1.42, 2.1]] }, hizan: { face: [[1.12, 1.7]] }, koga: { face: [[0.98, 1.9]] }, itoguri: { face: [[0.70, 1.9]] }, hizuchi: { face: [[0.80, 2.3]] }, quadra: { face: [[1.36, 2.1]] }, wasure2: { face: [[1.50, 1.9]] }, wasurete: { face: [[0.80, 1.8]] }, wasure: { face: [[1.50, 1.9]] },
   houou: { face: [[1.72, 1.9]] },
   enten: { face: [[1.30, 4.6], [1.42, 5.0]] },
   touten: { face: [[1.05, 4.8], [1.12, 5.2]] }, kouten: { face: [[1.72, 4.9], [1.72, 5.4]] },
@@ -82,7 +82,7 @@ export class Stage {
     this.theme = theme; this.mood = null; this.moodK = 0; this.season();
     this.plain.visible = !theme; if (this.arena) this.arena.obj.visible = !!theme;
     const [a, b, c, d] = LIGHT[theme || 'field'], [key, hemi] = this.lights; key.color.set(a); key.intensity = b; hemi.color.set(c); hemi.intensity = d;
-    const o = theme && !['tower', 'deep', ...HIGH].includes(theme) ? this.air : null, back = this.arena?.own[0]; if (back) back.material.color.set(o ? o.tint : 0xffffff);      // 外の戦いは、時刻の色にそまる
+    const o = theme && !['tower', 'deep', 'yoi', ...HIGH].includes(theme) ? this.air : null, back = this.arena?.own[0]; if (back) back.material.color.set(o ? o.tint : 0xffffff);      // 外の戦いは、時刻の色にそまる
     if (o?.n) { const n = o.n * 0.75; key.color.lerp(tone.set(o.key), n); key.intensity += (o.k * 1.2 - b) * n; hemi.color.lerp(tone.set(o.hemi), n); hemi.intensity += (o.h * 1.15 - d) * n; }
   }
   // 舞台の季節。mood: 大暑・大寒の姿でいる間だけ、空と ふる物が変わる

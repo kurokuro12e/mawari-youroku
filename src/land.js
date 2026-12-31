@@ -1,4 +1,5 @@
 // めぐり島の地形。海に囲まれた島なので、見えない壁はない。画面を持たず、テストからも使う
+import { areaOf as yoiArea, onYoi } from './yoi.js';
 import { IG, ISLE_MARKS, ISLE_PIER, isleCoast, isleGrid, isleName, isleWoods, onIsle } from './isle.js';
 import { floorAt, onTower } from './tower.js';
 import { homeAt, indoors } from './homes.js';
@@ -89,7 +90,7 @@ export const MARKS = [
   ...RUINS.filter((r) => !onIsle(r.x)).map(({ id, name, x, z }) => ({ id, name, x, z })), ...ISLE_MARKS,
 ];
 export function areaName(x, z) {
-  const home = homeAt(x, z); if (home) return home.name; if (onDeep(x)) return areaOf(x, z); if (onTower(x)) return `塔 ${floorAt(x, z).name}`; if (onIsle(x)) return isleName(x, z);
+  const home = homeAt(x, z); if (home) return home.name; if (onYoi(x)) return yoiArea(x, z); if (onDeep(x)) return areaOf(x, z); if (onTower(x)) return `塔 ${floorAt(x, z).name}`; if (onIsle(x)) return isleName(x, z);
   const near = (p, r) => Math.hypot(x - p.x, z - p.z) < r;
   if (inTown(x, z, 0.5)) return 'めぐり里';
   if (near({ x: 0, z: 49 }, 9)) return '船着き場';

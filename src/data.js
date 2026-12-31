@@ -16,6 +16,11 @@ export const ITEMS = {
   // 季節の主と心をかわすための品。戦いの間だけ、季節のいちばん深い姿に目ざめさせる。使っても、なくならない
   furin: { name: '夏越しの風鈴', kind: 'awake', for: 'enten', text: '冬の主が、夏の主へおくった風鈴。戦いで鳴らすと、エンテンカブトが「大暑の姿」になる。' },
   dorei: { name: '四季の土鈴', kind: 'awake', for: 'kouten', text: '四つの季節の土をまぜて焼いた、素焼きの鈴。戦いで鳴らすと、コウテンジシが「大地の姿」になる。' },
+  // 宵あかり島の景品。宵ふだとだけ、こうかんできる
+  menkake: { name: '宵ぎつねの面のかけら', kind: 'piece', text: '白い面の、われたかけら。5つ集めて 宵あかり島でつなぐと、面のあるじが あらわれる。' },
+  bakasuzu: { name: '化かし鈴', kind: 'weapon', price: 0, atk: 9, text: '輪につけると、隊みんなのこうげき+9。鳴らすと、音が うしろから聞こえる。' },
+  yoibaori: { name: '宵の組ひも', kind: 'armor', price: 0, def: 8, text: '輪につけると、隊みんなのしゅび+8。夕やけの色を そめこんだ ひも。' },
+  kanzashi: { name: '月みかんざし', kind: 'charm', price: 0, atk: 7, def: 5, text: '隊みんなのこうげき+7 しゅび+5。満月の夜だけ、ほんのり光る。' },
   andon: { name: '冬越しの行灯', kind: 'awake', for: 'touten', text: '夏の主が、冬の主へおくった行灯。戦いでともすと、トウテンギュウが「大寒の姿」になる。' },
 };
 // 妖の大好物。あげると、勝ったあとに心が通いやすい
@@ -141,6 +146,8 @@ export const UNITS = {
     peak: { by: 'dorei', word: '大地', name: 'コウテンジシ・大地', hp: 1.42, k: 1.40, waza: { name: '大地・四季ひとめぐり', kind: 'all', power: 3.1, game: 'time' }, say: '大地の息吹が、仲間の傷をふさいでいく！' } },
   touten: { name: 'トウテンギュウ', season: '冬の主', wisp: [0x2a6ad8, 0x9fe4ff, 0xffffff], rank: 'SS', role: 'guard', roleName: 'たて', hp: 72, hpUp: 12.6, atk: 13.5, atkUp: 3.1, mag: 15, magUp: 3.6, def: 9, defUp: 2, spd: 0.8, waza: { name: 'しんしん雪ぶすま', kind: 'shield', power: 1.6, game: 'time' }, friend: '……しずかな手だ。この行灯の火が消えぬかぎり、おまえの寒い夜に、わたしが立とう。',
     peak: { by: 'andon', word: '大寒', name: 'トウテンギュウ・大寒', hp: 1.45, k: 1.36, waza: { name: '大寒・白夜の大とばり', kind: 'all', power: 3.0, game: 'time' }, say: 'こごえる風が 相手の足をとめる！' } },
+  // 宵あかり島だけの妖。野にも出ない。面のかけらを5つ つなぐと会える
+  kakegane: { name: 'カケガネ', isle: 'yoi', wisp: [0x6a3ad0, 0xffc83a, 0xff7a4a], rank: 'S', role: 'attack', roleName: 'はやわざ', hp: 44, hpUp: 8.4, atk: 13, atkUp: 3.1, mag: 14, magUp: 3.3, def: 4.8, defUp: 1.1, spd: 1.42, waza: { name: '化かし札・九尾の舞', kind: 'all', power: 1.55, game: 'timing' }, friend: 'コン。……いい目をしているね。この勝負、きみに かけてみよう。' },
   kagitcho: { name: 'カギッチョ', rank: 'B', role: 'cheer', roleName: 'はげまし', hp: 29, hpUp: 5.5, atk: 6, atkUp: 1.5, mag: 9, magUp: 2.1, def: 3, defUp: 0.8, spd: 1.15, waza: { name: 'ひみつの錠前', kind: 'cheer', power: 1, game: 'time' }, friend: '……みつかっちゃった。ひみつの鍵、きみにあずけるよ。' },
 };
 // 鍵。形と色が仲間ごとに違う。promise はかわした約束
@@ -154,6 +161,7 @@ export const KEYS = {
   kakiguma: { name: 'ひとさじの鍵', color: '#f4507a', promise: '「あつい日は、ぼくにくっついていいよ」' },
   dongurin: { name: 'どんぐりの鍵', color: '#8a5630', promise: '「秋になったら、宝もののありかを教える」' },
   kozenigani: { name: 'ぜにがたの鍵', color: '#ee5240', promise: '「かりは、かならず返すカニ」' },
+  kakegane: { name: '宵ぎつねの鍵', color: '#8a4ae0', promise: '「うそは つくけど、うらぎりは しないよ」' },
   kagitcho: { name: 'みどりの古鍵', color: '#4db848', promise: '「この鍵があう扉、いっしょにさがそう」' },
   gouga: { name: 'くろがねの鍵', color: '#7d5a48', promise: '「道がふさがれたら、おれが突きやぶる」' },
   suiryu: { name: 'みなもの鍵', color: '#2c9cb8', promise: '「かわいた日には、皿の水をわけよう」' },
