@@ -122,8 +122,13 @@ test('章ボス: 左右の羽と頭をねらい分ける。羽は風を弱め、
   [b, f] = go(); b.wound(f, 0, 1e6); assert.equal(f.part, 2, 'つぎの羽へ'); assert.equal(f.stun, 0); b.wound(f, 2, 1e6); assert.ok(f.stun >= 8); assert.equal(f.part, 1); f.hide = 0; const m = f.parts[0].max; for (let t = 0; t < 18; t += 0.1) { b.tickParts(f, 0.1); if (b.wings(f)) assert.equal(f.veil, 0); } assert.equal(b.wings(f), 0); assert.ok(f.parts[0].max > m, 'なおった羽は、すこし丈夫になる');
   [b, f] = go(); b.wound(f, 1, 1e6); assert.ok(f.stun >= 4 && f.parts[1].broken > 0);
 });
+test('章ボス: お腹は、ふくらんだ時だけ大きく効く。やぶると大風が止まり、しばらく おこせない', () => {
+  const b = make(['kazenushi']), f = b.foes[0]; b.rnd = () => 0.5; assert.ok(b.aimPart(3)); let h = f.hp; b.hit(f, 10, b.allies[0], true); assert.equal(h - f.hp, 6); assert.equal(f.parts[3].hp, f.parts[3].max);
+  f.bigs = 1; b.windUp(f); assert.ok(b.swollen(f)); h = f.hp; b.hit(f, 10, b.allies[0], true); assert.equal(h - f.hp, 16); assert.ok(f.parts[3].max < f.wind.need, 'ほかを攻めるより、早く止まる');
+  b.hit(f, f.parts[3].hp, b.allies[0], true); assert.equal(f.wind, null); assert.ok(f.stun >= 7 && f.parts[3].broken > 0); f.stun = 0; f.bigs = 1; b.windUp(f); assert.notEqual(f.wind.kind, 'gale'); f.wind = null; for (let t = 0; t < 25; t += 0.1) b.tickParts(f, 0.1); f.stun = 0; f.bigs = 1; b.windUp(f); assert.equal(f.wind.kind, 'gale');
+});
 test('章ボス: ふたりの時も、部位の傷を分け合う', () => {
-  const mk = () => { const b = make(['kazenushi']); b.rnd = () => 0.5; return b; }, A = mk(), B = mk(), snap = A.share('B'); assert.equal(snap.p.length, 3); B.adopt(snap, 'A'); assert.deepEqual(A.foes[0].parts.map((p) => p.max), B.foes[0].parts.map((p) => p.max));
+  const mk = () => { const b = make(['kazenushi']); b.rnd = () => 0.5; return b; }, A = mk(), B = mk(), snap = A.share('B'); assert.equal(snap.p.length, 4); B.adopt(snap, 'A'); assert.deepEqual(A.foes[0].parts.map((p) => p.max), B.foes[0].parts.map((p) => p.max));
   A.foes[0].part = 2; A.hit(A.foes[0], 50, A.allies[0], true); B.hear(A.mine, false, A.foes[0].dealt); B.hear(A.mine, false, A.foes[0].dealt); assert.equal(B.foes[0].parts[2].hp, A.foes[0].parts[2].hp); assert.equal(B.foes[0].hp, A.foes[0].hp);
   A.part(); assert.ok(A.foes[0].parts.every((p) => p.hp <= p.max && p.hp > 0));
 });

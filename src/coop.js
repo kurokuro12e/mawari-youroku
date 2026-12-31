@@ -6,7 +6,7 @@ export const CALLS = ['こっち！', 'まって！', 'いくよ！', 'ありが
 const num = (v, a, b) => (Number.isFinite(v) && v >= a && v <= b ? v : null), int = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : null), r2 = (v) => Math.round(v * 100) / 100;
 const list = (v, n, f) => { if (!Array.isArray(v) || v.length > n) return null; const o = v.map(f); return o.includes(null) ? null : o; }, FAR = 3000, HP = 1e7;
 const THEMES = /^[a-z_]{1,16}$/;
-const three = (v) => { const l = Array.isArray(v) && v.length === 3 ? list(v, 3, (n) => num(n, 0, HP)) : null; return l; };   // 部位の傷（左の羽・頭・右の羽）
+const four = (v) => { const l = Array.isArray(v) && v.length === 4 ? list(v, 4, (n) => num(n, 0, HP)) : null; return l; };   // 部位の傷（左の羽・頭・右の羽・お腹）
 // 形と範囲がおかしい物は null
 export function check(m) {
   if (!m || typeof m !== 'object') return null; const pos = () => { const x = num(m.x, -FAR, FAR), z = num(m.z, -FAR, FAR); return x === null || z === null ? null : { x, z }; }, id = typeof m.id === 'string' && m.id.length < 24 ? m.id : null;
@@ -21,8 +21,8 @@ export function check(m) {
     if (i >= 0 && (SPAWNS[i].kind !== m.kind || SPAWNS[i].foes.join() !== foes.join())) return null; return { k: 'f', id, i, ...p, foes, lv, team, kind: m.kind, grade: m.grade, theme: m.theme, song: m.song };
   }
   if (m.k === 'j') return id && { k: 'j', id };
-  if (m.k === 's') { const max = list(m.max, 3, (v) => num(v, 1, HP)), hp = list(m.hp, 3, (v) => num(v, 0, HP)); const p = three(m.p); return id && max && hp && max.length === hp.length ? { k: 's', id, max, hp, ...(p ? { p } : {}) } : null; }
-  if (m.k === 'd') { const d = list(m.d, 3, (v) => num(v, 0, HP)), u = list(m.u, 3, (q) => (q === 0 ? 0 : Array.isArray(q) && Object.hasOwn(UNITS, q[0]) ? [q[0], int(q[1], 0, 2) ?? 0, num(q[2], 0, 1) ?? 0, num(q[3], 0, 1) ?? 0] : null)); const p = three(m.p); return id && d && u ? { k: 'd', id, d, u, b: !!m.b, ...(p ? { p } : {}) } : null; }
+  if (m.k === 's') { const max = list(m.max, 3, (v) => num(v, 1, HP)), hp = list(m.hp, 3, (v) => num(v, 0, HP)); const p = four(m.p); return id && max && hp && max.length === hp.length ? { k: 's', id, max, hp, ...(p ? { p } : {}) } : null; }
+  if (m.k === 'd') { const d = list(m.d, 3, (v) => num(v, 0, HP)), u = list(m.u, 3, (q) => (q === 0 ? 0 : Array.isArray(q) && Object.hasOwn(UNITS, q[0]) ? [q[0], int(q[1], 0, 2) ?? 0, num(q[2], 0, 1) ?? 0, num(q[3], 0, 1) ?? 0] : null)); const p = four(m.p); return id && d && u ? { k: 'd', id, d, u, b: !!m.b, ...(p ? { p } : {}) } : null; }
   if (m.k === 'z') return id && Object.hasOwn(UNITS, m.u) ? { k: 'z', id, u: m.u, form: int(m.form, 0, 2) ?? 0 } : null;
   if (m.k === 'o') return id && ['win', 'lose', 'flee'].includes(m.r) ? { k: 'o', id, i: int(m.i, -1, SPAWNS.length - 1) ?? -1, r: m.r } : null;
   return null;

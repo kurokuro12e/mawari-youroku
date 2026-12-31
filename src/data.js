@@ -209,7 +209,7 @@ export const FOES = {
 export const BIGS = {
   lock: { name: 'ねらいうち', time: 4.2, hint: '印の仲間を、うしろへ回せ！' },
   slam: { name: 'ずどんおとし', time: 4.4, hint: '印の場所へ、たて役を回せ！' },
-  gale: { name: '大ぶくろ', time: 9, hint: 'わざで、羽をねらえ！' },
+  gale: { name: '大ぶくろ', time: 9, hint: 'ふくらんだ お腹をねらえ！' },
   fog: { name: 'ふういんの霧', time: 4.6, hint: '輪を3回まわして、吹きはらえ！' },
   // ここから下は、本気の相手だけが使う
   swap: { name: 'まどわし撃ち', time: 4.6, hint: '印がうつる！ よく見て、うしろへ！' },

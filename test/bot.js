@@ -7,7 +7,7 @@ export function play(b, seed, skill) {
     if (!skill || wait > 0) continue;
     wait = 0.55;
     const bring = (a) => { const k = b.slotOf(a.i); b.rotate(k >= 4 ? 1 : -1); };   // わざがたまった仲間を、近い向きで前へ
-    const q = b.foe; if (q?.parts) b.aimPart(q.veil > 0 || (q.wind?.kind === 'gale' && b.wings(q) < 2) || (q.stun <= 0 && b.wings(q) < 2) ? [0, 2].filter((k) => !q.parts[k].broken).sort((x, y) => q.parts[x].hp - q.parts[y].hp)[0] ?? 1 : 1);   // 羽を先に傷つけ、おちたら頭へ
+    const q = b.foe; if (q?.parts) b.aimPart(b.swollen(q) ? 3 : q.veil > 0 || (q.stun <= 0 && b.wings(q) < 2) ? [0, 2].filter((k) => !q.parts[k].broken).sort((x, y) => q.parts[x].hp - q.parts[y].hp)[0] ?? 1 : 1);   // 羽を先に傷つけ、おちたら頭へ
     const w = b.foes.find((f) => f.wind)?.wind;
     if (w && r() < skill) {
       if (w.kind === 'fog') { b.rotate(1); wait = 0.3; continue; }

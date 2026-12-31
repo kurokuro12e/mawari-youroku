@@ -12,8 +12,8 @@ export const SCALE = [0, 0.36, 0.40, 0.50, 0.72, 0.88, 1].map((hp, n) => ({ hp, 
 const EMPTY = { empty: true, id: null, u: { name: '', role: 'none', roleName: '', spd: 0, waza: { kind: 'none', game: '' } }, hp: 0, max: 1, atk: 0, mag: 0, def: 0 };
 
 // 部位のある相手（大風のヌシ）。左右は、画面で見た向き
-export const PARTS = [{ key: 'left', name: '左の羽' }, { key: 'head', name: '頭' }, { key: 'right', name: '右の羽' }], HEAD = 1;
-const PART_HP = [0.15, 0.17, 0.15], WING = 26, DAZE = 16;          // 部位の体力（全体に対する割合）と、傷がなおるまでの秒
+export const PARTS = [{ key: 'left', name: '左の羽' }, { key: 'head', name: '頭' }, { key: 'right', name: '右の羽' }, { key: 'belly', name: 'お腹' }], HEAD = 1, BELLY = 3;
+const PART_HP = [0.15, 0.17, 0.15, 0.08], WING = 26, DAZE = 16, TORN = 24;          // 部位の体力（全体に対する割合）と、傷がなおるまでの秒
 export const DUO = 1.7;                                          // ふたりの時の、敵の体力
 export class Battle {
   constructor({ allies, foes, lv = null, rnd = Math.random, first = false, grade = 'usual', team: near = 0 }) {   // grade: 再戦の強さ。team: 隊のレベル（本気の相手が追いついてくる）
@@ -23,7 +23,7 @@ export class Battle {
     const team = this.allies.filter((a) => !a.empty), size = team.length;
     // ひとりきりの時は、その子の攻めの力に合わせる。たて役・いやし役を選んでも、長引かないように
     const solo = size === 1 ? Math.min(1, (team[0].u.atk * 1.5 - 2) * team[0].u.spd / 9.5) : 1;
-    this.foes = foes.map((id, i) => { const k = SCALE[FOES[id].lord ? Math.max(5, size) : FOES[id].boss ? Math.max(3, size) : size], g = grown(id, FOES[id].guard || FOES[id].boss ? null : lv), q = GRADES[grade], own = grade === 'honki' && HONKI[id], up = own ? honkiLv(g.lv, near) - g.lv : 0, f = { ...g, hp: Math.round(g.hp * k.hp * solo * q.hp * (1 + (own ? own[3] * 1.5 : 0) * up)), atk: g.atk * k.atk * q.atk * (own ? own[2] * (1 + own[3] * up) : 1), ...(own ? { habit: own[0], big: own[1] } : {}) }; return { id, f, honki: !!own, phase: 0, chain: -1, open: 0, lv: g.lv && g.lv + up, i, name: f.name, hp: f.hp, max: f.hp, act: 1.4 + i * 0.8, big: 7 + i * 5, bigs: i, wind: null, stun: first === 'nap' ? 6 : first ? 4 : 0, ...(f.parts ? { parts: PART_HP.map((k) => ({ hp: Math.round(f.hp * k), max: Math.round(f.hp * k), broken: 0 })), part: 0, veil: 0, hide: 8, dealt: [0, 0, 0], heard: [0, 0, 0] } : {}) }; });
+    this.foes = foes.map((id, i) => { const k = SCALE[FOES[id].lord ? Math.max(5, size) : FOES[id].boss ? Math.max(3, size) : size], g = grown(id, FOES[id].guard || FOES[id].boss ? null : lv), q = GRADES[grade], own = grade === 'honki' && HONKI[id], up = own ? honkiLv(g.lv, near) - g.lv : 0, f = { ...g, hp: Math.round(g.hp * k.hp * solo * q.hp * (1 + (own ? own[3] * 1.5 : 0) * up)), atk: g.atk * k.atk * q.atk * (own ? own[2] * (1 + own[3] * up) : 1), ...(own ? { habit: own[0], big: own[1] } : {}) }; return { id, f, honki: !!own, phase: 0, chain: -1, open: 0, lv: g.lv && g.lv + up, i, name: f.name, hp: f.hp, max: f.hp, act: 1.4 + i * 0.8, big: 7 + i * 5, bigs: i, wind: null, stun: first === 'nap' ? 6 : first ? 4 : 0, ...(f.parts ? { parts: PART_HP.map((k) => ({ hp: Math.round(f.hp * k), max: Math.round(f.hp * k), broken: 0 })), part: 0, veil: 0, hide: 8, dealt: [0, 0, 0, 0], heard: [0, 0, 0, 0] } : {}) }; });
     this.target = 0; this.cool = { item: 0 }; this.co = null; this.bench = false; this.combo = 0; this.mine = this.foes.map(() => 0); this.theirs = this.foes.map(() => 0); this.settle(true);
     if (first) this.push('text', { text: first === 'nap' ? 'ねているすきに、先手をとった！' : '先手をとった！' });
   }
@@ -58,15 +58,18 @@ export class Battle {
   hidden(f, k) { return !!f.parts && k === HEAD && f.veil > 0; }
   wings(f) { return f.parts ? [0, 2].filter((k) => f.parts[k].broken > 0).length : 0; }   // 傷ついている羽の数
   aimPart(k) { const f = this.foe; if (!f?.parts?.[k] || this.hidden(f, k)) return false; f.part = k; this.push('aim', { i: f.i, k }); return true; }
+  // お腹（大ぶくろ）がふくらんでいる。この間だけ、お腹は大きく効いて傷つく
+  swollen(f) { return !!f.parts && f.wind?.kind === 'gale'; }
   // いま ねらっている所が だめになった時の、つぎの所
   retarget(f) { const w = [0, 2].filter((k) => !f.parts[k].broken).sort((a, b) => f.parts[a].hp - f.parts[b].hp)[0]; f.part = w ?? (f.veil > 0 ? 0 : HEAD); this.push('aim', { i: f.i, k: f.part }); }
   veil(f, sec) { f.veil = sec; if (f.part === HEAD) this.retarget(f); this.push('part', { f: f.i, k: HEAD, state: 'hide' }); this.push('text', { text: '頭を、羽でかくした！ 羽をねらえ！' }); }
   unveil(f) { if (!(f.veil > 0)) return; f.veil = 0; f.hide = (f.honki ? 6 : 10) + this.rnd() * 3; this.push('part', { f: f.i, k: HEAD, state: 'open' }); }
   // 部位の傷。ともだちの攻撃でも同じ
   wound(f, k, n) {
-    const p = f.parts[k]; if (p.broken > 0 || f.hp <= 0 || !(n > 0)) return; p.hp = Math.max(0, p.hp - n); if (p.hp > 0) return;
+    const p = f.parts[k]; if ((k === BELLY && !this.swollen(f)) || p.broken > 0 || f.hp <= 0 || !(n > 0)) return; p.hp = Math.max(0, p.hp - n); if (p.hp > 0) return;
     this.push('part', { f: f.i, k, state: 'break' });
-    if (k === HEAD) { p.broken = DAZE; this.push('text', { text: '目をまわした！ 攻撃が弱まった！' }); if (f.wind) this.cancel(f, true); f.stun = Math.max(f.stun, 4); }
+    if (k === BELLY) { p.broken = TORN; this.push('text', { text: 'ふくろがやぶれた！ 大風が止まった！' }); this.cancel(f, true); f.stun = Math.max(f.stun, 7); }
+    else if (k === HEAD) { p.broken = DAZE; this.push('text', { text: '目をまわした！ 攻撃が弱まった！' }); if (f.wind) this.cancel(f, true); f.stun = Math.max(f.stun, 4); }
     else {
       p.broken = WING; this.unveil(f);
       if (this.wings(f) === 2) { for (const q of [0, 2]) f.parts[q].broken = 17; if (f.wind) this.cancel(f, true); f.stun = Math.max(f.stun, 8); this.push('part', { f: f.i, k: HEAD, state: 'fall' }); this.push('text', { text: 'おちてきた！ いまだ、頭をねらえ！' }); if (f.part !== HEAD) { f.part = HEAD; this.push('aim', { i: f.i, k: HEAD }); } return; }
@@ -75,7 +78,7 @@ export class Battle {
     if (f.part === k) this.retarget(f);
   }
   tickParts(f, dt) {
-    f.parts.forEach((p, k) => { if (p.broken > 0 && (p.broken -= dt) <= 0) { p.broken = 0; p.max = Math.round(p.max * 1.25); p.hp = p.max; this.push('part', { f: f.i, k, state: 'heal' }); if (k !== HEAD) this.push('text', { text: '羽の傷が、なおってしまった！' }); } });
+    f.parts.forEach((p, k) => { if (p.broken > 0 && (p.broken -= dt) <= 0) { p.broken = 0; p.max = Math.round(p.max * 1.25); p.hp = p.max; this.push('part', { f: f.i, k, state: 'heal' }); if (k !== HEAD) this.push('text', { text: k === BELLY ? 'ふくろの傷が、なおってしまった！' : '羽の傷が、なおってしまった！' }); } });
     if (f.veil > 0) { if ((f.veil -= dt) <= 0) { f.veil = 1e-6; this.unveil(f); } }
     else if (!f.wind && f.stun <= 0 && !this.wings(f) && !f.parts[HEAD].broken && (f.hide -= dt) <= 0) this.veil(f, 7);   // 羽が傷ついている間は、かくせない
   }
@@ -94,18 +97,19 @@ export class Battle {
     if (!f || f.hp <= 0) return;
     const k = f.part, head = f.parts && k === HEAD;
     if (head && !waza && f.stun <= 0 && this.rnd() < 0.4) { this.push('miss', { f: f.i, a: a.i, k }); return; }   // 頭は高い所にあって、ふつうの攻撃は はずれやすい
-    dmg = Math.max(1, Math.round(dmg * (f.stun > 0 && f.f.boss ? 1.5 : 1) * (head ? 1.5 : f.parts?.[k].broken ? 0.7 : 1)));      // しぼんだヌシには、よく効く。もう傷ついた羽には、効きにくい
+    dmg = Math.max(1, Math.round(dmg * (f.stun > 0 && f.f.boss ? 1.5 : 1) * (head ? 1.5 : k === BELLY ? (this.swollen(f) ? 1.6 : 0.6) : f.parts?.[k].broken ? 0.7 : 1)));      // しぼんだヌシには、よく効く。もう傷ついた羽には、効きにくい
     if (f.f.habit === 'wall') { if (waza) { if (f.open <= 0) this.push('text', { text: '守りがくずれた！ いまだ！' }); f.open = 9; } else if (f.open <= 0) dmg = Math.max(1, Math.round(dmg * 0.45)); }
-    this.mine[f.i] += Math.min(f.hp, dmg); f.hp = Math.max(0, f.hp - dmg); this.push('hit', { f: f.i, dmg, a: a.i, waza, k }); this.after(f, dmg, f.parts && !head ? 1.3 : 1);   // 羽をねらうと、大ぶくろも早くしぼむ
-    if (f.parts) { f.dealt[k] += dmg; this.wound(f, k, dmg); }
+    this.mine[f.i] += Math.min(f.hp, dmg); f.hp = Math.max(0, f.hp - dmg); this.push('hit', { f: f.i, dmg, a: a.i, waza, k }); if (k === BELLY && f.hp > 0) this.wound(f, k, dmg);      // ふくらんだお腹がやぶれると、大風は止まる
+    this.after(f, dmg);
+    if (f.parts) { f.dealt[k] += dmg; if (k !== BELLY) this.wound(f, k, dmg); }
   }
   // 体力がへったあとの変わり目。自分の攻撃でも、ともだちの攻撃でも同じ
-  after(f, dmg, air = 1) {
+  after(f, dmg) {
     if (!f.hp) { f.wind = null; this.push('beat', { f: f.i }); if (this.foes.every((x) => x.hp <= 0)) this.end('win'); }
     else if (f.f.rage && !f.mad && f.hp < f.max * 0.4) { f.mad = true; this.push('text', { text: '暴走が、はげしくなった！' }); }
     else if (f.honki && f.phase < 2 && f.hp < f.max * [0.66, 0.33][f.phase]) { f.phase++; f.big = Math.min(f.big, 2); this.push('phase', { f: f.i, n: f.phase }); }
     if (f.hp && f.wind?.kind === 'charge' && (f.wind.spun += dmg) >= f.wind.need) { this.push('dodge', { text: '構えがくずれた！ いまだ！' }); this.cancel(f, true); f.chain = 0; f.stun = 4; }
-    else if (f.hp && f.wind?.kind === 'gale' && (f.wind.spun += Math.round(dmg * air)) >= f.wind.need) { this.push('dodge', { text: 'ふくろがしぼんだ！ いまだ！' }); this.cancel(f, true); f.stun = 6; }
+    else if (f.hp && f.wind?.kind === 'gale' && (f.wind.spun += dmg) >= f.wind.need) { this.push('dodge', { text: 'ふくろがしぼんだ！ いまだ！' }); this.cancel(f, true); f.stun = 6; }
   }
   heal(a, v) { if (a.down) return 0; const n = Math.min(a.max - a.hp, Math.max(1, Math.round(v))); a.hp += n; if (n) this.push('heal', { a: a.i, v: Math.max(1, Math.round(n)) }); return n; }
   end(r) { if (!this.result) { this.result = r; this.push('end', { result: r }); } }
@@ -131,15 +135,16 @@ export class Battle {
     let kind = f.f.big[f.bigs++ % f.f.big.length]; const tank = this.allies.find((x) => x.u.role === 'guard' && !x.down);
     if ((kind === 'slam' || kind === 'twin') && !tank) kind = 'lock'; if (kind === 'swap' && this.force(this.rot) < 2) kind = 'lock';
     if (f.honki && f.chain < 0) f.chain = f.phase;                             // 受けられる仲間がいなければ、受ける技は出さない
-    if (kind === 'gale' && this.wings(f) === 2) kind = 'lock';                  // 両方の羽が傷ついていると、風をおこせない
+    if (kind === 'gale' && f.parts && (this.wings(f) === 2 || f.parts[BELLY].broken > 0)) kind = 'lock';   // 両方の羽か ふくろが傷ついていると、風をおこせない
     this.unveil(f); const b = BIGS[kind], alive = this.front.filter((x) => !x.down);
     if (!alive.length) { f.big = 2; return; }
     const time = b.time * (this.grade === 'easy' ? 1.3 : f.honki && kind !== 'charge' && kind !== 'gale' ? (f.linked ? 0.8 : 0.92) : 1);
     f.wind = { kind, t: time, max: time, spun: 0 };
     if (kind === 'charge') f.wind.need = Math.round(f.max * 0.055);
-    if (kind === 'gale') f.wind.need = Math.round(f.max * (f.parts ? 0.08 : 0.12) * (1 - 0.3 * this.wings(f)));
+    if (kind === 'gale') f.wind.need = Math.round(f.max * (f.parts ? 0.11 : 0.12) * (1 - 0.3 * this.wings(f)));
     if (kind === 'lock' || kind === 'swap') { f.wind.unit = alive[Math.floor(this.rnd() * alive.length)].i; if (this.alone) f.wind.slot = this.slotOf(f.wind.unit); }   // ひとりだけの時は うしろへ下がれないので、印の場所から動けばよい
     if (kind === 'slam' || kind === 'twin') { f.wind.slot = this.drop(tank); f.wind.left = kind === 'twin' ? 1 : 0; }
+    if (this.swollen(f) && !f.parts[BELLY].broken) f.parts[BELLY].hp = f.parts[BELLY].max;
     this.push('wind', { f: f.i, kind });
   }
   // おちてくる場所。たて役のいない前の枠から選ぶ
@@ -177,7 +182,7 @@ export class Battle {
   hear(d, bench, parts) {
     if (!this.co || this.result) return; this.co.bench = bench;
     this.foes.forEach((f, i) => { const n = Math.min(f.max, d[i]) - this.theirs[i]; if (!(n > 0)) return; this.theirs[i] += n; if (f.hp <= 0) return; const v = Math.min(f.hp, n); f.hp -= v; this.push('mate', { f: i, dmg: v }); this.after(f, v); });
-    const f = this.foes[0]; if (parts && f.parts && !this.result) parts.forEach((n, k) => { const v = n - f.heard[k]; if (v > 0) { f.heard[k] = n; this.wound(f, k, v); } });
+    const f = this.foes[0]; if (parts && f.parts && !this.result) parts.forEach((n, k) => { const v = n - f.heard[k]; if (v > 0) { f.heard[k] = n; if (k !== BELLY) this.wound(f, k, v); }   /* お腹がふくらむ時は、それぞれの画面で別 */ });
     if (bench && this.bench) this.end('lose');
   }
   cheerUp() { if (this.co && !this.result) this.combo = 4; }          // ともだちがわざを出した。すぐ続けると「合わせわざ」

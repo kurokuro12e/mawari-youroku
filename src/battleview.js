@@ -3,7 +3,7 @@ import { GRADES } from './honki.js';
 import * as THREE from 'three';
 import { toonLights, toonMaterial, addOutline } from './toon.js';
 import { Youkai, extent, faceKey } from './youkai.js';
-import { FRONT, HEAD, PARTS } from './battle.js';
+import { BELLY, FRONT, HEAD, PARTS } from './battle.js';
 import { Fx } from './fx.js';
 import { BANG, HIT } from './motions.js';
 import { isFood, BIGS, FOES, ITEMS, UNITS, KEYS } from './data.js';
@@ -121,9 +121,9 @@ export class BattleView {
     $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); d.append(el('small'), el('span', 'lvb'), el('span', 'rk')); return d; }));
     for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); }
     const n = b.foes.length;
-    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; y.wake(); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); y.size = f.f.boss ? 3.7 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(faceKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(faceKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); if (f.parts) { y.sky(); y.home.z = -5; y.obj.position.copy(y.home); } return y; });
+    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; y.wake(); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); y.size = f.f.boss ? 4.15 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(faceKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(faceKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); if (f.parts) { y.sky(); y.home.z = -5; y.obj.position.copy(y.home); } return y; });
     this.partTags();
-    $('pals').hidden = true; this.palKey = '';
+    this.hud.classList.toggle('big', b.foes.some((f) => f.f.boss || f.f.lord)); $('pals').hidden = true; this.palKey = '';
     $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', f.f.boss || f.f.lord ? 'foe boss' : 'foe'); const nm = el('b', '', f.name), lv = el('span', 'lvb', 'Lv'); lv.append(el('b', '', f.lv ? String(f.lv) : '？')); nm.append(lv); if (b.grade !== 'usual') nm.append(el('em', `gtag g-${b.grade}`, GRADES[b.grade].name)); d.append(nm, el('i')); d.lastChild.append(el('u')); d.insertAdjacentHTML('beforeend', rankSvg(f.f.rank)); d.onclick = () => b.aim(i) && sfx('ok'); return d; }));
     for (const y of Object.values(this.st.allies)) y.obj.visible = false;
     for (const [id, d] of Object.entries(this.st.doors)) { d.stop(); const k = b.allies.findIndex((a) => a.id === id); if (k >= 0 && b.isFront(b.allies[k])) d.start(0.25 + b.slotOf(k) * 0.22, 1.0); }
@@ -180,14 +180,14 @@ export class BattleView {
     this.ring.addEventListener('click', (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);   // なぞったあとに、下のボタンを押したことにしない
     $('turnL').onclick = () => this.turn(-1); $('turnR').onclick = () => this.turn(1);
     $('bWaza').onclick = () => { if (this.busy() || this.sel) return; this.pickWaza(); };
-    $('bAim').onclick = () => { if (this.busy() || this.sel) return; if (this.b.foe?.parts) { const f = this.b.foe; for (let k = 1; k <= 3; k++) if (this.aimPart((f.part + k) % 3)) break; return; } const n = this.b.foes.length; for (let k = 1; k <= n; k++) if (this.b.aim((this.b.target + k) % n)) { sfx('ok'); this.say(`${this.b.foe.name}をねらえ！`); break; } };
+    $('bAim').onclick = () => { if (this.busy() || this.sel) return; if (this.b.foe?.parts) { const f = this.b.foe; const o = [0, 1, 3, 2]; for (let k = 1; k <= 4; k++) if (this.aimPart(o[(o.indexOf(f.part) + k) % 4])) break; return; } const n = this.b.foes.length; for (let k = 1; k <= n; k++) if (this.b.aim((this.b.target + k) % n)) { sfx('ok'); this.say(`${this.b.foe.name}をねらえ！`); break; } };
     $('bSeal').onclick = () => { if (this.busy() || this.sel) return; const b = this.b, a = b.allies.find((x) => b.sealed(x.i)); if (a) return this.unseal(a); const f = b.allies.find((x) => x.curse); this.no(f ? (b.alone ? 'ひとりの時は、しばらくすると とける' : `${f.u.name}を、うしろへ回してから！`) : 'ふういんされた仲間はいない'); };
     $('bItem').onclick = () => { if (!this.busy() && !this.sel) this.bag(); };
     $('bFast').onclick = () => { if (!this.b) return; this.s.fast = !this.s.fast; sfx('ok'); this.speed(); this.say(`はやさ×${this.s.fast ? 2 : 1}`); };
     // 上の画面の敵に、じかにふれてもねらえる
     $('top').addEventListener('click', (e) => {
       if (this.busy() || (this.b.foes.length < 2 && !this.b.foe?.parts) || e.target.closest('button')) return; const r = this.hud.getBoundingClientRect(); let best = 70, k = -1;
-      if (this.b.foe?.parts) { best = 110; for (let i = 0; i < 3; i++) { const v = this.st.foes[0].part(i).project(this.st.cam), d = Math.hypot(e.clientX - r.left - (v.x + 1) / 2 * r.width, e.clientY - r.top - (1 - v.y) / 2 * r.height); if (d < best) { best = d; k = i; } } if (k >= 0) this.aimPart(k); return; }
+      if (this.b.foe?.parts) { best = 110; for (let i = 0; i < 4; i++) { const v = this.st.foes[0].part(i).project(this.st.cam), d = Math.hypot(e.clientX - r.left - (v.x + 1) / 2 * r.width, e.clientY - r.top - (1 - v.y) / 2 * r.height); if (d < best) { best = d; k = i; } } if (k >= 0) this.aimPart(k); return; }
       this.b.foes.forEach((f, i) => { if (f.hp <= 0) return; const v = this.fspot(i, 0.45).project(this.st.cam), d = Math.hypot(e.clientX - r.left - (v.x + 1) / 2 * r.width, (e.clientY - r.top - (1 - v.y) / 2 * r.height) * 0.7); if (d < best) { best = d; k = i; } });
       if (k >= 0 && this.b.aim(k)) { sfx('ok'); this.say(`${this.b.foes[k].name}をねらえ！`); }
     });
@@ -211,7 +211,7 @@ export class BattleView {
   // ---- ヌシの部位。名前・傷み具合のふだを、羽と頭のそばに出す。ふれると、そこをねらう
   aimPart(k) {
     const b = this.b, f = b.foe; if (b.hidden(f, k)) { this.no('頭は、羽でかくれている。羽をねらえ！'); return false; }
-    if (!b.aimPart(k)) return false; sfx('ok'); this.say(k === HEAD ? '頭をねらえ！ 大ダメージだが、はずれやすい' : `${PARTS[k].name}をねらえ！ 風のわざが弱くなる`); return true;
+    if (!b.aimPart(k)) return false; sfx('ok'); this.say(k === HEAD ? '頭をねらえ！ 大ダメージだが、はずれやすい' : k === BELLY ? (b.swollen(f) ? 'お腹をねらえ！ いまなら大ダメージ！' : 'お腹は、ふくらんだ時に ねらうといい') : `${PARTS[k].name}をねらえ！ 風のわざが弱くなる`); return true;
   }
   partTags() {
     const f = this.b.foes[0], box = $('parts'); box.hidden = !f.parts; if (!f.parts) return box.replaceChildren();
@@ -222,11 +222,11 @@ export class BattleView {
     const b = this.b, q = y.air, r = this.hud.getBoundingClientRect(), go = (v, to, s) => v + (to - v) * Math.min(1, dt * s), low = f.stun > 0 && b.wings(f) === 2, v = new THREE.Vector3();
     q.lift = go(q.lift, low || f.hp <= 0 ? 0 : 1, low ? 7 : 2.4); q.fold = go(q.fold, f.veil > 0 ? 1 : 0, 6); y.obj.position.y = q.lift * 1.15;
     f.parts.forEach((p, k) => {
-      const e = $('parts').children[k], hid = b.hidden(f, k), rate = p.hp / p.max, st = p.broken > 0 ? 'broken' : hid ? 'hid' : rate < 0.5 ? 'weak' : '', t = q.tint[k]; q.hurt[k] = go(q.hurt[k], p.broken > 0 ? 1 : 0, 6);
-      if (p.broken > 0) t.set(0.62, 0.30, 0.86, go(t.w, 0.72, 6)); else { const c = 0.5 + 0.5 * Math.sin(this.time * 6); t.set(1.35, 0.30, 0.18, go(t.w, rate < 0.5 ? 0.42 + 0.22 * c : (1 - rate) * 0.5, 8)); }   // 弱るほど赤く、傷つくと紫に
+      const e = $('parts').children[k], hot = k === BELLY && b.swollen(f), hid = b.hidden(f, k), rate = p.hp / p.max, st = p.broken > 0 ? 'broken' : hid ? 'hid' : hot ? 'hot' : k !== BELLY && rate < 0.5 ? 'weak' : '', t = q.tint[k]; q.hurt[k] = go(q.hurt[k], p.broken > 0 ? 1 : 0, 6);
+      if (k === BELLY) { const c = 0.5 + 0.5 * Math.sin(this.time * 8), m = q.belly, to = p.broken > 0 ? [0.62, 0.42, 0.86] : hot ? [1.3, 0.42 + 0.2 * c, 0.30 + 0.16 * c] : [1, 1, 1]; m.setRGB(go(m.r, to[0], 9), go(m.g, to[1], 9), go(m.b, to[2], 9)); } else if (p.broken > 0) t.set(0.62, 0.30, 0.86, go(t.w, 0.72, 6)); else { const c = 0.5 + 0.5 * Math.sin(this.time * 6); t.set(1.35, 0.30, 0.18, go(t.w, rate < 0.5 ? 0.42 + 0.22 * c : (1 - rate) * 0.5, 8)); }   // 弱るほど赤く、傷つくと紫に
       const on = f.part === k, c = `ptag p${k} ${st}${on ? ' on' : ''}`; if (e.className !== c) e.className = c; const w = Math.round(rate * 100) + '%', u = e.children[1].firstChild; if (u.style.width !== w) u.style.width = w;
-      const s = st === 'broken' ? (k === HEAD ? 'めまい' : '傷ついた') : hid ? 'かくれた' : st === 'weak' ? 'よわってる' : k === HEAD ? '大ダメージ' : '風を弱める'; if (e.children[2].textContent !== s) e.children[2].textContent = s;
-      const x = [48, r.width / 2, r.width - 48][k], h = r.height * 0.655; e.style.transform = `translate(${x}px,${h}px) translate(-50%,-50%)`;
+      const s = st === 'broken' ? (k === HEAD ? 'めまい' : k === BELLY ? 'やぶれた' : '傷ついた') : hid ? 'かくれた' : st === 'weak' ? 'よわってる' : hot ? 'いまだ！' : k === HEAD ? '大ダメージ' : k === BELLY ? 'ふくらむ時' : '風を弱める'; if (e.children[2].textContent !== s) e.children[2].textContent = s;
+      const x = r.width * [0.125, 0.375, 0.875, 0.625][k], h = r.height * 0.655; e.style.transform = `translate(${x}px,${h}px) translate(-50%,-50%)`;
     });
     y.part(f.part, v).project(this.st.cam); $('parts').lastChild.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${(1 - v.y) / 2 * r.height}px) translate(-50%,-50%)`;
     $('parts').hidden = f.hp <= 0;
@@ -451,11 +451,11 @@ export class BattleView {
     const pt = $('point'); pt.hidden = w?.slot === undefined; if (w?.slot !== undefined) { const t = ang(w.slot); pt.style.transform = `translate(${this.cx + Math.cos(t) * this.R}px,${this.cy + Math.sin(t) * this.R}px)`; }
     [...$('fronts').children].forEach((d, k) => { const a = b.at(k); cls(d, 'none', !!a.empty); if (a.empty) return; const q = this.sel?.info(a).name || ''; if (d.children[2].textContent !== q) d.children[2].textContent = q; if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.u.name; d.children[3].replaceChildren('Lv', el('b', '', String(lvOf(this.s, a.id)))); cls(d.children[0], 'long', a.u.name.length > 7); d.lastChild.innerHTML = rankSvg(a.u.rank); d.style.setProperty('--key', KEYS[a.id].color); } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
     const r = this.hud.getBoundingClientRect(), v = new THREE.Vector3();
-    [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0; if (d.hidden) return; v.copy(this.fspot(i, 1.16)).project(st.cam); if (!f.f.boss && !f.f.lord) d.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${Math.max(122, (1 - v.y) / 2 * r.height)}px) translate(-50%,-100%)`; d.children[1].firstChild.style.width = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
+    [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0; if (d.hidden) return; v.copy(this.fspot(i, 1.16)).project(st.cam); if (!f.f.boss && !f.f.lord) d.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${Math.max(122, (1 - v.y) / 2 * r.height)}px) translate(-50%,-100%)`; d.children[1].firstChild.style[f.f.boss || f.f.lord ? 'height' : 'width'] = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
     
     $('bWaza').classList.toggle('glow', b.allies.some((a) => b.can(a.i))); $('bSeal').classList.toggle('glow', b.allies.some((a) => b.sealed(a.i)));
     st.kick = Math.max(0, st.kick - dt * 3); const k = st.kick * 0.09;
     const up2 = b.foes[0].parts ? 1 : 0, fov = up2 ? 48 : 36; if (st.cam.fov !== fov) { st.cam.fov = fov; st.cam.updateProjectionMatrix(); }   // ヌシは大きいので、下から見上げる
-    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, (up2 ? 3.2 : 3.9) - 0.35 * this.zoom + (Math.random() - 0.5) * k, 9.6 - 0.9 * this.zoom); if (cy) this.zx = cy.obj.position.x; st.cam.lookAt((this.zx || 0) * 0.18 * this.zoom, up2 ? (st.cam.aspect > 0.9 ? 1.95 : 2.35) : 1.13, 0);
+    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, (up2 ? 3.2 : 3.9) - 0.35 * this.zoom + (Math.random() - 0.5) * k, 9.6 - 0.9 * this.zoom); if (cy) this.zx = cy.obj.position.x; st.cam.lookAt((this.zx || 0) * 0.18 * this.zoom, up2 ? (st.cam.aspect > 0.9 ? 2.15 : 2.6) : 1.13, 0);
   }
 }

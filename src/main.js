@@ -294,7 +294,7 @@ async function fight(f, first, wild = false, help = null) {                    /
   if (mode !== 'walk' || !R.teamSize(s)) return;
   if (f.busy && !help) { await assist(); return; }                // ともだちが戦っている相手にふれたら、いっしょに戦う
   const have = f.d.guard && f.d.kind in s.party.hp;              // もう仲間の子とは、腕だめしになる
-  if (!help && f.d.lord && !wild && !have && !shown.has(f.d.kind)) { shown.add(f.d.kind); await (f.d.rage ? rampage : greet)(f.d.kind); return; }
+  if (!help && f.d.lord && !wild && !have && !shown.has(f.d.kind) && !s.fought?.[f.d.kind]) { shown.add(f.d.kind); await (f.d.rage ? rampage : greet)(f.d.kind); return; }
   const boss = f.d.boss, again = !help && (boss || f.d.guard) && R.rematch(s, f.d.kind) && !(f.d.lord && wild); let grade = help?.grade || 'usual';
   mode = 'meet'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; sfx('meet');
   const leg = f.d.guard && f.d.kind;
@@ -322,7 +322,7 @@ async function fight(f, first, wild = false, help = null) {                    /
   const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, lv, first, grade, team: help ? help.team : R.teamLv(s) }), fresh = !s.wins;
   if (help) { if (coop) { coop.began(b, help); b.adopt(now, coop.name); } } else coop?.began(b, { i: foes.list.indexOf(f), x: hero.p.x, z: hero.p.z, kind: f.d.kind, foes: f.d.foes, lv, grade, team: R.teamLv(s), theme, song });
   mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1), theme, waza: (a) => coop?.waza(a), mates: () => coop?.units || [] }); $('fade').className = 'quick';
-  if (fresh && !first) view.say('輪をまわして、鍵をえらぼう'); else if (boss) view.say('羽か頭を、えらんでねらおう！');
+  if (fresh && !first) view.say('輪をまわして、鍵をえらぼう'); else if (boss) view.say('羽・頭・お腹を、ねらい分けよう！');
   const result = await end; coop?.ended(result);
   const was = s.party.order.map((id) => id && { id, form: R.formOf(s, id), xp: R.xpOf(s, id) }), r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token, grade, lv, help: !!f.d.aid, love: f.d.found ? { ...b.love, [f.d.kind]: Math.max(0.5, b.love[f.d.kind] || 0) } : b.love });   // 見つけた妖とは、心が通いやすい
   const moved = result === 'win' && !f.d.aid ? [...new Set(f.d.foes.flatMap((k) => tally(s, 'beat', k)))] : [];

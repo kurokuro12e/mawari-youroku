@@ -71,10 +71,10 @@ export class Youkai {
     this.mo = null; this.ps = {}; this.goal = new THREE.Vector3(0, 0, 1.6); this.rig = null;
     if (awake) this.wake();
   }
-  // 部位のある相手（ヌシ）。空を飛ぶ姿・頭をかくす羽・傷んだ羽を、戦いの画面から動かす。tint は 左の羽・頭・右の羽（画面で見た向き）
-  sky() { this.air = { fold: 0, hurt: [0, 0, 0], lift: 1, t: 0, tint: [0, 1, 2].map(() => new THREE.Vector4(1, 0, 0, 0)) }; if (live.has(this)) { this.id = null; this.dress(); } return this; }
+  // 部位のある相手（ヌシ）。空を飛ぶ姿・頭をかくす羽・傷んだ羽を、戦いの画面から動かす。tint は 左の羽・頭・右の羽（画面で見た向き）、belly は大ぶくろの色
+  sky() { this.air = { fold: 0, hurt: [0, 0, 0, 0], lift: 1, t: 0, belly: new THREE.Color(1, 1, 1), tint: [0, 1, 2].map(() => new THREE.Vector4(1, 0, 0, 0)) }; if (live.has(this)) { this.id = null; this.dress(); } return this; }
   // 部位の場所（世界の座標）
-  part(k, out = new THREE.Vector3()) { const b = this.rig?.bone(['armR1', 'head0', 'armL1'][k]); if (!b) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return b.localToWorld(out.set([-0.12, 0, 0.12][k], k === 1 ? 0.12 : 0.05, k === 1 ? 0.25 : 0.05)); }
+  part(k, out = new THREE.Vector3()) { const b = this.rig?.bone(['armR1', 'head0', 'armL1', 'sp1'][k]); if (!b) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return b.localToWorld(out.set([-0.12, 0, 0.12, 0][k], k === 1 ? 0.12 : 0.05, [0.05, 0.25, 0.05, 0.40][k])); }
   get want() { return faceKey(this.name, this.form); }
   wake() { if (!live.has(this)) { live.add(this); this.dress(); } return this; }
   sleep() { live.delete(this); this.bare(); this.aur?.dispose(); this.aur = null; if (this.body) this.obj.remove(this.body); this.body = this.id = null; this.fires = []; return this; }
@@ -92,7 +92,7 @@ export class Youkai {
       this[k === 'float' ? 'around' : k] = null; if (!base[`${id}@${k}`]) continue;
       const g0 = base[`${id}@${k}`], bone = (g0.geometry || g0).userData.bone; let p;
       if (this.rig && !bone) { p = skin(`${id}@${k}`, this.rig); this.body.add(p); if (k === 'eye' || k === 'shut') this[k] = p; continue; }
-      p = build(`${id}@${k}`); if (this.rig) { const b = this.rig.bone(bone), h = new THREE.Group(); h.position.copy(this.rig.def[this.rig.list.indexOf(b)].at).negate(); h.add(p); b.add(h); } else this.body.add(p);
+      p = build(`${id}@${k}`); if (k === 'sac' && this.air) { this.sacMat?.dispose(); p.material = this.sacMat = toonMaterial({ vertexColors: true, gloss: 0.95 }); p.material.color = this.air.belly; } if (this.rig) { const b = this.rig.bone(bone), h = new THREE.Group(); h.position.copy(this.rig.def[this.rig.list.indexOf(b)].at).negate(); h.add(p); b.add(h); } else this.body.add(p);
       if (k === 'float') this.around = p; else if (!k.startsWith('flame')) this[k] = p;
       else { const g = p.geometry; g.boundingBox || g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new THREE.Vector3()); this.fires.push({ p, root: new THREE.Vector3(c.x, b.min.y, c.z) }); }
     }
