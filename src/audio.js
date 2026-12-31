@@ -113,6 +113,10 @@ export function sfx(name, x = 0) {
     else if (name === 'meet') seq(v.pad, ['D4', 'G#4', 'D5'], 0.09, 0.14);
     else if (name === 'win') { v.pad.triggerAttackRelease(['G3', 'D4', 'B4'], 0.7, t + 0.4); seq(v.bell, ['D5', 'G5', 'A5', 'D6'], 0.13, 0.3); }
     else if (name === 'lose') seq(v.pad, ['E4', 'D4', 'B3', 'G3'], 0.3, 0.4);
+    else if (name === 'omen') { v.pad.triggerAttackRelease(['D3', 'G#3', 'C#4'], 1.1, t); seq(v.bell, ['G#5', 'D5'], 0.3, 0.5); }       // 正体のわからない気配
+    else if (name === 'bird') { [0, 0.42, 0.84].forEach((d) => { v.step.triggerAttackRelease(0.22, t + d); v.thud.triggerAttackRelease('C2', 0.12, t + d); }); seq(v.bell, ['A5', 'E6', 'B5', 'F#6'], 0.17, 0.3); }
+    else if (name === 'cloud') { seq(v.bell, ['E5', 'G5', 'A5', 'C6', 'D6', 'E6'], 0.07, 0.25); v.pad.triggerAttackRelease(['A3', 'E4'], 0.6, t); }
+    else if (name === 'quake') { [0, 0.16, 0.34, 0.6].forEach((d, i) => v.thud.triggerAttackRelease(['A1', 'F1', 'G1', 'D1'][i], 0.3, t + d)); v.pad.triggerAttackRelease(['D3', 'D#3'], 1.0, t + 0.5); }
     else if (name === 'step') v.step.triggerAttackRelease(0.04, t);
   } catch { /* 音が重なって鳴らせないときは、その一音だけあきらめる */ }
 }

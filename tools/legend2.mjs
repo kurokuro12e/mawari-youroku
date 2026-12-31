@@ -1,6 +1,6 @@
 // レジェンドのほかの組: 名所で待つ姿、大将の解放、編成画面、戦闘を確かめて撮る。node tools/legend2.mjs 出力先 倍率 大将の名前 field|unlock|team（暴走する大将は、編成と戦闘を team で） [幅 高さ]
 import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
-const { chromium } = createRequire(import.meta.url)('playwright'), [out, sc = 1, id = 'houou', part = 'unlock', w = 390, h = 844] = process.argv.slice(2), port = 6100 + (process.pid % 700);
+const { chromium } = createRequire(import.meta.url)('playwright'), [out, sc = 1, id = 'houou', part = 'unlock', w = 390, h = 844] = process.argv.slice(2), port = 9300 + (process.pid % 700);
 const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await br.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => /THREE.*(error|Shader)/i.test(m.text()) && errs.push(m.text().slice(0, 300))); p.setDefaultTimeout(40000);
 const G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/${id}-${n}.png` }), idle = (ms) => p.waitForTimeout(ms), line = () => p.locator('#line').textContent();

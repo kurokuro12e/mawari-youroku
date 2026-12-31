@@ -26,6 +26,11 @@ function star(g, x, y, r, t) {                                     // もくて�
   const q = r * (1 + 0.10 * Math.sin(t * 5)); g.save(); g.translate(x, y); g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? q * 0.5 : q; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.closePath();
   g.lineJoin = 'round'; g.lineWidth = r * 0.62; g.strokeStyle = INK; g.stroke(); g.lineWidth = r * 0.26; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#ff3b30'; g.fill(); g.restore();
 }
+function doubt(g, x, y, r, c, t) {
+  if (t) for (const k of [(t * 0.55) % 1, (t * 0.55 + 0.5) % 1]) { g.globalAlpha = 0.75 * (1 - k); g.strokeStyle = c; g.lineWidth = r * 0.26; g.beginPath(); g.arc(x, y, r * (1 + k * 1.15), 0, 7); g.stroke(); } g.globalAlpha = 1;
+  g.fillStyle = '#2a1640'; g.strokeStyle = INK; g.lineWidth = r * 0.5; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.fill(); g.strokeStyle = c; g.lineWidth = r * 0.24; g.stroke();
+  g.fillStyle = c; g.font = `900 ${r * 1.5}px Mawari, sans-serif`; g.textAlign = 'center'; g.fillText('？', x, y + r * 0.55);
+}
 function you(g, x, y, rot, yaw, u) {                                // 主人公: 見ている方の扇と、体の向きの矢印
   g.save(); g.translate(x, y); g.save(); g.rotate(-yaw); const f = g.createRadialGradient(0, 0, 0, 0, 0, 46 * u); f.addColorStop(0, '#fffc'); f.addColorStop(1, '#fff0'); g.fillStyle = f; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 46 * u, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5); g.fill(); g.restore();
   g.rotate(-rot + Math.PI); g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -15 * u); g.lineTo(11 * u, 11 * u); g.lineTo(0, 5 * u); g.lineTo(-11 * u, 11 * u); g.closePath();
@@ -55,7 +60,13 @@ export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
     if (!here(m, A)) continue;
     const near = Math.hypot(m.x - p.x, m.z - p.z), [x, z, off] = edge(m.x, m.z, 15 * u);
     if (!big && ((off && m.id !== 'town' && m.id !== 'tower' && m.id !== 'yashiro') || (m.id === 'town' && near < 26))) continue;     // 見えない所にある里と塔は、ふちに出す
-    const known = !big || m.id === 'town' || marks.seen?.includes(m.id); g.globalAlpha = known ? 1 : 0.42; mark(g, m.id, x, z, (big ? 12 : off ? 11 : 14) * u); g.globalAlpha = 1; if (big) names.push([m.name, x, z, m.id]);
+    const known = !big || m.id === 'town' || marks.seen?.includes(m.id); const veil = marks.veiled?.(m.id); if (veil && !big) continue; g.globalAlpha = known ? 1 : 0.42; if (!veil) mark(g, m.id, x, z, (big ? 12 : off ? 11 : 14) * u); g.globalAlpha = 1; if (big) names.push([veil ? '？？？' : m.name, x, z, m.id]);
+    if (veil && !marks.doubts?.some((o) => o.big && Math.hypot(o.x - m.x, o.z - m.z) < 2)) doubt(g, x, z, 9 * u, '#8d8aa8', 0);
+  }
+  for (const o of marks.doubts || []) if (onIsle(o.x) === A.isle) {     // ？: なにかいる所。大将は大きく脈うつ
+    if (o.near) { if (!big && Math.hypot(o.x - p.x, o.z - p.z) < 34) doubt(g, X(o.x), Z(o.z), 6.5 * u, o.c, 0); continue; }
+    const [x, z, off] = edge(o.x, o.z, (o.big ? 17 : 12) * u); if (off && !(o.big && !big)) continue; if (off && Math.hypot(o.x - p.x, o.z - p.z) > 95) continue;
+    doubt(g, big && !o.big ? x + 11 * u : x, big && !o.big ? z - 10 * u : z, (o.big ? (off ? 10 : 13) : big ? 7.5 : 10) * u, o.c, o.big ? t : 0);
   }
   for (const o of marks.goals) if (onIsle(o.x) === A.isle) { const [x, z, off] = edge(o.x, o.z, (big ? 14 : 36) * u); star(g, x, z, (big ? 8 : off ? 9 : 11) * u, t); }
   g.font = `900 ${12 * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round';

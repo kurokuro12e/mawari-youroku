@@ -1,4 +1,4 @@
-"""町と草原の建物・小物を作る。python world_build.py 出力.glb [ruins]（ruins をつけると、遺跡だけ）
+"""町と草原の建物・小物を作る。python world_build.py 出力.glb [ruins|omens]（ruins は遺跡だけ、omens は匂わせの小物だけ）
 1つの部品＝1メッシュ（頂点の色つき）。角は必ず丸め、単純な形とはっきりした色分けにする。"""
 import json
 import sys
@@ -645,6 +645,9 @@ def boat(a):
 import ruins  # noqa: E402
 
 ruins.setup(globals())
+import omens  # noqa: E402
+
+omens.setup(globals())
 
 
 def main(path, only=None):
@@ -652,7 +655,7 @@ def main(path, only=None):
     w = Writer()
     mat = w.material("toon", pbrMetallicRoughness={"metallicFactor": 0, "roughnessFactor": 1})
     for name, f in ASSETS.items():
-        if (f.__module__ == "ruins") != (only == "ruins"):
+        if (f.__module__ if f.__module__ in ("ruins", "omens") else None) != only:
             continue
         a = Asm(name)
         f(a)
@@ -665,6 +668,6 @@ def main(path, only=None):
 
 
 main(*sys.argv[1:])
-if len(sys.argv) > 2:
+if sys.argv[2:] == ["ruins"]:
     rows = ",\n".join(f"  {k}: {json.dumps(v)}" for k, v in ruins.SOLID.items())
     (Path(__file__).parents[2] / "src/ruinsolid.js").write_text(f"// tools/blender/ruins.py が書き出す、遺跡の当たり [x, z, 半径]\nexport const SOLID = {{\n{rows},\n}};\n")

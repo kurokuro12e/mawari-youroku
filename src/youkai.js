@@ -1,7 +1,7 @@
 // 妖の見た目と動き。全員が骨を持ち（bones.js）、体ごと跳ねる・伸び縮みする動きと合わせて見せる
 // モデルは1体・1段階ごとに別のファイル。使うときに読み、使わなくなったら手放す
 import * as THREE from 'three';
-import { toonMaterial, addOutline, unpack } from './toon.js';
+import { toonMaterial, shadeMaterial, addOutline, unpack } from './toon.js';
 import { Bones, boneDef } from './bones.js';
 import { UNITS } from './data.js';
 import { Aura, AURAS } from './aura.js';
@@ -90,7 +90,12 @@ export class Youkai {
       if (k === 'float') this.around = p; else if (!k.startsWith('flame')) this[k] = p;
       else { const g = p.geometry; g.boundingBox || g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new THREE.Vector3()); this.fires.push({ p, root: new THREE.Vector3(c.x, b.min.y, c.z) }); }
     }
+    this.cloak();
   }
+  // 正体のわからない影にする。体は黒く、目だけ光る。veil で、体と目のこさを変える
+  shade(rim, eye) { this.sh = { body: shadeMaterial(rim), eye: new THREE.MeshBasicMaterial({ color: eye, transparent: true }) }; this.cloak(); }
+  cloak() { if (!this.sh || !this.body) return; this.obj.traverse((m) => { if (m.name === 'line') m.visible = false; else if (m.isMesh) { m.material = this.sh.body; m.castShadow = false; } }); this.eye?.traverse((m) => { if (m.isMesh && m.name !== 'line') m.material = this.sh.eye; }); }
+  veil(body, eye) { this.sh.body.opacity = body; this.sh.eye.opacity = eye; }
   // 攻撃と必殺技。goal=相手の場所（自分から見て）、from=と中から始める時刻
   play(kind, from = 0) { if (this.down) return; this.mo = { kind, m: motionOf(kind, this.name, this.form), t: from }; }
   attack() { if (this.mo?.kind !== 'waza') this.play('attack'); }

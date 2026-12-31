@@ -47,11 +47,11 @@ export class Show {
     this.cam.position.set(0, y + d * 0.115, d); this.cam.lookAt(0, y, 0);
   }
   // top・low: 上の札と下のページに隠れる分（高さに対する割合）。残りの見える所のまんなかに置く
-  resize(a, top = 0, low = 0) { const h = 1 - top - low; if (top > 0) this.cam.setViewOffset(a / h, 1, 0, -top / h, a / h, 1 / h); else { this.cam.clearViewOffset(); this.cam.aspect = a; } this.frame(...this.at); }
-  select(id, form = 0) {
+  resize(a, top = 0, low = 0) { const h = 1 - top - low; if (top > 0) this.cam.setViewOffset(a / h, 1, 0, -top / h, a / h, 1 / h); else { this.cam.clearViewOffset(); this.cam.aspect = a; this.cam.updateProjectionMatrix(); } this.frame(...this.at); }
+  select(id, form = 0, ghost = null) {                                // ghost: 正体のわからない影で見せる
     this.list[id]?.setForm(form); if (id === this.id) return;
     this.id = id; this.pop = 0;
-    if (!this.list[id]) { const y = new Youkai(id); y.obj.position.y = 0.28; y.obj.scale.setScalar(1.36 * SIZE[id][0]); this.root.add(y.obj); this.list[id] = y.setForm(form); }
+    if (!this.list[id]) { const y = new Youkai(id); y.obj.position.y = 0.28; y.obj.scale.setScalar(1.36 * SIZE[id][0]); this.root.add(y.obj); if (ghost) { y.plain = true; y.shade(ghost.rim, ghost.eye); } this.list[id] = y.setForm(form); }
     for (const [k, y] of Object.entries(this.list)) { y.obj.visible = k === id; k === id ? y.wake() : y.sleep(); }
     this.list[id].cheer();
   }
@@ -76,6 +76,6 @@ export class Show {
     y.obj.rotation.y = Math.sin(this.t * 0.7) * 0.42 - 0.12; y.update(dt); this.root.scale.setScalar(0.86 + 0.14 * k);
   }
   // ふれると、攻撃と必殺技をかわるがわる見せる
-  act() { const y = this.list[this.id]; if (!y || y.mo || this.evo) return null; y.goal.set(0, 0, 0.35); const k = (this.turnNo = !this.turnNo) ? 'attack' : 'waza'; y.play(k); return k; }
+  act() { const y = this.list[this.id]; if (!y || y.mo || this.evo || y.sh) return null; y.goal.set(0, 0, 0.35); const k = (this.turnNo = !this.turnNo) ? 'attack' : 'waza'; y.play(k); return k; }
   close() { Object.values(this.list).forEach((y) => { y.mo = null; y.sleep(); }); this.st.scene.remove(this.root); this.hid.forEach((o) => { o.visible = true; }); }
 }

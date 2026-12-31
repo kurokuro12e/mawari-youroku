@@ -1,5 +1,6 @@
 // 隊編成の画面。上=選んだ妖の大きな姿と名札、下=六つ輪（前3・後3）と能力、ひかえの仲間
 import { ruinOf } from './ruins.js';
+import { cluesOf, foundOf, LORDS, stage, words } from './omens.js';
 import { faceKey } from './youkai.js';
 import { KEYS, legendOf, UNITS } from './data.js';
 import { lvOf, formOf, legendGot, keysOf, nextForm, waiting, unitOf, unitStats } from './rules.js';
@@ -18,9 +19,18 @@ function power(s, id, more) {
   info.append(h, g, w); return info;
 }
 // 上画面の名札
-export function plate(s, id, list) {
+// まだ会っていない大将の札。影の下に、集めた手がかりを出す
+function ghostPlate(s, id, p) {
+  const L = LORDS[id], got = foundOf(s, id), all = cluesOf(id), k = stage(s, id), a = el('div', 'uname'), t = el('div'), q = el('small'), b = el('div', 'uhint'), h = el('div', 'uh', '手がかり'), d = el('span');
+  a.innerHTML = rankSvg('SS'); q.append(el('i', '', L.alias)); t.append(el('b', '', '？？？'), q); a.append(t);
+  for (const c of all) d.append(el('u', got.includes(c) ? 'on' : '')); h.append(d, el('b', '', `${got.length}／${all.length}`)); b.append(h);
+  const st = got.filter((c) => c.kind === 'stele').slice(-2); for (const c of st) b.append(el('p', '', words(s, c)[0]));
+  b.append(el('small', '', k === 3 ? `${ruinOf(id).name}で、だれかが待っている！` : !got.length ? '石碑や、ふしぎな跡をしらべると、手がかりがふえる' : k === 2 ? 'あと1体……。影が、こちらを見ている' : `${legendOf(id).group}を集めると、石碑の字が読めてくる`)); p.style.setProperty('--key', L.c); p.replaceChildren(a, b);
+}
+export function plate(s, id, list, ghost) {
   let p = document.getElementById('unit'); if (!id) { p?.remove(); return; }
   if (!p) { p = el('div'); p.id = 'unit'; document.getElementById('top').append(p); }
+  if (ghost) { ghostPlate(s, id, p); return; }
   const u = unitOf(s, id), a = el('div', 'uname'), b = el('div', 'uword'), t = el('div'), k = el('span', 'ukey'), r = s.party.order.indexOf(id);
   a.innerHTML = rankSvg(u.rank); t.append(el('b', '', u.name)); const q = el('small'); q.append(el('i', '', u.roleName), id === s.partner ? '相棒・' : '', r < 0 ? 'ひかえ' : POS[r]); t.append(q);
   const lv = el('span', 'ulv', 'レベル'); lv.append(el('b', '', String(lvOf(s, id)))); a.append(t, lv);
@@ -54,8 +64,8 @@ export function listPane(s, st, act, redraw) {
   const have = keysOf(s), all = Object.keys(KEYS), root = el('div', 'zukan'), g = el('div', 'zlist');
   root.append(el('div', 'tnote', `仲間になった妖　${have.length}／${all.length}`), g);
   for (const id of [...have, ...all.filter((k) => !have.includes(k))]) {
-    if (!have.includes(id)) { const d = el('div', 'zcard none'), k = el('span'); k.innerHTML = keySvg(id, true); const t = el('div'); t.append(el('b', '', '？？？')); if (UNITS[id].legend) { d.classList.add('legend'); t.append(el('small', '', waiting(s).includes(id) ? `${ruinOf(id).name}で、${legendOf(id).rage ? '暴走中！' : '待っている！'}` : id === legendOf(id).id ? `${legendOf(id).group} ${legendGot(s, legendOf(id))}／${legendOf(id).need.length}` : legendOf(id).where[id])); d.insertAdjacentHTML('beforeend', rankSvg(UNITS[id].rank)); } d.prepend(k, t); g.append(d); continue; }
-    const c = btn('', () => { sfx('turn', 1); st.sel = id; const y = g.scrollTop; redraw(); document.querySelector('.zlist').scrollTop = y; }, `zcard${id === st.sel ? ' on' : ''}`), im = el('img'), t = el('div'), lv = el('small', '', `Lv ${lvOf(s, id)}`);
+    if (!have.includes(id)) { const d = el('div', 'zcard none'), k = el('span'); k.innerHTML = keySvg(id, true); const t = el('div'); t.append(el('b', '', '？？？')); if (UNITS[id].legend) { d.classList.add('legend'); const im = el('img'); im.src = art.faces[`shade-${id}`] || ''; im.alt = '影'; k.replaceChildren(im); d.style.setProperty('--c', LORDS[legendOf(id).id].c); t.append(el('small', '', waiting(s).includes(id) ? `${ruinOf(id).name}で、${legendOf(id).rage ? '暴走中！' : '待っている！'}` : id === legendOf(id).id ? `${legendOf(id).group} ${legendGot(s, legendOf(id))}／${legendOf(id).need.length}` : legendOf(id).where[id])); d.insertAdjacentHTML('beforeend', rankSvg(UNITS[id].rank)); } d.prepend(k, t); if (id in LORDS) { d.classList.add('lord', `s${stage(s, id)}`); if (st.ghost === id) d.classList.add('on'); d.setAttribute('role', 'button'); d.tabIndex = 0; d.setAttribute('aria-label', `${LORDS[id].alias}の影を見る`); d.onclick = () => { sfx('omen'); st.ghost = id; const y = g.scrollTop; redraw(); document.querySelector('.zlist').scrollTop = y; }; } g.append(d); continue; }
+    const c = btn('', () => { sfx('turn', 1); st.sel = id; st.ghost = null; const y = g.scrollTop; redraw(); document.querySelector('.zlist').scrollTop = y; }, `zcard${id === st.sel && !st.ghost ? ' on' : ''}`), im = el('img'), t = el('div'), lv = el('small', '', `Lv ${lvOf(s, id)}`);
     im.src = art.faces[faceKey(id, formOf(s, id))] || ''; im.alt = ''; if (s.party.order.includes(id)) lv.append(el('i', '', '隊')); t.append(el('b', '', unitOf(s, id).name), lv); c.style.setProperty('--key', KEYS[id].color); c.append(im, t); c.insertAdjacentHTML('beforeend', rankSvg(unitOf(s, id).rank)); c.dataset.id = id; g.append(c);
   }
   return root;

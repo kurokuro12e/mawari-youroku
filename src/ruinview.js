@@ -19,7 +19,8 @@ export class Ruins {
       return { d, col, beam, on: 0, to: 0, call: 0, wake: 0 };
     });
   }
-  state(have, waiting) { for (const r of this.list) { r.to = waiting.includes(r.d.legend) ? 1 : r.d.legend in have ? 0.55 : 0; r.wake = waiting.includes(r.d.legend) ? 1 : 0; } }
+  // part(大将) は、組がどこまで集まったか（0〜1）。そろう前から、模様がすこしずつ光り、石がうきかける
+  state(have, waiting, part = () => 0) { for (const r of this.list) { r.to = waiting.includes(r.d.legend) ? 1 : r.d.legend in have ? 0.55 : 0.42 * part(r.d.legend); r.wake = waiting.includes(r.d.legend) ? 1 : 0; } }
   // その場所の近くの遺跡を、読み終えるまで待つ
   need(p, far = 150) { const l = this.list.filter((r) => !r.job && Math.hypot(r.d.x - p.x, r.d.z - p.z) < far); for (const r of l) r.job = this.get().then((a) => this.build(r, a)); return Promise.all(this.list.filter((r) => Math.hypot(r.d.x - p.x, r.d.z - p.z) < far).map((r) => r.job)); }
   build(r, parts) {
