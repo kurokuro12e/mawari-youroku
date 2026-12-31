@@ -1,3 +1,4 @@
+import { RUINS } from './ruins.js';
 import { LANDS } from './isle.js';
 // 物語・人・品物のデータ。文章はすべてオリジナル
 export const ITEMS = {
@@ -160,10 +161,10 @@ export const KEYS = {
 };
 // レジェンドの組。need がそろうと id が解放される。where は一覧に出す、うわさの場所
 export const LEGENDS = [{ group: '伝説の3体', bells: '三本', sky: '空がひらいて、金色の雲がおりてくる！', id: 'tenshou', need: ['gouga', 'suiryu', 'rengesou'], where: { gouga: '立ち岩', suiryu: 'かがみ湖の小島', rengesou: '北西の蓮の池' },
-  meet: { gouga: 'ブルルル……。おれの岩場に、ふみこむやつは だれだ！', suiryu: '……水がさわぐ。わたしの島に、何用だ。', rengesou: 'しゃらん……。あなたの心、この花にうつしてみせて。' } },
+  meet: { gouga: 'ブルルル……。おれの岩場に、ふみこむやつは だれだ！', suiryu: '……水がさわぐ。わたしの島に、何用だ。', rengesou: 'しゃらん……。あなたの心、この花にうつしてみせて。', tenshou: 'ふあぁ……。三本の鍵の音で、目がさめちまった。オレをよんだのは、おまえか？' } },
 { group: '五色の鳥', bells: '五本', sky: '五色の羽がうずをまいて、空から神楽の鈴が聞こえる！', id: 'houou', need: ['shamo', 'sagi', 'raizuku', 'fubuki', 'yata'], where: { shamo: '五彩の島・ほのおの野', sagi: '五彩の島・しずくの池', raizuku: '五彩の島・いかずちの丘', fubuki: '五彩の島・ゆきの峰', yata: '五彩の島・よいやみの森' },
-  meet: { shamo: 'コケーッ！ この丘の一番けづめに、いどむ気か！', sagi: '……しずかに。しずくの音が、きこえなくなるでしょう。', raizuku: 'ホウ……。わしのひるねを じゃまするのは、どこのどいつだ。', fubuki: 'ピィーッ！ この空は、わが つばさのもの！', yata: 'カァ……。よいやみの森へ、ひとりで来るとはな。' } },
-{ group: 'からくり四機', bells: '四本', sky: '歯車のまわる音がひびき、赤い一つ目が、やみの中で光る！', id: 'quadra', need: ['hizan', 'koga', 'itoguri', 'hizuchi'], rage: '六灯の塔のうら', where: { hizan: '見晴らしの丘', koga: 'みさきの灯台', itoguri: '千年樹', hizuchi: '花の丘' },
+  meet: { shamo: 'コケーッ！ この丘の一番けづめに、いどむ気か！', sagi: '……しずかに。しずくの音が、きこえなくなるでしょう。', raizuku: 'ホウ……。わしのひるねを じゃまするのは、どこのどいつだ。', fubuki: 'ピィーッ！ この空は、わが つばさのもの！', yata: 'カァ……。よいやみの森へ、ひとりで来るとはな。', houou: '五色の鈴が、わたしをよんでいる……。鍵をならしたのは、あなたですね。' } },
+{ group: 'からくり四機', bells: '四本', sky: '歯車のまわる音がひびき、赤い一つ目が、やみの中で光る！', id: 'quadra', need: ['hizan', 'koga', 'itoguri', 'hizuchi'], rage: '歯車の遺跡', where: { hizan: '見晴らしの丘', koga: 'みさきの灯台', itoguri: '千年樹', hizuchi: '花の丘' },
   meet: { hizan: 'キィィン！ この丘の風は、おれの刃で切りきざむ！', koga: 'グルルル……。だれだ。ここから先は、とおさん！', itoguri: 'カタ、カタ……。わたしの糸に、かかったわね。', hizuchi: 'ジジジ……。おう、近よると、やけどするぜ！', quadra: 'ギ、ギギ……。敵影、確認。斬ル……斬ル……！' } }];
 export const LEGEND = LEGENDS[0], legendOf = (id) => LEGENDS.find((l) => l.id === id || l.need.includes(id));
 export const FOES = {
@@ -244,7 +245,8 @@ export const SPAWNS = [
   { id: 'q3', kind: 'itoguri', x: -57, z: -53, move: 'stay', foes: ['itoguri'], legend: true },
   { id: 'q4', kind: 'hizan', x: 74, z: -78, move: 'stay', foes: ['hizan'], legend: true },
   { id: 'nushi', kind: 'kazenushi', x: NUSHI.x, z: NUSHI.z, move: 'stay', foes: ['kazenushi'], boss: true },
-  { id: 'q5', kind: 'quadra', x: 1, z: -107, move: 'stay', foes: ['quadra'], legend: true, rage: true },   // 四機がそろったあと、とめるまで現れる
+  // 大将は、組がそろうと遺跡に現れる。暴走する大将（rage）は、とめるまで仲間にならない
+  ...RUINS.map((r, i) => ({ id: 'u' + i, kind: r.legend, x: r.x, z: r.z, move: 'stay', foes: [r.legend], legend: true, lord: true, ...(LEGENDS.find((l) => l.id === r.legend).rage ? { rage: true } : {}) })),
   // 五彩の島
   ...LANDS.map((l, i) => ({ id: 'g' + i, kind: l.bird, x: l.x, z: l.z, move: 'stay', foes: [l.bird], legend: true })),
   { id: 'v1', kind: 'karebaku', x: 1010, z: 40, lv: 8, move: 'roam', foes: ['karebaku', 'dongurin'] },

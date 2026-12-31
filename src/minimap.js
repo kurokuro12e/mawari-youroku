@@ -6,15 +6,17 @@ const area = (x) => (onIsle(x) ? { G: IG, cx: OX, cz: 0, size: 166, isle: true }
 const here = (m, a) => !!m.isle === a.isle;
 
 const INK = '#2a1626', K = 4;                                      // K = 地図の絵の細かさ（1mあたり）
-const badge = { town: '#e2573f', tower: '#6a56b8', tree: '#1f8a4c', ring: '#8a7d9c', light: '#1f8f98', lake: '#2f7fd0', rocks: '#7d7a94', mill: '#c07a35', flower: '#e0609a', port: '#2f7fd0', port2: '#2f7fd0', yashiro: '#e07a1e', ...Object.fromEntries(LANDS.map((l) => [l.id, l.badge])) };
+const badge = { town: '#e2573f', tower: '#6a56b8', tree: '#1f8a4c', ring: '#8a7d9c', light: '#1f8f98', lake: '#2f7fd0', rocks: '#7d7a94', mill: '#c07a35', flower: '#e0609a', port: '#2f7fd0', port2: '#2f7fd0', yashiro: '#e07a1e', kumoi: '#d99a12', haguruma: '#4a4f86', ...Object.fromEntries(LANDS.map((l) => [l.id, l.badge])) };
 const FEATHER = 'M20 2C10 2 4 8 4 16l-2 5 2 1 2-4c8 1 14-5 14-16zM7 15c2-4 5-7 9-9-3 4-6 7-9 9z', BOAT = 'M11 2v12H4zM13 4l7 10h-7zM2 16h20l-4 6H6z';
 // 目印の絵。24×24の中に白で描く
 const ICON = {
+  yashiro: 'M12 7a5 5 0 1 0 .01 0zM11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4 5.400 5.400 4l2.800 2.800-1.400 1.400zM15.800 17.200l1.400-1.400L20 18.600 18.600 20zM18.600 4 20 5.400l-2.800 2.800-1.400-1.400zM4 18.600l2.800-2.800 1.400 1.400L5.400 20z', kumoi: 'M6 19a4.500 4.500 0 0 1-.500-9 6.500 6.500 0 0 1 12.400-1.500A5.300 5.300 0 0 1 18 19z',
+  haguruma: 'M10 1h4l.600 3 2 .900L19.200 3.200 21.500 6 19.800 8.500l.600 2 2.600.800v3.400l-3 .800-.900 1.900 1.500 2.600-2.700 2.400-2.500-1.600-1.900.700L12.500 23h-3l-.800-2.900-2-.900L4 20.800 1.800 18l1.600-2.600-.700-1.900L0 12.800V9.500l2.800-.800.900-2L2.200 4.200 5 2l2.500 1.500 2-.700zM12 8.500a3.500 3.500 0 1 0 .01 0z',
   town: 'M12 3 2.500 11h3v9h13v-9h3zM10 20v-5h4v5z', tower: 'M12 1l6 6H6zM8 8h8l1.500 14h-11zM10.800 12v4h2.400v-4z', tree: 'M12 2a6 6 0 0 1 5.500 8A5 5 0 0 1 15 18h-1.500v4h-3v-4H9a5 5 0 0 1-2.500-8A6 6 0 0 1 12 2z',
   ring: 'M12 2a9.500 9.500 0 1 0 .01 0zM12 7a4.700 4.700 0 1 1-.01 0z', light: 'M9 2h6l1 4H8zM8.800 7.500h6.400L17 22H7zM1.500 3l5 1.500v1L1.500 7zM22.500 3l-5 1.500v1l5 1.500z', lake: 'M2 8c3-4 5 3 9 0s6 3 11 0v4c-5 3-7-3-11 0s-6-3-9 0zM2 15c3-4 5 3 9 0s6 3 11 0v4c-5 3-7-3-11 0s-6-3-9 0z',
   rocks: 'M2 21 6 11l3-2 2 3 2-10 5 2 4 17z', mill: 'M10.800 11 4 5l3-3 5 7.500L18 2l3 3-6.500 6 6.500 6-3 3-6-7.500L7 20l-3-3z', flower: 'M12 8.500a4 4 0 1 1 3.300 2.400 4 4 0 1 1-1.300 4.200 4 4 0 1 1-4 0 4 4 0 1 1-1.300-4.200A4 4 0 1 1 12 8.500z',
 };
-const path = {}; const icon = (id) => (path[id] ??= new Path2D(ICON[id] || (id.startsWith('port') ? BOAT : id === 'yashiro' ? ICON.ring : FEATHER)));
+const path = {}; const icon = (id) => (path[id] ??= new Path2D(ICON[id] || (id.startsWith('port') ? BOAT : FEATHER)));
 function mark(g, id, x, y, r) {
   g.save(); g.translate(x, y); g.lineWidth = r * 0.24; g.fillStyle = badge[id]; g.strokeStyle = INK; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.stroke();
   g.lineWidth = r * 0.12; g.strokeStyle = '#fff'; g.beginPath(); g.arc(0, 0, r * 0.88, 0, 7); g.stroke();
@@ -55,7 +57,7 @@ export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
     if (!big && ((off && m.id !== 'town' && m.id !== 'tower' && m.id !== 'yashiro') || (m.id === 'town' && near < 26))) continue;     // 見えない所にある里と塔は、ふちに出す
     const known = !big || m.id === 'town' || marks.seen?.includes(m.id); g.globalAlpha = known ? 1 : 0.42; mark(g, m.id, x, z, (big ? 12 : off ? 11 : 14) * u); g.globalAlpha = 1; if (big) names.push([m.name, x, z, m.id]);
   }
-  if (!A.isle) for (const o of marks.goals) { const [x, z, off] = edge(o.x, o.z, (big ? 14 : 36) * u); star(g, x, z, (big ? 8 : off ? 9 : 11) * u, t); }
+  for (const o of marks.goals) if (onIsle(o.x) === A.isle) { const [x, z, off] = edge(o.x, o.z, (big ? 14 : 36) * u); star(g, x, z, (big ? 8 : off ? 9 : 11) * u, t); }
   g.font = `900 ${12 * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round';
   for (const [n, x, z, id] of names) { const w = g.measureText(n).width / 2 + 4 * u, tx = id === 'mill' ? x - w - 15 * u : Math.min(W - w, Math.max(w, x)), dy = id === 'mill' ? 4 : 25; g.lineWidth = 4.5 * u; g.strokeStyle = '#fff'; g.strokeText(n, tx, z + dy * u); g.fillStyle = INK; g.fillText(n, tx, z + dy * u); }
   you(g, X(p.x), Z(p.z), rot, yaw, u * (big ? 0.85 : 1.1));

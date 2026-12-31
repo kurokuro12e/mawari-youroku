@@ -1,5 +1,6 @@
 // めぐり島の地形。海に囲まれた島なので、見えない壁はない。画面を持たず、テストからも使う
 import { IG, ISLE_MARKS, ISLE_PIER, isleCoast, isleGrid, isleName, isleWoods, onIsle } from './isle.js';
+import { RUINS, deckAt, level, ruinNear } from './ruins.js';
 export const G = { x0: -132, z0: -200, w: 264, h: 268, c: 1.6 };       // 地面の範囲と、ます目の大きさ
 export const WATER = -0.4;                                          // 川・湖・海の水面の高さ
 export const DEEP = 0.92;                                           // これより深い所へは入れない（胸まで水につかる深さ）
@@ -32,7 +33,7 @@ export function land(x, z) {
   const s = streamDist(x, z); h = h * (0.12 + 0.88 * sm(2, 12, s)) - 0.72 * sm(3.3, 1.7, s);
   const l = lakeD(x, z); if (l < 1.7) h = h * sm(0.95, 1.7, l) - 0.95 * sm(1.05, 0.6, l) + bump(x, z, LAKE, 1.75, 11);
   const q = pondD(x, z); if (q < 1.8) h = h * sm(0.95, 1.8, q) - 0.9 * sm(1.05, 0.5, q);
-  return h;
+  return level(x, z, h);
 }
 const NX = Math.round(G.w / G.c) + 1, NZ = Math.round(G.h / G.c) + 1, H = new Float32Array(NX * NZ);
 for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) H[j * NX + i] = land(G.x0 + i * G.c, G.z0 + j * G.c);
@@ -52,7 +53,7 @@ export function ground(x, z) {
   return a + b < 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + NX] - H[k]) * b : H[k + NX + 1] + (H[k + NX] - H[k + NX + 1]) * (1 - a) + (H[k + 1] - H[k + NX + 1]) * (1 - b);
 }
 export function heightAt(x, z) {
-  const h = ground(x, z); if (onPier(x, z)) return Math.max(h, DECK);
+  const h = ground(x, z); if (onPier(x, z)) return Math.max(h, DECK); const q = deckAt(x, z); if (q !== null) return Math.max(h, q);
   return onBridge(x, z) ? Math.max(h, 0.25 + 0.42 * Math.cos((z - BRIDGE.z) / 3.1 * Math.PI / 2)) : h;
 }
 export const wet = (x, z) => (onBridge(x, z) || onPier(x, z) ? 0 : Math.max(0, WATER - ground(x, z)));   // 水の深さ
@@ -77,13 +78,14 @@ export function woods(x, z) {
 export const MARKS = [
   { id: 'town', name: 'めぐり里', x: 0, z: 0 }, { id: 'tower', name: '六灯の塔', ...TOWER }, { id: 'tree', name: '千年樹', ...TREE }, { id: 'ring', name: '見晴らしの丘', ...RING },
   { id: 'light', name: 'みさきの灯台', ...CAPE }, { id: 'lake', name: 'かがみ湖', ...LAKE }, { id: 'rocks', name: '立ち岩', ...ROCKS }, { id: 'mill', name: '風車', ...MILL }, { id: 'flower', name: '花の丘', ...FLOWER }, { id: 'port', name: '船着き場', x: 0, z: 45 },
-  ...ISLE_MARKS,
+  ...RUINS.filter((r) => !onIsle(r.x)).map(({ id, name, x, z }) => ({ id, name, x, z })), ...ISLE_MARKS,
 ];
 export function areaName(x, z) {
   if (onIsle(x)) return isleName(x, z);
   const near = (p, r) => Math.hypot(x - p.x, z - p.z) < r;
   if (inTown(x, z, 0.5)) return 'めぐり里';
   if (near({ x: 0, z: 49 }, 9)) return '船着き場';
+  const u = ruinNear(x, z, 14); if (u) return u.name;
   if (near(TOWER, 17)) return '六灯の塔 ふもと';
   if (near(TREE, 13)) return '千年樹'; if (near(RING, 20)) return '見晴らしの丘'; if (near(CAPE, 14)) return 'みさきの灯台'; if (near(FLOWER, 10)) return '花の丘'; if (near(ROCKS, 18)) return '立ち岩';
   if (lakeD(x, z) < 1.25) return 'かがみ湖';
@@ -95,4 +97,5 @@ export const PATHS = [
   [[4, -35], [12, -36], [19, -39]], [[1, -60], [-8, -61], [-17, -60], [-23, -63]], [[0, -24], [-5, -28], [-11, -31]],
   [[0, -1], [-6, -1.5], [-10, -2.4]], [[0, -1], [6, -1.2], [11, -1.4]], [[0, 6], [-6, 5.6], [-12, 13.2]], [[0, 6], [7, 9], [12, 11.6]],
   [[11, -1.4], [20, 1], [31, 4], [43, 2]], [[0, 15], [1, 24], [-1, 34], [0, 46]], [[-10, -2.4], [-19, 0], [-32, 4], [-46, 9], [-60, 9]],
+  [[-23, -63], [-29, -78], [-25, -94], [-18, -108], [-19, -122], [-27, -130], [-38, -131], [-47, -131.5]], [[7, -86], [10.5, -93], [9, -106], [6, -118], [9, -130], [12, -141.5]],
 ];

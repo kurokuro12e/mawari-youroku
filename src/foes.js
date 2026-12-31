@@ -9,7 +9,7 @@ export class Foes {
     this.world = world;
     this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind, 0, false); y.obj.scale.setScalar(d.boss ? 1.6 : d.legend ? 1.5 : 1.15); scene.add(y.obj); return { d, y, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false }; });
   }
-  open(f) { return f.d.rage ? this.rage === f.d.kind : f.d.legend ? !(f.d.kind in (this.have || {})) : !f.d.boss || !!this.boss; }   // ヌシは引き受けている間だけ、レジェンドは仲間になるまで現れる
+  open(f) { return f.d.lord ? !!this.waiting?.includes(f.d.kind) : f.d.legend ? !(f.d.kind in (this.have || {})) : !f.d.boss || !!this.boss; }   // ヌシは引き受けている間だけ、レジェンドは仲間になるまで現れる
   beaten(f) { f.dead = 75; f.y.obj.visible = false; }
   calm(sec) { for (const f of this.list) f.calm = Math.max(f.calm, sec); }
   // 触れたら { foe, first } を返す

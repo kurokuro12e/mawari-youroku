@@ -21,19 +21,21 @@ if (part === 'field') for (const [i, k] of L.need.entries()) {
   await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.legend); f.calm = 0; game.go(f.p.x, f.p.z + 1.8); }, last); const go = p.getByRole('button', { name: 'いどむ', exact: true });
   for (let j = 0; j < 200 && !await go.isVisible(); j++) { await tap(); await idle(80); } await go.click(); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 2.6 && game.view.st.foes[0].eye?.visible); await shot('battle');
   await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e6, b.allies.find((a) => !a.empty), true); }); ok(await until(/の鍵が、ひとりでに/), '全部そろうと、鍵が鳴る'); await idle(600); await shot('unlock-1');
+  for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(80); } ok(await G((k) => game.foes.waiting.includes(k) && !(k in game.s.party.hp), id), '遺跡で待っている');
+  await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.lord); f.calm = 0; game.go(f.p.x, f.p.z + 1.9); }, id); await p.waitForFunction(() => game.mode !== 'walk');
   for (let j = 0; j < 100 && await p.locator('#burst').isHidden(); j++) { await tap(); await idle(80); }
-  if (await G((k) => !!game.legends.find((l) => l.id === k).rage, id)) {   // 暴走: そのまま戦いになり、負けたら塔のうらで待ち、勝つと正気にもどる
+  if (await G((k) => !!game.legends.find((l) => l.id === k).rage, id)) {   // 暴走: そのまま戦いになり、負けたら遺跡で待ち、勝つと正気にもどる
     ok(await until(/暴走している/), '大将が、暴走する'); await idle(500); await shot('rage-1'); ok(await G((k) => !(k in game.s.party.hp), id), '勝つまでは、仲間にならない');
     const inBattle = () => p.waitForFunction((k) => game.mode === 'battle' && game.view.b.foes[0].id === k && game.view.time > 2.4 && game.view.st.foes[0].eye?.visible, id), start = async () => { for (let i = 0; i < 300 && await G(() => game.mode !== 'battle'); i++) { if (await go.isVisible()) await go.click(); await tap(); await idle(80); } await inBattle(); };
     await start(); await shot('rage-battle'); ok(await G(() => game.musicState().now === 'quadra'), 'クアドラの曲がながれる'); ok(await G(() => !game.view.st.foes[0].aur), '戦闘中は、オーラなし');
     ok(await G(() => game.view.b.allies.filter((a) => !a.empty).every((a) => a.hp > a.max * 0.5)), '傷をいやしてから、始まる');
     await G(() => { const b = game.view.b; for (const a of b.allies) if (!a.empty) b.hurt(a, 1e6); }); for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(80); }
-    ok(await G((k) => !(k in game.s.party.hp) && game.foes.rage === k, id), '負けても、暴走はつづく'); await shot('rage-lose');
+    ok(await G((k) => !(k in game.s.party.hp) && game.foes.waiting.includes(k), id), '負けても、暴走はつづく'); await shot('rage-lose');
     await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k); game.go(f.p.x, f.p.z + 4.5); }, id); await p.waitForFunction((k) => game.foes.list.find((f) => f.d.kind === k).y.body, id); await idle(700); await shot('rage-field');
-    await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k); f.calm = 0; game.go(f.p.x, f.p.z + 1.8); }, id); await start(); ok(true, '塔のうらで、もういちど挑める');
+    await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k); f.calm = 0; game.go(f.p.x, f.p.z + 1.8); }, id); await start(); ok(true, '遺跡で、もういちど挑める');
     await G(() => { const b = game.view.b; b.hit(b.foes[0], b.foes[0].max * 0.7, b.allies.find((a) => !a.empty), true); }); await idle(300); await shot('rage-mad'); await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e6, b.allies.find((a) => !a.empty), true); });
     ok(await until(/正気をとりもどした/), '勝つと、正気にもどる'); for (let i = 0; i < 100 && !/解放された/.test(await line()); i++) { await tap(); await idle(80); }
-  } else await p.waitForFunction(() => /解放された/.test(document.getElementById('line').textContent)); await idle(1200); await shot('unlock-2'); await idle(420); await shot('unlock-3');
+  } else await until(/解放された/); await idle(1200); await shot('unlock-2'); await idle(420); await shot('unlock-3');
   ok((await p.locator('#unit').textContent()).includes(L.name) && await p.locator('#unit [aria-label=ランクSS]').count() === 1, '大将の名前と、SSの印'); for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(80); }
   ok(await G((k) => k in game.s.party.hp, id), '仲間に入る');
  }

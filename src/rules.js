@@ -169,13 +169,15 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {},
   s.gold += gold; s.wins++;
   const all = Math.max(1e-6, ...allies.map((a) => a.out || 0)), share = Object.fromEntries(allies.filter((a) => !a.empty).map((a) => [a.id, all > 1e-3 ? 0.9 + 0.35 * (a.out || 0) / all : 1]));
   const up = gainExp(s, exp, share), friend = befriend(s, foes, rnd, love, lv);
-  return { ok: true, gold, exp, drops, friend, legend: unlockLegend(s), rage: foes.some((id) => LEGENDS.some((l) => l.rage && l.need.includes(id) && friend === id)) ? raging(s) : null, up };
+  return { ok: true, gold, exp, drops, friend, awake: waiting(s).find((id) => LEGENDS.find((l) => l.id === id).need.includes(friend)) || null, up };
 }
-// レジェンドの組の鍵がそろった時、一度だけ大将が仲間になる
-// 組がそろったのに、まだ暴走をとめていない大将
-export const raging = (s) => LEGENDS.find((l) => l.rage && !(l.id in s.party.hp) && legendGot(s, l) === l.need.length)?.id || null;
+// 組がそろって遺跡がめざめ、まだ仲間になっていない大将たち。セーブには持たず、鍵の数から決める
+export const waiting = (s) => LEGENDS.filter((l) => !(l.id in s.party.hp) && legendGot(s, l) === l.need.length).map((l) => l.id);
+// そのうち、まだ暴走をとめていない大将
+export const raging = (s) => waiting(s).find((id) => LEGENDS.find((l) => l.id === id).rage) || null;
 export const legendGot = (s, l = LEGENDS[0]) => l.need.filter((id) => id in s.party.hp).length;
-export function unlockLegend(s) { return LEGENDS.find((l) => !l.rage && !(l.id in s.party.hp) && legendGot(s, l) === l.need.length && join(s, l.id, 1))?.id || null; }
+// 遺跡で会った大将が、一度だけ仲間になる。暴走する大将は、戦って勝つまでならない
+export const greetLegend = (s, id) => waiting(s).includes(id) && raging(s) !== id && !!join(s, id, 1);
 
 // ---- 鍵と約束
 export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);

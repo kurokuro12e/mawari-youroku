@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { toonMaterial, addOutline, seeThrough, heroCut } from './toon.js';
 
+import { RUINS, ruinNear } from './ruins.js';
 import { G, GRID, WATER, TOWN, TOWER, TREE, RING, CAPE, LAKE, ROCKS, MILL, FLOWER, BRIDGE, PATHS, sm, rng, streamZ, streamDist, inTown, coast, woods, ground, heightAt, shore } from './land.js';
 import { PIERS, DECK } from './land.js';
 import { Scatter } from './scatter.js';
@@ -245,7 +246,7 @@ export class World {
     this.dock(PIERS[0]);
     for (const [x, z, s, q] of [[0, 0, 3.4, 0], [6.5, 3, 2.3, 1.4], [-6, 3.6, 2.5, 2.6], [2.5, -6.5, 2.1, 4], [-5, -5, 1.7, 5]]) this.one('boulder', ROCKS.x + x, ROCKS.z + z, { round: 1.12 * s, s, r: q, line: 2.4 });
     const r = rng(5), T = [[], []], bushes = [], rocks = [], fr = [], fw = [], gr = [], cells = new Map();
-    const spots = [[TOWER, 9], [MILL, 6], [FLOWER, 7.5], [{ x: -24, z: -63 }, 4.8], [{ x: 0, z: 47 }, 6], [RING, 9], [TREE, 8], [CAPE, 7], [ROCKS, 13]];
+    const spots = [[TOWER, 9], [MILL, 6], [FLOWER, 7.5], [{ x: -24, z: -63 }, 4.8], [{ x: 0, z: 47 }, 6], [RING, 9], [TREE, 8], [CAPE, 7], [ROCKS, 13], ...RUINS.map((q) => [q, 13.5])];
     const free = (x, z, m) => ground(x, z) > 0.02 && coast(x, z) > 9 && streamDist(x, z) > 3.8 && spots.every(([p, d]) => Math.hypot(x - p.x, z - p.z) > d) && pathDist(x, z) > m;
     const key = (x, z) => Math.floor(x / 5) * 1000 + Math.floor(z / 5);
     const roomy = (x, z, d) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const o of cells.get(key(x + a * 5, z + b * 5)) || []) if ((o.x - x) ** 2 + (o.z - z) ** 2 < d * d) return false; return true; };
@@ -259,7 +260,7 @@ export class World {
     ['tree', 'tree2'].forEach((n, i) => this.put(n, T[i], { solid: trunk, lods: [{ geo: this.a[n], far: 22, line: 2, shadow: true }, { geo: this.a[n + '_mid'], far: 62 }, { geo: this.a[n + '_far'], far: 215 }] }));
     for (let i = 0; i < 17000; i++) {
       const x = G.x0 + r() * G.w, z = G.z0 + r() * G.h, k = r(), h = ground(x, z); if (h < 0.05 || coast(x, z) < 11) continue; const t = inTown(x, z, 1);
-      if (k < 0.62) { if (streamDist(x, z) > 3 && pathDist(x, z) > 1.7 && !(t && Math.hypot(x, z) < 6)) gr.push({ x, z, r: r() * 6, s: 1 + r() * 1.1 }); continue; }
+      if (k < 0.62) { if (!ruinNear(x, z, 9.2) && streamDist(x, z) > 3 && pathDist(x, z) > 1.7 && !(t && Math.hypot(x, z) < 6)) gr.push({ x, z, r: r() * 6, s: 1 + r() * 1.1 }); continue; }
       if (t || k > 0.74 || !free(x, z, 2.2)) continue;
       if (k < 0.65) bushes.push({ x, z, s: 0.9 + r() * 0.6, r: r() * 6 }); else if (k < 0.662) rocks.push({ x, z, s: 0.7 + r() * 1.1, r: r() * 6 }); else (r() < 0.5 ? fr : fw).push({ x, z, s: 1 + r() * 0.7, r: r() * 6 });
     }
@@ -357,7 +358,7 @@ export class World {
       this.gate.visible = m.opacity > 0.04; this.gate.castShadow = !clear; const l = this.gate.getObjectByName('line'); if (l) l.visible = !clear;
     }
     this.boats.forEach((b, i) => { b.position.y = WATER - 0.22 + 0.05 * Math.sin(this.t * 1.5 + i); b.rotation.z = 0.035 * Math.sin(this.t * 1.1 + i); b.rotation.x = 0.02 * Math.sin(this.t * 0.9); });
-    this.isle?.update(dt, hero);
+    this.isle?.update(dt, hero); this.ruins?.update(dt, hero);
     if (this.sails) this.sails.rotation.z -= dt * 0.55;
     this.water.uT.value = this.t;
     const deep = hero ? WATER - ground(hero.x, hero.z) : 0, inW = deep > 0.03 && heightAt(hero.x, hero.z) < WATER;

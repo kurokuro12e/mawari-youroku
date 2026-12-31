@@ -1,3 +1,5 @@
+import { MARKS, areaName, ground, heightAt } from '../src/land.js';
+import { RUINS, STEP, solids } from '../src/ruins.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../src/battle.js';
@@ -194,27 +196,38 @@ test('版8の記録: 仮の姿だった5体は、鍵の数も並びも体力も�
   assert.deepEqual(d.party.order, ['kakiguma', 'chochiko', 'karebaku', 'kazekomori', 'dongurin', 'denchi']); assert.deepEqual(Object.values(d.party.hp), [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]); assert.deepEqual(d.party.met, { dongurin: 1 }); assert.equal(R.keysOf(d).length, 6);
 });
 
-test('レジェンド: 3体は勝てば必ず仲間に。そろった時に一度だけ、SSの大将が解放される', () => {
+test('レジェンド: 3体は勝てば必ず仲間に。そろうと遺跡がめざめ、会いに行くと大将が一度だけ仲間になる', () => {
   const s = all(R.newState()), win = (f) => R.finishBattle(s, { result: 'win', allies: [], foes: [f], token: {} }, () => 0.99);
   for (const k of LEGEND.need) { assert.equal(UNITS[k].rank, 'A'); assert.equal(FOES[k].rank, 'A'); assert.ok(SPAWNS.some((x) => x.kind === k && x.legend)); }
   assert.deepEqual(Object.keys(UNITS).filter((k) => UNITS[k].rank === 'SS'), LEGENDS.map((l) => l.id)); assert.ok(LEGENDS.every((l) => (l.id in FOES) === !!l.rage), '暴走する大将だけ、戦う相手になる');
-  assert.equal(R.unlockLegend(s), null);
-  let r = win('rengesou'); assert.equal(r.friend, 'rengesou'); assert.equal(r.legend, null); r = win('gouga'); assert.equal(r.legend, null); assert.equal(R.legendGot(s), 2);
-  assert.equal(R.finishBattle(s, { result: 'lose', allies: [], foes: ['suiryu'], token: {} }).legend, undefined); assert.ok(!('suiryu' in s.party.hp), '負けたら仲間にならない');
-  const token = {}; r = R.finishBattle(s, { result: 'win', allies: [], foes: ['suiryu'], token }, () => 0.99); assert.equal(r.friend, 'suiryu'); assert.equal(r.legend, 'tenshou'); assert.ok(!R.finishBattle(s, { result: 'win', allies: [], foes: ['suiryu'], token }).ok);
-  assert.equal(win('karebaku').legend, null, '二度は出ない'); assert.ok('tenshou' in decode(encode(s)).party.hp); assert.equal(R.nextForm(s, 'tenshou'), null);
+  assert.deepEqual(R.waiting(s), []); assert.ok(!R.greetLegend(s, 'tenshou'), 'そろう前は仲間にならない');
+  let r = win('rengesou'); assert.equal(r.friend, 'rengesou'); assert.equal(r.awake, null); r = win('gouga'); assert.equal(r.awake, null); assert.equal(R.legendGot(s), 2);
+  R.finishBattle(s, { result: 'lose', allies: [], foes: ['suiryu'], token: {} }); assert.ok(!('suiryu' in s.party.hp), '負けたら仲間にならない');
+  const token = {}; r = R.finishBattle(s, { result: 'win', allies: [], foes: ['suiryu'], token }, () => 0.99); assert.equal(r.friend, 'suiryu'); assert.equal(r.awake, 'tenshou'); assert.ok(!R.finishBattle(s, { result: 'win', allies: [], foes: ['suiryu'], token }).ok);
+  assert.ok(!('tenshou' in s.party.hp), '遺跡へ行くまでは仲間にならない'); assert.deepEqual(R.waiting(decode(encode(s))), ['tenshou'], '記録しても、遺跡で待っている'); assert.equal(win('karebaku').awake, null, '野の戦いのあとに、また始まらない');
+  assert.ok(R.greetLegend(s, 'tenshou')); assert.ok(!R.greetLegend(s, 'tenshou'), '二度は仲間にならない'); assert.deepEqual(R.waiting(s), []); assert.ok('tenshou' in decode(encode(s)).party.hp); assert.equal(R.lvOf(s, 'tenshou'), 1); assert.equal(R.nextForm(s, 'tenshou'), null);
 });
-test('レジェンドのほかの組: 全部そろうまで出ず、そろうと組の大将だけが一度だけ解放される', () => {
+test('レジェンドのほかの組: 全部そろうまで遺跡はねむり、そろうと組の大将だけが現れる', () => {
   for (const L of LEGENDS.slice(1)) {
     const s = all(R.newState()); for (const l of LEGENDS) for (const k of [l.id, ...l.need]) delete s.party.hp[k];
-    L.need.forEach((k, i) => { assert.equal(UNITS[k].rank, 'A'); assert.ok(SPAWNS.some((x) => x.kind === k && x.legend)); assert.ok(L.where[k] && L.meet[k]); const r = R.finishBattle(s, { result: 'win', allies: [], foes: [k], token: {} }, () => 0.99); assert.equal(r.friend, k); assert.equal(r.legend, i === L.need.length - 1 && !L.rage ? L.id : null); assert.equal(r.rage, i === L.need.length - 1 && L.rage ? L.id : null); });
+    L.need.forEach((k, i) => { assert.equal(UNITS[k].rank, 'A'); assert.ok(SPAWNS.some((x) => x.kind === k && x.legend)); assert.ok(L.where[k] && L.meet[k]); const r = R.finishBattle(s, { result: 'win', allies: [], foes: [k], token: {} }, () => 0.99); assert.equal(r.friend, k); assert.equal(r.awake, i === L.need.length - 1 ? L.id : null); });
+    assert.ok(!(L.id in s.party.hp)); assert.deepEqual(R.waiting(decode(encode(s))), [L.id]); assert.equal(R.raging(s), L.rage ? L.id : null);
     if (L.rage) {                                                  // 暴走する大将は、勝つまで仲間にならない。負けてもにげても、また挑める
-      assert.ok(!(L.id in s.party.hp)); assert.equal(R.raging(decode(encode(s))), L.id); assert.ok(SPAWNS.some((x) => x.kind === L.id && x.rage));
+      assert.ok(!R.greetLegend(s, L.id), '話すだけでは仲間にならない');
       for (const result of ['lose', 'flee']) { R.finishBattle(s, { result, allies: [], foes: [L.id], token: {} }); assert.equal(R.raging(s), L.id); }
-      assert.equal(R.finishBattle(s, { result: 'win', allies: [], foes: ['karebaku'], token: {} }, () => 0.99).rage, null, '野の戦いのあとに、また始まらない');
       const token = {}, r = R.finishBattle(s, { result: 'win', allies: [], foes: [L.id], token }, () => 0.99); assert.equal(r.friend, L.id); assert.equal(R.lvOf(s, L.id), 1); assert.equal(R.raging(s), null); assert.ok(!R.finishBattle(s, { result: 'win', allies: [], foes: [L.id], token }).ok);
-    }
-    assert.equal(R.finishBattle(s, { result: 'win', allies: [], foes: ['karebaku'], token: {} }, () => 0.99).legend, null); assert.ok(L.id in decode(encode(s)).party.hp); assert.ok(!(LEGEND.id in s.party.hp));
+    } else assert.ok(R.greetLegend(s, L.id));
+    assert.deepEqual(R.waiting(s), []); assert.ok(L.id in decode(encode(s)).party.hp); assert.ok(!(LEGEND.id in s.party.hp));
+  }
+});
+test('遺跡: 大将ごとに1つ。地面はたいらで、門から石だたみのまん中まで、当たりにぶつからずに行ける', () => {
+  assert.deepEqual(RUINS.map((r) => r.legend).sort(), LEGENDS.map((l) => l.id).sort());
+  for (const r of RUINS) {
+    const d = SPAWNS.filter((x) => x.kind === r.legend); assert.equal(d.length, 1); assert.ok(d[0].lord && d[0].x === r.x && d[0].z === r.z); assert.ok(MARKS.some((m) => m.id === r.id && m.name === r.name)); assert.equal(areaName(r.x, r.z), r.name);
+    assert.ok(Math.abs(heightAt(r.x, r.z) - r.y - STEP) < 0.01); let was = heightAt(r.x, r.z + 16);
+    for (let a = 0; a < 6.28; a += 0.2) for (const k of [2, 6, 10]) assert.ok(ground(r.x + Math.cos(a) * k, r.z + Math.sin(a) * k) < r.y + 0.12, '地面が石だたみを突きぬけない');
+    for (let q = 16; q >= 0; q -= 0.2) { const x = r.x, z = r.z + q, h = heightAt(x, z); assert.ok(Math.abs(h - was) < 0.22, `${r.name} 段差 ${q}`); was = h; assert.ok(solids(r).every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.36), `${r.name} ふさがっている ${q}`); }
+    assert.ok(SPAWNS.every((x) => x.kind === r.legend || Math.hypot(x.x - r.x, x.z - r.z) > 13), '野の妖が、遺跡の中に出ない');
   }
 });
 test('レジェンド3体の強さ: きたえて予告に応じれば勝てる。はじめたばかりや放置では勝てない', () => {
