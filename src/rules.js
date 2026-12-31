@@ -201,7 +201,7 @@ export const chance = (id, met, love = 0, lv = 0) => (met >= SURE ? 1 : (WARM[FO
 function befriend(s, foes, rnd, love, lv, heart = 1) {
   for (const k of new Set([...foes].sort((a, b) => (love[b] || 0) - (love[a] || 0)))) {
     const f = FOES[k], id = f.of || k;                           // 進化した姿の野の妖は、その姿のまま仲間になる   // 食べものをもらった妖から先に
-    if (!UNITS[id]?.friend || id in s.party.hp) continue;
+    if (f.boss || !UNITS[id]?.friend || id in s.party.hp) continue;
     if (f.guard && !f.lord && !opens(s, id)) continue;                         // 名所の主は、その章に入ってから鍵をかわす
     const met = s.party.met[id] = (s.party.met[id] || 0) + 1;
     if (f.lord && !trusts(s, id)) continue;                                    // レジェンドは、物語で力をしめし、隊が育ってから

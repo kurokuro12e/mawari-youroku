@@ -2,7 +2,7 @@
 import { GRADES } from './honki.js';
 import * as THREE from 'three';
 import { toonLights, toonMaterial, addOutline } from './toon.js';
-import { Youkai, extent, faceKey } from './youkai.js';
+import { modelKey, Youkai, extent, faceKey } from './youkai.js';
 import { BELLY, FRONT, HEAD, PARTS } from './battle.js';
 import { Fx } from './fx.js';
 import { BANG, HIT } from './motions.js';
@@ -122,8 +122,8 @@ export class BattleView {
     $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); d.append(el('small'), el('span', 'lvb'), el('span', 'rk')); return d; }));
     for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); }
     const first = b.foes.filter((f) => f.lord === undefined && f.form === undefined), n = first.length; this.gates = []; this.show = null; $('form').className = '';
-    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; y.wake(); y.home = new THREE.Vector3(n > 1 && f.i < n ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); if (f.form !== undefined) y.home.set(0, 0, -2.9); if (f.lord !== undefined) { const w = b.foes[f.lord].waves.find((q) => q.who.includes(i)).who, k = w.indexOf(i), hand = f.id === 'wasurete'; y.home.set(w.length > 1 ? (k ? 1 : -1) * (hand ? 1.72 : 1.62) : 1.32, 0, hand ? -1.1 : f.gate ? -1.2 : -1.0); }
-      y.size = f.lord !== undefined ? (f.id === 'wasurete' ? 1.15 : (!f.gate ? 1.32 : b.foes[f.lord].waves.find((q) => q.who.includes(i)).who.length > 1 ? 1.5 : 2.15) / (extent(faceKey(f.id))?.h || 1.4)) : f.id.startsWith('wasure') ? 1.75 : f.f.boss ? 4.15 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(faceKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(faceKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; y.obj.visible = !f.away; y.up = f.away ? 0 : 1; this.st.scene.add(y.obj); if (f.parts) { y.sky(); y.home.z = -5; y.obj.position.copy(y.home); } return y; });
+    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; if (f.f.rust) y.rust(); y.wake(); y.home = new THREE.Vector3(n > 1 && f.i < n ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); if (f.form !== undefined) y.home.set(0, 0, -2.9); if (f.lord !== undefined) { const w = b.foes[f.lord].waves.find((q) => q.who.includes(i)).who, k = w.indexOf(i), hand = f.id === 'wasurete'; y.home.set(w.length > 1 ? (k ? 1 : -1) * (hand ? 1.72 : 1.62) : 1.32, 0, hand ? -1.1 : f.gate ? -1.2 : -1.0); }
+      y.size = f.lord !== undefined ? (f.id === 'wasurete' ? 1.15 : (!f.gate ? 1.32 : b.foes[f.lord].waves.find((q) => q.who.includes(i)).who.length > 1 ? 1.5 : 2.15) / (extent(modelKey(f.id))?.h || 1.4)) : f.id.startsWith('wasure') ? 1.75 : f.f.rust ? 2.9 / (extent(modelKey(f.id))?.h || 1.5) : f.f.boss ? 4.15 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(modelKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(modelKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; y.obj.visible = !f.away; y.up = f.away ? 0 : 1; this.st.scene.add(y.obj); if (f.parts) { y.sky(); y.home.z = -5; y.obj.position.copy(y.home); } return y; });
     this.partTags();
     this.aimOff();
     this.hud.classList.toggle('big', b.foes.some((f) => f.f.boss || f.f.lord)); $('pals').hidden = true; this.palKey = '';

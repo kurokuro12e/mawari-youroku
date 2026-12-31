@@ -15,7 +15,7 @@ const chosen = () => !!document.querySelector('#sheet .choices button'), walking
 await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')));
 // 物語の途中から。last=おえた場面
 const at = (last, lv, x, z) => G(([last, lv, x, z]) => { const s = game.s; s.quest.orbs = { step: 2, got: ['hana', 'mori', 'tou'], claimed: true }; s.quest.nushi = { step: 2, claimed: true }; s.story = { last, won: 3, lost: 0 }; s.party.met = {}; s.party.form = { chochiko: 2, haniusa: 2, kakiguma: 1, karebaku: 1, kazekomori: 1, denchi: 1 }; game.setLv(lv); game.foes.calm(1e9); game.quiet(); game.go(x, z); }, [last, lv, x, z]);
-const fightWin = async () => { ok(await until(() => game.mode === 'battle' && !!game.view.b), '勝負がはじまる'); await idle(900); await shot(`${part}-fight`); await G(() => { const b = game.view.b; for (const f of b.foes) f.hp = 1; b.hit(b.foes[0], 9, b.allies[0]); for (const f of b.foes) if (f.hp > 0) b.hit(f, 9, b.allies[0]); }); };
+const fightWin = async () => { ok(await until(() => game.mode === 'battle' && !!game.view.b), '勝負がはじまる'); await idle(900); await shot(`${part}-fight`); await G(() => { const b = game.view.b; for (let n = 0; n < 9 && !b.result; n++) for (const f of b.foes) if (!f.away && f.hp > 0) b.hit(f, 1e7, b.allies[0]); if (!b.result) b.end('win'); }); };
 const past = async () => { for (let i = 0; i < 400; i++) { const r = await G(() => ({ m: game.mode, e: !!document.getElementById('chapend'), g: !!document.querySelector('.rgot, #result') })); if (r.e) return r; if (r.m !== 'battle') return r; await next(); await p.keyboard.press('Enter'); await idle(80); } };
 
 if (part === 'pick') {
@@ -34,14 +34,14 @@ if (part === 'rival') {
 if (part === 'gate') {
   await begin(p, 'chochiko', null);
   // 塔の前では、道をふさぐ。負けたら里へ
-  await G(() => { const s = game.s; s.quest.orbs = { step: 2, got: ['hana', 'mori', 'tou'], claimed: true }; s.quest.nushi.step = 1; game.go(3, -76.4, Math.PI); }); await idle(700); ok(await until(chosen), '塔の前で、また会う'); await btn('したくしてくる').click(); await until(walking); await G(() => game.go(2, -80.9, Math.PI)); await idle(500); await G(() => { game.touch({ kind: 'enter' }); }); 
+  await G(() => { const s = game.s; s.quest.orbs = { step: 2, got: ['hana', 'mori', 'tou'], claimed: true }; s.quest.nushi.step = 1; game.go(4.4, -76.2, Math.PI); }); await idle(700); ok(await until(chosen), '塔の前で、また会う'); await btn('したくしてくる').click(); await until(walking); await G(() => game.go(2, -80.9, Math.PI)); await idle(500); await G(() => { game.touch({ kind: 'enter' }); }); 
   ok(await until(chosen), '塔に入ろうとすると、とめられる'); await btn('勝負する！').click(); await until(() => game.mode === 'battle' && !!game.view.b); await G(() => game.view.b.end('lose')); await past(); await until(walking); ok(await G(() => game.s.story.last !== 'r2' && game.hero.p.z > -10 && game.s.story.lost === 1), '負けると里へ。勝つまで進まない');
 }
 if (part === 'chapter') {
   await begin(p, 'chochiko', null); await at('c1-c', 14, -3, 9); ok(await until(ended), '第一章のおわりの幕'); await idle(900); await shot('chapter-end'); await p.locator('#chapend').click(); await until(walking); await idle(900); await shot('chapter-card');
   ok(/第二章/.test(await p.locator('#chapcard').innerText()), '第二章のはじまり'); ok(/黒い鍵/.test(await p.locator('#goal').innerText()), '目的がかわる'); await G(() => game.go(-6, 6.4)); await idle(500); await p.locator('#act').click(); await until(walking); ok(await G(() => game.s.story.last) === 'c2-a', '長老と話すと進む');
-  await G(() => { for (const k of ['gouga', 'suiryu', 'rengesou']) { game.s.party.hp[k] = 1; } game.s.story.last = 'r3'; game.setLv(5); game.go(3, 12); }); await idle(700); ok(await G(() => !game.foes.waiting.length && /レベル13くらいまで/.test(document.getElementById('goal').textContent)), '三体そろっても、レベルが足りなければ めざめない ' + await p.locator('#goal').innerText());
-  await G(() => game.setLv(13)); await until(() => document.body.classList.contains('cine')); await until(walking); ok(await G(() => game.foes.waiting.includes('tenshou')), '育つと、遺跡がめざめる'); await p.locator('#menu').click(); await btn('やくそく').click(); await idle(400); await shot('menu');
+  await G(() => { game.s.story.last = 'c2-b'; game.setLv(5); game.go(3, 12); }); await idle(700); ok(await G(() => game.story.current(game.s).id === 'c2-c' && /レベル10くらいまで/.test(game.story.goal(game.s))), '育つまでは、さびた妖の前で足ぶみ');
+  await G(() => game.setLv(10)); await idle(900); ok(await G(() => game.story.current(game.s).id === 'c2-d'), '育つと、レジェンドがいなくても進む'); await p.locator('#menu').click(); await btn('やくそく').click(); await idle(400); await shot('menu');
 }
 if (part === 'forget') {
   await begin(p, 'haniusa', null); await at('c5-end', 30, 2.2, 4.3); await idle(500); await p.locator('#act').click(); await idle(700); await shot('forget'); await until(walking); ok(await G(() => game.s.story.last) === 'c6-a', '里の人が、わすれている'); await G(() => game.go(-6, 6.4)); await idle(500); await p.locator('#act').click(); await idle(500); await until(walking); ok(said.some((t) => /長老.*だれじゃ|長老.*どなた|長老.*はて/.test(t)), '長老も、わすれている ' + said.slice(-2));

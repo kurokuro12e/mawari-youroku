@@ -1,5 +1,6 @@
 // 文字と操作盤。ゲームの状態は変えず、押されたことだけ main.js へ伝える
 import * as St from './story.js';
+import * as Side from './side.js';
 import { GRADES, HABITS, HONKI } from './honki.js';
 import { active, finished, progress } from './requests.js';
 import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST, UNITS, KEYS, STARTERS } from './data.js';
@@ -199,6 +200,7 @@ export function menuSheet(s, act, close, first = 'へんせい') {
       if (!n) l.append(el('div', 'card', '輪につけるかざりを持っていない。'));
     } else if (tab === 'やくそく') {
       if (s.partner) { const n = St.chapter(s), k = el('div', 'card tale'); k.append(el('small', '', St.chapterName(n)), el('b', '', St.CHAPTERS[n - 1].title), el('p', '', goalText(s))); l.append(k); for (const c of St.recap(s).reverse()) { const d = el('div', 'card', c.name); d.append(el('p', '', c.text)); l.append(d); } }
+      if (s.partner && St.chapter(s) >= 2) { l.append(el('div', 'sidehead', '寄り道の物語')); for (const t of Side.list(s)) { const d = el('div', `card side${t.open ? '' : ' shut'}${t.done ? ' end' : ''}`); d.append(el('small', '', `${t.group}${t.done ? '　おしまい' : ''}`), el('b', '', t.open ? t.title : '？？？')); if (t.open && t.n) d.append(el('p', 'why', t.done ? t.sum : t.why)); if (!t.done) d.append(el('p', '', t.goal)); if (t.n === 1) { const m = el('div', 'mem'); for (const k of t.need) m.append(el('i', t.told.includes(k) ? 'on' : '', t.told.includes(k) ? UNITS[k].name : '？')); d.append(m); } l.append(d); } l.append(el('div', 'sidehead', '本編と、里のたのみ')); }
       const q = s.quest.orbs, c = el('div', 'card', q.step === 0 ? 'まだ、やくそくはない。' : `${QUEST.name}${q.step === 2 ? '　たっせい！' : ''}`);
       if (q.step) c.append(el('p', '', q.step === 2 ? '六つ輪がまわりはじめた。' : `大風で飛ばされた赤い玉を三つ集めて、長老にとどける。${QUEST.orbs.map((o) => `${q.got.includes(o.id) ? '●' : '○'}${o.where}`).join('　')}`));
       if (q.step || !(active(s).length + finished(s).length)) l.append(c); const b = s.quest.nushi.step;

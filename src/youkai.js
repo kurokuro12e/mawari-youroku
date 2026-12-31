@@ -1,7 +1,7 @@
 // 妖の見た目と動き。全員が骨を持ち（bones.js）、体ごと跳ねる・伸び縮みする動きと合わせて見せる
 // モデルは1体・1段階ごとに別のファイル。使うときに読み、使わなくなったら手放す
 import * as THREE from 'three';
-import { toonMaterial, partMaterial, shadeMaterial, addOutline, unpack } from './toon.js';
+import { toonMaterial, partMaterial, shadeMaterial, rustMaterial, addOutline, unpack } from './toon.js';
 import { Bones, boneDef } from './bones.js';
 import { FOES, UNITS } from './data.js';
 import { Aura, AURAS } from './aura.js';
@@ -14,7 +14,7 @@ const matOf = (id) => (LACQUER[id] ? shiny[id] ??= toonMaterial({ vertexColors: 
 const base = {}, rigs = {}, tmp = new THREE.Vector3(), turnQ = new THREE.Quaternion(), turnE = new THREE.Euler(), jobs = {}, live = new Set(), lost = new Set();
 let fetcher = null;
 export const faceKey = (id, form = 0) => (form ? id + (form + 1) : id);   // 姿の名前（顔の絵とモデルのファイル名）
-export const modelKey = (id, form = 0) => faceKey(id, form);
+export const modelKey = (id, form = 0) => (FOES[id]?.rust ? faceKey(FOES[id].of, FOES[id].form) : faceKey(id, form));   // さびた妖は、もとの妖のモデルを使う
 export const allKeys = () => [...new Set(Object.keys(UNITS).flatMap((id) => [0, ...(UNITS[id].evo || []).map((_, i) => i + 1)].map((f) => modelKey(id, f)))), 'kazenushi', 'wasure', 'wasure2', 'wasurete'];
 export function setFetcher(f) { fetcher = f; }                 // f(ファイル名) → gltf。読めなければ失敗を投げる
 export const missing = (keys) => keys.filter((k) => lost.has(k));
@@ -108,8 +108,9 @@ export class Youkai {
     this.cloak();
   }
   // 正体のわからない影にする。体は黒く、目だけ光る。veil で、体と目のこさを変える
+  rust() { this.plain = true; this.sh = { body: rustMaterial(), eye: new THREE.MeshBasicMaterial({ color: 0xffc83a }), rust: true }; this.cloak(); return this; }                 // さびに のまれた姿
   shade(rim, eye, base = 0) { this.sh = { body: shadeMaterial(rim, base), eye: new THREE.MeshBasicMaterial({ color: eye, transparent: true }) }; this.cloak(); }
-  cloak() { if (!this.sh || !this.body) return; this.obj.traverse((m) => { if (m.name === 'line') m.visible = false; else if (m.isMesh) { m.material = this.sh.body; m.castShadow = false; } }); this.eye?.traverse((m) => { if (m.isMesh && m.name !== 'line') m.material = this.sh.eye; }); }
+  cloak() { if (!this.sh || !this.body) return; this.obj.traverse((m) => { if (m.name === 'line') m.visible = !!this.sh.rust; else if (m.isMesh) { m.material = this.sh.body; m.castShadow = !!this.sh.rust; } }); this.eye?.traverse((m) => { if (m.isMesh && m.name !== 'line') m.material = this.sh.eye; }); }
   veil(body, eye) { this.sh.body.opacity = body; this.sh.eye.opacity = eye; }
   // 攻撃と必殺技。goal=相手の場所（自分から見て）、from=と中から始める時刻
   play(kind, from = 0) { if (this.down) return; this.mo = { kind, m: motionOf(kind, this.name, this.form), t: from }; }

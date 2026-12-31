@@ -39,11 +39,18 @@ export class Show {
     for (const [r, h, y, c] of [[1.02, 0.18, 0.09, 0xb9b2d6], [0.86, 0.07, 0.21, 0xffc02e], [0.78, 0.04, 0.26, 0xf3ecff]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r, h, 36), toonMaterial({ color: c })); m.position.y = y; m.castShadow = m.receiveShadow = true; addOutline(m, 2); this.root.add(m); }
     this.root.position.y = -0.10; stage.scene.add(this.root);
   }
+  // みんなで ならぶ場面。大将は台の上、組の子は その前に。ids=[大将, 組の子…]
+  band(ids, forms = []) {
+    const n = ids.length - 1, at = { 3: [[-1.25, 0.9], [1.25, 0.9], [0, 2.3]], 4: [[-1.45, 0.5], [1.45, 0.5], [-0.72, 2.1], [0.72, 2.1]], 5: [[-1.5, 0.1], [1.5, 0.1], [-1.05, 1.7], [1.05, 1.7], [0, 2.9]] }[n]; if (!at || this.pals) return;
+    this.pals = ids.slice(1).map((id, i) => { const y = new Youkai(id, forms[i + 1] || 0); y.obj.scale.setScalar(1.36 * SIZE[id][0] * 0.74); y.obj.position.set(at[i][0], -0.02, at[i][1]); y.turn = -at[i][0] * 0.28; this.root.add(y.obj); return { id, y }; }); this.frame(...this.at);
+  }
+  say(id) { const p = this.pals?.find((q) => q.id === id); (p?.y || (id === this.id && this.list[id]))?.cheer?.(); }
   // 名札と札の間に、台から頭の先までが入るように引く。体の大きさから決めるので、どの妖も同じ決まりで収まる
   frame(list, form = 0) {
     this.at = [list, form]; const k = this.id ? 1.36 * SIZE[this.id][0] : 1.1, e = (this.id && extent(faceKey(this.id, form))) || { h: [0.95, 1.4, 1.8][form], w: 0.6 };
     this.fit = !!this.id && !!extent(faceKey(this.id, form)); const lo = -0.22, hi = 0.20 + e.h * k, wide = Math.max(1.12, e.w * k + 0.10), t = Math.tan(THREE.MathUtils.degToRad(15)), a = this.cam.aspect;
     const d = Math.max((hi - lo) * 1.10 / (2 * t), wide / (t * a)) + 0.35, y = (hi + lo) / 2;
+    if (this.pals) { const D = Math.max(d * 1.12, 2.25 / (t * a) + 1.4); this.cam.position.set(0, 1.0 + D * 0.34, D); this.cam.lookAt(0, 0.62, 0.7); return; }
     this.cam.position.set(0, y + d * 0.115, d); this.cam.lookAt(0, y, 0);
   }
   // top・low: 上の札と下のページに隠れる分（高さに対する割合）。残りの見える所のまんなかに置く
@@ -73,9 +80,9 @@ export class Show {
     if (this.evo) this.glow(dt);
     const y = this.list[this.id]; if (!y) return; if (!this.fit) this.frame(...this.at);
     this.t += dt; this.pop = Math.min(1, this.pop + dt * 5); const k = 1 - (1 - this.pop) ** 3;
-    y.obj.rotation.y = Math.sin(this.t * 0.7) * 0.42 - 0.12; y.update(dt); this.root.scale.setScalar(0.86 + 0.14 * k);
+    y.obj.rotation.y = Math.sin(this.t * 0.7) * 0.42 - 0.12; y.update(dt); for (const p of this.pals || []) { p.y.obj.rotation.y = p.y.turn + Math.sin(this.t * 0.8 + p.y.turn * 9) * 0.12; p.y.update(dt); } this.root.scale.setScalar(0.86 + 0.14 * k);
   }
   // ふれると、攻撃と必殺技をかわるがわる見せる
   act() { const y = this.list[this.id]; if (!y || y.mo || this.evo || y.sh) return null; y.goal.set(0, 0, 0.35); const k = (this.turnNo = !this.turnNo) ? 'attack' : 'waza'; y.play(k); return k; }
-  close() { Object.values(this.list).forEach((y) => { y.mo = null; y.sleep(); }); this.st.scene.remove(this.root); this.hid.forEach((o) => { o.visible = true; }); }
+  close() { for (const p of this.pals || []) p.y.sleep(); Object.values(this.list).forEach((y) => { y.mo = null; y.sleep(); }); this.st.scene.remove(this.root); this.hid.forEach((o) => { o.visible = true; }); }
 }

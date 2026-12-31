@@ -40,6 +40,25 @@ export function partMaterial(part, tint) {
   m.customProgramCacheKey = () => 'part' + part.join(); return m;
 }
 
+// さびに のまれた体。もとの模様と陰影を残したまま、赤茶のさびが まだらに広がり、ふちが こげる
+let rustMat = null;
+export function rustMaterial() {
+  if (rustMat) return rustMat; const m = rustMat = toonMaterial({ vertexColors: true, gloss: 0.35 }), f = m.onBeforeCompile;
+  m.onBeforeCompile = (s) => {
+    f(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRust;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRust = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vRust;
+      float rh(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float rn(vec3 x) { vec3 i = floor(x), w = fract(x); w = w * w * (3.0 - 2.0 * w); return mix(mix(mix(rh(i), rh(i + vec3(1,0,0)), w.x), mix(rh(i + vec3(0,1,0)), rh(i + vec3(1,1,0)), w.x), w.y), mix(mix(rh(i + vec3(0,0,1)), rh(i + vec3(1,0,1)), w.x), mix(rh(i + vec3(0,1,1)), rh(i + vec3(1,1,1)), w.x), w.y), w.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { float n = rn(vRust * 6.0 + 9.0) * 0.6 + rn(vRust * 14.0 + 3.0) * 0.28 + rn(vRust * 34.0 + 5.0) * 0.12, l = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+        float r = smoothstep(0.36, 0.44, n), pit = smoothstep(0.60, 0.66, n), rim = r * (1.0 - smoothstep(0.44, 0.49, n));
+        vec3 dull = mix(vec3(l), diffuseColor.rgb, 0.45) * vec3(0.72, 0.60, 0.52), rust = mix(vec3(0.42, 0.10, 0.025), vec3(0.72, 0.25, 0.05), smoothstep(0.42, 0.62, n)) * (0.72 + 0.5 * l);
+        diffuseColor.rgb = mix(mix(mix(dull, rust, r), vec3(0.13, 0.035, 0.02), pit * 0.75), vec3(0.16, 0.04, 0.02), rim * 0.6); }`);
+  };
+  m.customProgramCacheKey = () => 'rust'; return m;
+}
+
 // 正体のわからない影。まっ黒な体に、ふちだけ色の光がまわる
 export function shadeMaterial(color, base = 0) {
   const m = new THREE.MeshToonMaterial({ gradientMap: ramp, color: 0x000000, transparent: true });

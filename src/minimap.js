@@ -24,9 +24,9 @@ function mark(g, id, x, y, r) {
   g.lineWidth = r * 0.12; g.strokeStyle = '#fff'; g.beginPath(); g.arc(0, 0, r * 0.88, 0, 7); g.stroke();
   const s = r * 1.24 / 24; g.scale(s, s); g.translate(-12, -12); g.fillStyle = '#fff'; g.fill(icon(id), 'evenodd'); g.restore();
 }
-function star(g, x, y, r, t) {                                     // もくてきの場所
+function star(g, x, y, r, t, side) {                                     // もくてきの場所
   const q = r * (1 + 0.10 * Math.sin(t * 5)); g.save(); g.translate(x, y); g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? q * 0.5 : q; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.closePath();
-  g.lineJoin = 'round'; g.lineWidth = r * 0.62; g.strokeStyle = INK; g.stroke(); g.lineWidth = r * 0.26; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#ff3b30'; g.fill(); g.restore();
+  g.lineJoin = 'round'; g.lineWidth = r * 0.62; g.strokeStyle = INK; g.stroke(); g.lineWidth = r * 0.26; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = side ? '#19b8c9' : '#ff3b30'; g.fill(); g.restore();
 }
 function doubt(g, x, y, r, c, t) {
   if (t) for (const k of [(t * 0.55) % 1, (t * 0.55 + 0.5) % 1]) { g.globalAlpha = 0.75 * (1 - k); g.strokeStyle = c; g.lineWidth = r * 0.26; g.beginPath(); g.arc(x, y, r * (1 + k * 1.15), 0, 7); g.stroke(); } g.globalAlpha = 1;
@@ -128,13 +128,13 @@ export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
     const [x, z, off] = edge(o.x, o.z, (o.big ? 17 : 12) * u); if (big ? off : off && !o.big) continue; if (off && Math.hypot(o.x - p.x, o.z - p.z) > 95) continue;
     doubt(g, big && !o.big ? x + 15 * u : x, big && !o.big ? z - 14 * u : z, (o.big ? (off ? 10 : 13) : big ? 7.5 : 10) * u, o.c, o.big ? t : 0);
   }
-  const me = [X(p.x), Z(p.z)], aims = marks.goals.filter((o) => same(o, A)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
-  if (aims[0]) route(g, me, [X(aims[0].x), Z(aims[0].z)], u * (big ? 0.85 : 1), t);
+  const me = [X(p.x), Z(p.z)], aims = marks.goals.filter((o) => same(o, A) && (big || !o.side || !edge(o.x, o.z, 14 * u)[2])).sort((a, b) => !!a.side - !!b.side || Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+  if (aims[0] && !aims[0].side) route(g, me, [X(aims[0].x), Z(aims[0].z)], u * (big ? 0.85 : 1), t);
   if (marks.mate && same(marks.mate, A)) {                            // ともだち: だいだいの丸。小さい地図では、見えない時は ふちに出す
     const [x, z, off] = edge(marks.mate.x, marks.mate.z, 14 * u); for (const [r, col] of [[12, INK], [9.6, '#fff'], [7.4, '#ff7a1e']]) { g.fillStyle = col; g.beginPath(); g.arc(x, z, r * u, 0, 7); g.fill(); } g.fillStyle = '#fff'; g.beginPath(); g.arc(x, z - 1.8 * u, 2.3 * u, 0, 7); g.arc(x, z + 3.6 * u, 3.6 * u, Math.PI, 0); g.fill(); if (off && !big) { g.font = `900 ${11 * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineWidth = 4 * u; g.strokeStyle = INK; const q = `${Math.round(Math.hypot(marks.mate.x - p.x, marks.mate.z - p.z))}m`, y = z + (z > H / 2 ? -15 : 24) * u; g.strokeText(q, x, y); g.fillStyle = '#ffd9b0'; g.fillText(q, x, y); }
   }
   if (big) pin(g, ...me, u, t, marks.face);
-  aims.forEach((o, i) => { const [x, z, off] = big ? [X(o.x), Z(o.z), false] : edge(o.x, o.z, 36 * u); if (!off) for (const k of [(t * 0.7) % 1]) { g.globalAlpha = 1 - k; g.strokeStyle = '#ff3b30'; g.lineWidth = 3 * u; g.beginPath(); g.arc(x, z, (9 + 15 * k) * u, 0, 7); g.stroke(); g.globalAlpha = 1; } star(g, x, z, (big ? 11 : off ? 10 : 12) * u, t);
+  aims.forEach((o, i) => { const [x, z, off] = big ? [X(o.x), Z(o.z), false] : edge(o.x, o.z, 36 * u); if (!off) for (const k of [(t * 0.7) % 1]) { g.globalAlpha = 1 - k; g.strokeStyle = o.side ? '#19b8c9' : '#ff3b30'; g.lineWidth = 3 * u; g.beginPath(); g.arc(x, z, (9 + 15 * k) * u, 0, 7); g.stroke(); g.globalAlpha = 1; } star(g, x, z, (o.side ? 0.8 : 1) * (big ? 11 : off ? 10 : 12) * u, t, o.side);
     if (!big && i === 0 && off) { g.font = `900 ${12 * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineWidth = 4 * u; g.strokeStyle = INK; const s = `${Math.round(Math.hypot(o.x - p.x, o.z - p.z))}m`, y = z + (z > H / 2 ? -17 : 26) * u; g.strokeText(s, x, y); g.fillStyle = '#fff'; g.fillText(s, x, y); } });
   if (!big) you(g, ...me, rot, yaw, u * 1.15);
   if (big) { legend(g, marks, A, W, H, u); compass(g, W - 28 * u, (HEAD + 40 + look.top) * u, 15 * u, u); }

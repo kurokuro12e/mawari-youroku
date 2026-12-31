@@ -496,3 +496,9 @@ body.opening .choices p{-webkit-text-stroke:6px var(--ink);paint-order:stroke fi
 #quiz>.left{display:block;flex:none;height:9px;margin-top:-3px;border-radius:6px;background:#1c1a40;overflow:hidden}#quiz>.left u{display:block;height:100%;background:#7cf0ff}
 .pad.seal.free{padding:8px;gap:6px}.pad.seal .field{position:relative;flex:1;align-self:stretch;min-height:0;overflow:hidden;border-radius:14px;touch-action:none}.pad.seal.free .pins i{width:22px;height:22px}
 .pad .hint{animation:rubh .5s infinite alternate ease-in-out}@keyframes rubh{from{transform:translateX(-12px)}to{transform:translateX(12px)}}.pad .rubs{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;opacity:.9}.pad .rubs.h{fill:#fff;stroke-width:3}
+
+/* 寄り道の物語 */
+.sidehead{margin:10px 2px 2px;font-weight:900;font-size:15px;color:#fff;text-shadow:0 2px 0 var(--ink,#231a3a)}
+.card.side{background:linear-gradient(120deg,#b9f0ee,var(--paper))}.card.side small{display:block;font-weight:900;color:#0c6f7c}.card.side b{font-size:18px}.card.side .why{font-size:14px;opacity:.85}.card.side.shut{opacity:.7}.card.side.end{background:linear-gradient(120deg,#ffe9a8,var(--paper))}
+.mem{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mem i{font-style:normal;font-weight:900;font-size:13px;padding:2px 10px;border-radius:99px;background:#d8d3e2;color:#6b6480}.mem i.on{background:#19b8c9;color:#fff}
+body.memory #view{filter:sepia(.32) saturate(1.12) brightness(1.04)}
