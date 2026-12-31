@@ -12,6 +12,7 @@ import { Arena, LIGHT, HIGH } from './arena.js';
 import { keySvg, rankSvg, Door } from './keys.js';
 import { lvOf } from './rules.js';
 import { sfx, music } from './audio.js';
+import { run as act, pick, HINTS, limitOf, WAZA_ACTS, SEAL_ACTS } from './acts.js';
 import { $ } from './ui.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -311,24 +312,14 @@ export class BattleView {
     }), false);
   }
 
-  // 必殺技の短い遊び。time=ねらって止める / mash=連打
+  // 必殺技の短い遊び。操作は毎回かわる（acts.js）
   async quiz(a) {
     const b = this.b; if (!b.begin(a.i)) return; this.caster = a.i; const cut = new Promise((r) => { this.stop = r; });   // cut=打つ前に中断
-    const q = $('quiz'), w = a.u.waza, box = el('button', 'pad ' + w.game); q.hidden = false; sfx('ready');
-    const im = el('img'); im.src = this.faces[faceKey(a.id, a.form)]; im.alt = ''; const top = el('div', 'qhead'); top.append(im, el('b', '', w.name), el('span', '', w.game === 'mash' ? '光るまで連打！' : '輪が重なった時に押せ！'));
-    q.replaceChildren(top, box); let score = 0;
-    if (w.game === 'mash') {
-      const bar = el('i', 'fill'), t = el('em', '', '連打！'); box.append(bar, t); let n = 0; const need = 14;
-      await Promise.race([cut, new Promise((r) => { const t0 = this.b.time, w0 = performance.now(), T = setInterval(() => { if (!this.b || this.b.time - t0 > 3.2 || performance.now() - w0 > 12000) { clearInterval(T); r(); } }, 60);   /* 重い端末でも損をしないよう、戦闘の時間で数える */ box.onpointerdown = (e) => { e.preventDefault(); n++; sfx('tick', n); bar.style.height = Math.min(100, n / need * 100) + '%'; if (n >= need) { clearInterval(T); r(); } }; })]); score = Math.min(1, n / need);
-    } else {
-      const goal = el('i', 'goal'), mv = el('i', 'mv'); box.append(goal, mv); const t0 = performance.now(), T = 1150; let live = true;
-      await Promise.race([cut, new Promise((r) => {
-        const val = () => { const k = ((performance.now() - t0) % T) / T; return 1.9 - 1.5 * k; };
-        const f = () => { if (!live) return; mv.style.transform = `scale(${val()})`; if (performance.now() - t0 > 5200) return r(); requestAnimationFrame(f); }; f();
-        box.onpointerdown = (e) => { e.preventDefault(); score = Math.max(0, 1 - Math.max(0, Math.abs(val() - 1) - 0.07) * 2.2); r(); };
-      })]); live = false;
-    }
-    box.onpointerdown = null; const fail = () => this.b !== b || !b.casting(a.i);
+    const q = $('quiz'), w = a.u.waza, kind = this.lastW = this.force?.waza || pick(WAZA_ACTS, this.lastW), box = el('button', 'pad ' + kind); q.hidden = false; sfx('ready');
+    const im = el('img'); im.src = this.faces[faceKey(a.id, a.form)]; im.alt = ''; const top = el('div', 'qhead'); top.append(im, el('b', '', w.name), el('span', '', HINTS.waza[kind]));
+    const left = el('i', 'left'); left.append(el('u')); q.replaceChildren(top, box); if (!['time'].includes(kind)) q.append(left); let score = 0, halt; const t0 = b.time;
+    await Promise.race([cut, new Promise((r) => { halt = act(kind, box, { clock: () => { const t = this.b === b ? b.time : 1e9; left.firstChild.style.width = Math.max(0, 1 - (t - t0) / limitOf(kind)) * 100 + '%'; return t; }, art: `<img src="${im.src}" alt="">`, sfx, done: (s) => { score = s; r(); } }); })]); halt(); left.remove();
+    const fail = () => this.b !== b || !b.casting(a.i);
     if (!fail()) {
       this.cutin(a, w.name); this.aimAt(a.i); this.body(a.i).waza(); const hit = new Promise((r) => { this.bang = r; });   // 動きは、出来を見せている間に始まり、決まる瞬間に効き目が出る
       box.classList.add('end'); box.append(el('strong', '', score > 0.92 ? 'さいこう！' : score > 0.6 ? 'いいぞ！' : 'もうすこし')); await Promise.race([cut, wait(420)]); q.hidden = true; await Promise.race([cut, hit]); this.bang = null;
@@ -339,6 +330,7 @@ export class BattleView {
 
   // かいふう。その子の約束の鍵を、指でぐるりと回す。右・左・右と3つの錠をはずすと、ふういんがとける。その間も戦いは進む
   unseal(a) {
+    const kind = this.lastS = this.force?.seal || pick(SEAL_ACTS, this.lastS); if (kind !== 'turn') return this.unsealBy(a, kind);
     const b = this.b, q = $('quiz'), top = el('div', 'qhead seal'), im = el('img'), pad = el('div', 'pad seal'), dial = el('div', 'dial'), key = el('div', 'kk'), pins = el('div', 'pins'), say = el('em'), x = el('button', '', 'やめる');
     im.src = this.faces[faceKey(a.id, a.form)]; im.alt = ''; top.append(im, el('b', '', 'かいふう'), el('span', '', `${a.u.name}の鍵を回せ！`), x); key.innerHTML = keySvg(a.id);
     dial.innerHTML = '<svg class="way" viewBox="0 0 200 200" aria-hidden="true"><path d="M100 14A86 86 0 0 1 186 100"/><path class="h" d="M170 92h32l-16 24z"/><path d="M100 186A86 86 0 0 1 14 100"/><path class="h" d="M30 108H-2l16-24z"/></svg>'; dial.append(key); pins.append(el('i'), el('i'), el('i')); pad.append(pins, dial, say); q.replaceChildren(top, pad); q.hidden = false; sfx('ready');
@@ -356,7 +348,15 @@ export class BattleView {
     };
     face(); draw();
   }
-  shut() { this.lock = null; $('quiz').hidden = true; }
+  // 鍵を回すほかの、かいふう。なぞる・こする・押す・はがす。3つの錠は、進むごとに はずれる
+  unsealBy(a, kind) {
+    const b = this.b, q = $('quiz'), top = el('div', 'qhead seal'), im = el('img'), box = el('div', 'pad seal free ' + kind), pins = el('div', 'pins'), pad = el('div', 'field'), x = el('button', '', 'やめる'), L = this.lock = { b, a, n: 0, p: 0 };
+    im.src = this.faces[faceKey(a.id, a.form)]; im.alt = ''; top.append(im, el('b', '', `かいふう（${a.u.name}）`), el('span', '', HINTS.seal[kind]), x); pins.append(el('i'), el('i'), el('i')); box.append(pins, pad); q.replaceChildren(top, box); q.hidden = false; sfx('ready'); x.onclick = () => { sfx('back'); this.shut(); };
+    L.halt = act(kind, pad, { seal: true, art: keySvg(a.id), clock: () => b.time, sfx, step: (p) => { L.p = p; const n = Math.min(3, Math.floor(p * 3 + 0.001)); if (n > L.n) { L.n = n; navigator.vibrate?.(16); } [...pins.children].forEach((e, i) => cls(e, 'on', i < L.n)); }, done: () => {
+      if (this.lock !== L || !b.sealed(a.i)) return; [...pins.children].forEach((e) => cls(e, 'on', true)); box.classList.add('end'); box.append(el('strong', '', 'かいふう！')); sfx('door'); b.unseal(a.i); L.done = true; wait(420).then(() => { if (this.lock === L) this.shut(); });
+    } });
+  }
+  shut() { this.lock?.halt?.(); this.lock = null; $('quiz').hidden = true; }
   // 回している間に、前へ回された・たおれた・戦いが終わった
   lockTick() { const L = this.lock; if (L.done) return; if (L.b !== this.b || this.b.result) return this.shut(); if (!this.b.sealed(L.a.i)) { this.shut(); this.no(L.a.down ? `${L.a.u.name}がたおれて、かいふうできなかった` : `${L.a.u.name}が前へ出て、かいふうできなかった`); } }
 
