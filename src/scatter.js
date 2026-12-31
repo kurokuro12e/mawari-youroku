@@ -18,13 +18,13 @@ export class Scatter {
     const d = new THREE.Object3D();
     for (const o of items) { d.position.set(o.x, o.y, o.z); d.rotation.set(0, o.r || 0, 0); d.scale.setScalar(o.s || 1); d.updateMatrix(); o.m = d.matrix.toArray(); }
   }
-  // ax, az = 見ている向き
-  update(x, z, ax, az) {
+  // ax, az = 見ている向き。half = 画面のはしまでの角度（向きが少し変わるまで選びなおさないので、その分ゆとりを足してある）
+  update(x, z, ax, az, half = 1.1) {
     for (const l of this.lods) l.n = 0;
     const max = this.lods.at(-1).far;
     for (const o of this.items) {
       const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz);
-      if (d > max || (d > 12 && dx * ax + dz * az < d * 0.45)) continue;        // うしろは描かない
+      if (d > max || (d > 12 && dx * ax + dz * az < d * Math.cos(Math.min(1.1, half + 4.5 / d)))) continue;        // 画面の外は描かない。大きな木のはしや影が切れないよう、近いほど広く見る
       for (const l of this.lods) if (d < l.far) { if (l.n < l.cap) l.m.instanceMatrix.array.set(o.m, 16 * l.n++); break; }
     }
     for (const l of this.lods) { l.m.count = l.n; l.m.visible = l.n > 0; if (l.q) l.q.count = l.n; l.m.instanceMatrix.needsUpdate = true; }

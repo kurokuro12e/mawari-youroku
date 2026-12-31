@@ -1,6 +1,7 @@
 // めぐり島の見た目と当たり。地形そのものは land.js
 import * as THREE from 'three';
 import { seasoned } from './weather.js';
+import { groundDetail, plantDetail, skyDome } from './detail.js';
 import { toonMaterial, addOutline, seeThrough, throughWall, heroCut, litAtNight, nightUniforms } from './toon.js';
 
 import { onYoi } from './yoi.js';
@@ -50,6 +51,10 @@ export function flowers(g, r, X, Z, k, x, z, R, n) {
     g.fillStyle = '#f0a93c'; g.beginPath(); g.arc(px, pz, 2 * s, 0, 7); g.fill();
   }
 }
+// 花ばたけの しるし。草の色に青みを足しておくと、材質（detail.js）が そこに花を咲かせる
+function meadow(g, r, X, Z, k, x, z, R, n) {
+  for (let i = 0; i < 34; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * R * 0.85, s = R * (0.22 + r() * 0.2) * k, wx = x + Math.cos(a) * d, wz = z + Math.sin(a) * d * 0.8, px = X(wx), pz = Z(wz); if (coast(wx, wz) < 15 + s / k || ground(wx, wz) < 0.3) continue; const q = g.createRadialGradient(px, pz, 0, px, pz, s), t = Math.min(0.9, 0.42 + n / 700); q.addColorStop(0, `rgba(118,212,206,${t})`); q.addColorStop(1, 'rgba(118,212,206,0)'); g.fillStyle = q; g.fillRect(px - s, pz - s, s * 2, s * 2); }
+}
 function paintGround() {
   const k = 9, c = document.createElement('canvas'); c.width = G.w * k; c.height = G.h * k;
   const g = c.getContext('2d'), r = rng(11), X = (x) => (x - G.x0) * k, Z = (z) => (z - G.z0) * k;
@@ -61,7 +66,7 @@ function paintGround() {
   g.drawImage(survey(0.8, (x, z, h) => { const w = woods(x, z); return w > 0.02 ? [44, 150, 74, w * 120] : h > 4 ? [226, 236, 120, Math.min(95, (h - 4) * 13)] : [0, 0, 0, 0]; }), 0, 0, c.width, c.height);
   g.drawImage(survey(0.5, (x, z, h) => { if (inTown(x, z, 3)) return [0, 0, 0, 0]; const e = coast(x, z), beach = e < 14 ? 0.32 : 0.06, t = sm(beach, beach - 0.22, h); return [...(h < WATER ? mix([224, 205, 142], [120, 170, 176], sm(0, 1.2, WATER - h)) : [240, 221, 164]), t * 255]; }), 0, 0, c.width, c.height);
   roads(g, r, X, Z, k, curves);
-  for (const f of [[23, -40, 9, 420], [-13, -40, 6, 120], [12, -57, 6, 110], [-9, -78, 7, 120], [10, -25, 5, 70], [16, -72, 6, 90], [70, -40, 9, 260], [80, -80, 9, 220], [-44, -18, 9, 260], [-30, 24, 8, 180], [38, 18, 8, 160], [30, -108, 10, 260], [-10, -118, 9, 200], [-88, -8, 7, 120], [4, 34, 9, 200], [-52, -128, 9, 220]]) flowers(g, r, X, Z, k, ...f);
+  for (const f of [[23, -40, 9, 420], [-13, -40, 6, 120], [12, -57, 6, 110], [-9, -78, 7, 120], [10, -25, 5, 70], [16, -72, 6, 90], [70, -40, 9, 260], [80, -80, 9, 220], [-44, -18, 9, 260], [-30, 24, 8, 180], [38, 18, 8, 160], [30, -108, 10, 260], [-10, -118, 9, 200], [-88, -8, 7, 120], [4, 34, 9, 200], [-52, -128, 9, 220]]) meadow(g, r, X, Z, k, ...f);
   return c;
 }
 // 里の土と石だたみは近くで見るので、別の細かい絵を重ねる
@@ -91,12 +96,6 @@ function paintTown() {
   flowers(g, r, X, Z, k, -14, 13, 4, 30); flowers(g, r, X, Z, k, 14, 4, 3, 24);
   return c;
 }
-// 草のすじ。灰色=そのまま、明るい・暗いで地面の色を変える
-function paintBlades() {
-  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), r = rng(3); g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512); g.lineCap = 'round';
-  for (let i = 0; i < 95; i++) { const x = r() * 512, y = r() * 512; g.strokeStyle = r() < 0.55 ? '#6c6c6c' : '#989898'; g.lineWidth = 4; for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) for (const k of [-1, 0, 1]) { g.beginPath(); g.moveTo(x + ox + k * 5, y + oy); g.lineTo(x + ox + k * 10, y + oy - 13 - (k ? 0 : 5)); g.stroke(); } }
-  return c;
-}
 // 地図の絵。描き方は mapart.js、ここでは島の中身だけを渡す
 export const paintMap = () => paintIsland({
   G, coast, ground, water: WATER, stream: streamDist, curves, tint: (x, z) => { const w = woods(x, z); return mix([164, 222, 104], [96, 184, 88], sm(0.1, 0.6, w)); },
@@ -122,7 +121,7 @@ export class World {
     this.scene = scene; this.a = assets; this.t = 0;
     this.boxes = [];                                           // 四角い障害物 {x,z,w,d,h}
     this.zones = []; this.rounds = [];                                          // 丸い障害物 {x,z,r}
-    this.mat = seasoned(litAtNight(toonMaterial({ vertexColors: true })), 'lit'); this.hills = []; this.leaf = seeThrough(seasoned(toonMaterial({ vertexColors: true, gloss: 0.22 }), 'leaf0')); this.sets = []; this.at = null;
+    this.mat = seasoned(plantDetail(litAtNight(toonMaterial({ vertexColors: true })), 0.55, false), 'lit'); this.hills = []; this.leaf = seeThrough(seasoned(plantDetail(toonMaterial({ vertexColors: true, gloss: 0.22 })), 'leaf0')); this.sets = []; this.at = null;
     const t0 = performance.now(); this.map = paintMap(); this.mapMs = performance.now() - t0;
     this.ground();
     this.town();
@@ -130,13 +129,13 @@ export class World {
   }
 
   ground() {
-    const { NX, NZ } = GRID, ch = 28, blades = new THREE.CanvasTexture(paintBlades()); blades.wrapS = blades.wrapT = THREE.RepeatWrapping; blades.anisotropy = 4;
+    const { NX, NZ } = GRID, ch = 28;
     const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-    const mat = this.grassy(tex(paintGround()), G, blades);
-    this.blades = blades; this.tex = tex;
+    const mat = this.grassy(tex(paintGround()), G);
+    this.tex = tex;
     const patch = this.relief(G, GRID);
     for (let j = 0; j < NZ - 1; j += ch) for (let i = 0; i < NX - 1; i += ch) patch(i, Math.min(NX - 1, i + ch), j, Math.min(NZ - 1, j + ch), mat, (x, z) => [(x - G.x0) / G.w, 1 - (z - G.z0) / G.h]);
-    const C = (x, o) => Math.round((x - o) / G.c), tm = seasoned(toonMaterial({ map: tex(paintTown()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'town');
+    const C = (x, o) => Math.round((x - o) / G.c), tm = seasoned(groundDetail(toonMaterial({ map: tex(paintTown()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), 'town');
     patch(C(T0.x0, G.x0), C(T0.x0 + T0.w, G.x0), C(T0.z0, G.z0), C(T0.z0 + T0.h, G.z0), tm, (x, z) => [(x - T0.x0) / T0.w, 1 - (z - T0.z0) / T0.h], 0.012);
     this.sea(G, GRID, [-420, 420, -486, 420]);
     // 主人公が水に入ると広がる輪
@@ -148,16 +147,8 @@ export class World {
     }
   }
 
-  // 草のところだけ、草のすじを重ねる地面の材質
-  grassy(map, G, blades) {
-    const mat = toonMaterial({ map });
-    mat.onBeforeCompile = (s) => {
-      s.uniforms.uBlade = { value: blades };
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uBlade;').replace('#include <map_fragment>', `#include <map_fragment>
-        { float gr = smoothstep(1.12, 1.35, diffuseColor.g / max(diffuseColor.r, 0.01)); diffuseColor.rgb *= mix(vec3(1.0), texture2D(uBlade, vMapUv * vec2(${(G.w / 6.5).toFixed(3)}, ${(G.h / 6.5).toFixed(3)})).rgb * 2.0, gr); }`);
-    };
-    return seasoned(mat, `ground-${G.w}`);
-  }
+  // 近くで見た草・土・岩を重ねる地面の材質
+  grassy(map, G) { return seasoned(groundDetail(toonMaterial({ map }), G.x0 < 500), `ground-${G.w}`); }
   // 起伏のある地面を、ます目の一部ぶん作る
   relief(G, { NX, H, NZ }) {
     const normal = (i, j) => { const a = Math.max(0, i - 1), b = Math.min(NX - 1, i + 1), c = Math.max(0, j - 1), d = Math.min(NZ - 1, j + 1), x = (H[j * NX + a] - H[j * NX + b]) / ((b - a) * G.c), z = (H[c * NX + i] - H[d * NX + i]) / ((d - c) * G.c), l = Math.hypot(x, 1, z); return [x / l, 1 / l, z / l]; };
@@ -179,9 +170,10 @@ export class World {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aD; varying float vD; varying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvD = aD; vP = position.xz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vD; varying vec2 vP; uniform float uT; uniform sampler2D uW; uniform vec3 uTint;').replace('#include <map_fragment>', `
         float st = texture2D(uW, vP / vec2(11.0, 8.0) + vec2(uT * 0.05, 0.0)).r * 0.5 + texture2D(uW, vP / vec2(17.0, 13.0) + vec2(-uT * 0.03, 0.37)).r * 0.4;
-        vec3 wc = mix(vec3(0.22, 0.66, 0.84), vec3(0.03, 0.25, 0.62), smoothstep(0.15, 2.4, vD)) + st * 0.28;
+        vec3 wc = mix(vec3(0.08, 0.58, 0.82), vec3(0.03, 0.25, 0.62), smoothstep(0.15, 2.4, vD)) + st * 0.20;
+        float vy = normalize(cameraPosition - vec3(vP.x, 0.0, vP.y)).y, fr = pow(1.0 - vy, 3.0); wc = mix(wc, vec3(0.34, 0.70, 0.95), fr * 0.30); wc += vec3(1.0, 0.98, 0.88) * smoothstep(0.62, 0.74, st) * (0.16 + 0.3 * fr);
         float fm = 1.0 - smoothstep(0.045, 0.075, vD + 0.028 * sin(uT * 1.6 + (vP.x + vP.y) * 0.8));
-        diffuseColor = vec4(mix(wc, vec3(0.93, 0.99, 1.0), fm), mix(0.62, 0.97, smoothstep(0.1, 1.6, vD)) + fm * 0.3); diffuseColor.rgb *= uTint;`);
+        diffuseColor = vec4(mix(wc, vec3(0.93, 0.99, 1.0), fm), mix(0.66, 0.97, smoothstep(0.1, 1.6, vD)) + fm * 0.3); { float tl = dot(uTint, vec3(0.3, 0.6, 0.1)), dy = smoothstep(0.05, 0.4, uTint.r - uTint.b); diffuseColor.rgb = diffuseColor.rgb * mix(uTint, vec3(tl * 0.80, tl * 0.92, tl * 1.12), dy * 0.75) + vec3(1.0, 0.46, 0.20) * dy * (smoothstep(0.30, 0.72, st) * 0.34 + fr * 0.30); }`);
     };
     const v = [], a = [], ix = [], id = new Map(), at = (i, j) => { const k = j * NX + i; if (!id.has(k)) { id.set(k, a.length); v.push(G.x0 + i * G.c, WATER, G.z0 + j * G.c); a.push(WATER - H[k]); } return id.get(k); };
     for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) { const k = j * NX + i; if (Math.min(H[k], H[k + 1], H[k + NX], H[k + NX + 1]) < WATER) { const p = at(i, j), q = at(i + 1, j), s = at(i, j + 1), t = at(i + 1, j + 1); ix.push(p, s, q, q, s, t); } }
@@ -362,6 +354,7 @@ export class World {
   // 時刻の色を、遠くの島・水・窓の灯り・星と月へ。eye はカメラ
   air(o, eye) {
     const c = (this.tint ??= new THREE.Color()).set(o.tint); this.water.uTint.value.copy(c); nightUniforms.uNight.value = o.n; for (const [m, base] of this.hills) m.color.copy(base).multiply(c);
+    if (!this.dome) { this.dome = skyDome(); this.scene.add(this.dome); } this.dome.visible = !indoors(eye.x) && !o.plain; this.dome.position.set(eye.x, 0, eye.z); { const u = this.dome.u; u.uSky.value.set(o.sky); u.uFog.value.set(o.fog); u.uTint.value.copy(c); u.uT.value = this.t; u.uK.value = 0.95 - o.n * 0.45; }
     if (!this.stars) {
       const v = [], q = rng(12); for (let i = 0; i < 420; i++) { const a = q() * 6.283, y = 0.03 + q() * 0.95, r = Math.sqrt(1 - y * y); v.push(Math.sin(a) * r * 380, y * 380, Math.cos(a) * r * 380); }
       const dot = (f, z) => { const k = document.createElement('canvas'); k.width = k.height = z; f(k.getContext('2d'), z / 2); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; return t; };
@@ -411,7 +404,7 @@ export class World {
     this.t += dt;
     // 少し動くか、向きが変わった時だけ、描く木や草を選びなおす
     const dx = look.x - cam.x, dz = look.z - cam.z, l = Math.hypot(dx, dz) || 1, a = Math.atan2(dx, dz), o = this.at;
-    if (!o || Math.hypot(cam.x - o.x, cam.z - o.z) > 2.5 || Math.abs(Math.atan2(Math.sin(a - o.a), Math.cos(a - o.a))) > 0.12) { this.at = { x: cam.x, z: cam.z, a }; for (const s of this.sets) s.update(cam.x, cam.z, dx / l, dz / l); }
+    if (!o || Math.hypot(cam.x - o.x, cam.z - o.z) > 2.5 || Math.abs(Math.atan2(Math.sin(a - o.a), Math.cos(a - o.a))) > 0.12) { this.at = { x: cam.x, z: cam.z, a }; const e = this.eye, w = e ? Math.atan(Math.tan(e.fov * Math.PI / 360) * Math.hypot(1, e.aspect)) + 0.14 : 1.1; for (const s of this.sets) s.update(cam.x, cam.z, dx / l, dz / l, Math.min(1.1, w)); }
     heroCut.uCut.value = hero ? Math.hypot(cam.x - hero.x, cam.y - heightAt(hero.x, hero.z) - 1, cam.z - hero.z) - 0.7 : 0;
     // 門の真下を通るときは、門を透かして主人公を見せる
     if (hero) {

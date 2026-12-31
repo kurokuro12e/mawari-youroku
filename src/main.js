@@ -144,7 +144,7 @@ async function boot() {
   const parts = {};
   w?.scene.traverse((o) => { if (o.isMesh) parts[o.name] = o.geometry; });
   await document.fonts?.ready;
-  world = new World(scene, parts);
+  world = new World(scene, parts); world.eye = cam;
   const clips = h?.animations || [];
   cast.boy = new Person(h, clips, 0x2f9a90); cast.girl = new Person(h2, h2?.animations || clips, 0xe8455c); cast.girl.play('idle'); cast.girl.obj.visible = false; hero = cast.boy;
   hero.p = { x: 0, z: 0 }; hero.rot = Math.PI; hero.speed = 0;
@@ -162,8 +162,9 @@ async function boot() {
   if (failed.length) ui.toast(`一部の絵を読み込めませんでした（${failed.join('・')}）。かんたんな形で表示しています`, true);
   loading.close();
   place(R.START); title();
-  let last = performance.now();
-  renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); if (document.body.classList.contains('flat') || $('play').classList.contains('big')) return;   // 大きい地図は全画面なので、うしろの景色は描かない
+  let last = performance.now(), half = false;
+  renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000), jump = snap; last = t; tick(dt); renderer.shadowMap.autoUpdate = mode !== 'walk'; if (mode === 'walk') renderer.shadowMap.needsUpdate = jump || !(half = !half);      // 歩いている間の影は、1枚おきに作りなおす（その分を、地面の細かさに使う）
+    if (document.body.classList.contains('flat') || $('play').classList.contains('big')) return;   // 大きい地図は全画面なので、うしろの景色は描かない
      covered() ? 0 : won ? renderer.render(won.scene, won.cam) : mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
   Object.assign(window, { game: { refresh, get hero() { return hero; }, get deep() { return world.deep; }, openDeep, yoi: Y, book: () => Y.book(s), foxComes, cam: camState, weather, giants, npcs, homes: H, get pals() { return pals; }, assist, get coop() { return coop; }, get link() { return link; }, get mate() { return mate; }, spot: (x, z) => spotOf($('map'), x, z), day: D, tower: W, climb, openTower, touch, omens, omen: O, sign(k) { signT = 1e9; const q = O.sign(s, O.lords.indexOf(k), onIsle(hero.p.x)); omens.fire(q.kind, hero.p, camState.yaw); ui.toast(q.text, 'omen'); }, quiet() { signT = 1e9; }, get signs() { return signs; }, hurry() { signT = 0; }, marks: MARKS, legends: LEGENDS, units: UNITS, spots: SPOTS, stateOf: (id) => stateOf(s, id), get seek() { return seek; }, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, music, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, get hero() { return hero; }, get rival() { return rival; }, story: St, side: Side, world, npcs, camState, renderer, openIsle, sail, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, cast.boy, cast.girl); }, ready: true } });
 }

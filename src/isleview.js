@@ -40,7 +40,7 @@ function dye(geo, a, b) {
 }
 export class Isle {
   constructor(world) {
-    this.w = world; this.map = paintMap(); this.t = 0; const grid = isleGrid(), { NX, NZ } = grid, a = world.a, mat = world.grassy(world.tex(paint()), IG, world.blades), patch = world.relief(IG, grid);
+    this.w = world; this.map = paintMap(); this.t = 0; const grid = isleGrid(), { NX, NZ } = grid, a = world.a, mat = world.grassy(world.tex(paint()), IG), patch = world.relief(IG, grid);
     for (let j = 0; j < NZ - 1; j += 28) for (let i = 0; i < NX - 1; i += 28) patch(i, Math.min(NX - 1, i + 28), j, Math.min(NZ - 1, j + 28), mat, (x, z) => [(x - IG.x0) / IG.w, 1 - (z - IG.z0) / IG.h]);
     world.sea(IG, grid, [OX - 420, OX + 420, -420, 420]); world.dock(ISLE_PIER);
     const hill = new THREE.SphereGeometry(1, 24, 12, 0, 6.3, 0, 1.6);
