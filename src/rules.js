@@ -1,5 +1,6 @@
 // 画面に関係しない決まりごと（お金・道具・クエスト）。すべて { ok, msg } を返す
 import { GRADES } from './honki.js';
+import { opens, trusts, wakes } from './story.js';
 import { grown, ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS, LEGENDS, RANKS } from './data.js';
 
 export const START = { x: 0, z: 9.5, rot: Math.PI };
@@ -171,12 +172,12 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {},
   if (grade === 'honki' && !help) for (const id of foes) { s.honki ??= {}; s.honki[id] = (s.honki[id] || 0) + 1; }
   const all = Math.max(1e-6, ...allies.map((a) => a.out || 0)), share = Object.fromEntries(allies.filter((a) => !a.empty).map((a) => [a.id, all > 1e-3 ? 0.9 + 0.35 * (a.out || 0) / all : 1]));
   const up = gainExp(s, exp, share), friend = help ? null : befriend(s, foes, rnd, love, lv, q.heart);      // help: 自分の物語では まだ会えない相手の、てつだい
-  return { ok: true, gold, exp, drops, friend, awake: waiting(s).find((id) => LEGENDS.find((l) => l.id === id).need.includes(friend)) || null, up };
+  return { ok: true, gold, exp, drops, friend, up };
 }
 // 組がそろって遺跡がめざめ、まだ仲間になっていない大将たち。遺跡で戦って勝つまで仲間にならない。セーブには持たず、鍵の数から決める
-export const waiting = (s) => LEGENDS.filter((l) => !(l.id in s.party.hp) && legendGot(s, l) === l.need.length).map((l) => l.id);
-// 組がそろった大将。仲間になったあとも、遺跡で何度でも戦える
-export const risen = (s) => LEGENDS.filter((l) => legendGot(s, l) === l.need.length).map((l) => l.id);
+export const waiting = (s) => LEGENDS.filter((l) => !(l.id in s.party.hp) && wakes(s, l.id)).map((l) => l.id);
+// めざめた大将。仲間になったあとも、遺跡で何度でも戦える
+export const risen = (s) => LEGENDS.filter((l) => wakes(s, l.id)).map((l) => l.id);
 export const legendGot = (s, l = LEGENDS[0]) => l.need.filter((id) => id in s.party.hp).length;
 
 // 前にも戦ったことのある、名所の主・大将・ヌシか。再戦では強さを選べる
@@ -201,7 +202,9 @@ function befriend(s, foes, rnd, love, lv, heart = 1) {
   for (const k of new Set([...foes].sort((a, b) => (love[b] || 0) - (love[a] || 0)))) {
     const f = FOES[k], id = f.of || k;                           // 進化した姿の野の妖は、その姿のまま仲間になる   // 食べものをもらった妖から先に
     if (!UNITS[id]?.friend || id in s.party.hp) continue;
+    if (f.guard && !f.lord && !opens(s, id)) continue;                         // 名所の主は、その章に入ってから鍵をかわす
     const met = s.party.met[id] = (s.party.met[id] || 0) + 1;
+    if (f.lord && !trusts(s, id)) continue;                                    // レジェンドは、物語で力をしめし、隊が育ってから
     if (rnd() < chance(k, met, love[k], lv) * (met >= SURE ? 1 : heart)) { join(s, id, FOES[id].lord ? 1 : FOES[id].guard ? FOES[id].lv : lv || undefined); if (f.form) s.party.form[id] = f.form; return id; }   // レジェンドはレベル1から
   }
   return null;

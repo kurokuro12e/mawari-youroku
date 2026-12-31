@@ -203,6 +203,10 @@ export const FOES = {
   dongurin: { name: 'ドングリン', rank: 'C', hp: 235, atk: 10, def: 2, spd: 0.8, exp: 9, gold: 15, drop: ['dango', 0.35], big: ['fog', 'lock'], curse: 0.15 },
   kozenigani: { name: 'コゼニガニ', rank: 'C', hp: 250, atk: 12, def: 4, spd: 0.72, exp: 9, gold: 40, drop: ['kizu', 0.3], big: ['slam', 'lock'], curse: 0 },
   kagitcho: { name: 'カギッチョ', rank: 'B', hp: 260, atk: 12, def: 3, spd: 0.95, exp: 14, gold: 30, drop: ['kizu', 0.5], big: ['lock', 'fog'], curse: 0.25 },
+  // ライバルだけが連れている進化形。野には出ない
+  kazekomori2: { of: 'kazekomori', form: 1, name: 'オオダコバット', rank: 'A', hp: 250, atk: 12, def: 2, spd: 1.12, exp: 12, gold: 0, drop: ['kizu', 0], big: ['lock', 'fog', 'lock'], curse: 0.15 },
+  kakiguma2: { of: 'kakiguma', form: 1, name: 'コオリヤマ', rank: 'S', hp: 320, atk: 13, def: 4, spd: 0.7, exp: 14, gold: 0, drop: ['kizu', 0], big: ['slam', 'fog', 'slam'], curse: 0 },
+  denchi2: { of: 'denchi', form: 1, name: 'ボルトデンデン', rank: 'S', hp: 300, atk: 13, def: 3, spd: 0.9, exp: 14, gold: 0, drop: ['kizu', 0], big: ['lock', 'slam', 'lock'], curse: 0.1 },
   kazenushi: { name: '大風のヌシ', rank: 'A', boss: true, lv: 10, hp: 3000, parts: true, atk: 13, def: 4, spd: 0.85, exp: 60, gold: 60, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15 },
 };
 // 予告つきの大技。避け方がそれぞれ違う

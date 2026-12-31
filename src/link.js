@@ -8,7 +8,7 @@ const WHY = { 'peer-unavailable': '部屋が見つかりません。コードと
 
 export class Link {
   // on: { state(st, why), knock(name), message(m) }。st: open=部屋で待っている on=つながった wait=つなぎ直し中 off=おわり
-  constructor(on, name) { this.on = on; this.name = name; this.state = 'new'; this.host = false; this.code = ''; this.conn = null; this.key = newCode() + newCode(); this.mate = null; this.at = 0; this.lostAt = 0; this.tries = 0; }
+  constructor(on, name, look = 'boy') { this.on = on; this.name = name; this.look = look; this.state = 'new'; this.host = false; this.code = ''; this.conn = null; this.key = newCode() + newCode(); this.mate = null; this.at = 0; this.lostAt = 0; this.tries = 0; }
   set(st, why) { if (this.state === st || this.state === 'off') return; this.state = st; if (st === 'wait') this.lostAt = Date.now(); this.on.state(st, why); }
   async peer(id) {
     const { Peer } = await import('peerjs'), o = globalThis.__peer || {}, p = id ? new Peer(id, o) : new Peer(o);     // __peer は確認用（手元の中継所）
@@ -26,21 +26,21 @@ export class Link {
     this.pc.on('error', (e) => { if (this.state === 'new') this.end(WHY[e.type] || 'つながりませんでした。もう一度ためしてください'); }); this.beat();
     setTimeout(() => this.state === 'new' && !this.heard && this.end('つながりませんでした。Wi-Fiと携帯の電波を切りかえて、もう一度ためしてください'), 30000);
   }
-  call() { if (this.pc.destroyed || this.pc.disconnected) return; const c = this.pc.connect(ID(this.code), { reliable: true, serialization: 'json' }); if (!c) return; this.trying = c; c.on('open', () => { if (this.trying !== c || this.state === 'off') return c.close(); this.use(c); c.send({ k: 'hi', v: PROTO, name: this.name, key: this.key }); }); }
+  call() { if (this.pc.destroyed || this.pc.disconnected) return; const c = this.pc.connect(ID(this.code), { reliable: true, serialization: 'json' }); if (!c) return; this.trying = c; c.on('open', () => { if (this.trying !== c || this.state === 'off') return c.close(); this.use(c); c.send({ k: 'hi', v: PROTO, name: this.name, look: this.look, key: this.key }); }); }
   // 部屋の主: だれかが来た。はじめての相手は、主がうなずくまで入れない
   meet(c) {
     let known = false; c.on('data', (m) => {
       if (known || m?.k !== 'hi') return; known = true; const no = (why) => { c.send({ k: 'no', why }); setTimeout(() => c.close(), 600); };
       if (m.v !== PROTO) return no('ゲームの版がちがいます。ふたりとも、新しい版を開いてください');
-      const key = String(m.key).slice(0, 20); if (this.mate) { if (this.mate.key !== key) return no('この部屋には、もう ふたりいます'); this.use(c); c.send({ k: 'ok', name: this.name }); this.at = Date.now(); this.set('on'); return; }
-      if (this.guest?.c.open && this.guest.key !== key) return no('いま、べつの人が はいろうとしています'); this.guest = { c, key, name: tidyName(m.name) }; this.on.knock(this.guest.name);
+      const key = String(m.key).slice(0, 20); if (this.mate) { if (this.mate.key !== key) return no('この部屋には、もう ふたりいます'); this.use(c); c.send({ k: 'ok', name: this.name, look: this.look }); this.at = Date.now(); this.set('on'); return; }
+      if (this.guest?.c.open && this.guest.key !== key) return no('いま、べつの人が はいろうとしています'); this.guest = { c, key, name: tidyName(m.name), look: m.look === 'girl' ? 'girl' : 'boy' }; this.on.knock(this.guest.name);
     });
   }
-  answer(yes) { const g = this.guest; this.guest = null; if (!g?.c.open) return false; if (!yes) { g.c.send({ k: 'no', why: 'いまは、いっしょに遊べないようです' }); setTimeout(() => g.c.close(), 600); return false; } this.mate = { name: g.name, key: g.key }; this.use(g.c); g.c.send({ k: 'ok', name: this.name }); this.at = Date.now(); this.set('on'); return true; }
+  answer(yes) { const g = this.guest; this.guest = null; if (!g?.c.open) return false; if (!yes) { g.c.send({ k: 'no', why: 'いまは、いっしょに遊べないようです' }); setTimeout(() => g.c.close(), 600); return false; } this.mate = { name: g.name, look: g.look, key: g.key }; this.use(g.c); g.c.send({ k: 'ok', name: this.name, look: this.look }); this.at = Date.now(); this.set('on'); return true; }
   use(c) {
     const old = this.conn; this.conn = c; if (old && old !== c) old.close(); this.at = Date.now();
     c.on('data', (m) => { if (this.conn !== c || !m || typeof m !== 'object') return; this.at = Date.now(); this.heard = true;
-      if (m.k === 'ok' && !this.host) { this.mate = { name: tidyName(m.name) }; this.set('on'); } else if (m.k === 'no' && !this.host) this.end(String(m.why).slice(0, 60)); else if (m.k === 'bye') this.end(`${this.mate?.name || '相手'}が、部屋を出ました`); else if (m.k !== 'hi' && m.k !== '.' && this.state === 'on') this.on.message(m); });
+      if (m.k === 'ok' && !this.host) { this.mate = { name: tidyName(m.name), look: m.look === 'girl' ? 'girl' : 'boy' }; this.set('on'); } else if (m.k === 'no' && !this.host) this.end(String(m.why).slice(0, 60)); else if (m.k === 'bye') this.end(`${this.mate?.name || '相手'}が、部屋を出ました`); else if (m.k !== 'hi' && m.k !== '.' && this.state === 'on') this.on.message(m); });
     c.on('close', () => this.conn === c && this.lost()); c.on('error', () => this.conn === c && this.lost());
   }
   lost() { const c = this.conn; this.conn = null; c?.close(); if (this.state === 'on') this.set('wait'); else if (!this.host && this.state === 'new') this.end('つながりませんでした。もう一度ためしてください'); }

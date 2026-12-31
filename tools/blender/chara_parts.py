@@ -289,7 +289,7 @@ def make_parts(c):
     kind = c["outfit"]
     P = hair(c["hair"], c["hair_col"], c.get("fine", False))
     m1, m2, m3 = c["cols"]                              # 主な布・差し色・ズボン
-    if callable(kind):                                   # ライバルの案（chara_rival.py）
+    if callable(kind):                                   # 女の子（chara_girl.py）
         P += kind(c)
     elif kind == "hero":
         P += hero_wear(c)

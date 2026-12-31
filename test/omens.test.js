@@ -27,6 +27,6 @@ test('夢は、気づいた大将だけ。同じ夢は二度見ない', () => {
   const s = start(); assert.equal(O.dream(s), null); O.rumor(s, 'elder'); assert.equal(O.dream(s).id, 'tenshou'); assert.equal(O.dream(s), null); join(s, 'shamo', 1); assert.equal(O.dream(s).id, 'houou');
 });
 test('地図の？は、気づくと遺跡と組の子の所に出て、仲間になると消える', () => {
-  const s = start(), big = () => O.doubts(s, SPAWNS).filter((o) => o.big).length, small = () => O.doubts(s, SPAWNS).filter((o) => !o.big).length; assert.equal(big(), 0); join(s, 'gouga', 1); assert.equal(big(), 1); assert.equal(small(), 2); join(s, 'suiryu', 1); join(s, 'rengesou', 1); assert.equal(big(), 0);
+  const s = start(), big = () => O.doubts(s, SPAWNS).filter((o) => o.big).length, small = () => O.doubts(s, SPAWNS).filter((o) => !o.big).length; assert.equal(big(), 0); join(s, 'gouga', 1); assert.equal(big(), 1); assert.equal(small(), 2); join(s, 'suiryu', 1); join(s, 'rengesou', 1); assert.equal(big(), 1, '物語が進むまでは、まだ ねむっている'); s.quest.nushi.step = 2; s.story = { last: 'c2-c', won: 3, lost: 0 }; assert.equal(big(), 0);
 });
 test('前からの記録にも、匂わせの場所ができる', () => { const s = newState(); s.omen = { told: 'x', found: ['sky1'] }; assert.deepEqual(O.fix(s), { told: [], dream: [], n: 0 }); });

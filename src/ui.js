@@ -1,4 +1,5 @@
 // 文字と操作盤。ゲームの状態は変えず、押されたことだけ main.js へ伝える
+import * as St from './story.js';
 import { GRADES, HABITS, HONKI } from './honki.js';
 import { active, finished, progress } from './requests.js';
 import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST, UNITS, KEYS, STARTERS } from './data.js';
@@ -23,12 +24,13 @@ let areaT;
 export function area(name) { const a = $('area'); a.textContent = name; a.className = 'on'; clearTimeout(areaT); areaT = setTimeout(() => (a.className = ''), 2600); }
 
 export function goalText(s) {
+  const tale = s.partner && St.goal(s); if (tale) return tale;
   const q = s.quest.orbs;
   if (q.step === 0) return '長老トウジに会う（紫の丸屋根）';
   if (q.step === 1 && q.got.length < 3) return `赤い玉をさがす ${q.got.length}／3`;
   if (q.step === 1) return '長老トウジのもとへもどる';
   const b = s.quest.nushi.step;
-  return b === 0 ? '長老トウジと話す' : b === 1 ? '六灯の塔をのぼり、大風のヌシをしずめる' : '第一章おしまい（つづきは制作中）';
+  return b === 0 ? '長老トウジと話す' : b === 1 ? '六灯の塔をのぼり、大風のヌシをしずめる' : 'つぎの道をさがす';
 }
 export function hud(s) {
   set('gold', String(s.gold));
@@ -120,7 +122,7 @@ function diaryPage(d, place) {
     if (id) { const u = unitOf(s, id), im = el('img'); im.src = art.faces[faceKey(id, formOf(s, id))]; im.alt = u.name; k.style.setProperty('--key', KEYS[id].color); k.append(im); k.insertAdjacentHTML('beforeend', rankSvg(u.rank)); k.append(el('small', '', `Lv${lvOf(s, id)}`)); }
     six.append(k);
   }
-  c.append(el('h2', '', s.name || 'なまえなし'), el('p', 'dkey', '記録した場所'), el('p', 'dval', `「${place(s.pos.x, s.pos.z)}」`), el('p', 'dkey', '手持ちの妖怪'), six, line('あそんだ時間', playTime(s.time)), line('日記をつけた日', day(d.at)));
+  c.append(el('h2', '', s.name || 'なまえなし'), el('p', 'dkey', '記録した場所'), el('p', 'dval', `「${place(s.pos.x, s.pos.z)}」`), el('p', 'dkey', '手持ちの妖怪'), six, line('物語', St.chapterName(St.chapter(s))), line('あそんだ時間', playTime(s.time)), line('日記をつけた日', day(d.at)));
   return p;
 }
 const CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#fff6e0" stroke="#2a1626" stroke-width="3"/><path d="M12 6.500V12l4 2.500" fill="none" stroke="#2a1626" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -132,7 +134,7 @@ export function diarySheet(all, first, fresh, place) {
       const d = all[n - 1], w = el('div', 'dpick'), g = el('div', 'dbooks'); $('diary')?.remove(); $('top').append(diaryPage(d, place));
       for (const q of all) {                                     // 1冊1段。番号・顔・名前・あそんだ時間・章をおえたしるし
         const s = q.data, b = btn('', () => { sfx('turn', 1); n = q.n; draw(); }, `dbook${q.n === n ? ' on' : ''}${s ? '' : ' none'}`), no = el('span', 'dno', '日記'), t = el('span', 'dwho');
-        no.append(el('b', '', String(q.n))); b.append(no); if (s) { const im = el('img'); im.src = art.faces.hero; im.alt = ''; b.append(im); }
+        no.append(el('b', '', String(q.n))); b.append(no); if (s) { const im = el('img'); im.src = art.faces[St.CAST[St.lookOf(s)].model]; im.alt = ''; b.append(im); }
         t.append(el('b', '', s ? s.name || 'なまえなし' : q.broken ? 'こわれていて読めない' : 'まだ書かれていない')); b.append(t);
         if (s) { const m = Math.floor((s.time || 0) / 60), c = el('span', 'dtime'); c.innerHTML = CLOCK; c.append(`${Math.floor(m / 60)}:${two(m % 60)}`); b.append(c); if (s.quest.nushi.claimed) { const z = el('span', 'dseal'); z.innerHTML = SEAL; z.setAttribute('aria-label', '第一章をおえた'); b.append(z); } }
         b.setAttribute('aria-pressed', q.n === n); b.setAttribute('aria-label', `日記${q.n} ${t.textContent}`); g.append(b);
@@ -196,6 +198,7 @@ export function menuSheet(s, act, close, first = 'へんせい') {
       for (const [slot, label] of Object.entries(SLOTS)) for (const id of Object.keys(s.items)) if (ITEMS[id]?.kind === slot) { n++; const on = s.equip[slot] === id; l.append(row(ITEMS[id].name, `${label}　${bonus(ITEMS[id])}`, btn(on ? 'はずす' : 'つける', () => { act('equip', id); draw(); }), on)); }
       if (!n) l.append(el('div', 'card', '輪につけるかざりを持っていない。'));
     } else if (tab === 'やくそく') {
+      if (s.partner) { const n = St.chapter(s), k = el('div', 'card tale'); k.append(el('small', '', St.chapterName(n)), el('b', '', St.CHAPTERS[n - 1].title), el('p', '', goalText(s))); l.append(k); for (const c of St.recap(s).reverse()) { const d = el('div', 'card', c.name); d.append(el('p', '', c.text)); l.append(d); } }
       const q = s.quest.orbs, c = el('div', 'card', q.step === 0 ? 'まだ、やくそくはない。' : `${QUEST.name}${q.step === 2 ? '　たっせい！' : ''}`);
       if (q.step) c.append(el('p', '', q.step === 2 ? '六つ輪がまわりはじめた。' : `大風で飛ばされた赤い玉を三つ集めて、長老にとどける。${QUEST.orbs.map((o) => `${q.got.includes(o.id) ? '●' : '○'}${o.where}`).join('　')}`));
       if (q.step || !(active(s).length + finished(s).length)) l.append(c); const b = s.quest.nushi.step;
@@ -213,6 +216,27 @@ export function menuSheet(s, act, close, first = 'へんせい') {
     sheet(l);
   };
   draw();
+}
+// ---- 主人公えらび。onSel で上の画面の2人が動く
+export function lookSheet(CAST, onSel) {
+  return new Promise((done) => {
+    let sel = null;
+    const draw = () => {
+      const g = el('div', 'picks looks');
+      for (const [k, d] of Object.entries(CAST)) { const b = btn('', () => { sfx('turn', 1); sel = k; onSel(k); draw(); }, `pick${sel === k ? ' on' : ''}`), im = el('img'); b.style.setProperty('--c', d.key); im.src = art.faces[d.model]; im.alt = ''; b.append(im, el('b', '', d.label)); b.setAttribute('aria-pressed', sel === k); g.append(b); }
+      const go = btn(sel ? 'この子にする' : 'えらんでね', () => { sfx('ok'); done(sel); }, 'go'); go.disabled = !sel; const f = el('div', 'dfoot'); f.append(btn('もどる', () => { sfx('back'); done(null); }), go);
+      const w = el('div', 'starter'); w.append(el('h2', '', 'どちらで冒険する？'), g, el('p', '', 'えらばなかったほうは、ライバルになるよ。'), f); sheet(w);
+    };
+    draw();
+  });
+}
+// ---- 章のはじまりの札（歩きながら見える）と、章のおわりの幕
+export function chapterCard(name, title) { const c = $('chapcard'); c.replaceChildren(el('small', '', name), el('b', '', title)); c.className = ''; c.offsetWidth; c.className = 'on'; }
+export function chapterEnd(name, title, next, clear) {
+  return new Promise((done) => {
+    const c = el('div'); c.id = 'chapend'; c.innerHTML = SEAL; c.append(el('small', '', name), el('b', '', title), el('i', '', 'おしまい')); if (next) c.append(el('p', '', next)); if (clear) { c.classList.add('fin'); c.append(el('p', '', 'カギキングの里'), el('p', '', 'さいごまで あそんでくれて、ありがとう！')); }
+    c.append(el('u', '', '画面にふれて すすむ')); document.body.append(c); const t0 = performance.now(), end = (e) => { if (performance.now() - t0 < 700 || (e.type === 'keydown' && !['Enter', 'Space'].includes(e.code))) return; e.preventDefault(); e.stopPropagation(); removeEventListener('keydown', end, true); sfx('ok'); c.classList.add('off'); setTimeout(() => { c.remove(); done(); }, 420); }; c.addEventListener('click', end); addEventListener('keydown', end, true);
+  });
 }
 // ---- 最初の相棒えらび。onSel で上画面の3体が動く
 export function starterSheet(onSel) {

@@ -1,6 +1,7 @@
 // 大将の匂わせ。うわさ・夢・遠くの気配。進み具合で、だんだん濃くなる（画面を持たず、テストからも使う）
 import { LEGENDS, legendOf } from './data.js';
 import { ruinOf } from './ruins.js';
+import { wakes } from './story.js';
 
 // alias=正体がわかるまでの呼び名、part=模型の名前のうしろ、c=地図と文字の色、rim=影のふちの光
 export const LORDS = {
@@ -11,7 +12,7 @@ export const LORDS = {
 export const lords = Object.keys(LORDS);
 const got = (s, l) => l.need.filter((k) => k in s.party.hp).length;
 // 0=まだ誰もいない 1=集まりはじめた 2=あと1体 3=遺跡で待っている 4=仲間になった
-export const stage = (s, id) => { const l = legendOf(id), n = got(s, l); return id in s.party.hp ? 4 : n === l.need.length ? 3 : n === l.need.length - 1 ? 2 : n ? 1 : 0; };
+export const stage = (s, id) => { const l = legendOf(id), n = got(s, l); return id in s.party.hp ? 4 : wakes(s, id) ? 3 : n >= l.need.length - 1 ? 2 : n ? 1 : 0; };
 export const share = (s, id) => { const l = legendOf(id); return got(s, l) / l.need.length; };
 export function fix(s) { const o = (s.omen ??= {}); for (const k of ['told', 'dream']) if (!Array.isArray(o[k])) o[k] = []; delete o.found; if (!Number.isFinite(o.n)) o.n = 0; return o; }
 
@@ -48,17 +49,19 @@ export const RUMORS = {
     quadra: ['黒い刀を仕入れたんだがな。朝には、じぶんで箱から出てやがった。', '黒い刀が、北へむかって動きだした。……主のところへ帰るんだとよ。', '悪いことは言わねえ。北へ行くなら、きずぐすりを山ほど持ってけ。'],
   },
 };
+// 鍵はそろったが、まだ目をさまさない時
+const FULL = { tenshou: '雲居の三本の鍵は、もう そろってる。……あとは、きみの隊が 強くなるのを、待っているみたいだ。', houou: '五色の鍵は、そろったね。日輪の鳥は、きみの隊が 強くなるのを 待っているのかも。', quadra: '四本の鍵が、カタカタ鳴ってる。……まだ 早い、って言っているみたいだ。' };
 const LIT = { tenshou: '北の山に、金色の光の柱が！ 雲居の遺跡に、だれかがおりてきたんだ！', houou: '海のむこうに、火の色の柱が立ってる！ 日輪の遺跡だ！', quadra: '北のはてに、赤い柱が……。歯車の遺跡で、なにかが あばれている！' };
 // いま聞けるうわさ。npc ごとに、話す大将の順をずらす
 export function rumors(s, npc) {
   const i = Object.keys(RUMORS).indexOf(npc); if (i < 0 || !s.partner) return [];
-  return lords.map((_, k) => lords[(i + k) % 3]).filter((id) => stage(s, id) < 4).map((id) => { const k = stage(s, id); return { key: `${npc}-${id}-${k}`, lord: id, text: k === 3 ? LIT[id] : RUMORS[npc][id][k] }; });
+  return lords.map((_, k) => lords[(i + k) % 3]).filter((id) => stage(s, id) < 4).map((id) => { const k = stage(s, id), full = k === 2 && share(s, id) === 1; return { key: `${npc}-${id}-${full ? 'f' : k}`, lord: id, text: k === 3 ? LIT[id] : full ? FULL[id] : RUMORS[npc][id][k] }; });
 }
 export const fresh = (s, npc) => rumors(s, npc).some((r) => !fix(s).told.includes(r.key));
 // 1回の会話で1つ。まだ聞いていないものから
 export function rumor(s, npc) { const l = rumors(s, npc), o = fix(s); if (!l.length) return null; const r = l.find((q) => !o.told.includes(q.key)) || l[o.n++ % l.length]; if (!o.told.includes(r.key)) o.told.push(r.key); return r; }
 // 聞いたうわさのうち、その大将のいちばん新しいもの
-export function heard(s, id) { const k = fix(s).told.filter((q) => q.split('-')[1] === id).at(-1); if (!k) return null; const [npc, , n] = k.split('-'); return RUMORS[npc]?.[id][n] || LIT[id]; }
+export function heard(s, id) { const k = fix(s).told.filter((q) => q.split('-')[1] === id).at(-1); if (!k) return null; const [npc, , n] = k.split('-'); return n === 'f' ? FULL[id] : RUMORS[npc]?.[id][n] || LIT[id]; }
 // その大将の匂わせに、もう気づいているか
 export const known = (s, id) => stage(s, id) > 0 || fix(s).told.some((k) => k.split('-')[1] === id);
 
@@ -79,7 +82,7 @@ const STIR = {
   quadra: [['石の歯車が、カチリ、と ひとつ回った。', '……ギ。'], ['歯車のおくで、赤い光が またたいた。', '……封印、二。……ノコリ、二。'], ['石のとびらに、内がわから刀きずが走った！', 'ギギ……。敵ハ、ドコダ……。主ハ……ドコダ……！']],
 };
 // 組の子 friend が入った時に見せるもの。そろった時や、かかわりのない子なら null
-export function stir(s, friend) { const l = LEGENDS.find((q) => q.need.includes(friend)); if (!l || stage(s, l.id) > 2) return null; const n = got(s, l), t = STIR[l.id][n - 1]; return t && { id: l.id, n, need: l.need.length, look: t[0], voice: t[1] }; }
+export function stir(s, friend) { const l = LEGENDS.find((q) => q.need.includes(friend)); if (!l || got(s, l) === l.need.length) return null; const n = got(s, l), t = STIR[l.id][n - 1]; return t && { id: l.id, n, need: l.need.length, look: t[0], voice: t[1] }; }
 
 // ---- 宿で見る夢。いちばん近づいている大将から。同じ夢は二度見ない
 const DREAM = {

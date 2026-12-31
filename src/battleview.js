@@ -80,7 +80,7 @@ export class Stage {
     if (o?.n) { const n = o.n * 0.75; key.color.lerp(tone.set(o.key), n); key.intensity += (o.k * 1.2 - b) * n; hemi.color.lerp(tone.set(o.hemi), n); hemi.intensity += (o.h * 1.15 - d) * n; }
   }
   // 顔の絵を3Dの姿から撮る。ゲーム中には使わず、tools/faces.mjs が前もって撮って public/faces に置く（先に ready で読んでおく）
-  faces(renderer, hero) {
+  faces(renderer, boy, girl) {
     const out = {}, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20), size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio();
     toonLights(sc).key.position.set(-1.6, 2.6, 5); renderer.setPixelRatio(1); renderer.setSize(192, 192, false);
     const col = { attack: 0xffc9a8, guard: 0xcfcbe2, heal: 0xc4f0d0, cheer: 0xffe9a0 };
@@ -93,9 +93,9 @@ export class Stage {
       const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(renderer.domElement, 0, 0, 192, 192); out[faceKey(id, form)] = c.toDataURL();
       sc.remove(o); y0.sleep();
     }
-    if (hero) {                                                  // 日記えらびに出す主人公の顔
+    for (const [k, hero] of [['hero', boy], ['heroine', girl]]) if (hero) {                                                  // 日記えらびに出す主人公の顔
       const o = hero.obj, from = o.parent, at = o.position.clone(), rot = o.rotation.y, vis = o.visible; o.visible = true; sc.add(o); o.position.set(0, 0, 0); o.rotation.y = 0; sc.background = new THREE.Color(0xa9dcf5); cam.position.set(-0.32, 1.32, 1.22); cam.lookAt(0, 1.27, 0); renderer.render(sc, cam);
-      const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(renderer.domElement, 0, 0, 192, 192); out.hero = c.toDataURL(); from.add(o); o.position.copy(at); o.rotation.y = rot; o.visible = vis;
+      const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(renderer.domElement, 0, 0, 192, 192); out[k] = c.toDataURL(); from.add(o); o.position.copy(at); o.rotation.y = rot; o.visible = vis;
     }
     renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); return out;
   }
