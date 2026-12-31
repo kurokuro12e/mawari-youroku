@@ -281,6 +281,8 @@ async function hunt(o) {
 }
 // ---- 戦う
 const shown = new Set();                                          // 大将との出会いは、一度見せたら、次からは「いどみますか？」と聞く
+// 戦いの曲。大将3体には、それぞれ専用の曲がある（曲の名前＝大将の名前）
+const songOf = (f) => (f.d.lord ? f.d.kind : f.d.boss ? 'boss' : 'battle');
 async function fight(f, first, wild = false) {                    // wild: 出会いの演出から、そのまま戦いに入る
   if (mode !== 'walk' || !R.teamSize(s)) return;
   const have = f.d.guard && f.d.kind in s.party.hp;              // もう仲間の子とは、腕だめしになる
@@ -288,7 +290,7 @@ async function fight(f, first, wild = false) {                    // wild: 出�
   const boss = f.d.boss;
   mode = 'meet'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; sfx('meet');
   const leg = f.d.guard && f.d.kind;
-  if (leg && !wild) { if (f.d.rage) readySong('quadra');                                                     // 名所の主。いどむかどうか、先に聞く
+  if (leg && !wild) { readySong(songOf(f));                                                     // 名所の主。いどむかどうか、先に聞く
     if (have) await ui.say('', `「${UNITS[leg].name}」の まぼろしが、ゆらりと あらわれた。もういちど、力をためせる。`); else await ui.say(UNITS[leg].name, legendOf(leg).meet[leg]); ui.sheet();
     const go = await ui.choose(have ? `「${UNITS[leg].name}」の まぼろしにいどみますか？（めやす レベル${FOES[leg].lv}）` : f.d.rage ? `暴走する「${UNITS[leg].name}」を、とめますか？（めやす レベル${FOES[leg].lv}）` : `${f.d.lord ? 'レジェンド' : `ランク${FOES[leg].rank}`}「${UNITS[leg].name}」にいどみますか？（めやす レベル${FOES[leg].lv}）`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd();
     if (!go) { const a = Math.atan2(hero.p.x - f.p.x, hero.p.z - f.p.z); foes.calm(1); place({ x: f.p.x + Math.sin(a) * 4.5, z: f.p.z + Math.cos(a) * 4.5, rot: a }); $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
@@ -302,7 +304,7 @@ async function fight(f, first, wild = false) {                    // wild: 出�
   }
   if (f.d.keeper) { await ui.say('塔の番人', 'カギッ、カギッ！ ここは、とおさん。上へ行きたくば、力をしめせ！'); ui.talkEnd(); save(true); }
   $('fade').className = 'on quick'; await wait(260); await call([...teamKeys(s), ...f.d.foes.map((k) => modelKey(k))]); if (f.d.lord) await world.ruins.need(f.d, 1);
-  music(f.d.rage ? 'quadra' : boss || f.d.lord ? 'boss' : 'battle');
+  music(songOf(f));
   const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, lv: wildLv(f.d), first }), fresh = !s.wins;
   mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1), theme: f.theme || (W.onTower(hero.p.x) ? (boss ? 'roof' : 'tower') : f.d.lord ? ruinOf(f.d.kind).part : themeOf(areaName(hero.p.x, hero.p.z), boss)) }); $('fade').className = 'quick';
   if (fresh && !first) view.say('輪をまわして、鍵をえらぼう');
@@ -436,7 +438,7 @@ function sky() {
 }
 // 遺跡で大将に会う。力をためすため、その場で ひと勝負になる
 async function greet(id) {
-  const L = legendOf(id); readySong('boss'); hero.play('idle'); $('act').disabled = $('menu').disabled = true;
+  const L = legendOf(id); readySong(songOf({ d: { kind: id, lord: true } })); hero.play('idle'); $('act').disabled = $('menu').disabled = true;
   await cineOn(); await call([modelKey(id)]); present(id); $('unit').hidden = true; show.hide(true); ui.sheet(); $('fade').className = 'quick'; sfx('quest'); rack(L, true);
   await ui.say('', `${ruinOf(id).name}の石が、ふるえている。${L.bells}の鍵が、かがやきだした……！`); rack(L, false); ui.talkEnd(); sfx('warn');
   show.hide(false); await burst(id, 0); await ui.say('？？？', L.meet[id]); sfx('warn'); await ui.say(UNITS[id].name, L.dare);

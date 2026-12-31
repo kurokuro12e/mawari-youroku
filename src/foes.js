@@ -58,7 +58,7 @@ export class Foes {
     const pop = f.nap ? 1 + 0.1 * Math.sin(this.t * 1.8) : 1 + 0.6 * Math.max(0, f.say - 0.85) / 0.25, z = (f.nap ? 1.05 : 0.83) * pop / f.size; f.mood.scale.set(z, z, 1); f.mood.position.set((f.nap ? 0.85 : 0.75) / f.size, f.y.tall + (f.nap ? 0.62 : 0.34) / f.size + (f.nap ? 0.06 * Math.sin(this.t * 1.8) : 0), 0.1);
   }
   open(f) { if (f.d.when && f.d.when !== this.when) return false; return f.d.lord ? !!this.lords?.includes(f.d.kind) : f.d.keeper ? !this.gate : !f.d.boss || !!this.boss; }   // 大将は組がそろうと、ヌシは引き受けてから現れる。名所の主もヌシも、何度でも戦える
-  beaten(f) { f.dead = f.d.guard || f.d.boss ? 20 : 75; f.y.obj.visible = false; for (const q of f.pals) q.y.obj.visible = false; }
+  beaten(f) { f.dead = f.d.guard || f.d.boss ? 20 : 75; f.y.obj.visible = false; for (const q of f.pals || []) q.y.obj.visible = false; }   // かくれた妖など、野の一覧にいない相手には連れがない
   calm(sec) { for (const f of this.list) f.calm = Math.max(f.calm, sec); }
   // 隊の強さ（mine）とくらべて、気と札をつけかえる
   mark(f, d, dt) {

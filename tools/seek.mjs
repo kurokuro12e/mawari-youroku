@@ -13,7 +13,7 @@ await G(() => { game.s.items.ringo = 2; }); await meet('mio'); const g0 = await 
 await meet('mio'); await tap('はなす'); await adv(); await tap('引き受ける'); await adv(); await meet('farmer'); await tap('はなす'); await adv(); await tap('引き受ける'); await adv(); ok(await G(() => game.stateOf('mio') === 'wait' && game.stateOf('farmer') === 'wait'), '2つめの頼みごとと、ほかの人の頼みごと');
 await meet('inn'); await tap('はなす'); await adv(); await tap('あとで'); await adv(); ok(await p.getByRole('button', { name: 'とまる', exact: true }).isVisible(), '宿の頼みごとをことわっても、泊まれる'); await tap('やめる');
 const o = await G(() => { const l = [...game.spots].sort((a, b) => Math.hypot(a.x, a.z + 40) - Math.hypot(b.x, b.z + 40)); return l[0]; });
-await G((q) => game.go(q.x + 1, q.z + 8), o); await p.waitForTimeout(900); ok(/けはい/.test(await act()), '近づくと、けはいを感じる: ' + await act()); await shot('seek-near');
+await G((q) => game.go(q.x + 1, q.z + 8), o); await p.waitForFunction(() => /けはい/.test(document.getElementById('act').textContent), null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(500); ok(/けはい/.test(await act()), '近づくと、けはいを感じる: ' + await act()); await shot('seek-near');
 const bad = await G(() => game.spots.filter((q) => { const a = { x: q.x, z: q.z }; game.world.resolve(a); return Math.hypot(a.x - q.x, a.z - q.z) > 2.2; }).length); ok(!bad, `どのけはいにも歩いて行ける（だめな所 ${bad}）`);
 await G((q) => game.go(q.x, q.z + 1.6), o); await p.waitForFunction(() => document.getElementById('act').textContent === 'さがす'); await tap('さがす'); await p.locator('#seek').waitFor(); await p.waitForTimeout(500); const box = await p.locator('#seek').boundingBox();
 await p.mouse.move(box.x + 60, box.y + 80); await p.mouse.down(); await p.waitForTimeout(150); await shot('seek-dark'); let taken = false;

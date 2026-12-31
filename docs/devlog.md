@@ -409,3 +409,15 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.
 
 - `src/foes.js`（`pack/follow/feel`）、`src/data.js`（`nap`・`when`・`stir`）、`src/day.js`（時刻と色）、`src/world.js`（`air`: 星・月・水・島）、`src/toon.js`（`litAtNight`: ガラス色の頂点だけ光らせる。灯りの数は増やさないので軽い）。
 - 確認: `tools/nap.mjs 出力 倍率`、`tools/day.mjs 出力 倍率 1|2`。実機での夜の見やすさは未確認。
+
+## 鳳凰戦のBGM（2026-12-31）
+
+- `public/bgm/houou.mp3`（1.7MB。作者から受け取った曲。もとは2分1秒）。鳳凰との戦いで流れる。まぼろしとの再戦でも同じ。
+- もとの曲は最後の約6秒で消えていく。頭から104.3秒まで流れ、65.9秒へもどる（テンポ150の24小節・38.4秒）。つなぎ目の音量差は0.0dB。
+- どの戦いでどの曲を流すかは `src/main.js` の `songOf`。作者から受け取った曲を公開で使う時は、利用条件を先に確認する。
+- 確認: `tools/bgm-check.mjs`、`tools/touch.mjs 出力 song 1ファイル版の絶対パス houou`。別の場所へビルドして確かめる時は、環境変数 `DIST` を使う。
+
+## 悟空戦のBGMと、止まる不具合の修正（2026-12-31）
+
+- `public/bgm/tenshou.mp3`（1.8MB。作者から受け取った曲。もとは2分2秒）。ゴクウテンセイとの戦いで流れる。112.3秒まで流れ、43.7秒へもどる（テンポ140の40小節・68.57秒）。これで大将3体とも専用の曲になった。
+- かくれた妖（めぐり灯）に勝つと止まる不具合を直した。野の一覧にいない相手には連れ（`pals`）がないのに、`foes.beaten` が必ずあるものとして扱っていた。`tools/seek.mjs` と `tools/tune.mjs` で見つかった。
