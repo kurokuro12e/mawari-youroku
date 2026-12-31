@@ -83,7 +83,12 @@ export class Foes {
       const home = Math.hypot(f.p.x - f.d.x, f.p.z - f.d.z), front = Math.abs(ang(Math.atan2(dx, dz) - f.rot)) < 1.25;
       const was = f.alert; let slept = f.nap;
       if (f.nap && active) { f.noise = stir(f.noise, d, speed, dt); if (f.noise >= 1) { f.nap = false; f.say = 1.1; f.y.cheer(); } if (d < 9 && !this.told) { this.told = true; this.tip?.(); } }
-      if (f.d.boss || f.d.guard || f.d.keeper) { if (d < 14) f.rot += ang(Math.atan2(dx, dz) - f.rot) * Math.min(1, dt * 3); if (active && d < 2.3 && !f.calm && !hit) hit = { foe: f, first: false }; } else if (f.nap) { if (active && d < 0.35 + 0.55 * f.size && !f.calm && !hit) hit = { foe: f, first: 'nap' }; } else if (active) {
+      const net = f.net && this.owns && !this.owns(f) ? f.net : null;
+      if (f.busy) { f.alert = false; if (active && d < 2.0 * Math.max(1, f.size * 0.6) && !f.calm && !hit) hit = { foe: f, first: false }; }      // ともだちが戦っている相手
+      else if (net && !(f.d.boss || f.d.guard || f.d.keeper)) {
+        const nx = net.x - f.p.x, nz = net.z - f.p.z, k = Math.hypot(nx, nz) > 8 ? 1 : Math.min(1, dt * 6); f.p.x += nx * k; f.p.z += nz * k; f.rot += ang(net.rot - f.rot) * Math.min(1, dt * 8); if (f.alert !== net.alert && net.alert) f.say = 1.1; f.alert = net.alert; f.nap = net.nap; sp = net.sp;
+        if (active && d < 0.35 + 0.55 * f.size && !f.calm && !hit) hit = { foe: f, first: slept ? 'nap' : !f.alert && !front };
+      } else if (f.d.boss || f.d.guard || f.d.keeper) { if (d < 14) f.rot += ang(Math.atan2(dx, dz) - f.rot) * Math.min(1, dt * 3); if (active && d < 2.3 && !f.calm && !hit) hit = { foe: f, first: false }; } else if (f.nap) { if (active && d < 0.35 + 0.55 * f.size && !f.calm && !hit) hit = { foe: f, first: 'nap' }; } else if (active) {
         if (f.d.move !== 'roam' && !f.calm && d < (f.alert ? 9 : 6.2) && home < 11 && (f.alert || front || d < 2.2)) f.alert = true; else f.alert = false;
         if (f.alert && !was) { f.y.cheer(); f.say = 1.1; }
         if (f.alert) { const k = f.d.move === 'chase' ? 1 : -1; to = Math.atan2(dx * k, dz * k); sp = f.d.move === 'chase' ? 4.0 : 4.3; } else {

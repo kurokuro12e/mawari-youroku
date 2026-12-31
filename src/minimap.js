@@ -130,6 +130,9 @@ export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
   }
   const me = [X(p.x), Z(p.z)], aims = marks.goals.filter((o) => same(o, A)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
   if (aims[0]) route(g, me, [X(aims[0].x), Z(aims[0].z)], u * (big ? 0.85 : 1), t);
+  if (marks.mate && same(marks.mate, A)) {                            // ともだち: だいだいの丸。小さい地図では、見えない時は ふちに出す
+    const [x, z, off] = edge(marks.mate.x, marks.mate.z, 14 * u); for (const [r, col] of [[12, INK], [9.6, '#fff'], [7.4, '#ff7a1e']]) { g.fillStyle = col; g.beginPath(); g.arc(x, z, r * u, 0, 7); g.fill(); } g.fillStyle = '#fff'; g.beginPath(); g.arc(x, z - 1.8 * u, 2.3 * u, 0, 7); g.arc(x, z + 3.6 * u, 3.6 * u, Math.PI, 0); g.fill(); if (off && !big) { g.font = `900 ${11 * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineWidth = 4 * u; g.strokeStyle = INK; const q = `${Math.round(Math.hypot(marks.mate.x - p.x, marks.mate.z - p.z))}m`, y = z + (z > H / 2 ? -15 : 24) * u; g.strokeText(q, x, y); g.fillStyle = '#ffd9b0'; g.fillText(q, x, y); }
+  }
   if (big) pin(g, ...me, u, t, marks.face);
   aims.forEach((o, i) => { const [x, z, off] = big ? [X(o.x), Z(o.z), false] : edge(o.x, o.z, 36 * u); if (!off) for (const k of [(t * 0.7) % 1]) { g.globalAlpha = 1 - k; g.strokeStyle = '#ff3b30'; g.lineWidth = 3 * u; g.beginPath(); g.arc(x, z, (9 + 15 * k) * u, 0, 7); g.stroke(); g.globalAlpha = 1; } star(g, x, z, (big ? 11 : off ? 10 : 12) * u, t);
     if (!big && i === 0 && off) { g.font = `900 ${12 * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineWidth = 4 * u; g.strokeStyle = INK; const s = `${Math.round(Math.hypot(o.x - p.x, o.z - p.z))}m`, y = z + (z > H / 2 ? -17 : 26) * u; g.strokeText(s, x, y); g.fillStyle = '#fff'; g.fillText(s, x, y); } });

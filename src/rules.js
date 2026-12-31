@@ -154,7 +154,7 @@ export function battleParty(s) {
   return s.party.order.map((id) => { if (!id) return null; const t = unitStats(s, id); return { id, u: unitOf(s, id), form: formOf(s, id), ...t, pal: id === s.partner, hp: Math.max(1, Math.round(t.max * s.party.hp[id])) }; });
 }
 // allies: 戦闘が終わったときの [{id, hp, max}]。1つの戦闘につき一度だけ呼ぶ（token で二重取得を防ぐ）
-export function finishBattle(s, { result, allies, foes, order, token, love = {}, lv = null, grade = 'usual' }, rnd = Math.random) {
+export function finishBattle(s, { result, allies, foes, order, token, love = {}, lv = null, grade = 'usual', help = false }, rnd = Math.random) {
   if (token.used) return { ok: false };
   token.used = true;
   if (order) s.party.order = [...order];
@@ -168,9 +168,9 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {},
   let gold = 0, exp = 0; const drops = [];
   for (const id of foes) { const f = grown(id, FOES[id].guard || FOES[id].boss ? null : lv); gold += f.gold; exp += f.exp; if (rnd() < f.drop[1]) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
   const q = GRADES[grade]; gold = Math.round(gold * q.gain); exp = Math.round(exp * q.gain); s.gold += gold; s.wins++;
-  if (grade === 'honki') for (const id of foes) { s.honki ??= {}; s.honki[id] = (s.honki[id] || 0) + 1; }
+  if (grade === 'honki' && !help) for (const id of foes) { s.honki ??= {}; s.honki[id] = (s.honki[id] || 0) + 1; }
   const all = Math.max(1e-6, ...allies.map((a) => a.out || 0)), share = Object.fromEntries(allies.filter((a) => !a.empty).map((a) => [a.id, all > 1e-3 ? 0.9 + 0.35 * (a.out || 0) / all : 1]));
-  const up = gainExp(s, exp, share), friend = befriend(s, foes, rnd, love, lv, q.heart);
+  const up = gainExp(s, exp, share), friend = help ? null : befriend(s, foes, rnd, love, lv, q.heart);      // help: 自分の物語では まだ会えない相手の、てつだい
   return { ok: true, gold, exp, drops, friend, awake: waiting(s).find((id) => LEGENDS.find((l) => l.id === id).need.includes(friend)) || null, up };
 }
 // 組がそろって遺跡がめざめ、まだ仲間になっていない大将たち。遺跡で戦って勝つまで仲間にならない。セーブには持たず、鍵の数から決める

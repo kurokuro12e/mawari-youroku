@@ -122,6 +122,7 @@ export class BattleView {
     for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); }
     const n = b.foes.length;
     this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; y.wake(); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); y.size = f.f.boss ? 1.95 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(faceKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(faceKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
+    $('pals').hidden = true; this.palKey = '';
     $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', f.f.boss || f.f.lord ? 'foe boss' : 'foe'); const nm = el('b', '', f.name), lv = el('span', 'lvb', 'Lv'); lv.append(el('b', '', f.lv ? String(f.lv) : '？')); nm.append(lv); if (b.grade !== 'usual') nm.append(el('em', `gtag g-${b.grade}`, GRADES[b.grade].name)); d.append(nm, el('i')); d.lastChild.append(el('u')); d.insertAdjacentHTML('beforeend', rankSvg(f.f.rank)); d.onclick = () => b.aim(i) && sfx('ok'); return d; }));
     for (const y of Object.values(this.st.allies)) y.obj.visible = false;
     for (const [id, d] of Object.entries(this.st.doors)) { d.stop(); const k = b.allies.findIndex((a) => a.id === id); if (k >= 0 && b.isFront(b.allies[k])) d.start(0.25 + b.slotOf(k) * 0.22, 1.0); }
@@ -345,7 +346,9 @@ export class BattleView {
       else if (e.type === 'phase') { const y = st.foes[e.f]; this.say(e.n === 1 ? `${b.foes[e.f].name}の目つきが かわった！` : `${b.foes[e.f].name}が、力をすべて出してきた！`); y.cheer(); st.kick = 1.5; st.fx.ring(new THREE.Vector3(0, 0.06, -1), 0xffd24a, 4.2, true, 0.7); sfx('warn'); $('foecards').children[e.f].dataset.phase = e.n; }
       else if (e.type === 'dodge') { this.say(e.text); sfx('dodge'); }
       else if (e.type === 'text') this.say(e.text);
-      else if (e.type === 'waza') { this.say(`${b.allies[e.a].u.name}の「${e.name}」！`); if (this.body(e.a).mo?.kind !== 'waza') { this.aimAt(e.a); this.body(e.a).waza(BANG - 0.05); } this.caster = e.a; this.shine = this.time + 0.3; const u = b.allies[e.a].u.waza.kind; if (u === 'shield' || u === 'cheer') b.front.forEach((q) => !q.empty && !q.down && st.fx.bless(b.allies[e.a].id, this.spot(q.i), u === 'shield' ? 0x8fd0ff : 0xffe04a)); this.twist(e.a); }
+      else if (e.type === 'mate') { const y = st.foes[e.f]; if (y) { y.hurt(); this.float(this.fspot(e.f, 0.95), e.dmg, 'ours'); st.fx.impact(b.allies.find((a) => !a.empty)?.id, this.fspot(e.f, 0.6), false); sfx('hit'); } }
+      else if (e.type === 'bench') this.say(`みんな たおれた……。${b.co.name}に、まかせよう！`, true);
+      else if (e.type === 'waza') { this.say(e.duo ? `いきぴったり！ 合わせわざ「${e.name}」！` : `${b.allies[e.a].u.name}の「${e.name}」！`); this.api.waza?.(b.allies[e.a]); if (e.duo) { st.kick = 1.6; sfx('clear'); } if (this.body(e.a).mo?.kind !== 'waza') { this.aimAt(e.a); this.body(e.a).waza(BANG - 0.05); } this.caster = e.a; this.shine = this.time + 0.3; const u = b.allies[e.a].u.waza.kind; if (u === 'shield' || u === 'cheer') b.front.forEach((q) => !q.empty && !q.down && st.fx.bless(b.allies[e.a].id, this.spot(q.i), u === 'shield' ? 0x8fd0ff : 0xffe04a)); this.twist(e.a); }
       else if (e.type === 'curse') { this.say(`${b.allies[e.a].u.name}が、ふういんされた！`, true); sfx('no'); }
       else if (e.type === 'clean') { this.say(`${b.allies[e.a].u.name}の ふういんがとけた！`); sfx('heal'); this.twist(e.a); if (fr) st.fx.bless(b.allies[e.a].id, this.spot(e.a), 0xd9b8ff); }
       else if (e.type === 'down') { this.say(`${b.allies[e.a].u.name}がたおれた！`, true); sfx('no'); }
@@ -367,8 +370,16 @@ export class BattleView {
     this.root.hidden = this.hud.hidden = true; document.body.classList.remove('fight'); $('play').hidden = false; this.unask(); for (const e of this.hud.querySelectorAll('.num')) e.remove(); this.b = null; this.fleeAt = 0;
   }
 
+  // ともだちの前衛。顔と体力だけを、左に小さく出す
+  pals() {
+    const b = this.b, box = $('pals'), u = b.co ? this.api.mates?.() || [] : []; if (box.hidden !== !b.co) box.hidden = !b.co; if (!b.co) return;
+    const key = b.co.name + u.map((q) => (q ? q[0] + q[1] : '')).join(); if (key !== this.palKey) { this.palKey = key; box.replaceChildren(el('b', '', b.co.name), ...u.filter(Boolean).map((q) => { const d = el('div', 'pal'), im = el('img'); d.dataset.id = q[0]; im.src = this.faces[faceKey(q[0], q[1])]; im.alt = UNITS[q[0]].name; d.append(im, el('i')); d.lastChild.append(el('u')); return d; })); }
+    u.filter(Boolean).forEach((q, i) => { const d = box.children[i + 1]; if (!d) return; d.querySelector('u').style.width = `${q[2] * 100}%`; cls(d, 'down', q[2] <= 0); cls(d, 'full', q[3] >= 1); }); cls(box, 'out', b.co.bench); cls(box, 'now', b.combo > 0);
+  }
+  mateWaza(m, name) { if (!this.b) return; const d = [...$('pals').children].find((q) => q.dataset.id === m.u); if (d) { d.classList.remove('go'); void d.offsetWidth; d.classList.add('go'); } this.say(`${name}の わざ！ つづけて出すと 合わせわざ！`); sfx('smash'); this.st.kick = 0.8; }
+
   tick(dt) {
-    const b = this.b, st = this.st; if (!b) return; this.time += dt;
+    const b = this.b, st = this.st; if (!b) return; this.time += dt; this.pals();
     if (!this.halted() && this.time > 1.7) { b.tick(dt); if (this.s.fast && !b.result && !b.foes.some((f) => f.wind)) b.tick(dt); }   // はやさ×2。大技の予告中は、よける間がいるので元の速さ
     if (this.sel && b.result) this.unask();
     if (this.stop && !b.casting(this.caster)) this.stop();       // 打つ前にたおれた・戦いが終わった

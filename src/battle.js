@@ -11,6 +11,7 @@ export const SCALE = [0, 0.36, 0.40, 0.50, 0.72, 0.88, 1].map((hp, n) => ({ hp, 
 // あいた枠。戦わず、ねらわれない
 const EMPTY = { empty: true, id: null, u: { name: '', role: 'none', roleName: '', spd: 0, waza: { kind: 'none', game: '' } }, hp: 0, max: 1, atk: 0, mag: 0, def: 0 };
 
+export const DUO = 1.7;                                          // ふたりの時の、敵の体力
 export class Battle {
   constructor({ allies, foes, lv = null, rnd = Math.random, first = false, grade = 'usual', team: near = 0 }) {   // grade: 再戦の強さ。team: 隊のレベル（本気の相手が追いついてくる）
     this.grade = grade;
@@ -20,7 +21,7 @@ export class Battle {
     // ひとりきりの時は、その子の攻めの力に合わせる。たて役・いやし役を選んでも、長引かないように
     const solo = size === 1 ? Math.min(1, (team[0].u.atk * 1.5 - 2) * team[0].u.spd / 9.5) : 1;
     this.foes = foes.map((id, i) => { const k = SCALE[FOES[id].lord ? Math.max(5, size) : FOES[id].boss ? Math.max(3, size) : size], g = grown(id, FOES[id].guard || FOES[id].boss ? null : lv), q = GRADES[grade], own = grade === 'honki' && HONKI[id], up = own ? honkiLv(g.lv, near) - g.lv : 0, f = { ...g, hp: Math.round(g.hp * k.hp * solo * q.hp * (1 + (own ? own[3] * 1.5 : 0) * up)), atk: g.atk * k.atk * q.atk * (own ? own[2] * (1 + own[3] * up) : 1), ...(own ? { habit: own[0], big: own[1] } : {}) }; return { id, f, honki: !!own, phase: 0, chain: -1, open: 0, lv: g.lv && g.lv + up, i, name: f.name, hp: f.hp, max: f.hp, act: 1.4 + i * 0.8, big: 7 + i * 5, bigs: i, wind: null, stun: first === 'nap' ? 6 : first ? 4 : 0 }; });
-    this.target = 0; this.cool = { item: 0 }; this.settle(true);
+    this.target = 0; this.cool = { item: 0 }; this.co = null; this.bench = false; this.combo = 0; this.mine = this.foes.map(() => 0); this.theirs = this.foes.map(() => 0); this.settle(true);
     if (first) this.push('text', { text: first === 'nap' ? 'ねているすきに、先手をとった！' : '先手をとった！' });
   }
   push(type, d = {}) { this.ev.push({ type, ...d }); }
@@ -57,14 +58,17 @@ export class Battle {
     a.hp = Math.max(0, a.hp - dmg); a.gauge = clamp(a.gauge + 6, 0, 100);
     this.push('hurt', { a: a.i, dmg, big });
     if (!a.hp) { a.down = true; a.cast = false; a.curse = false; this.push('down', { a: a.i }); }   // たおれたら、この戦いの間は起き上がらない
-    if (this.allies.every((x) => x.down)) return this.end('lose');
+    if (this.allies.every((x) => x.down)) { if (!this.co || this.co.bench) return this.end('lose'); this.bench = true; for (const f of this.foes) f.wind = null; this.push('bench'); return; }   // ふたりの時は、ともだちが戦っている間は負けにならない
     if (a.down) { this.settle(); for (const f of this.foes) if (f.wind?.kind === 'lock' && this.alone && f.wind.slot === undefined) { const x = this.allies.find((q) => !q.down); Object.assign(f.wind, { unit: x.i, slot: this.slotOf(x.i) }); } }
   }
   hit(f, dmg, a, waza) {
     if (!f || f.hp <= 0) return;
     dmg = Math.max(1, Math.round(dmg * (f.stun > 0 && f.f.boss ? 1.5 : 1)));      // しぼんだヌシには、よく効く
     if (f.f.habit === 'wall') { if (waza) { if (f.open <= 0) this.push('text', { text: '守りがくずれた！ いまだ！' }); f.open = 9; } else if (f.open <= 0) dmg = Math.max(1, Math.round(dmg * 0.45)); }
-    f.hp = Math.max(0, f.hp - dmg); this.push('hit', { f: f.i, dmg, a: a.i, waza });
+    this.mine[f.i] += Math.min(f.hp, dmg); f.hp = Math.max(0, f.hp - dmg); this.push('hit', { f: f.i, dmg, a: a.i, waza }); this.after(f, dmg);
+  }
+  // 体力がへったあとの変わり目。自分の攻撃でも、ともだちの攻撃でも同じ
+  after(f, dmg) {
     if (!f.hp) { f.wind = null; this.push('beat', { f: f.i }); if (this.foes.every((x) => x.hp <= 0)) this.end('win'); }
     else if (f.f.rage && !f.mad && f.hp < f.max * 0.4) { f.mad = true; this.push('text', { text: '暴走が、はげしくなった！' }); }
     else if (f.honki && f.phase < 2 && f.hp < f.max * [0.66, 0.33][f.phase]) { f.phase++; f.big = Math.min(f.big, 2); this.push('phase', { f: f.i, n: f.phase }); }
@@ -130,7 +134,24 @@ export class Battle {
     this.cancel(f, ok);
   }
 
+  // ---- ふたりで戦う。輪はそれぞれが持ち、敵の体力だけを分け合う。
+  // あたえた分の合計（mine）をおたがいに伝えるので、伝わる順番が前後しても、同じ体力に落ち着く
+  share(name) { if (this.co || this.result) return null; this.co = { name, bench: false }; for (const f of this.foes) if (f.hp > 0) { f.hp = Math.round(f.hp * DUO); f.max = Math.round(f.max * DUO); } this.mine.fill(0); this.theirs.fill(0); return { max: this.foes.map((f) => f.max), hp: this.foes.map((f) => f.hp) }; }
+  adopt(snap, name) { this.co = { name, bench: false }; this.foes.forEach((f, i) => { f.max = snap.max[i]; f.hp = Math.min(f.max, snap.hp[i]); if (f.honki) f.phase = f.hp < f.max * 0.33 ? 2 : f.hp < f.max * 0.66 ? 1 : 0; if (!f.hp) this.push('beat', { f: i }); }); if (this.foes.every((f) => !f.hp)) this.end('win'); }
+  // ともだちの報告。d: 敵ごとの、あたえた分の合計。bench: 隊がみんな たおれた
+  hear(d, bench) {
+    if (!this.co || this.result) return; this.co.bench = bench;
+    this.foes.forEach((f, i) => { const n = Math.min(f.max, d[i]) - this.theirs[i]; if (!(n > 0)) return; this.theirs[i] += n; if (f.hp <= 0) return; const v = Math.min(f.hp, n); f.hp -= v; this.push('mate', { f: i, dmg: v }); this.after(f, v); });
+    if (bench && this.bench) this.end('lose');
+  }
+  cheerUp() { if (this.co && !this.result) this.combo = 4; }          // ともだちがわざを出した。すぐ続けると「合わせわざ」
+  won() { if (this.result) return; for (const f of this.foes) if (f.hp > 0) { f.hp = 0; f.wind = null; this.push('beat', { f: f.i }); } this.end('win'); }
+  // ともだちが抜けた。敵の体力をひとり分にもどして、つづける
+  part() { if (!this.co) return; this.co = null; this.combo = 0; for (const f of this.foes) { f.max = Math.max(1, Math.round(f.max / DUO)); if (f.hp > 0) f.hp = Math.max(1, Math.round(f.hp / DUO)); } if (this.bench) this.end('lose'); }
+
   tick(dt) {
+    if (this.bench && !this.result) { this.time += dt; return; }
+    this.combo = Math.max(0, this.combo - dt);
     if (!this.result) for (const a of this.front) if (!a.down) a.out = (a.out || 0) + dt;      // まえで戦った時間。けいけんの分けかたに使う
     if (this.result) return;
     this.time += dt;
@@ -178,8 +199,8 @@ export class Battle {
   waza(i, score) {                                             // score: ミニゲームの出来 0〜1
     if (!this.can(i) && !this.casting(i)) return false;
     this.allies[i].cast = false;
-    const a = this.allies[i], w = a.u.waza, k = 0.55 + 0.45 * clamp(score, 0, 1);
-    a.gauge = 0; this.push('waza', { a: i, name: w.name, good: score > 0.75 });
+    const a = this.allies[i], w = a.u.waza, duo = this.combo > 0, k = (0.55 + 0.45 * clamp(score, 0, 1)) * (duo ? 1.3 : 1);
+    a.gauge = 0; this.push('waza', { a: i, name: w.name, good: score > 0.75, duo }); if (duo) this.combo = 0;
     if (w.kind === 'all') for (const f of this.foes) this.hit(f, this.dmg(a.mag, f.f.def, w.power * k), a, true);
     else if (w.kind === 'one') this.hit(this.foe, this.dmg(a.mag, this.foe.f.def, w.power * k), a, true);
     else if (w.kind === 'heal') for (const x of this.allies) this.heal(x, x.max * w.power * k * (0.85 + a.mag * 0.015));
