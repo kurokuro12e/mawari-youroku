@@ -197,7 +197,7 @@ test('版8の記録: 仮の姿だった5体は、鍵の数も並びも体力も�
 test('レジェンド: 3体は勝てば必ず仲間に。そろった時に一度だけ、SSの大将が解放される', () => {
   const s = all(R.newState()), win = (f) => R.finishBattle(s, { result: 'win', allies: [], foes: [f], token: {} }, () => 0.99);
   for (const k of LEGEND.need) { assert.equal(UNITS[k].rank, 'A'); assert.equal(FOES[k].rank, 'A'); assert.ok(SPAWNS.some((x) => x.kind === k && x.legend)); }
-  assert.deepEqual(Object.keys(UNITS).filter((k) => UNITS[k].rank === 'SS'), LEGENDS.map((l) => l.id)); assert.ok(LEGENDS.every((l) => !(l.id in FOES)), '野には出ない');
+  assert.deepEqual(Object.keys(UNITS).filter((k) => UNITS[k].rank === 'SS'), LEGENDS.map((l) => l.id)); assert.ok(LEGENDS.every((l) => (l.id in FOES) === !!l.rage), '暴走する大将だけ、戦う相手になる');
   assert.equal(R.unlockLegend(s), null);
   let r = win('rengesou'); assert.equal(r.friend, 'rengesou'); assert.equal(r.legend, null); r = win('gouga'); assert.equal(r.legend, null); assert.equal(R.legendGot(s), 2);
   assert.equal(R.finishBattle(s, { result: 'lose', allies: [], foes: ['suiryu'], token: {} }).legend, undefined); assert.ok(!('suiryu' in s.party.hp), '負けたら仲間にならない');
@@ -207,7 +207,13 @@ test('レジェンド: 3体は勝てば必ず仲間に。そろった時に一�
 test('レジェンドのほかの組: 全部そろうまで出ず、そろうと組の大将だけが一度だけ解放される', () => {
   for (const L of LEGENDS.slice(1)) {
     const s = all(R.newState()); for (const l of LEGENDS) for (const k of [l.id, ...l.need]) delete s.party.hp[k];
-    L.need.forEach((k, i) => { assert.equal(UNITS[k].rank, 'A'); assert.ok(SPAWNS.some((x) => x.kind === k && x.legend)); assert.ok(L.where[k] && L.meet[k]); const r = R.finishBattle(s, { result: 'win', allies: [], foes: [k], token: {} }, () => 0.99); assert.equal(r.friend, k); assert.equal(r.legend, i === L.need.length - 1 ? L.id : null); });
+    L.need.forEach((k, i) => { assert.equal(UNITS[k].rank, 'A'); assert.ok(SPAWNS.some((x) => x.kind === k && x.legend)); assert.ok(L.where[k] && L.meet[k]); const r = R.finishBattle(s, { result: 'win', allies: [], foes: [k], token: {} }, () => 0.99); assert.equal(r.friend, k); assert.equal(r.legend, i === L.need.length - 1 && !L.rage ? L.id : null); assert.equal(r.rage, i === L.need.length - 1 && L.rage ? L.id : null); });
+    if (L.rage) {                                                  // 暴走する大将は、勝つまで仲間にならない。負けてもにげても、また挑める
+      assert.ok(!(L.id in s.party.hp)); assert.equal(R.raging(decode(encode(s))), L.id); assert.ok(SPAWNS.some((x) => x.kind === L.id && x.rage));
+      for (const result of ['lose', 'flee']) { R.finishBattle(s, { result, allies: [], foes: [L.id], token: {} }); assert.equal(R.raging(s), L.id); }
+      assert.equal(R.finishBattle(s, { result: 'win', allies: [], foes: ['karebaku'], token: {} }, () => 0.99).rage, null, '野の戦いのあとに、また始まらない');
+      const token = {}, r = R.finishBattle(s, { result: 'win', allies: [], foes: [L.id], token }, () => 0.99); assert.equal(r.friend, L.id); assert.equal(R.lvOf(s, L.id), 1); assert.equal(R.raging(s), null); assert.ok(!R.finishBattle(s, { result: 'win', allies: [], foes: [L.id], token }).ok);
+    }
     assert.equal(R.finishBattle(s, { result: 'win', allies: [], foes: ['karebaku'], token: {} }, () => 0.99).legend, null); assert.ok(L.id in decode(encode(s)).party.hp); assert.ok(!(LEGEND.id in s.party.hp));
   }
 });
@@ -217,6 +223,12 @@ test('レジェンド3体の強さ: きたえて予告に応じれば勝てる�
     console.log(UNITS[k].name, ['Lv3', 'Lv6', 'Lv9', 'Lv9放置'].map((n, i) => `${n} ${row[i][0].toFixed(2)} ${row[i][1].toFixed(0)}秒`).join(' / '));
     assert.ok(row[2][0] >= 0.85 && row[2][1] > 25 && row[2][1] < 130, k); assert.ok(row[0][0] < 0.5, k + ' 早すぎ'); assert.ok(row[3][0] < row[2][0], k + ' 放置');
   }
+});
+
+test('暴走クアドラの強さ: 四機よりは手ごわいが、きたえて予告に応じれば勝てる', () => {
+  const row = [[6, 0.9], [9, 0.9], [12, 0.9], [12, 0]].map(([lv, skill]) => { let w = 0, t = 0; for (let i = 0; i < 30; i++) { const b = play(['quadra'], i * 7 + 3, lv, skill); w += b.result === 'win'; t += b.time; } return [w / 30, t / 30]; });
+  console.log('暴走クアドラ', row.map((r) => `${r[0].toFixed(2)} ${r[1].toFixed(0)}秒`).join(' / '));
+  assert.ok(row[2][0] >= 0.85 && row[2][1] < 130); assert.ok(row[1][0] >= 0.5); assert.ok(row[0][0] < 0.6); assert.ok(row[3][0] < 0.3);
 });
 
 test('食べもの: 大好物は敵の手を止め、仲間になりやすい。1体に1回、ヌシとレジェンドには効かない', () => {

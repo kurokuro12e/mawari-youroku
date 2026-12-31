@@ -50,6 +50,7 @@ export class Battle {
     dmg = Math.max(1, Math.round(dmg * (f.stun > 0 && f.f.boss ? 1.5 : 1)));      // しぼんだヌシには、よく効く
     f.hp = Math.max(0, f.hp - dmg); this.push('hit', { f: f.i, dmg, a: a.i, waza });
     if (!f.hp) { f.wind = null; this.push('beat', { f: f.i }); if (this.foes.every((x) => x.hp <= 0)) this.end('win'); }
+    else if (f.f.rage && !f.mad && f.hp < f.max * 0.4) { f.mad = true; this.push('text', { text: '暴走が、はげしくなった！' }); }
     else if (f.wind?.kind === 'gale' && (f.wind.spun += dmg) >= f.wind.need) { this.push('dodge', { text: 'ふくろがしぼんだ！ いまだ！' }); this.cancel(f, true); f.stun = 6; }
   }
   heal(a, v) { if (a.down) return 0; const n = Math.min(a.max - a.hp, Math.max(1, Math.round(v))); a.hp += n; if (n) this.push('heal', { a: a.i, v: Math.max(1, Math.round(n)) }); return n; }
@@ -66,7 +67,7 @@ export class Battle {
     this.push('attack', { a: a.i, f: this.foe.i });
     this.hit(this.foe, this.dmg(a.atk, this.foe.f.def, pw), a); a.gauge = clamp(a.gauge + 7, 0, 100);
   }
-  cancel(f, ok) { f.wind = null; f.big = (f.f.boss && f.hp < f.max * 0.4 ? 5 : 9) + this.rnd() * (f.f.boss ? 2 : 4);   // ヌシは弱ると、大技がふえる
+  cancel(f, ok) { f.wind = null; f.big = ((f.f.boss || f.f.rage) && f.hp < f.max * 0.4 ? 5 : 9) + this.rnd() * (f.f.boss ? 2 : 4);   // ヌシは弱ると、大技がふえる
     f.act = 1.6; if (ok) for (const x of this.front) if (!x.down) x.gauge = clamp(x.gauge + 12, 0, 100); }
 
   windUp(f) {

@@ -169,11 +169,13 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {},
   s.gold += gold; s.wins++;
   const all = Math.max(1e-6, ...allies.map((a) => a.out || 0)), share = Object.fromEntries(allies.filter((a) => !a.empty).map((a) => [a.id, all > 1e-3 ? 0.9 + 0.35 * (a.out || 0) / all : 1]));
   const up = gainExp(s, exp, share), friend = befriend(s, foes, rnd, love, lv);
-  return { ok: true, gold, exp, drops, friend, legend: unlockLegend(s), up };
+  return { ok: true, gold, exp, drops, friend, legend: unlockLegend(s), rage: foes.some((id) => LEGENDS.some((l) => l.rage && l.need.includes(id) && friend === id)) ? raging(s) : null, up };
 }
 // レジェンドの組の鍵がそろった時、一度だけ大将が仲間になる
+// 組がそろったのに、まだ暴走をとめていない大将
+export const raging = (s) => LEGENDS.find((l) => l.rage && !(l.id in s.party.hp) && legendGot(s, l) === l.need.length)?.id || null;
 export const legendGot = (s, l = LEGENDS[0]) => l.need.filter((id) => id in s.party.hp).length;
-export function unlockLegend(s) { return LEGENDS.find((l) => !(l.id in s.party.hp) && legendGot(s, l) === l.need.length && join(s, l.id, 1))?.id || null; }
+export function unlockLegend(s) { return LEGENDS.find((l) => !l.rage && !(l.id in s.party.hp) && legendGot(s, l) === l.need.length && join(s, l.id, 1))?.id || null; }
 
 // ---- 鍵と約束
 export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);

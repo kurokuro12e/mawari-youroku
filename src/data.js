@@ -163,8 +163,8 @@ export const LEGENDS = [{ group: '伝説の3体', bells: '三本', sky: '空が�
   meet: { gouga: 'ブルルル……。おれの岩場に、ふみこむやつは だれだ！', suiryu: '……水がさわぐ。わたしの島に、何用だ。', rengesou: 'しゃらん……。あなたの心、この花にうつしてみせて。' } },
 { group: '五色の鳥', bells: '五本', sky: '五色の羽がうずをまいて、空から神楽の鈴が聞こえる！', id: 'houou', need: ['shamo', 'sagi', 'raizuku', 'fubuki', 'yata'], where: { shamo: '五彩の島・ほのおの野', sagi: '五彩の島・しずくの池', raizuku: '五彩の島・いかずちの丘', fubuki: '五彩の島・ゆきの峰', yata: '五彩の島・よいやみの森' },
   meet: { shamo: 'コケーッ！ この丘の一番けづめに、いどむ気か！', sagi: '……しずかに。しずくの音が、きこえなくなるでしょう。', raizuku: 'ホウ……。わしのひるねを じゃまするのは、どこのどいつだ。', fubuki: 'ピィーッ！ この空は、わが つばさのもの！', yata: 'カァ……。よいやみの森へ、ひとりで来るとはな。' } },
-{ group: 'からくり四機', bells: '四本', sky: '歯車のまわる音がひびき、赤い一つ目が、やみの中で光る！', id: 'quadra', need: ['hizan', 'koga', 'itoguri', 'hizuchi'], where: { hizan: '見晴らしの丘', koga: 'みさきの灯台', itoguri: '千年樹', hizuchi: '花の丘' },
-  meet: { hizan: 'キィィン！ この丘の風は、おれの刃で切りきざむ！', koga: 'グルルル……。だれだ。ここから先は、とおさん！', itoguri: 'カタ、カタ……。わたしの糸に、かかったわね。', hizuchi: 'ジジジ……。おう、近よると、やけどするぜ！' } }];
+{ group: 'からくり四機', bells: '四本', sky: '歯車のまわる音がひびき、赤い一つ目が、やみの中で光る！', id: 'quadra', need: ['hizan', 'koga', 'itoguri', 'hizuchi'], rage: '六灯の塔のうら', where: { hizan: '見晴らしの丘', koga: 'みさきの灯台', itoguri: '千年樹', hizuchi: '花の丘' },
+  meet: { hizan: 'キィィン！ この丘の風は、おれの刃で切りきざむ！', koga: 'グルルル……。だれだ。ここから先は、とおさん！', itoguri: 'カタ、カタ……。わたしの糸に、かかったわね。', hizuchi: 'ジジジ……。おう、近よると、やけどするぜ！', quadra: 'ギ、ギギ……。敵影、確認。斬ル……斬ル……！' } }];
 export const LEGEND = LEGENDS[0], legendOf = (id) => LEGENDS.find((l) => l.id === id || l.need.includes(id));
 export const FOES = {
   shamo: { name: 'ホムラシャモ', rank: 'A', legend: true, hp: 1350, atk: 27, def: 3, spd: 0.9, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'slam', 'lock'], curse: 0 },
@@ -176,6 +176,7 @@ export const FOES = {
   koga: { name: '鋼牙', rank: 'A', legend: true, hp: 1400, atk: 27, def: 5, spd: 0.85, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'lock', 'slam'], curse: 0 },
   itoguri: { name: '糸繰', rank: 'A', legend: true, hp: 1350, atk: 23, def: 4, spd: 0.95, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'lock', 'fog'], curse: 0.2 },
   hizuchi: { name: '火槌', rank: 'A', legend: true, hp: 1550, atk: 26, def: 6, spd: 0.7, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'fog', 'slam'], curse: 0 },
+  quadra: { name: '暴走クアドラ', rank: 'SS', legend: true, rage: true, hp: 1900, atk: 28, def: 6, spd: 1, exp: 90, gold: 200, drop: ['kizu', 1], big: ['lock', 'slam', 'fog', 'slam', 'lock'], curse: 0.1 },
   gouga: { name: '剛牙', rank: 'A', legend: true, hp: 1500, atk: 27, def: 5, spd: 0.7, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'lock', 'slam'], curse: 0 },
   suiryu: { name: 'スイリュウ', rank: 'A', legend: true, hp: 1400, atk: 25, def: 4, spd: 0.85, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'slam', 'lock'], curse: 0.1 },
   rengesou: { name: 'レンゲソウ', rank: 'A', legend: true, hp: 1300, atk: 23, def: 3, spd: 1, exp: 45, gold: 80, drop: ['kizu', 1], big: ['lock', 'fog', 'lock'], curse: 0.2 },
@@ -243,6 +244,7 @@ export const SPAWNS = [
   { id: 'q3', kind: 'itoguri', x: -57, z: -53, move: 'stay', foes: ['itoguri'], legend: true },
   { id: 'q4', kind: 'hizan', x: 74, z: -78, move: 'stay', foes: ['hizan'], legend: true },
   { id: 'nushi', kind: 'kazenushi', x: NUSHI.x, z: NUSHI.z, move: 'stay', foes: ['kazenushi'], boss: true },
+  { id: 'q5', kind: 'quadra', x: 1, z: -107, move: 'stay', foes: ['quadra'], legend: true, rage: true },   // 四機がそろったあと、とめるまで現れる
   // 五彩の島
   ...LANDS.map((l, i) => ({ id: 'g' + i, kind: l.bird, x: l.x, z: l.z, move: 'stay', foes: [l.bird], legend: true })),
   { id: 'v1', kind: 'karebaku', x: 1010, z: 40, lv: 8, move: 'roam', foes: ['karebaku', 'dongurin'] },

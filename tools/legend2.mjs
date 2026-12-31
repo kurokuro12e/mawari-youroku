@@ -1,4 +1,4 @@
-// レジェンドのほかの組: 名所で待つ姿、大将の解放、編成画面、戦闘を確かめて撮る。node tools/legend2.mjs 出力先 倍率 大将の名前 field|unlock [幅 高さ]
+// レジェンドのほかの組: 名所で待つ姿、大将の解放、編成画面、戦闘を確かめて撮る。node tools/legend2.mjs 出力先 倍率 大将の名前 field|unlock|team（暴走する大将は、編成と戦闘を team で） [幅 高さ]
 import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out, sc = 1, id = 'houou', part = 'unlock', w = 390, h = 844] = process.argv.slice(2), port = 6100 + (process.pid % 700);
 const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -15,15 +15,33 @@ if (part === 'field') for (const [i, k] of L.need.entries()) {
   await p.waitForFunction((k) => game.foes.list.find((f) => f.d.kind === k && f.d.legend).y.body, k); await idle(700); await shot('field-' + k); ok(d < 1.2, `${L.names[i]}のそばまで、歩いて行ける`);
   ok(await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.legend), h = game.hero.obj.position; return f.y.obj.visible && Math.hypot(h.x - f.p.x, h.z - f.p.z) < 8; }, k), `${L.names[i]}が待っている`);
 } else {
+ const rage = await G((k) => !!game.legends.find((l) => l.id === k).rage, id);
+ if (part !== 'team') {
   const last = L.need.at(-1), rest = L.need.slice(0, -1); await team(rest, 16);
   await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.legend); f.calm = 0; game.go(f.p.x, f.p.z + 1.8); }, last); const go = p.getByRole('button', { name: 'いどむ', exact: true });
   for (let j = 0; j < 200 && !await go.isVisible(); j++) { await tap(); await idle(80); } await go.click(); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 2.6 && game.view.st.foes[0].eye?.visible); await shot('battle');
   await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e6, b.allies.find((a) => !a.empty), true); }); ok(await until(/の鍵が、ひとりでに/), '全部そろうと、鍵が鳴る'); await idle(600); await shot('unlock-1');
-  for (let j = 0; j < 100 && await p.locator('#burst').isHidden(); j++) { await tap(); await idle(80); } await p.waitForFunction(() => /解放された/.test(document.getElementById('line').textContent)); await idle(1200); await shot('unlock-2'); await idle(420); await shot('unlock-3');
+  for (let j = 0; j < 100 && await p.locator('#burst').isHidden(); j++) { await tap(); await idle(80); }
+  if (await G((k) => !!game.legends.find((l) => l.id === k).rage, id)) {   // 暴走: そのまま戦いになり、負けたら塔のうらで待ち、勝つと正気にもどる
+    ok(await until(/暴走している/), '大将が、暴走する'); await idle(500); await shot('rage-1'); ok(await G((k) => !(k in game.s.party.hp), id), '勝つまでは、仲間にならない');
+    const inBattle = () => p.waitForFunction((k) => game.mode === 'battle' && game.view.b.foes[0].id === k && game.view.time > 2.4 && game.view.st.foes[0].eye?.visible, id), start = async () => { for (let i = 0; i < 300 && await G(() => game.mode !== 'battle'); i++) { if (await go.isVisible()) await go.click(); await tap(); await idle(80); } await inBattle(); };
+    await start(); await shot('rage-battle'); ok(await G(() => game.musicState().want === 'boss'), 'ボスの曲がながれる'); ok(await G(() => !game.view.st.foes[0].aur), '戦闘中は、オーラなし');
+    ok(await G(() => game.view.b.allies.filter((a) => !a.empty).every((a) => a.hp > a.max * 0.5)), '傷をいやしてから、始まる');
+    await G(() => { const b = game.view.b; for (const a of b.allies) if (!a.empty) b.hurt(a, 1e6); }); for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(80); }
+    ok(await G((k) => !(k in game.s.party.hp) && game.foes.rage === k, id), '負けても、暴走はつづく'); await shot('rage-lose');
+    await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k); game.go(f.p.x, f.p.z + 4.5); }, id); await p.waitForFunction((k) => game.foes.list.find((f) => f.d.kind === k).y.body, id); await idle(700); await shot('rage-field');
+    await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k); f.calm = 0; game.go(f.p.x, f.p.z + 1.8); }, id); await start(); ok(true, '塔のうらで、もういちど挑める');
+    await G(() => { const b = game.view.b; b.hit(b.foes[0], b.foes[0].max * 0.7, b.allies.find((a) => !a.empty), true); }); await idle(300); await shot('rage-mad'); await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e6, b.allies.find((a) => !a.empty), true); });
+    ok(await until(/正気をとりもどした/), '勝つと、正気にもどる'); for (let i = 0; i < 100 && !/解放された/.test(await line()); i++) { await tap(); await idle(80); }
+  } else await p.waitForFunction(() => /解放された/.test(document.getElementById('line').textContent)); await idle(1200); await shot('unlock-2'); await idle(420); await shot('unlock-3');
   ok((await p.locator('#unit').textContent()).includes(L.name) && await p.locator('#unit [aria-label=ランクSS]').count() === 1, '大将の名前と、SSの印'); for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(80); }
-  ok(await G((k) => game.s.party.hp[k] === 1, id), '仲間に入る'); await team([id, ...L.need].slice(0, 6), 20); await p.locator('#menu').click(); await idle(500);
+  ok(await G((k) => k in game.s.party.hp, id), '仲間に入る');
+ }
+ if (!rage || part === 'team') {
+  await team([id, ...L.need].slice(0, 6), 20); await p.locator('#menu').click(); await idle(500);
   for (const k of [id, ...L.need].slice(0, +sc > 1 ? 6 : 2)) { await p.locator(`.tslot[data-id=${k}]`).click(); await p.waitForFunction((k) => game.show.list[k]?.body, k); await idle(900); await shot('team-' + k); if (k === id) ok(await G((k) => !!game.show.list[k].aur, id), '編成画面では、オーラをまとう'); }
   await p.getByRole('button', { name: 'とじる', exact: true }).click(); await p.waitForFunction(() => game.mode === 'walk');
   await G(() => { game.fight({ d: { foes: ['kakiguma'] }, p: {}, y: { obj: {} } }, false); }); await p.waitForFunction(() => game.mode === 'battle'); await G(() => game.view.b.foes.forEach((f) => { f.hp = f.max = 1e9; })); await p.waitForFunction(() => game.view.time > 2.4); await shot('party'); ok(await G((k) => !game.view.st.allies[k].aur, id), '戦闘中は、オーラなし');
+ }
 }
 ok(!errs.length, 'エラーなし ' + errs.slice(0, 2)); await br.close(); await srv.close();
