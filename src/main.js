@@ -277,16 +277,16 @@ async function hunt(o) {
   await fight({ d: { kind: id, foes: [id], found: true }, p: { x: o.x, z: o.z }, y: { obj: {} } }, true); note(up);
 }
 // ---- 戦う
-let raged = false;                                                // 暴走の始まりは、一度見せたら、次からは「とめますか？」と聞く
-async function fight(f, first, wild = false) {                    // wild: 暴走した大将が、いきなりおそってくる
+const shown = new Set();                                          // 大将との出会いは、一度見せたら、次からは「いどみますか？」と聞く
+async function fight(f, first, wild = false) {                    // wild: 出会いの演出から、そのまま戦いに入る
   if (mode !== 'walk' || !R.teamSize(s)) return;
-  if (f.d.lord && !wild && (!f.d.rage || !raged)) { raged ||= !!f.d.rage; await (f.d.rage ? rampage : greet)(f.d.kind); return; }
+  if (f.d.lord && !wild && !shown.has(f.d.kind)) { shown.add(f.d.kind); await (f.d.rage ? rampage : greet)(f.d.kind); return; }
   const boss = f.d.boss;
   mode = 'meet'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; sfx('meet');
   const leg = f.d.legend && f.d.kind;
   if (leg && !wild) { if (f.d.rage) readySong('quadra');                                                     // 名所の主。いどむかどうか、先に聞く
     await ui.say(UNITS[leg].name, legendOf(leg).meet[leg]); ui.sheet();
-    const go = await ui.choose(f.d.rage ? `暴走する「${UNITS[leg].name}」を、とめますか？` : `ランクA「${UNITS[leg].name}」にいどみますか？`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd();
+    const go = await ui.choose(f.d.rage ? `暴走する「${UNITS[leg].name}」を、とめますか？（めやす レベル${FOES[leg].lv}）` : `ランク${FOES[leg].rank}「${UNITS[leg].name}」にいどみますか？（めやす レベル${FOES[leg].lv}）`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd();
     if (!go) { const a = Math.atan2(hero.p.x - f.p.x, hero.p.z - f.p.z); foes.calm(1); place({ x: f.p.x + Math.sin(a) * 4.5, z: f.p.z + Math.cos(a) * 4.5, rot: a }); $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
     save(true);
   }
@@ -296,10 +296,10 @@ async function fight(f, first, wild = false) {                    // wild: 暴�
     if (!go) { foes.calm(1); place({ x: NUSHI.x, z: NUSHI.z + 5, rot: 0 }); $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
     save(true);
   }
-  $('fade').className = 'on quick'; await wait(260); await call([...teamKeys(s), ...f.d.foes.map((k) => modelKey(k))]);
-  music(f.d.rage ? 'quadra' : boss ? 'boss' : 'battle');
+  $('fade').className = 'on quick'; await wait(260); await call([...teamKeys(s), ...f.d.foes.map((k) => modelKey(k))]); if (f.d.lord) await world.ruins.need(f.d, 1);
+  music(f.d.rage ? 'quadra' : boss || f.d.lord ? 'boss' : 'battle');
   const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, lv: wildLv(f.d), first }), fresh = !s.wins;
-  mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1), theme: f.theme || themeOf(areaName(hero.p.x, hero.p.z), boss || f.d.rage) }); $('fade').className = 'quick';
+  mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1), theme: f.theme || (f.d.lord ? ruinOf(f.d.kind).part : themeOf(areaName(hero.p.x, hero.p.z), boss)) }); $('fade').className = 'quick';
   if (fresh && !first) view.say('輪をまわして、鍵をえらぼう');
   const result = await end;
   const was = s.party.order.map((id) => id && { id, form: R.formOf(s, id), xp: R.xpOf(s, id) }), r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token, lv: wildLv(f.d), love: f.d.found ? { ...b.love, [f.d.kind]: Math.max(0.5, b.love[f.d.kind] || 0) } : b.love });   // 見つけた妖とは、心が通いやすい
@@ -312,7 +312,7 @@ async function fight(f, first, wild = false) {                    // wild: 暴�
   } else if (result === 'win') {
     foes.beaten(f); foes.calm(2);
     await ui.resultPanel(s, r, was);                             // もらったものと成長は、1つの画面でまとめて見せる
-    if (r.friend && !f.d.rage) {
+    if (r.friend && !f.d.lord) {
       const k = r.friend, g = $('keyget'); await ui.say(UNITS[k].name, UNITS[k].friend);
       g.innerHTML = keySvg(k); g.hidden = false; sfx('clear'); await ui.say('', `約束の証に「${KEYS[k].name}」をもらった！`);
       await ui.say(UNITS[k].name, KEYS[k].promise.slice(1, -1)); await ui.say('', s.party.order.includes(k) ? '輪のあいた枠に、鍵を通した。いっしょに戦える！' : 'メニューの「へんせい」で、隊に入れられる。'); g.hidden = true;
@@ -321,8 +321,8 @@ async function fight(f, first, wild = false) {                    // wild: 暴�
   ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); view.close(); tidy();
   if (result === 'lose') { place({ x: -7.6, z: 0.6, rot: 0.4 }); foes.calm(5); ui.toast(r.lost ? `里へ運ばれた。${r.lost}Gを落としてしまった` : '里へ運ばれた', true); }
   if (result === 'flee') foes.calm(5);
-  if (f.d.rage && result !== 'win') ui.toast(`${result === 'lose' ? `里へ運ばれた${r.lost ? `（${r.lost}Gを落とした）` : ''}。` : ''}クアドラは、まだ${legendOf(f.d.kind).rage}にいる`, result === 'lose');
-  snap = true; hero.play('idle'); $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh(); save(true); if (r.friend && f.d.rage) { await calmed(r.friend); return; } if (r.awake) { await awaken(r.awake); return; } const st = r.friend && O.stir(s, r.friend); if (st) { await stirred(st); return; } $('fade').className = 'quick'; note(moved);
+  if (f.d.lord && result !== 'win') ui.toast(`${result === 'lose' ? `里へ運ばれた${r.lost ? `（${r.lost}Gを落とした）` : ''}。` : ''}${UNITS[f.d.kind].name}は、まだ${ruinOf(f.d.kind).name}にいる`, result === 'lose');
+  snap = true; hero.play('idle'); $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh(); save(true); if (r.friend && f.d.lord) { await calmed(r.friend); return; } if (r.awake) { await awaken(r.awake); return; } const st = r.friend && O.stir(s, r.friend); if (st) { await stirred(st); return; } $('fade').className = 'quick'; note(moved);
 }
 $('top').addEventListener('pointerdown', () => { if (document.body.classList.contains('cine')) ui.talkNext(); });
 $('top').addEventListener('click', () => { if (mode !== 'menu' || !show) return; const k = show.act(); if (k) { sfx(k === 'waza' ? 'smash' : 'hit'); if (k === 'waza') ui.toast(`必殺技「${R.unitOf(s, show.id).waza.name}」`); } });
@@ -396,18 +396,19 @@ async function inspect(c) {
   if (r.fresh) { save(); sfx('orb'); ui.toast(`「${L.alias}」の手がかり　${r.n}／${r.all}`, 'omen'); if (r.n === r.all && k0 < 3) await ui.say('', `「${L.alias}」の手がかりが、すべてそろった。……まちがいない。${ruinOf(c.lord).name}に、なにかいる！`); }
   ui.talkEnd(); $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh();
 }
-// 遺跡で大将に会う。鍵の音にこたえて、仲間になる
+// 遺跡で大将に会う。力をためすため、その場で ひと勝負になる
 async function greet(id) {
-  const L = legendOf(id); hero.play('idle'); $('act').disabled = $('menu').disabled = true;
+  const L = legendOf(id); readySong('boss'); hero.play('idle'); $('act').disabled = $('menu').disabled = true;
   await cineOn(); await call([modelKey(id)]); present(id); $('unit').hidden = true; show.hide(true); ui.sheet(); $('fade').className = 'quick'; sfx('quest'); rack(L, true);
   await ui.say('', `${ruinOf(id).name}の石が、ふるえている。${L.bells}の鍵が、かがやきだした……！`); rack(L, false); ui.talkEnd(); sfx('warn');
-  show.hide(false); await burst(id, 0); if (!R.greetLegend(s, id)) { await cineOff(); return; } save(true); await ui.say('？？？', L.meet[id]);
-  sfx('clear'); $('unit').hidden = false; plate(s, id); $('unit').querySelector('.uword').remove(); await welcome(id);
+  show.hide(false); await burst(id, 0); await ui.say('？？？', L.meet[id]); sfx('warn'); await ui.say(UNITS[id].name, L.dare);
+  R.healParty(s); rack(L, true); sfx('heal'); await ui.say('', `${L.bells}の鍵が光り、みんなの傷をいやした。さあ、勝負だ！`); rack(L, false);
+  await cineOff(); save(true); await fight(foes.list.find((f) => f.d.kind === id), false, true);
 }
-// 暴走をとめて、正気にもどった時
+// 勝って、心が通った時
 async function calmed(id) {
   await cineOn(); await call([modelKey(id)]); present(id); $('unit').hidden = true; ui.sheet(); $('fade').className = 'quick'; sfx('quest');
-  await ui.say('', '赤い光が、すうっと しずまっていく……。'); await ui.say('', `${UNITS[id].name}は、正気をとりもどした！`);
+  await ui.say('', legendOf(id).calm); await ui.say('', legendOf(id).rage ? `${UNITS[id].name}は、正気をとりもどした！` : `${UNITS[id].name}が、力をみとめてくれた！`);
   sfx('clear'); $('unit').hidden = false; plate(s, id); $('unit').querySelector('.uword').remove(); await welcome(id);
 }
 async function welcome(id) {
@@ -521,7 +522,7 @@ function tick(dt) {
     } else { hero.speed = 0; hero.play('idle'); }
     if (R.readyToEvolve(s)) { evolve(); return; }
     if (!s.partner) foes.calm(1);                                // 仲間がいない間は、妖もそっとしておいてくれる
-    const hit = foes.update(dt, hero.p, true); if (hit) { fight(hit.foe, hit.first); return; }
+    foes.mine = R.teamLv(s); const hit = foes.update(dt, hero.p, true); if (hit) { fight(hit.foe, hit.first); return; }
     near = null; let best = 1.9;
     for (const p of npcs) { const d = Math.hypot(p.d.x - hero.p.x, p.d.z - hero.p.z); if (d < best) { best = d; near = p; } }
     if ((feelT += dt) > 0.3) { feelT = 0; const l = s.partner ? SPOTS.filter((o) => hides(s, o) && Math.hypot(o.x - hero.p.x, o.z - hero.p.z) < FEEL * 1.6) : []; if (l.length !== haze.length || l.some((o, i) => o !== haze[i])) { haze = l; world.setHaze(l); } badge(); }
@@ -544,6 +545,6 @@ function tick(dt) {
     p.rot = turn(p.rot, p.busy ? Math.atan2(hero.p.x - p.d.x, hero.p.z - p.d.z) : p.d.rot, Math.min(1, dt * 7)); p.obj.rotation.y = p.rot; p.update(dt);
   }
   camera(dt);
-  if ((mapT += dt) > 0.1 && !$('play').hidden) { mapT = 0; drawMap($('map'), onIsle(hero.p.x) && world.isle ? world.isle.map : world.map, hero.p, hero.rot, camState.yaw, { blocks: BLOCKS, people: NPCS, foes: foes.list.filter((f) => f.dead <= 0 && foes.open(f)).map((f) => f.p), goals: goals(), seen: s.seen, glints: shine, haze, asks: (id) => stateOf(s, id), doubts: s.partner ? O.doubts(s, SPAWNS) : [], veiled: (id) => !s.seen.includes(id) && O.lords.some((k) => ruinOf(k).id === id && O.stage(s, k) < 3) }, $('play').classList.contains('big'), world.t); }
+  if ((mapT += dt) > 0.1 && !$('play').hidden) { mapT = 0; drawMap($('map'), onIsle(hero.p.x) && world.isle ? world.isle.map : world.map, hero.p, hero.rot, camState.yaw, { blocks: BLOCKS, people: NPCS, foes: foes.list.filter((f) => f.dead <= 0 && foes.open(f)).map((f) => ({ ...f.p, k: f.k })), goals: goals(), seen: s.seen, glints: shine, haze, asks: (id) => stateOf(s, id), doubts: s.partner ? O.doubts(s, SPAWNS) : [], veiled: (id) => !s.seen.includes(id) && O.lords.some((k) => ruinOf(k).id === id && O.stage(s, k) < 3) }, $('play').classList.contains('big'), world.t); }
 }
 boot().catch((e) => { $('loading')?.replaceChildren(Object.assign(document.createElement('p'), { textContent: `はじめられませんでした（${e.message}）。読み込み直してください` })); console.error(e); });

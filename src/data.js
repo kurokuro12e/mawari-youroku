@@ -160,27 +160,34 @@ export const KEYS = {
   quadra: { name: 'きしんの鍵', color: '#33488e', promise: '「この一刀、主のためだけに」' },
 };
 // レジェンドの組。need がそろうと id が解放される。where は一覧に出す、うわさの場所
-export const LEGENDS = [{ group: '伝説の3体', bells: '三本', sky: '空がひらいて、金色の雲がおりてくる！', id: 'tenshou', need: ['gouga', 'suiryu', 'rengesou'], where: { gouga: '立ち岩', suiryu: 'かがみ湖の小島', rengesou: '北西の蓮の池' },
+export const LEGENDS = [{ group: '伝説の3体', dare: 'へへっ、いい音の鍵だ。だがな、力を見せてもらうまでは つかねえぜ。オレと ひと勝負だ！', calm: '「はっはっは！ まいった、まいった！」　金色の雲が、おどるように ゆれた。', bells: '三本', sky: '空がひらいて、金色の雲がおりてくる！', id: 'tenshou', need: ['gouga', 'suiryu', 'rengesou'], where: { gouga: '立ち岩', suiryu: 'かがみ湖の小島', rengesou: '北西の蓮の池' },
   meet: { gouga: 'ブルルル……。おれの岩場に、ふみこむやつは だれだ！', suiryu: '……水がさわぐ。わたしの島に、何用だ。', rengesou: 'しゃらん……。あなたの心、この花にうつしてみせて。', tenshou: 'ふあぁ……。三本の鍵の音で、目がさめちまった。オレをよんだのは、おまえか？' } },
-{ group: '五色の鳥', bells: '五本', sky: '五色の羽がうずをまいて、空から神楽の鈴が聞こえる！', id: 'houou', need: ['shamo', 'sagi', 'raizuku', 'fubuki', 'yata'], where: { shamo: '五彩の島・ほのおの野', sagi: '五彩の島・しずくの池', raizuku: '五彩の島・いかずちの丘', fubuki: '五彩の島・ゆきの峰', yata: '五彩の島・よいやみの森' },
+{ group: '五色の鳥', dare: 'その心の灯りが ほんものか……わたしの炎で、たしかめましょう。', calm: '炎が、あたたかい光に かわっていく……。', bells: '五本', sky: '五色の羽がうずをまいて、空から神楽の鈴が聞こえる！', id: 'houou', need: ['shamo', 'sagi', 'raizuku', 'fubuki', 'yata'], where: { shamo: '五彩の島・ほのおの野', sagi: '五彩の島・しずくの池', raizuku: '五彩の島・いかずちの丘', fubuki: '五彩の島・ゆきの峰', yata: '五彩の島・よいやみの森' },
   meet: { shamo: 'コケーッ！ この丘の一番けづめに、いどむ気か！', sagi: '……しずかに。しずくの音が、きこえなくなるでしょう。', raizuku: 'ホウ……。わしのひるねを じゃまするのは、どこのどいつだ。', fubuki: 'ピィーッ！ この空は、わが つばさのもの！', yata: 'カァ……。よいやみの森へ、ひとりで来るとはな。', houou: '五色の鈴が、わたしをよんでいる……。鍵をならしたのは、あなたですね。' } },
-{ group: 'からくり四機', bells: '四本', sky: '歯車のまわる音がひびき、赤い一つ目が、やみの中で光る！', id: 'quadra', need: ['hizan', 'koga', 'itoguri', 'hizuchi'], rage: '歯車の遺跡', where: { hizan: '見晴らしの丘', koga: 'みさきの灯台', itoguri: '千年樹', hizuchi: '花の丘' },
+{ group: 'からくり四機', calm: '赤い光が、すうっと しずまっていく……。', bells: '四本', sky: '歯車のまわる音がひびき、赤い一つ目が、やみの中で光る！', id: 'quadra', need: ['hizan', 'koga', 'itoguri', 'hizuchi'], rage: '歯車の遺跡', where: { hizan: '見晴らしの丘', koga: 'みさきの灯台', itoguri: '千年樹', hizuchi: '花の丘' },
   meet: { hizan: 'キィィン！ この丘の風は、おれの刃で切りきざむ！', koga: 'グルルル……。だれだ。ここから先は、とおさん！', itoguri: 'カタ、カタ……。わたしの糸に、かかったわね。', hizuchi: 'ジジジ……。おう、近よると、やけどするぜ！', quadra: 'ギ、ギギ……。敵影、確認。斬ル……斬ル……！' } }];
 export const LEGEND = LEGENDS[0], legendOf = (id) => LEGENDS.find((l) => l.id === id || l.need.includes(id));
 export const FOES = {
-  shamo: { name: 'ホムラシャモ', rank: 'A', legend: true, hp: 1350, atk: 27, def: 3, spd: 0.9, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'slam', 'lock'], curse: 0 },
-  sagi: { name: 'シズクサギ', rank: 'A', legend: true, hp: 1350, atk: 23, def: 4, spd: 0.85, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'lock', 'fog'], curse: 0.15 },
-  raizuku: { name: 'ライズク', rank: 'A', legend: true, hp: 1550, atk: 25, def: 5, spd: 0.7, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'fog', 'lock'], curse: 0.05 },
-  fubuki: { name: 'フブキダカ', rank: 'A', legend: true, hp: 1250, atk: 24, def: 3, spd: 1.05, exp: 45, gold: 80, drop: ['kizu', 1], big: ['lock', 'slam', 'lock'], curse: 0 },
-  yata: { name: 'ヨイノヤタ', rank: 'A', legend: true, hp: 1350, atk: 24, def: 4, spd: 0.95, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'lock', 'slam'], curse: 0.2 },
-  hizan: { name: '飛斬', rank: 'A', legend: true, hp: 1250, atk: 25, def: 4, spd: 1.05, exp: 45, gold: 80, drop: ['kizu', 1], big: ['lock', 'slam', 'lock'], curse: 0 },
-  koga: { name: '鋼牙', rank: 'A', legend: true, hp: 1400, atk: 27, def: 5, spd: 0.85, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'lock', 'slam'], curse: 0 },
-  itoguri: { name: '糸繰', rank: 'A', legend: true, hp: 1350, atk: 23, def: 4, spd: 0.95, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'lock', 'fog'], curse: 0.2 },
-  hizuchi: { name: '火槌', rank: 'A', legend: true, hp: 1550, atk: 26, def: 6, spd: 0.7, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'fog', 'slam'], curse: 0 },
-  quadra: { name: '暴走クアドラ', rank: 'SS', legend: true, rage: true, hp: 1900, atk: 28, def: 6, spd: 1, exp: 90, gold: 200, drop: ['kizu', 1], big: ['lock', 'slam', 'fog', 'slam', 'lock'], curse: 0.1 },
-  gouga: { name: '剛牙', rank: 'A', legend: true, hp: 1500, atk: 27, def: 5, spd: 0.7, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'lock', 'slam'], curse: 0 },
-  suiryu: { name: 'スイリュウ', rank: 'A', legend: true, hp: 1400, atk: 25, def: 4, spd: 0.85, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'slam', 'lock'], curse: 0.1 },
-  rengesou: { name: 'レンゲソウ', rank: 'A', legend: true, hp: 1300, atk: 23, def: 3, spd: 1, exp: 45, gold: 80, drop: ['kizu', 1], big: ['lock', 'fog', 'lock'], curse: 0.2 },
+  shamo: { name: 'ホムラシャモ', rank: 'A', legend: true, lv: 9, hp: 1350, atk: 27, def: 3, spd: 0.9, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'slam', 'lock'], curse: 0 },
+  sagi: { name: 'シズクサギ', rank: 'A', legend: true, lv: 9, hp: 1350, atk: 23, def: 4, spd: 0.85, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'lock', 'fog'], curse: 0.15 },
+  raizuku: { name: 'ライズク', rank: 'A', legend: true, lv: 9, hp: 1550, atk: 25, def: 5, spd: 0.7, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'fog', 'lock'], curse: 0.05 },
+  fubuki: { name: 'フブキダカ', rank: 'A', legend: true, lv: 9, hp: 1250, atk: 24, def: 3, spd: 1.05, exp: 45, gold: 80, drop: ['kizu', 1], big: ['lock', 'slam', 'lock'], curse: 0 },
+  yata: { name: 'ヨイノヤタ', rank: 'A', legend: true, lv: 9, hp: 1350, atk: 24, def: 4, spd: 0.95, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'lock', 'slam'], curse: 0.2 },
+  hizan: { name: '飛斬', rank: 'A', legend: true, lv: 9, hp: 1250, atk: 25, def: 4, spd: 1.05, exp: 45, gold: 80, drop: ['kizu', 1], big: ['lock', 'slam', 'lock'], curse: 0 },
+  koga: { name: '鋼牙', rank: 'A', legend: true, lv: 9, hp: 1400, atk: 27, def: 5, spd: 0.85, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'lock', 'slam'], curse: 0 },
+  itoguri: { name: '糸繰', rank: 'A', legend: true, lv: 9, hp: 1350, atk: 23, def: 4, spd: 0.95, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'lock', 'fog'], curse: 0.2 },
+  hizuchi: { name: '火槌', rank: 'A', legend: true, lv: 9, hp: 1550, atk: 26, def: 6, spd: 0.7, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'fog', 'slam'], curse: 0 },
+  // 遺跡で戦う大将。lv は、いどむ目安のレベル
+  tenshou: { name: 'ゴクウテンセイ', rank: 'SS', legend: true, lord: true, lv: 15, hp: 2900, atk: 40, def: 8, spd: 1.1, exp: 160, gold: 200, drop: ['kizu', 1], big: ['slam', 'lock', 'slam', 'fog', 'lock'], curse: 0.05 },
+  houou: { name: 'カグラホウオウ', rank: 'SS', legend: true, lord: true, lv: 20, hp: 4200, atk: 54, def: 11, spd: 1, exp: 240, gold: 300, drop: ['kizu', 1], big: ['fog', 'slam', 'lock', 'fog', 'slam'], curse: 0.12 },
+  quadra: { name: '暴走クアドラ', rank: 'SS', legend: true, lord: true, rage: true, lv: 30, hp: 11500, atk: 114, def: 22, spd: 1, exp: 90, gold: 200, drop: ['kizu', 1], big: ['lock', 'slam', 'fog', 'slam', 'lock'], curse: 0.1 },
+  gouga: { name: '剛牙', rank: 'A', legend: true, lv: 9, hp: 1500, atk: 27, def: 5, spd: 0.7, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'lock', 'slam'], curse: 0 },
+  suiryu: { name: 'スイリュウ', rank: 'A', legend: true, lv: 9, hp: 1400, atk: 25, def: 4, spd: 0.85, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'slam', 'lock'], curse: 0.1 },
+  rengesou: { name: 'レンゲソウ', rank: 'A', legend: true, lv: 9, hp: 1300, atk: 23, def: 3, spd: 1, exp: 45, gold: 80, drop: ['kizu', 1], big: ['lock', 'fog', 'lock'], curse: 0.2 },
+  // 相棒の候補だった3体も、野でくらしている
+  chochiko: { name: 'チョウチコ', rank: 'D', hp: 220, atk: 11, def: 1, spd: 0.95, exp: 8, gold: 13, drop: ['kizu', 0.3], big: ['lock', 'fog'], curse: 0.1 },
+  haniusa: { name: 'ハニウサ', rank: 'D', hp: 280, atk: 10, def: 3, spd: 0.65, exp: 8, gold: 13, drop: ['dango', 0.35], big: ['slam', 'lock'], curse: 0 },
+  kasakura: { name: 'カサクラ', rank: 'D', hp: 230, atk: 10, def: 1, spd: 0.8, exp: 8, gold: 13, drop: ['kizu', 0.35], big: ['fog', 'slam'], curse: 0.15 },
   kazekomori: { name: 'カゼコウモリ', rank: 'D', hp: 200, atk: 10, def: 1, spd: 1.1, exp: 7, gold: 12, drop: ['kizu', 0.3], big: ['lock', 'fog'], curse: 0.1 },
   denchi: { name: 'デンチウナギ', rank: 'C', hp: 240, atk: 11, def: 2, spd: 0.85, exp: 10, gold: 18, drop: ['kizu', 0.35], big: ['lock', 'slam'], curse: 0 },
   karebaku: { name: 'カレバク', rank: 'D', hp: 290, atk: 10, def: 2, spd: 0.62, exp: 7, gold: 14, drop: ['dango', 0.5], big: ['fog', 'slam'], curse: 0.15 },
@@ -195,12 +202,18 @@ export const BIGS = {
   lock: { name: 'ねらいうち', time: 4.2, hint: '印の仲間を、うしろへ回せ！' },
   slam: { name: 'ずどんおとし', time: 4.4, hint: '印の場所へ、たて役を回せ！' },
   gale: { name: '大ぶくろ', time: 9, hint: 'わざで、しぼませろ！' },
-  fog: { name: 'のろいの霧', time: 4.6, hint: '輪を3回まわして、吹きはらえ！' },
+  fog: { name: 'ふういんの霧', time: 4.6, hint: '輪を3回まわして、吹きはらえ！' },
 };
 // 野の妖のレベル。FOES の強さはレベル3の時のもの。里から遠いほど高く、強さも、もらえるけいけんも増える
 export const BASE = 3;
 export const wildLv = (d) => (d.legend || d.boss ? null : d.lv ?? (d.x === undefined ? BASE : Math.min(12, Math.max(1, Math.round(Math.hypot(d.x, d.z + 8) / 13)))));
-export function grown(id, lv) { const f = FOES[id], n = lv ? lv - BASE : 0; return { ...f, lv: lv || f.lv || null, hp: f.hp * (1 + 0.1 * n), atk: f.atk * (1 + 0.055 * n), exp: Math.round(f.exp * (1 + 0.13 * n)), gold: Math.round(f.gold * (1 + 0.08 * n)) }; }
+// レベル13からは「つわもの」。ふつうの妖より ずっと強く、けいけんも多い
+export function grown(id, lv) {
+  const f = FOES[id], n = lv ? lv - BASE : 0, e = Math.max(0, n + BASE - 12);
+  return { ...f, lv: lv || f.lv || null, hp: f.hp * (1 + 0.1 * n + 0.5 * e), atk: f.atk * (1 + 0.055 * n + 0.32 * e), exp: Math.round(f.exp * (1 + 0.13 * n + 0.25 * e)), gold: Math.round(f.gold * (1 + 0.08 * n)) };
+}
+// 見た目でわかる強さ。隊の平均レベルとくらべて 0=ふつう 1=すこし強い 2=つよい 3=きけん
+export const threat = (lv, mine) => (lv - mine >= 8 ? 3 : lv - mine >= 4 ? 2 : lv - mine >= 2 ? 1 : 0);
 // move: roam うろうろ / chase 近づくと追う / flee 近づくと逃げる
 export const SPAWNS = [
   { id: 'k1', kind: 'karebaku', x: 9, z: -29.5, move: 'roam', foes: ['karebaku'] },
@@ -222,6 +235,20 @@ export const SPAWNS = [
   { id: 'f4', kind: 'denchi', x: 38, z: 14, move: 'flee', foes: ['denchi'] },
   { id: 'f5', kind: 'kazekomori', x: -58, z: 22, move: 'flee', foes: ['kazekomori'] },
   { id: 'f6', kind: 'kazekomori', x: 12, z: -138, move: 'flee', foes: ['kazekomori', 'karebaku'] },
+  // つわもの。体が大きく、気をまとっている
+  { id: 'e1', kind: 'kozenigani', x: 83.7, z: -5.4, lv: 15, move: 'roam', foes: ['kozenigani'] },
+  { id: 'e2', kind: 'kakiguma', x: -41.8, z: -92, lv: 18, move: 'roam', foes: ['kakiguma', 'kakiguma'] },
+  { id: 'e3', kind: 'denchi', x: 38.9, z: -103, lv: 20, move: 'roam', foes: ['denchi'] },
+  { id: 'e4', kind: 'kagitcho', x: 67.8, z: -112.2, lv: 23, move: 'roam', foes: ['kagitcho'] },
+  { id: 'e5', kind: 'kozenigani', x: -89.6, z: -111.6, lv: 26, move: 'roam', foes: ['kozenigani', 'kozenigani'] },
+  { id: 'e6', kind: 'kazekomori', x: -12.3, z: -132.6, lv: 28, move: 'roam', foes: ['kazekomori', 'kazekomori', 'kazekomori'] },
+  // 相棒の候補だった3体
+  { id: 's1', kind: 'chochiko', x: -23.3, z: -36.8, move: 'roam', foes: ['chochiko'] },
+  { id: 's2', kind: 'haniusa', x: -35.4, z: -2.2, move: 'roam', foes: ['haniusa'] },
+  { id: 's3', kind: 'kasakura', x: 33.6, z: -3.9, move: 'flee', foes: ['kasakura'] },
+  { id: 's4', kind: 'chochiko', x: 25.4, z: -124.8, move: 'chase', foes: ['chochiko', 'chochiko'] },
+  { id: 's5', kind: 'haniusa', x: 71.7, z: -26.8, move: 'chase', foes: ['haniusa', 'haniusa'] },
+  { id: 's6', kind: 'kasakura', x: -75.9, z: 17.7, move: 'flee', foes: ['kasakura', 'kasakura'] },
   // 7系統。それぞれ、ふんいきの合う場所に
   { id: 'b1', kind: 'kazekomori', x: -22, z: -52, move: 'flee', foes: ['kazekomori'] },
   { id: 'b2', kind: 'kazekomori', x: -78, z: -20, move: 'chase', foes: ['kazekomori', 'kazekomori'] },

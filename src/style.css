@@ -127,9 +127,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #hub svg{width:60%;max-width:34px;fill:var(--paper);stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round}
 .corner{position:absolute;width:31%;height:31%;padding:7px 9px;display:flex;flex-direction:column;gap:3px;font-weight:900;font-size:clamp(15px,4.5vw,18px);line-height:1.25;white-space:nowrap;box-shadow:inset 0 0 0 3px #fff5}
 .corner:active:not(:disabled){transform:none;box-shadow:inset 0 0 0 3px #fff5;filter:brightness(.86)}.corner svg{width:34px;height:34px;fill:var(--paper);stroke:var(--ink);stroke-width:2.200;stroke-linejoin:round;stroke-linecap:round}.corner .d{fill:var(--red)}.corner .s{fill:none;stroke-width:3}
-#bWaza{left:5px;top:5px;align-items:flex-start;border-radius:18px 8px 8px 8px;background:var(--gold)}#bAim{right:5px;top:5px;align-items:flex-end;border-radius:8px 18px 8px 8px;background:#ff8a78}#bHarai{left:5px;bottom:5px;align-items:flex-start;justify-content:flex-end;border-radius:8px 8px 8px 18px;background:#c79bea}#bItem{right:5px;bottom:5px;align-items:flex-end;justify-content:flex-end;border-radius:8px 8px 18px 8px;background:#7fd6a0}
-/* 左下は、上に小さく「にげる」、下に「おはらい」。どちらの文字も輪にかくれない所に置く */
-#battle #bHarai{height:80px}#flee span{writing-mode:vertical-rl}#flee{position:absolute;left:5px;bottom:89px;width:clamp(42px,12vw,50px);height:58px;min-height:0;padding:0 0 0 9px;display:flex;align-items:center;justify-content:flex-start;font-weight:900;font-size:15px;line-height:1.05;border-radius:8px;background:var(--paper);box-shadow:none}#flee:active:not(:disabled){transform:none;filter:brightness(.86)}.asking #flee{opacity:.28;pointer-events:none}
+#bWaza{left:5px;top:5px;align-items:flex-start;border-radius:18px 8px 8px 8px;background:var(--gold)}#bAim{right:5px;top:5px;align-items:flex-end;border-radius:8px 18px 8px 8px;background:#ff8a78}#bSeal{left:5px;bottom:5px;align-items:flex-start;justify-content:flex-end;border-radius:8px 8px 8px 18px;background:#c79bea}#bItem{right:5px;bottom:5px;align-items:flex-end;justify-content:flex-end;border-radius:8px 8px 18px 8px;background:#7fd6a0}
+/* 左下は、上に小さく「にげる」、下に「かいふう」。どちらの文字も輪にかくれない所に置く */
+#battle #bSeal{height:80px}#flee span{writing-mode:vertical-rl}#flee{position:absolute;left:5px;bottom:89px;width:clamp(42px,12vw,50px);height:58px;min-height:0;padding:0 0 0 9px;display:flex;align-items:center;justify-content:flex-start;font-weight:900;font-size:15px;line-height:1.05;border-radius:8px;background:var(--paper);box-shadow:none}#flee:active:not(:disabled){transform:none;filter:brightness(.86)}.asking #flee{opacity:.28;pointer-events:none}
 .corner.glow{animation:cglow .5s infinite alternate}@keyframes cglow{to{filter:brightness(1.18);box-shadow:inset 0 0 0 5px #fff}}
 #bag,#quiz{position:absolute;inset:0;padding:10px 12px;background:var(--night);display:flex;flex-direction:column;gap:9px}
 .qhead{display:grid;grid-template-columns:52px 1fr;color:var(--paper);align-items:center;gap:0 10px;line-height:1.3}
@@ -402,3 +402,18 @@ body.opening .choices p{-webkit-text-stroke:6px var(--ink);paint-order:stroke fi
 .zlist{grid-template-columns:repeat(2,minmax(0,1fr))}.zcard.none.legend span{width:42px;height:42px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 88%,#fff),color-mix(in srgb,var(--c) 45%,#1c1a40) 82%)}
 .zcard.none.legend{gap:6px}.zcard.none.legend small{white-space:normal;line-height:1.2;padding-right:14px;display:block}
 .zcard.none.lord small{padding-right:18px}.zcard.none.lord small span{all:unset;white-space:nowrap}
+
+/* かいふう: 鍵を回す */
+.qhead.seal{grid-template-columns:52px 1fr auto}.qhead.seal button{grid-column:3;grid-row:1/span 2;min-height:44px;padding:0 14px;font-size:15px}
+.pad.seal{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:0;border:var(--line);border-radius:18px;background:radial-gradient(circle at 50% 55%,#7a4fb0,#2b2358 72%)}
+.pad.seal em{font-size:27px;-webkit-text-stroke-width:7px;line-height:1.2;pointer-events:none}
+.pins{display:flex;gap:14px;pointer-events:none}.pins i{width:26px;height:26px;border:var(--line);border-radius:50%;background:#1c1a40;box-shadow:inset 0 3px 0 #0006}.pins i.on{background:radial-gradient(circle at 35% 30%,#fff6c8,var(--gold) 55%,#d98a1a);box-shadow:0 0 12px #ffd84a}
+.dial{position:relative;flex:0 1 auto;height:66%;aspect-ratio:1;border-radius:50%;border:var(--line);pointer-events:none;background:radial-gradient(circle,#4b3478 0 57%,#0000 57.5%),conic-gradient(var(--gold) var(--q,0deg),#1c1a40 0);box-shadow:0 0 0 5px #d9b8ff,0 0 0 8px var(--ink),0 8px 22px #0007}
+[data-way=l] .dial{background:radial-gradient(circle,#4b3478 0 57%,#0000 57.5%),conic-gradient(#1c1a40 calc(360deg - var(--q,0deg)),var(--gold) 0)}
+.kk{position:absolute;inset:0;will-change:transform}.kk svg{position:absolute;left:50%;height:72%;top:-3.1%;transform:translateX(-50%);filter:drop-shadow(0 5px 0 #0005)}
+.way{position:absolute;inset:-3%;width:106%;height:106%;overflow:visible;animation:wayr 2.2s linear infinite}.way path{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;opacity:.92}.way .h{fill:#fff;stroke:none}
+[data-way=l] .way{animation-name:wayl}@keyframes wayr{to{transform:rotate(360deg)}}@keyframes wayl{from{transform:scaleX(-1)}to{transform:scaleX(-1) rotate(360deg)}}
+.pad.clack .dial{animation:clack .28s}@keyframes clack{30%{transform:scale(1.07)}60%{transform:scale(.97)}}.pad.seal.end .way{display:none}
+.slot.open .gauge{animation:seal .7s infinite alternate}@keyframes seal{to{box-shadow:0 0 0 6px #e3b8ffaa}}.slot.open .tag{background:#8a3fb0;color:#fff}
+.slot.curse::before{content:"";position:absolute;inset:4px;z-index:1;border-radius:50%;pointer-events:none;background:linear-gradient(45deg,#0000 44%,#f6e3b0 44.5% 55.5%,#0000 56%),linear-gradient(-45deg,#0000 44%,#f6e3b0 44.5% 55.5%,#0000 56%);opacity:.86}
+#ring{cursor:grab}.slot,.rail,#hub{-webkit-user-select:none;user-select:none}

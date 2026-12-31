@@ -1,0 +1,24 @@
+// 強さの確認に使う、人のかわりの操作。予告に skill の割合で気づき、わざ・かいふう・入れかえをする
+const rng = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+export function play(b, seed, skill) {
+  const r = rng(seed + 99); let wait = 0;
+  for (let t = 0; t < 400 && !b.result; t += 0.05) {
+    b.tick(0.05); wait -= 0.05;
+    if (!skill || wait > 0) continue;
+    wait = 0.55;
+    const bring = (a) => { const k = b.slotOf(a.i); b.rotate(k >= 4 ? 1 : -1); };   // わざがたまった仲間を、近い向きで前へ
+    const w = b.foes.find((f) => f.wind)?.wind;
+    if (w && r() < skill) {
+      if (w.kind === 'fog') { b.rotate(1); wait = 0.3; continue; }
+      if (w.kind === 'lock') { const a = b.allies[w.unit]; if (w.slot !== undefined ? b.slotOf(a.i) === w.slot : b.isFront(a)) b.rotate(b.slotOf(w.unit) === 2 ? 1 : -1); continue; }
+      if (w.kind === 'gale') { const j = b.allies.filter((a) => b.ready(a.i) && a.u.waza.power >= 2).sort((x, y) => b.isFront(y) - b.isFront(x))[0]; if (j && b.can(j.i)) { b.waza(j.i, 0.4 + r() * 0.5); wait = 1.5; } else if (j) bring(j); continue; }
+      const near = b.allies.filter((a) => a.u.role === 'guard' && !a.down).map((a) => b.slotOf(a.i)); if (near.includes(w.slot)) continue; const k = near[0] ?? 1; if (k !== w.slot) b.rotate(((w.slot - k + 6) % 6) <= 3 ? 1 : -1); continue;
+    }
+    const i = b.allies.findIndex((a) => b.can(a.i)); if (i >= 0) { b.waza(i, 0.4 + r() * 0.5); wait = 3; continue; }
+    const rear = b.allies.find((a) => b.ready(a.i)); if (rear) { bring(rear); continue; }
+    const c = b.allies.find((a) => a.curse && !a.down); if (c && b.unseal(c.i)) { wait = 3.2; continue; }                       // 鍵を回す間
+    if (c && b.allies.filter((a) => !a.down).length > 2) { b.rotate(b.slotOf(c.i) === 0 ? -1 : 1); continue; }
+    if (b.front.some((a) => a.down || a.hp < a.max * 0.35)) { const v = (k) => { const q = b.allies.filter((a) => (((a.i + b.rot + k) % 6) + 6) % 6 < 3 && !a.down); return q.reduce((t, a) => t + 0.4 + a.hp / a.max, 0); }, k = [0, 1, -1].sort((x, y) => v(y) - v(x))[0]; if (k) b.rotate(k); }   // 元気な子が多い向きへ
+  }
+  return b;
+}

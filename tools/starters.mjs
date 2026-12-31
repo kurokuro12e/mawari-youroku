@@ -35,8 +35,8 @@ for (const id of ['chochiko', 'haniusa', 'kasakura']) {                         
   await p.waitForFunction(() => game.mode === 'battle'); await p.waitForFunction(() => game.view.time > 3); await G(() => { const b = game.view.b; b.foes[0].stun = 99; b.allies.forEach((a) => (a.act = 99)); }); await idle(1100); await shot('back-' + id);
   await G(() => game.view.b.end('flee')); await p.waitForFunction(() => game.mode === 'walk'); await idle(150);
 }
-// ひとりだけの戦い → 勝つと、必ず1体が仲間になる
-await G(() => { const o = game.s.party; o.hp = { kasakura: 1 }; o.order = [null, 'kasakura', null, null, null, null]; game.s.partner = 'kasakura'; const f = game.foes.list.find((q) => q.d.kind === 'karebaku'); f.dead = 0; game.fight(f, false); }); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 3); await shot('one-battle'); await p.locator('#bWaza').click(); await idle(300); await shot('one-waza'); await tap('やめる');
+// ひとりだけの戦い → 心が通う寸前まで勝ってあれば、仲間になる
+await G(() => { const o = game.s.party; o.hp = { kasakura: 1 }; o.met.karebaku = 99; o.order = [null, 'kasakura', null, null, null, null]; game.s.partner = 'kasakura'; const f = game.foes.list.find((q) => q.d.kind === 'karebaku'); f.dead = 0; game.fight(f, false); }); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 3); await shot('one-battle'); await p.locator('#bWaza').click(); await idle(300); await shot('one-waza'); await tap('やめる');
 await p.locator('#turnR').click(); await p.locator('#turnL').click(); await G(() => { const b = game.view.b; b.foes[0].hp = 1; b.hit(b.foes[0], 5, b.allies[1]); }); for (let i = 0; i < 150 && await G(() => game.mode === 'battle'); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); await idle(110); } await p.waitForFunction(() => game.mode === 'walk');
 ok(await G(() => game.s.party.order.filter(Boolean).length === 2 && game.s.party.hp.karebaku === 1), '勝つと仲間がふえ、あいた枠に入る');
 ok(!errs.length, `エラーなし ${errs.slice(0, 3).join(' | ')}`);

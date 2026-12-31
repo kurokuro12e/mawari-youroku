@@ -30,7 +30,7 @@ export function chooseStarter(s, id) {                          // 一度だけ
 export function newState() {
   return {
     v: 11, name: '', partner: null, gold: 60,
-    items: { kizu: 1 }, equip: { weapon: null, armor: null, charm: null },
+    items: { kizu: 3 }, equip: { weapon: null, armor: null, charm: null },
     quest: { orbs: { step: 0, got: [], claimed: false }, nushi: { step: 0, claimed: false } },
     party: { order: [null, null, null, null, null, null], hp: {}, met: {}, form: {}, xp: {} }, wins: 0,
     pos: { ...START }, sound: 0.8, time: 0,
@@ -135,7 +135,7 @@ export const expRate = (lv, exp) => Math.max(0, Math.min(1, (exp - needExp(lv - 
 export const xpOf = (s, id) => s.party.xp[id] || 0;
 export const levelAt = (xp) => { let n = 1; while (n < 99 && xp >= needExp(n)) n++; return n; };
 export const lvOf = (s, id) => levelAt(xpOf(s, id));
-const teamLv = (s) => { const t = s.party.order.filter(Boolean); return t.length ? Math.max(1, Math.floor(t.reduce((a, id) => a + lvOf(s, id), 0) / t.length)) : 1; };
+export const teamLv = (s) => { const t = s.party.order.filter(Boolean); return t.length ? Math.max(1, Math.floor(t.reduce((a, id) => a + lvOf(s, id), 0) / t.length)) : 1; };
 export function setLv(s, n, id) { for (const k of id ? [id] : Object.keys(s.party.hp)) s.party.xp[k] = needExp(n - 1); }   // 確認用
 export const upText = (s, up) => (up.length > 2 ? '妖たちのレベルが上がった！' : up.map((id) => `${unitOf(s, id).name}はレベル${lvOf(s, id)}に上がった！`).join(' '));
 export function healParty(s) { for (const k of Object.keys(s.party.hp)) s.party.hp[k] = 1; }
@@ -162,7 +162,7 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {},
     s.gold -= lost; healParty(s);
     return { ok: true, lost };
   }
-  for (const a of allies) if (!a.empty) s.party.hp[a.id] = Math.max(0.1, a.hp / a.max);
+  for (const a of allies) if (!a.empty) s.party.hp[a.id] = Math.max(0.3, a.hp / a.max);   // 戦いが終わると、たおれた子も起き上がる
   if (result !== 'win') return { ok: true };
   let gold = 0, exp = 0; const drops = [];
   for (const id of foes) { const f = grown(id, FOES[id].legend || FOES[id].boss ? null : lv); gold += f.gold; exp += f.exp; if (rnd() < f.drop[1]) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
@@ -171,25 +171,22 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {},
   const up = gainExp(s, exp, share), friend = befriend(s, foes, rnd, love, lv);
   return { ok: true, gold, exp, drops, friend, awake: waiting(s).find((id) => LEGENDS.find((l) => l.id === id).need.includes(friend)) || null, up };
 }
-// 組がそろって遺跡がめざめ、まだ仲間になっていない大将たち。セーブには持たず、鍵の数から決める
+// 組がそろって遺跡がめざめ、まだ仲間になっていない大将たち。遺跡で戦って勝つまで仲間にならない。セーブには持たず、鍵の数から決める
 export const waiting = (s) => LEGENDS.filter((l) => !(l.id in s.party.hp) && legendGot(s, l) === l.need.length).map((l) => l.id);
-// そのうち、まだ暴走をとめていない大将
-export const raging = (s) => waiting(s).find((id) => LEGENDS.find((l) => l.id === id).rage) || null;
 export const legendGot = (s, l = LEGENDS[0]) => l.need.filter((id) => id in s.party.hp).length;
-// 遺跡で会った大将が、一度だけ仲間になる。暴走する大将は、戦って勝つまでならない
-export const greetLegend = (s, id) => waiting(s).includes(id) && raging(s) !== id && !!join(s, id, 1);
 
 // ---- 鍵と約束
 export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);
-// 勝ったあと、まだ鍵のない妖と心が通うことがある。3度目には必ず。仲間が3体になるまでは、1度目で必ず。鍵は1体に1本だけ
+// 勝ったあと、たおした相手とだけ 心が通うことがある。ランクが高いほど通いにくく、勝った数と大好物で上がる。SURE 回目には必ず。鍵は1体に1本だけ
+const WARM = { E: 0.16, D: 0.12, C: 0.09, B: 0.06 };
+export const SURE = 12;
+export const chance = (id, met, love = 0, lv = 0) => (met >= SURE ? 1 : (WARM[FOES[id].rank] ?? 0.05) * (lv > 12 ? 0.5 : 1) + 0.015 * (met - 1) + 0.25 * love);
 function befriend(s, foes, rnd, love, lv) {
   const hero = foes.find((id) => FOES[id].legend && !(id in s.party.hp)); if (hero) { join(s, hero, 1); return hero; }   // レジェンドは、勝てば必ず
-  const next = Object.keys(STARTERS).find((k) => !(k in s.party.hp));   // 選ばなかった相棒候補も、旅を見ていて声をかけてくる
-  const sure = keysOf(s).length < 3;
-  for (const id of new Set([...[...foes].sort((a, b) => (love[b] || 0) - (love[a] || 0)), ...(next ? [next] : [])])) {   // 食べものをもらった妖から先に
+  for (const id of new Set([...foes].sort((a, b) => (love[b] || 0) - (love[a] || 0)))) {   // 食べものをもらった妖から先に
     if (!UNITS[id]?.friend || id in s.party.hp) continue;
-    s.party.met[id] = (s.party.met[id] || 0) + 1;
-    if (s.party.met[id] >= 3 || sure || rnd() < 0.35 + 0.5 * (love[id] || 0)) { join(s, id, foes.includes(id) && lv ? lv : undefined); return id; }
+    const met = s.party.met[id] = (s.party.met[id] || 0) + 1;
+    if (rnd() < chance(id, met, love[id], lv)) { join(s, id, lv || undefined); return id; }
   }
   return null;
 }
@@ -204,6 +201,7 @@ export function swapKey(s, put, out) {
 export function placeKey(s, id, slot) {
   const o = s.party.order, a = o.indexOf(id), was = o[slot];
   if (!(id in s.party.hp) || !(slot >= 0 && slot < 6) || was === id) return { ok: false, msg: '入れかえできません。' };
+  const next = [...o]; next[slot] = id; if (a >= 0) next[a] = was; if (!next.slice(0, 3).some(Boolean)) return { ok: false, msg: '前には、だれか1体は いなければなりません。' };
   o[slot] = id; if (a >= 0) o[a] = was;
   return { ok: true, msg: a >= 0 ? '輪の順をかえた！' : `${unitOf(s, id).name}を隊に入れた！` };
 }

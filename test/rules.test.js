@@ -10,7 +10,7 @@ const full = () => { const s = R.newState(); R.chooseStarter(s, 'chochiko'); s.p
 test('買い物: お金が減り、足りなければ何も変わらない', () => {
   const s = full();
   assert.ok(R.buy(s, 'kizu').ok);
-  assert.equal(s.gold, 48); assert.equal(s.items.kizu, 2);
+  assert.equal(s.gold, 48); assert.equal(s.items.kizu, 4);
   s.gold = 5;
   const b = JSON.stringify(s);
   assert.ok(!R.buy(s, 'kinoken').ok);
@@ -19,7 +19,7 @@ test('買い物: お金が減り、足りなければ何も変わらない', () 
 });
 
 test('道具と装備', () => {
-  const s = full();
+  const s = full(); assert.equal(s.items.kizu, 3, 'はじめに3つ'); s.items.kizu = 1;
   assert.ok(!R.use(s, 'kizu').ok, 'みんな元気なら減らない'); s.party.hp.karebaku = 0.5; s.party.hp.chochiko = 0.1;
   assert.ok(R.use(s, 'kizu').ok);
   assert.ok(s.party.hp.chochiko > 0.7 && s.party.hp.karebaku === 0.5); assert.equal(s.items.kizu, undefined);
@@ -81,11 +81,11 @@ test('セーブ: 失敗は知らせる・おかしな値は書かない', () => 
   assert.ok(new Saver({ getItem() { throw new Error('x'); } }).load().blocked);
 });
 
-test('鍵: 仲間1体に1本、形と色がすべて違う。3度目には必ず心が通い、二重にはもらえない', () => {
+test('鍵: 仲間1体に1本、形と色がすべて違う。心が通うのは たおした相手だけで、二重にはもらえない', () => {
   assert.deepEqual(Object.keys(KEYS).sort(), Object.keys(UNITS).sort()); assert.equal(new Set(Object.values(KEYS).map((k) => k.color)).size, Object.keys(KEYS).length);
   const s = full(); assert.equal(R.keysOf(s).length, 6); assert.ok(!('hero' in UNITS), '主人公は戦わない');
-  const win = () => R.finishBattle(s, { result: 'win', allies: [], foes: ['karebaku', 'kazekomori'], token: {} }, () => 0.99).friend;
-  assert.equal(win(), null); assert.equal(win(), null); assert.equal(win(), 'haniusa'); assert.equal(win(), null); assert.equal(R.keysOf(s).length, 7);
+  const win = (...foes) => R.finishBattle(s, { result: 'win', allies: [], foes, token: {} }, () => 0.99).friend;
+  for (let i = 0; i < 20; i++) assert.equal(win('karebaku', 'kazekomori'), null, 'もう仲間の妖に勝っても、ほかの子は来ない'); for (let i = 1; i < R.SURE; i++) assert.equal(win('haniusa'), null); assert.equal(win('haniusa'), 'haniusa'); assert.equal(win('haniusa'), null); assert.equal(R.keysOf(s).length, 7);
   assert.ok(!R.swapKey(s, 'kasakura', 'chochiko').ok, '持っていない鍵は通せない');
   assert.ok(R.swapKey(s, 'haniusa', 'karebaku').ok); assert.deepEqual(s.party.order, ['kakiguma', 'chochiko', 'haniusa', 'kazekomori', 'dongurin', 'denchi']);
   assert.ok(R.swapKey(s, 'denchi', 'kakiguma').ok); assert.equal(s.party.order[0], 'denchi'); assert.equal(s.party.order[5], 'kakiguma');

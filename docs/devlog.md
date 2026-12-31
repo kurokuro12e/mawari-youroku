@@ -384,3 +384,10 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.
 - 野の気配: 40〜90秒ごとに、鳥の影・金色の雲・地鳴りと赤い目。宿では夢を見る（段階ごとに一度）。
 - 気づき・手がかりは日記に残る。前からの記録もそのまま使える。
 - 確認: `tools/omen.mjs 出力 倍率 1〜4`。
+
+## 作者の要望12件（2026-12-31）
+
+- 「倒していないハニウサが仲間になった」の原因: 選ばなかった相棒候補が、戦った相手に関係なく声をかけてくる決まりが残っていた。さらに、仲間が3体になるまでは1度目で必ず仲間になっていた。どちらもなくし、たおした相手だけから選ぶ。
+- 決まりは `src/battle.js`（`reach/settle/alone/sealed/unseal`）、`src/rules.js`（`chance/SURE`）、`src/data.js`（`threat/grown/e1〜e6/s1〜s6`）。見た目は `src/foes.js`（`mark`）、`src/battleview.js`（`drag/let/unseal`）、`src/arena.js`（遺跡の舞台）。
+- 強さの確認に使う操作役は `test/bot.js`。大将3体は、めやすのレベルで予告に応じれば勝て、5〜7低いとほぼ勝てない。
+- 確認: `tools/tune.mjs 出力 倍率 1|2|tenshou|houou|quadra`。

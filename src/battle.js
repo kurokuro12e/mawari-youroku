@@ -7,18 +7,18 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 // 隊の数に合わせた敵の強さ（1〜6体）。少ない時も、しくみを覚えながら勝てるように
 export const SCALE = [0, 0.36, 0.40, 0.50, 0.72, 0.88, 1].map((hp, n) => ({ hp, atk: [0, 0.46, 0.58, 0.68, 0.84, 0.94, 1][n] }));
-// あいた枠。戦わず、ねらわれず、起き上がらない
+// あいた枠。戦わず、ねらわれない
 const EMPTY = { empty: true, id: null, u: { name: '', role: 'none', roleName: '', spd: 0, waza: { kind: 'none', game: '' } }, hp: 0, max: 1, atk: 0, mag: 0, def: 0 };
 
 export class Battle {
   constructor({ allies, foes, lv = null, rnd = Math.random, first = false }) {
     this.rnd = rnd; this.ev = []; this.result = null; this.time = 0; this.rot = 0; this.spin = 0; this.token = { used: false };
-    this.allies = allies.map((a, i) => (!a ? { ...EMPTY, i, gauge: 0, act: 9, curse: false, down: true, rise: 0, cheer: 0, shield: 0 } : { ...a, u: a.u || UNITS[a.id], i, gauge: 15 + 10 * (i % 3), act: 0.4 + i * 0.17, curse: false, down: false, rise: 0, cheer: 0, shield: 0 }));
+    this.allies = allies.map((a, i) => (!a ? { ...EMPTY, i, gauge: 0, act: 9, curse: false, down: true, cheer: 0, shield: 0 } : { ...a, u: a.u || UNITS[a.id], i, gauge: 15 + 10 * (i % 3), act: 0.4 + i * 0.17, curse: false, down: false, cheer: 0, shield: 0 }));
     const team = this.allies.filter((a) => !a.empty), size = team.length;
     // ひとりきりの時は、その子の攻めの力に合わせる。たて役・いやし役を選んでも、長引かないように
     const solo = size === 1 ? Math.min(1, (team[0].u.atk * 1.5 - 2) * team[0].u.spd / 9.5) : 1;
-    this.foes = foes.map((id, i) => { const k = SCALE[FOES[id].boss ? Math.max(3, size) : size], g = grown(id, FOES[id].legend || FOES[id].boss ? null : lv), f = { ...g, hp: Math.round(g.hp * k.hp * solo), atk: g.atk * k.atk }; return { id, f, lv: g.lv, i, name: f.name, hp: f.hp, max: f.hp, act: 1.4 + i * 0.8, big: 7 + i * 5, bigs: i, wind: null, stun: first ? 4 : 0 }; });
-    this.target = 0; this.cool = { harai: 0, item: 0 };
+    this.foes = foes.map((id, i) => { const k = SCALE[FOES[id].lord ? Math.max(5, size) : FOES[id].boss ? Math.max(3, size) : size], g = grown(id, FOES[id].legend || FOES[id].boss ? null : lv), f = { ...g, hp: Math.round(g.hp * k.hp * solo), atk: g.atk * k.atk }; return { id, f, lv: g.lv, i, name: f.name, hp: f.hp, max: f.hp, act: 1.4 + i * 0.8, big: 7 + i * 5, bigs: i, wind: null, stun: first ? 4 : 0 }; });
+    this.target = 0; this.cool = { item: 0 }; this.settle(true);
     if (first) this.push('text', { text: '先手をとった！' });
   }
   push(type, d = {}) { this.ev.push({ type, ...d }); }
@@ -28,8 +28,19 @@ export class Battle {
   get front() { return FRONT.map((k) => this.at(k)); }
   get foe() { const t = this.foes[this.target]; return t?.hp > 0 ? t : this.foes.find((f) => f.hp > 0); }
 
+  // その向きにした時、前衛で戦える数
+  force(rot) { return this.allies.filter((a) => !a.down && (((a.i + rot) % 6) + 6) % 6 < 3).length; }
+  // 前衛が からっぽになる向きでは止まらず、つぎに だれかが前に来る所まで進む
+  reach(n) { const d = Math.sign(n); for (let k = Math.abs(n); k < Math.abs(n) + 6; k++) if (this.force(this.rot + d * k)) return d * k; return 0; }
+  // 前の3体がみんな たおれたら、うしろの仲間が前へ出る
+  settle(quiet) {
+    if (this.result || this.force(this.rot)) return;
+    const n = [1, -1, 2, -2, 3].map((k) => [k, this.force(this.rot + k) - Math.abs(k) * 0.1]).filter(([k]) => this.force(this.rot + k)).sort((a, b) => b[1] - a[1])[0]?.[0]; if (!n) return;
+    this.rot += n; if (!quiet) { this.push('rotate', { n }); this.push('text', { text: '仲間が、前へとびだした！' }); }
+  }
+  get alone() { return this.allies.filter((a) => !a.down).length === 1; }
   rotate(n) {                                                  // +1 = 時計回りに1マス
-    if (this.result || !n) return;
+    if (this.result || !n || !(n = this.reach(n))) return;
     this.rot += n;
     for (const f of this.foes) if (f.wind?.kind === 'fog') { f.wind.spun += Math.abs(n); if (f.wind.spun >= 3) { this.push('dodge', { text: '霧を吹きはらった！' }); this.cancel(f, true); } }
     this.push('rotate', { n });
@@ -42,8 +53,9 @@ export class Battle {
     dmg = Math.max(1, Math.round(dmg));
     a.hp = Math.max(0, a.hp - dmg); a.gauge = clamp(a.gauge + 6, 0, 100);
     this.push('hurt', { a: a.i, dmg, big });
-    if (!a.hp) { a.down = true; a.cast = false; a.rise = 0; a.curse = false; this.push('down', { a: a.i }); }
-    if (this.allies.every((x) => x.down)) this.end('lose');
+    if (!a.hp) { a.down = true; a.cast = false; a.curse = false; this.push('down', { a: a.i }); }   // たおれたら、この戦いの間は起き上がらない
+    if (this.allies.every((x) => x.down)) return this.end('lose');
+    if (a.down) { this.settle(); for (const f of this.foes) if (f.wind?.kind === 'lock' && this.alone && f.wind.slot === undefined) { const x = this.allies.find((q) => !q.down); Object.assign(f.wind, { unit: x.i, slot: this.slotOf(x.i) }); } }
   }
   hit(f, dmg, a, waza) {
     if (!f || f.hp <= 0) return;
@@ -77,7 +89,7 @@ export class Battle {
     if (!alive.length) { f.big = 2; return; }
     f.wind = { kind, t: b.time, max: b.time, spun: 0 };
     if (kind === 'gale') f.wind.need = Math.round(f.max * 0.12);
-    if (kind === 'lock') f.wind.unit = alive[Math.floor(this.rnd() * alive.length)].i;
+    if (kind === 'lock') { f.wind.unit = alive[Math.floor(this.rnd() * alive.length)].i; if (this.alone) f.wind.slot = this.slotOf(f.wind.unit); }   // ひとりだけの時は うしろへ下がれないので、印の場所から動けばよい
     if (kind === 'slam') { const k = this.slotOf(tank.i); const free = FRONT.filter((q) => q !== k), full = free.filter((q) => !this.at(q).empty), c = full.length ? full : free; f.wind.slot = c[Math.floor(this.rnd() * c.length)]; }
     this.push('wind', { f: f.i, kind });
   }
@@ -87,7 +99,7 @@ export class Battle {
     let ok = false;
     if (w.kind === 'lock') {
       const a = this.allies[w.unit];
-      if (!this.isFront(a) || a.down) { ok = true; this.push('dodge', { text: 'うまくかわした！' }); } else this.hurt(a, this.dmg(pw, a.def, 2.6), true);
+      if (!this.isFront(a) || a.down || (w.slot !== undefined && this.slotOf(a.i) !== w.slot)) { ok = true; this.push('dodge', { text: 'うまくかわした！' }); } else this.hurt(a, this.dmg(pw, a.def, 2.6), true);
     } else if (w.kind === 'slam') {
       const a = this.at(w.slot);
       if (a.down) ok = true;
@@ -107,12 +119,10 @@ export class Battle {
     for (const a of this.allies) {
       const front = this.isFront(a);
       a.cheer = Math.max(0, a.cheer - dt); a.shield = Math.max(0, a.shield - dt);
-      if (a.down) {                                            // 後ろに回すと、少しずつ起き上がる
-        if (!front && !a.empty) { a.rise += dt / 12; if (a.rise >= 1) { a.down = false; a.hp = Math.round(a.max * 0.4); a.gauge = Math.min(a.gauge, 40); this.push('rise', { a: a.i }); } }
-        continue;
-      }
+      if (a.down) continue;
       if (front) {
         a.gauge = clamp(a.gauge + dt * (a.curse ? 0 : a.pal ? 2 : 1), 0, 100);   // 相棒は、前でもわざの光がたまりやすい
+        if (a.curse && this.alone) { if ((a.bound = (a.bound || 0) + dt) > 8) { a.bound = 0; a.curse = false; this.push('clean', { a: a.i }); } }   // ひとりきりだと うしろへ回せないので、しばらくすると自然にとける
         if (a.curse) { a.poison = (a.poison || 0) + dt; if (a.poison > 2.5) { a.poison = 0; if (a.hp > 1) { a.hp = Math.max(1, a.hp - Math.ceil(a.max * 0.04)); this.push('ache', { a: a.i }); } } }
         a.act -= dt * a.u.spd * (a.curse ? 0.7 : 1);
         if (a.act <= 0) { a.act = 2.1 + this.rnd() * 0.3; this.allyAct(a); if (this.result) return; }
@@ -130,12 +140,10 @@ export class Battle {
       f.act -= dt * f.f.spd;
       if (f.act <= 0) {
         f.act = 2.0 + this.rnd() * 0.5;
-        const alive = this.front.filter((x) => !x.down);
-        // 前衛が全員たおれていると、後ろまで攻撃がとどく
-        const pool = alive.length ? alive : this.allies.filter((x) => !x.down);
+        const pool = this.front.filter((x) => !x.down);          // 前衛には、いつも だれかがいる
         const guard = pool.find((x) => x.u.role === 'guard');
         const a = guard && this.rnd() < 0.4 ? guard : pool[Math.floor(this.rnd() * pool.length)];
-        this.push('bite', { f: f.i, a: a.i }); this.hurt(a, this.dmg(f.f.atk, a.def, alive.length ? 1 : 1.4));
+        this.push('bite', { f: f.i, a: a.i }); this.hurt(a, this.dmg(f.f.atk, a.def));
         if (this.result) return;
         if (!a.down && !a.curse && this.rnd() < f.f.curse * 0.4) { a.curse = true; this.push('curse', { a: a.i }); }
       }
@@ -144,7 +152,7 @@ export class Battle {
 
   ready(i) { const a = this.allies[i]; return !!a && !a.down && !a.curse && a.gauge >= 100 && !this.result; }
   can(i) { return this.ready(i) && this.isFront(this.allies[i]); }   // わざを出せるのは前衛だけ。後ろでためて、前に回して使う
-  // わざの準備に入る。打つまでの間も戦いは進む。のろいや大風で後ろへ回されても打てるが、たおれると出せない
+  // わざの準備に入る。打つまでの間も戦いは進む。ふういんや大風で後ろへ回されても打てるが、たおれると出せない
   begin(i) { if (!this.can(i)) return false; this.allies[i].cast = true; return true; }
   casting(i) { const a = this.allies[i]; return !!a?.cast && !a.down && !this.result; }
   waza(i, score) {                                             // score: ミニゲームの出来 0〜1
@@ -159,10 +167,11 @@ export class Battle {
     else for (const x of this.allies) { x.cheer = 4.8 + 10 * k + a.mag * 0.13; if (x !== a && !x.down) x.gauge = clamp(x.gauge + 25 * k, 0, 100); }
     return true;
   }
-  harai(i) {
-    const a = this.allies[i];
-    if (this.result || this.cool.harai > 0 || !a?.curse) return false;
-    a.curse = false; this.cool.harai = 5; this.push('clean', { a: i }); return true;
+  // かいふう。ふういん（curse）された仲間を、うしろへ回してから、鍵を回してとく
+  sealed(i) { const a = this.allies[i]; return !this.result && !!a?.curse && !a.down && !this.isFront(a); }
+  unseal(i) {
+    if (!this.sealed(i)) return false;
+    this.allies[i].curse = false; this.push('clean', { a: i }); return true;
   }
   // ねらっている敵に食べものをあげる。1体に1回。大好物なら夢中になって、しばらく手が止まる
   feed(food) {

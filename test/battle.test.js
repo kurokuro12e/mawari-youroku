@@ -3,13 +3,16 @@ import { RUINS, STEP, solids } from '../src/ruins.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../src/battle.js';
+import { play as bot } from './bot.js';
 import * as R from '../src/rules.js';
-import { wildLv, FOES, LEGEND, LEGENDS, RANKS, SPAWNS, STARTERS, UNITS } from '../src/data.js';
+import { grown, threat, wildLv, FOES, LEGEND, LEGENDS, RANKS, SPAWNS, STARTERS, UNITS } from '../src/data.js';
 import { Saver, encode, decode } from '../src/save.js';
 
 const rng = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 const all = (s, pal = 'chochiko') => { R.chooseStarter(s, pal); s.party.order = ['kakiguma', pal, 'karebaku', 'kazekomori', 'dongurin', 'denchi']; s.party.hp = Object.fromEntries(s.party.order.map((k) => [k, 1])); return s; };
 const make = (foes = ['karebaku'], seed = 1, lv = 1, pal) => { const s = all(R.newState(), pal); if (!pal) { s.party.order = ['chochiko', 'haniusa', 'kasakura', 'kazekomori', 'dongurin', 'denchi']; s.party.hp = Object.fromEntries(s.party.order.map((k) => [k, 1])); } if (lv > 1) R.gainExp(s, R.needExp(lv - 1)); return new Battle({ allies: R.battleParty(s), foes, rnd: rng(seed) }); };
+// 隊をしたくして、通しで戦う
+const play = (foes, seed, lv, skill, pal = 'chochiko', ready = null) => bot(ready || make(foes, seed, lv, pal), seed, skill);
 
 test('回転: 6回で元にもどり、前衛と後衛が入れ替わる', () => {
   const b = make();
@@ -30,18 +33,27 @@ test('大技: 避け方が3種類で違う', () => {
   [b, f] = big('fog'); b.rotate(1); b.rotate(1); assert.ok(f.wind); b.rotate(1); assert.equal(f.wind, null); assert.ok(b.allies.every((a) => !a.curse), '3回まわして吹きはらう');
 });
 
-test('倒れた仲間は、後ろでだけ起き上がる。全員たおれたら負け', () => {
-  const b = make(); b.foes[0].stun = 99;
-  b.hurt(b.allies[0], 999); assert.ok(b.allies[0].down);
-  for (let i = 0; i < 100; i++) b.tick(0.05); assert.equal(b.allies[0].rise, 0);
-  b.rotate(3); for (let i = 0; i < 250; i++) b.tick(0.05); assert.ok(!b.allies[0].down || b.result === 'win');
+test('倒れた仲間は、その戦いでは起き上がらない。戦いが終わると起き上がる。全員たおれたら負け', () => {
+  const b = make(); b.foes[0].stun = 999; b.foes[0].hp = b.foes[0].max = 1e6;
+  b.hurt(b.allies[0], 999); assert.ok(b.allies[0].down); b.rotate(3); for (let i = 0; i < 1500; i++) b.tick(0.05); assert.ok(b.allies[0].down && b.allies[0].hp === 0, '後ろに回しても'); assert.equal(b.heal(b.allies[0], 50), 0);
+  for (const result of ['win', 'flee']) { const s = all(R.newState()); R.finishBattle(s, { result, allies: [{ id: 'kakiguma', hp: 0, max: 40 }, { id: 'denchi', hp: 30, max: 40 }], foes: ['karebaku'], token: {} }, () => 0.99); assert.equal(s.party.hp.kakiguma, 0.3); assert.equal(s.party.hp.denchi, 0.75); }
   const c = make(); c.allies.forEach((a) => c.hurt(a, 9999)); assert.equal(c.result, 'lose');
 });
+test('前衛には、かならず だれかがいる: 回しても、たおれても、少ない隊でも', () => {
+  const some = (b) => b.front.some((a) => !a.down);
+  for (let mask = 1; mask < 64; mask++) {
+    const s = all(R.newState()), ids = s.party.order; s.party.order = ids.map((k, i) => (mask >> i & 1 ? k : null)); const b = new Battle({ allies: R.battleParty(s), foes: ['karebaku'], rnd: rng(mask) }); assert.ok(some(b), 'はじまり ' + mask);
+    for (const n of [1, 1, 1, -1, -1, 3, -3, 2, 1, 1, 1, 1, -2]) { b.rotate(n); assert.ok(some(b), mask + ' ' + n); }
+    for (const a of b.allies) if (!b.result) { b.hurt(a, 9999); assert.ok(b.result || some(b), 'たおれたら、うしろから出る'); } assert.equal(b.result, 'lose');
+  }
+  const s = R.newState(); R.chooseStarter(s, 'chochiko'); assert.ok(!R.placeKey(s, 'chochiko', 4).ok, '編成でも、前をからにできない'); assert.equal(s.party.order[1], 'chochiko'); assert.ok(R.placeKey(s, 'chochiko', 0).ok); R.join(s, 'karebaku'); assert.ok(R.placeKey(s, 'chochiko', 3).ok);
+  const b = make(['kakiguma']); b.allies.slice(1).forEach((a) => b.hurt(a, 9999)); const f = b.foes[0], a = b.allies[0]; f.f.big = ['lock']; b.windUp(f); assert.equal(f.wind.slot, b.slotOf(a.i)); b.rotate(1); const h = a.hp; b.strike(f); assert.equal(a.hp, h, 'ひとりだけの時は、場所を動けばかわせる');
+});
 
-test('必殺技・おはらい・道具の条件', () => {
+test('必殺技・かいふう・道具の条件。かいふうは、うしろへ回してから', () => {
   const b = make(); assert.ok(!b.waza(0, 1)); b.allies[0].gauge = 100;
-  b.allies[0].curse = true; assert.ok(!b.waza(0, 1), 'のろい中は使えない');
-  assert.ok(b.harai(0)); assert.ok(!b.harai(0)); assert.ok(b.waza(0, 1)); assert.equal(b.allies[0].gauge, 0); assert.ok(b.foes[0].hp < b.foes[0].max);
+  b.allies[0].curse = true; assert.ok(!b.waza(0, 1), 'ふういん中は使えない'); assert.ok(!b.unseal(0) && b.allies[0].curse, '前では とけない');
+  b.rotate(3); assert.ok(b.sealed(0) && b.unseal(0)); assert.ok(!b.unseal(0)); assert.ok(!b.waza(0, 1)); b.rotate(3); assert.ok(b.waza(0, 1)); assert.equal(b.allies[0].gauge, 0); assert.ok(b.foes[0].hp < b.foes[0].max);
   assert.ok(!b.item(0, 20), '満タンなら使わない'); b.allies[0].hp = 5; assert.ok(b.item(0, 20)); assert.ok(!b.item(0, 20));
 });
 
@@ -65,9 +77,8 @@ test('わざと道具は、前衛3体から選んだ相手だけ', () => {
 test('わざの準備中も戦いは進む。たおれると出せず、後ろへ回されても打てる', () => {
   const b = make(), a = b.front[1]; a.gauge = 100; assert.ok(!b.begin(b.allies.find((x) => !b.isFront(x)).i)); assert.ok(b.begin(a.i));
   const h = b.foes[0].hp; for (let i = 0; i < 60; i++) b.tick(0.05); assert.ok(b.time > 2.9 && b.foes[0].hp < h, '準備中も攻撃しあう');
-  a.gauge = 100; b.rotate(3); a.curse = true; assert.ok(b.waza(a.i, 1), '大風やのろいでは止まらない'); assert.ok(!b.waza(a.i, 1), '二度は出ない');
+  a.gauge = 100; b.rotate(3); a.curse = true; assert.ok(b.waza(a.i, 1), '大風やふういんでは止まらない'); assert.ok(!b.waza(a.i, 1), '二度は出ない');
   const c = b.front[1]; c.gauge = 100; c.curse = false; c.shield = 0; assert.ok(b.begin(c.i)); b.hurt(c, 999); assert.ok(!b.casting(c.i) && !b.waza(c.i, 1), 'たおれると出せない');
-  c.down = false; c.hp = 5; c.gauge = 100; assert.ok(!b.casting(c.i), '起き上がっても、準備はやり直し');
 });
 
 test('前の版のセーブを読みこめる', () => {
@@ -78,28 +89,6 @@ test('前の版のセーブを読みこめる', () => {
   const g = decode(JSON.stringify(f)); assert.equal(g.gold, 55); assert.ok(!g.party.order.includes('hero') && !('atk' in g));
 });
 
-// 手ざわりの確認: 何もしないと苦しく、予告に応じて回せば勝てる
-export function play(foes, seed, lv, skill, pal = 'chochiko', ready = null) {
-  const b = ready || make(foes, seed, lv, pal), r = rng(seed + 99); let wait = 0;
-  for (let t = 0; t < 240 && !b.result; t += 0.05) {
-    b.tick(0.05); wait -= 0.05;
-    if (!skill || wait > 0) continue;
-    wait = 0.55;
-    const bring = (a) => { const k = b.slotOf(a.i); b.rotate(k >= 4 ? 1 : -1); };   // わざがたまった仲間を、近い向きで前へ
-    const w = b.foes.find((f) => f.wind)?.wind;
-    if (w && r() < skill) {
-      if (w.kind === 'fog') { b.rotate(1); wait = 0.3; continue; }
-      if (w.kind === 'lock') { if (b.isFront(b.allies[w.unit])) b.rotate(b.slotOf(w.unit) === 2 ? 1 : -1); continue; }
-      if (w.kind === 'gale') { const j = b.allies.filter((a) => b.ready(a.i) && a.u.waza.power >= 2).sort((x, y) => b.isFront(y) - b.isFront(x))[0]; if (j && b.can(j.i)) { b.waza(j.i, 0.4 + r() * 0.5); wait = 1.5; } else if (j) bring(j); continue; }
-      const near = b.allies.filter((a) => a.u.role === 'guard' && !a.down).map((a) => b.slotOf(a.i)); if (near.includes(w.slot)) continue; const k = near[0] ?? 1; if (k !== w.slot) b.rotate(((w.slot - k + 6) % 6) <= 3 ? 1 : -1); continue;
-    }
-    const i = b.allies.findIndex((a) => b.can(a.i)); if (i >= 0) { b.waza(i, 0.4 + r() * 0.5); wait = 3; continue; }
-    const rear = b.allies.find((a) => b.ready(a.i)); if (rear) { bring(rear); continue; }
-    const c = b.allies.find((a) => a.curse); if (c && b.harai(c.i)) continue;
-    const some = b.allies.filter((a) => !a.empty).length; if (some > 3 ? b.front.some((a) => a.down || a.hp < a.max * 0.35) : b.front.every((a) => a.down) && b.allies.some((a) => !a.down)) b.rotate(1);
-  }
-  return b;
-}
 test('強さの調整: 300戦の勝率と長さ', () => {
   const run = (foes, lv, skill) => { let win = 0, t = 0; for (let i = 0; i < 50; i++) { const b = play(foes, i * 7 + 3, lv, skill); win += b.result === 'win'; t += b.time; } return { win: win / 50, t: t / 50 }; };
   const rows = {};
@@ -135,8 +124,9 @@ test('最初の相棒: 3体で属性と役割が違い、選んだ1体だけ持�
     const s = R.newState(); assert.equal(s.partner, null); assert.equal(R.keysOf(s).length, 0, 'はじめは誰もいない'); assert.ok(decode(encode(s)), '仲間なしでも記録できる');
     assert.ok(!R.chooseStarter(s, 'kazekomori').ok); assert.ok(R.chooseStarter(s, id).ok); assert.ok(!R.chooseStarter(s, ids.find((k) => k !== id)).ok, '一度だけ');
     assert.deepEqual(s.party.order, [null, id, null, null, null, null]); assert.deepEqual(R.keysOf(s), [id]); assert.ok(R.battleParty(s)[1].pal);
-    const got = []; for (let i = 0; i < 6; i++) { const f = R.finishBattle(s, { result: 'win', allies: [], foes: ['karebaku'], token: {} }, () => 0.99).friend; if (f) got.push(f); }
-    assert.deepEqual(got, ['karebaku', ...ids.filter((k) => k !== id)], '3体までは必ず仲間になる'); assert.deepEqual(s.party.order, ['karebaku', id, got[1], null, got[2], null], 'あいた枠に入る'); assert.equal(decode(encode(s)).partner, id);
+    for (const k of ids) { assert.equal(FOES[k].name, UNITS[k].name); assert.ok(SPAWNS.some((d) => d.kind === k), '選ばなかった子も、野にいる'); }
+    const got = []; for (let i = 0; i < 40; i++) { const f = R.finishBattle(s, { result: 'win', allies: [], foes: ['karebaku'], token: {} }, () => 0.99).friend; if (f) got.push(f); }
+    assert.deepEqual(got, ['karebaku'], 'たおした相手だけが仲間になる'); assert.deepEqual(s.party.order, ['karebaku', id, null, null, null, null], 'あいた枠に入る'); assert.equal(decode(encode(s)).partner, id);
   }
   const o = all(R.newState()); delete o.partner; o.v = 4; const e = JSON.parse(encode(o)); e.v = 4; const d = decode(JSON.stringify(e)); assert.equal(d.partner, 'chochiko'); assert.equal(R.keysOf(d).length, 6, '前からの記録の仲間は、そのまま');
 });
@@ -199,24 +189,23 @@ test('版8の記録: 仮の姿だった5体は、鍵の数も並びも体力も�
 test('レジェンド: 3体は勝てば必ず仲間に。そろうと遺跡がめざめ、会いに行くと大将が一度だけ仲間になる', () => {
   const s = all(R.newState()), win = (f) => R.finishBattle(s, { result: 'win', allies: [], foes: [f], token: {} }, () => 0.99);
   for (const k of LEGEND.need) { assert.equal(UNITS[k].rank, 'A'); assert.equal(FOES[k].rank, 'A'); assert.ok(SPAWNS.some((x) => x.kind === k && x.legend)); }
-  assert.deepEqual(Object.keys(UNITS).filter((k) => UNITS[k].rank === 'SS'), LEGENDS.map((l) => l.id)); assert.ok(LEGENDS.every((l) => (l.id in FOES) === !!l.rage), '暴走する大将だけ、戦う相手になる');
-  assert.deepEqual(R.waiting(s), []); assert.ok(!R.greetLegend(s, 'tenshou'), 'そろう前は仲間にならない');
+  assert.deepEqual(Object.keys(UNITS).filter((k) => UNITS[k].rank === 'SS'), LEGENDS.map((l) => l.id)); assert.ok(LEGENDS.every((l) => FOES[l.id]?.lord), '大将は、みんな遺跡で戦う');
+  assert.deepEqual(R.waiting(s), []); 
   let r = win('rengesou'); assert.equal(r.friend, 'rengesou'); assert.equal(r.awake, null); r = win('gouga'); assert.equal(r.awake, null); assert.equal(R.legendGot(s), 2);
   R.finishBattle(s, { result: 'lose', allies: [], foes: ['suiryu'], token: {} }); assert.ok(!('suiryu' in s.party.hp), '負けたら仲間にならない');
   const token = {}; r = R.finishBattle(s, { result: 'win', allies: [], foes: ['suiryu'], token }, () => 0.99); assert.equal(r.friend, 'suiryu'); assert.equal(r.awake, 'tenshou'); assert.ok(!R.finishBattle(s, { result: 'win', allies: [], foes: ['suiryu'], token }).ok);
-  assert.ok(!('tenshou' in s.party.hp), '遺跡へ行くまでは仲間にならない'); assert.deepEqual(R.waiting(decode(encode(s))), ['tenshou'], '記録しても、遺跡で待っている'); assert.equal(win('karebaku').awake, null, '野の戦いのあとに、また始まらない');
-  assert.ok(R.greetLegend(s, 'tenshou')); assert.ok(!R.greetLegend(s, 'tenshou'), '二度は仲間にならない'); assert.deepEqual(R.waiting(s), []); assert.ok('tenshou' in decode(encode(s)).party.hp); assert.equal(R.lvOf(s, 'tenshou'), 1); assert.equal(R.nextForm(s, 'tenshou'), null);
+  assert.ok(!('tenshou' in s.party.hp), '遺跡で勝つまでは仲間にならない'); R.finishBattle(s, { result: 'lose', allies: [], foes: ['tenshou'], token: {} }); assert.ok(!('tenshou' in s.party.hp)); assert.deepEqual(R.waiting(decode(encode(s))), ['tenshou'], '記録しても、遺跡で待っている'); assert.equal(win('karebaku').awake, null, '野の戦いのあとに、また始まらない');
+  assert.equal(win('tenshou').friend, 'tenshou'); assert.equal(R.lvOf(s, 'tenshou'), 1); assert.equal(win('tenshou').friend, null, '二度は仲間にならない'); assert.deepEqual(R.waiting(s), []); assert.ok('tenshou' in decode(encode(s)).party.hp); assert.equal(R.nextForm(s, 'tenshou'), null);
 });
 test('レジェンドのほかの組: 全部そろうまで遺跡はねむり、そろうと組の大将だけが現れる', () => {
   for (const L of LEGENDS.slice(1)) {
     const s = all(R.newState()); for (const l of LEGENDS) for (const k of [l.id, ...l.need]) delete s.party.hp[k];
     L.need.forEach((k, i) => { assert.equal(UNITS[k].rank, 'A'); assert.ok(SPAWNS.some((x) => x.kind === k && x.legend)); assert.ok(L.where[k] && L.meet[k]); const r = R.finishBattle(s, { result: 'win', allies: [], foes: [k], token: {} }, () => 0.99); assert.equal(r.friend, k); assert.equal(r.awake, i === L.need.length - 1 ? L.id : null); });
-    assert.ok(!(L.id in s.party.hp)); assert.deepEqual(R.waiting(decode(encode(s))), [L.id]); assert.equal(R.raging(s), L.rage ? L.id : null);
-    if (L.rage) {                                                  // 暴走する大将は、勝つまで仲間にならない。負けてもにげても、また挑める
-      assert.ok(!R.greetLegend(s, L.id), '話すだけでは仲間にならない');
-      for (const result of ['lose', 'flee']) { R.finishBattle(s, { result, allies: [], foes: [L.id], token: {} }); assert.equal(R.raging(s), L.id); }
-      const token = {}, r = R.finishBattle(s, { result: 'win', allies: [], foes: [L.id], token }, () => 0.99); assert.equal(r.friend, L.id); assert.equal(R.lvOf(s, L.id), 1); assert.equal(R.raging(s), null); assert.ok(!R.finishBattle(s, { result: 'win', allies: [], foes: [L.id], token }).ok);
-    } else assert.ok(R.greetLegend(s, L.id));
+    assert.ok(!(L.id in s.party.hp)); assert.deepEqual(R.waiting(decode(encode(s))), [L.id]);
+    {                                                              // 勝つまで仲間にならない。負けてもにげても、また挑める
+      for (const result of ['lose', 'flee']) { R.finishBattle(s, { result, allies: [], foes: [L.id], token: {} }); assert.deepEqual(R.waiting(s), [L.id]); }
+      const token = {}, r = R.finishBattle(s, { result: 'win', allies: [], foes: [L.id], token }, () => 0.99); assert.equal(r.friend, L.id); assert.equal(R.lvOf(s, L.id), 1); assert.ok(!R.finishBattle(s, { result: 'win', allies: [], foes: [L.id], token }).ok);
+    }
     assert.deepEqual(R.waiting(s), []); assert.ok(L.id in decode(encode(s)).party.hp); assert.ok(!(LEGEND.id in s.party.hp));
   }
 });
@@ -238,10 +227,13 @@ test('レジェンド3体の強さ: きたえて予告に応じれば勝てる�
   }
 });
 
-test('暴走クアドラの強さ: 四機よりは手ごわいが、きたえて予告に応じれば勝てる', () => {
-  const row = [[6, 0.9], [9, 0.9], [12, 0.9], [12, 0]].map(([lv, skill]) => { let w = 0, t = 0; for (let i = 0; i < 30; i++) { const b = play(['quadra'], i * 7 + 3, lv, skill); w += b.result === 'win'; t += b.time; } return [w / 30, t / 30]; });
-  console.log('暴走クアドラ', row.map((r) => `${r[0].toFixed(2)} ${r[1].toFixed(0)}秒`).join(' / '));
-  assert.ok(row[2][0] >= 0.85 && row[2][1] < 130); assert.ok(row[1][0] >= 0.5); assert.ok(row[0][0] < 0.6); assert.ok(row[3][0] < 0.3);
+test('遺跡の大将の強さ: めやすのレベルで、予告に応じれば勝てる。クアドラはレベル30の難敵', () => {
+  const T = ['chochiko', 'haniusa', 'kasakura', 'kazekomori', 'dongurin', 'denchi'], run = (id, lv, skill) => { let w = 0, t = 0; for (let i = 0; i < 30; i++) { const s = R.newState(); R.chooseStarter(s, T[0]); T.slice(1).forEach((k) => R.join(s, k, 1)); R.setLv(s, lv); for (let k; (k = R.readyToEvolve(s));) R.evolve(s, k); const b = bot(new Battle({ allies: R.battleParty(s), foes: [id], rnd: rng(i * 7 + 3) }), i * 7 + 3, skill); w += b.result === 'win'; t += b.time; } return [w / 30, t / 30]; };
+  for (const [id, low] of [['tenshou', 10], ['houou', 13], ['quadra', 25]]) {
+    const lv = FOES[id].lv, a = run(id, lv, 0.9), z = run(id, low, 0.9), n = run(id, lv, 0); console.log(FOES[id].name, `Lv${lv}`, a[0].toFixed(2), a[1].toFixed(0) + '秒', `／Lv${low}`, z[0].toFixed(2), '／放置', n[0].toFixed(2));
+    assert.ok(a[0] >= 0.85 && a[1] > 35 && a[1] < 130, id); assert.ok(z[0] < 0.2, id + ' 早すぎ'); assert.ok(n[0] < 0.3, id + ' 放置');
+  }
+  assert.equal(FOES.quadra.lv, 30);
 });
 
 test('食べもの: 大好物は敵の手を止め、仲間になりやすい。1体に1回、ヌシとレジェンドには効かない', () => {
@@ -249,7 +241,7 @@ test('食べもの: 大好物は敵の手を止め、仲間になりやすい。
   const go = (food) => { const b = new Battle({ allies: R.battleParty(s), foes: ['karebaku'] }); assert.ok(b.feed(food)); assert.ok(!b.feed(food)); return b; };
   assert.ok(go('imo').foes[0].stun > 3); assert.equal(go('imo').love.karebaku, 1); assert.ok(go('ringo').love.karebaku < 0.5);
   for (const id of ['kazenushi', 'gouga']) assert.ok(!new Battle({ allies: R.battleParty(s), foes: [id] }).feed('imo'));
-  const win = (love) => R.finishBattle(structuredClone(s), { result: 'win', allies: [], foes: ['karebaku'], token: {}, love }, () => 0.6).friend;
+  const win = (love) => R.finishBattle(structuredClone(s), { result: 'win', allies: [], foes: ['karebaku'], token: {}, love }, () => 0.3).friend;
   assert.equal(win({}), null); assert.equal(win({ karebaku: 1 }), 'karebaku');
 });
 test('レベルは妖ごと: まえで戦った子ほど、けいけんを多くもらう', () => {
@@ -259,9 +251,19 @@ test('レベルは妖ごと: まえで戦った子ほど、けいけんを多く
   const x = s.party.xp; assert.ok(x.chochiko > x.kasakura && x.kasakura > x.haniusa && x.haniusa > 0 && x.chochiko === x.karebaku, JSON.stringify(x));
 });
 test('野の妖は、場所ごとのレベルを持つ。仲間になる時は、そのレベルのまま。レジェンドはレベル1から', () => {
-  const lv = SPAWNS.filter((d) => !d.legend && !d.boss).map(wildLv); assert.ok(lv.every((n) => n >= 1 && n <= 12) && Math.min(...lv) <= 2 && Math.max(...lv) >= 9, String(lv));
+  const lv = SPAWNS.filter((d) => !d.legend && !d.boss && !/^e/.test(d.id)).map(wildLv); assert.ok(lv.every((n) => n >= 1 && n <= 12) && Math.min(...lv) <= 2 && Math.max(...lv) >= 9, String(lv));
   const s = all(R.newState()); R.setLv(s, 5); const a = R.battleParty(s), b = new Battle({ allies: a, foes: ['kozenigani'], lv: 8 }), c = new Battle({ allies: a, foes: ['kozenigani'], lv: 2 });
-  assert.ok(b.foes[0].max > c.foes[0].max && b.foes[0].lv === 8); assert.equal(new Battle({ allies: a, foes: ['shamo'], lv: 8 }).foes[0].lv, null);
-  s.party.met.kozenigani = 2; const r = R.finishBattle(s, { result: 'win', allies: b.allies, foes: ['kozenigani'], token: { used: false }, lv: 8 }, () => 0.99); assert.equal(r.friend, 'kozenigani'); assert.equal(R.lvOf(s, 'kozenigani'), 8);
+  assert.ok(b.foes[0].max > c.foes[0].max && b.foes[0].lv === 8); assert.equal(new Battle({ allies: a, foes: ['shamo'], lv: 8 }).foes[0].lv, 9, 'レジェンドは、めやすのレベルをしめす');
+  s.party.met.kozenigani = R.SURE - 1; const r = R.finishBattle(s, { result: 'win', allies: b.allies, foes: ['kozenigani'], token: { used: false }, lv: 8 }, () => 0.99); assert.equal(r.friend, 'kozenigani'); assert.equal(R.lvOf(s, 'kozenigani'), 8);
   R.finishBattle(s, { result: 'win', allies: b.allies, foes: ['shamo'], token: { used: false } }, () => 0.99); assert.equal(R.lvOf(s, 'shamo'), 1);
+});
+test('仲間になるのは、たおした相手だけ。なかなか ならず、大好物と勝った数で上がり、いつかは必ず', () => {
+  const r = rng(5), foes = ['kakiguma', 'karebaku'], wins = []; for (let n = 0; n < 400; n++) { const s = R.newState(); R.chooseStarter(s, 'chochiko'); let k = 0, f; do { k++; f = R.finishBattle(s, { result: 'win', allies: [], foes: ['kakiguma'], token: {} }, r).friend; } while (!f); assert.equal(f, 'kakiguma'); wins.push(k); }
+  const avg = wins.reduce((a, b) => a + b) / 400; console.log('ランクDが仲間になるまで 平均', avg.toFixed(1), '回　最長', Math.max(...wins)); assert.ok(avg > 4 && avg < 8 && Math.max(...wins) <= R.SURE);
+  for (let i = 0; i < 300; i++) { const s = R.newState(); R.chooseStarter(s, 'chochiko'); const f = R.finishBattle(s, { result: 'win', allies: [], foes, token: {} }, r).friend; assert.ok(f === null || foes.includes(f)); }
+  assert.ok(R.chance('kagitcho', 1) < R.chance('dongurin', 1) && R.chance('dongurin', 1) < R.chance('kakiguma', 1)); assert.ok(R.chance('kakiguma', 1, 1) > R.chance('kakiguma', 1) + 0.2); assert.ok(R.chance('kakiguma', 1, 0, 18) < R.chance('kakiguma', 1));
+});
+test('見た目の強さ: 隊のレベルとくらべた4段階。つわものは、ふつうの妖よりずっと強い', () => {
+  assert.deepEqual([[3, 5], [6, 5], [7, 5], [9, 5], [13, 5], [30, 30]].map(([a, b]) => threat(a, b)), [0, 0, 1, 2, 3, 0]); const e = SPAWNS.filter((d) => /^e/.test(d.id)); assert.ok(e.length >= 6 && e.every((d) => wildLv(d) >= 13));
+  assert.ok(grown('kakiguma', 18).hp > grown('kakiguma', 12).hp * 1.8); assert.ok(play(['kozenigani', 'kozenigani'], 3, 5, 0.9, 'chochiko', new Battle({ allies: R.battleParty((() => { const s = all(R.newState()); R.setLv(s, 8); return s; })()), foes: ['kozenigani', 'kozenigani'], lv: 26, rnd: rng(3) })).result === 'lose');
 });

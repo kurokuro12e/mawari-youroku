@@ -53,7 +53,7 @@ export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
   if (!big) { for (const q of marks.blocks) { g.fillStyle = q.c; g.strokeStyle = INK; g.lineWidth = 2 * u; g.beginPath(); if (q.r) g.arc(X(q.x), Z(q.z), q.r * sc, 0, 7); else g.rect(X(q.x - q.w / 2), Z(q.z - q.d / 2), q.w * sc, q.d * sc); g.fill(); g.stroke(); } for (const n of marks.people) { const k = marks.asks?.(n.id); dot(n.x, n.z, k === 'done' ? '#7be05a' : k === 'new' ? '#ffc93a' : '#fff', k && k !== 'wait' ? 5 : 3.6); } }
   for (const o of marks.glints || []) { g.fillStyle = '#fff27a'; g.strokeStyle = '#c47a12'; g.lineWidth = u; g.beginPath(); g.arc(X(o.x), Z(o.z), (big ? 1.9 : 3.4) * u, 0, 7); g.fill(); g.stroke(); }
   for (const o of marks.haze || []) { g.font = `900 ${(big ? 12 : 19) * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 5 * u; g.strokeStyle = INK; g.strokeText('？', X(o.x), Z(o.z) + 6 * u); g.fillStyle = '#d9b8ff'; g.fillText('？', X(o.x), Z(o.z) + 6 * u); }
-  for (const f of marks.foes) if (onIsle(f.x) === A.isle) dot(f.x, f.z, '#a03be0', big ? 2.6 : 4.6);
+  for (const f of marks.foes) if (onIsle(f.x) === A.isle) dot(f.x, f.z, ['#a03be0', '#ffd84a', '#ff7a2a', '#d0106a'][f.k] || '#a03be0', (big ? 2.6 : 4.6) * (f.k > 1 ? 1.4 : 1));
   const edge = (x, z, m) => { const px = X(x), pz = Z(z), cx = Math.min(W - m, Math.max(m, px)), cz = Math.min(H - m, Math.max(m + (px > W - 36 * u && m < 36 * u ? 22 * u : 0), pz)); return [cx, cz, cx !== px || cz !== pz]; };
   const names = [];
   for (const m of MARKS) {
