@@ -1,3 +1,4 @@
+import { openingHtml } from './opening.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toonLights, toonMaterial, outlineUniforms, heroCut } from './toon.js';
@@ -141,21 +142,22 @@ function place(p) {
 }
 
 // ---- はじまりの画面
-$('ver').textContent = __BUILT__;
+$('opening').innerHTML = openingHtml; $('ver').textContent = __BUILT__;
+const opening = (on) => { $('opening').hidden = !on; document.body.classList.toggle('opening', on); };
 async function title() {
-  mode = 'title'; hero.play('idle'); $('titlebox').hidden = false;
+  mode = 'title'; hero.play('idle'); opening(true);
   let all = saver.all(); const r = all[0], last = () => all.filter((d) => d.data).sort((a, b) => b.at - a.at)[0];
   if (last()) ready([...teamKeys(last().data), ...keysAt(last().data.pos)]);   // はじまりの画面を見ている間に、つづきの分を読んでおく
   if (r.blocked) ui.toast('この端末では記録を残せません（保存がブロックされています）', true);
   else for (const d of all) if (d.broken) ui.toast(`日記${d.n}が、こわれていま${d.data ? 'した。ひかえから復旧しました' : 'す。読みこめませんでした'}`, true);
   // メインテーマ。スマホは、画面にふれるまで音を出せないので、ふれてもらってから始める
-  preload('main'); setVolume(last()?.data.sound ?? 0.8); music('main'); await ui.tapStart(); startAudio();
+  preload('main'); setVolume(last()?.data.sound ?? 0.8); music('main'); await ui.tapStart(startAudio);
   for (;;) {
     const c = await ui.choose('', last() ? [['つづきから', 'load', true], ['はじめから', 'new']] : [['冒険をはじめる', 'new', true]]);
     startAudio();
     let n = 1;
     if (last()) {                                                 // 日記を選ぶ。上に中身、下に1・2・3
-      $('titlebox').hidden = true; const fresh = c === 'new'; n = await ui.diarySheet(all, fresh ? (all.find((d) => !d.data && !d.broken) || last()).n : last().n, fresh, areaName); $('titlebox').hidden = false;
+      opening(false); const fresh = c === 'new'; n = await ui.diarySheet(all, fresh ? (all.find((d) => !d.data && !d.broken) || last()).n : last().n, fresh, areaName); opening(true);
       if (!n) continue;
       if (!fresh) { saver.slot = n; s = all[n - 1].data; break; }
       if (all[n - 1].data && !(await ui.choose(`日記${n}の記録を消して、はじめからにしますか？`, [['やめておく', false, true], ['はじめからにする', true]]))) continue;
@@ -164,7 +166,7 @@ async function title() {
     saver.slot = n; s = R.newState(); s.name = name; break;
   }
   await call([...teamKeys(s), ...keysAt(s.pos)]);
-  s.seen ??= []; s.picked ??= {}; s.req ??= {}; s.hunt ??= {}; ui.art.slot = saver.slot; $('titlebox').hidden = true; ui.closeSheet(); setVolume(s.sound);
+  s.seen ??= []; s.picked ??= {}; s.req ??= {}; s.hunt ??= {}; ui.art.slot = saver.slot; opening(false); ui.closeSheet(); setVolume(s.sound);
   if (onIsle(s.pos.x)) await openIsle();
   place(s.pos); foes.calm(3); world.setOrbs(s.quest.orbs, QUEST.orbs); glow(); refresh(); mode = 'walk'; areaNow = '';
 }

@@ -60,8 +60,8 @@ export function sheet(...nodes) { const s = $('sheet'); s.replaceChildren(...nod
 export function closeSheet() { $('sheet').hidden = true; $('sheet').replaceChildren(); $('play').hidden = false; }
 
 // はじまりの画面: どこかにふれるまで待つ
-export function tapStart() {
-  sheet(); return new Promise((r) => { const b = el('button'); b.id = 'tapstart'; b.append(el('span', '', '画面にふれてください')); b.onclick = () => { b.remove(); r(); }; document.body.append(b); b.focus({ preventScroll: true }); });
+export function tapStart(first) {
+  sheet(); return new Promise((r) => { const b = el('button'); b.id = 'tapstart'; b.append(el('span', '', '画面にふれてください')); b.onclick = () => { first(); b.remove(); r(); }; document.body.append(b); b.focus({ preventScroll: true }); });
 }
 export function choose(text, opts) {
   return new Promise((r) => {

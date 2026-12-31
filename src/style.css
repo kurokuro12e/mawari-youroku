@@ -16,10 +16,6 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
 #area{position:absolute;left:12px;top:max(12px,env(safe-area-inset-top));padding:3px 16px 3px 14px;background:var(--paper);border:var(--line);border-radius:6px 18px 18px 6px;opacity:0;transform:translateX(-14px);transition:.35s;pointer-events:none}
 #area.on{opacity:1;transform:none}
-#titlebox{position:absolute;inset:5% 0 auto;text-align:center;pointer-events:none}
-#titlebox h1{margin:-6px 0 0;font-weight:900;font-size:min(13.6vw,8.4dvh,58px);line-height:1.15;letter-spacing:.02em;color:var(--paper);-webkit-text-stroke:11px var(--ink);paint-order:stroke fill}
-#titlebox p{display:inline-block;margin:6px 0 0;padding:2px 16px;background:var(--red);color:#fff;border:var(--line);border-radius:20px;font-size:14px}
-.crest{width:min(24vw,96px);animation:spin 24s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
 #talk{position:absolute;left:10px;right:10px;bottom:12px;min-height:112px;padding:20px 18px 12px;background:var(--paper);border:var(--line);border-radius:16px;box-shadow:0 4px 0 var(--ink);cursor:pointer}
 #who{position:absolute;left:14px;top:-17px;padding:1px 14px;background:var(--teal);color:#fff;border:var(--line);border-radius:10px;font-size:15px}
@@ -350,9 +346,35 @@ button:disabled{background-image:linear-gradient(#ffffff38,#fff0 50%)!important}
 body.rage::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 6; box-shadow: inset 0 0 90px 24px rgba(190, 6, 24, .72); animation: rage 0.7s ease-in-out infinite alternate; }
 @keyframes rage { from { opacity: .45; } to { opacity: 1; } }
 
+/* はじまりの画面『カギキングの里』: 画面全体に、空と里・錠前のあかり・草の波・大きなロゴ */
+#opening{position:absolute;inset:0;z-index:3;overflow:hidden;background:#2b1a55}
+#opening svg{display:block;overflow:visible}
+#oscene{position:absolute;inset:0;width:100%;height:100%}
+#lamps{position:absolute;left:0;top:env(safe-area-inset-top);width:100%}
+.lamp{animation:lamp 3.6s ease-in-out infinite alternate;transform-origin:0 -14px}
+@keyframes lamp{from{transform:rotate(-3.5deg)}to{transform:rotate(3.5deg)}}
+.rays{animation:spin 90s linear infinite;transform-origin:200px 330px}
+.waves{position:absolute;bottom:0;left:0;height:46%;pointer-events:none}
+.waves.r{left:auto;right:0;transform:scaleX(-1)}
+.wv{animation:wv 3.4s ease-in-out infinite alternate}
+@keyframes wv{from{transform:translate(-5px,5px)}to{transform:translate(5px,-4px)}}
+#opening .logo{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 12.500%);height:46%;display:grid;justify-items:center;animation:logo .7s cubic-bezier(.2,1.5,.4,1) both}
+#logo{height:100%;max-width:97%}
+@keyframes logo{from{transform:scale(.6);opacity:0}}
+.rim{animation-duration:140s;animation-direction:reverse}
+.fkey{animation:fkey 2.8s ease-in-out infinite alternate}
+@keyframes fkey{from{transform:translateY(-4px) rotate(-5deg)}to{transform:translateY(5px) rotate(5deg)}}
+.spk{position:absolute;width:11px;height:9px;border-radius:90% 10% 90% 20%;background:linear-gradient(135deg,#fff1f4,#ff9dbb);opacity:0;animation:spk 8s linear infinite}
+@keyframes spk{0%{opacity:0;transform:none}15%,75%{opacity:.95}100%{opacity:0;transform:translate(70px,190px) rotate(320deg)}}
+#opening #ver{position:absolute;right:10px;bottom:max(6px,env(safe-area-inset-bottom));font-size:11px;color:var(--paper);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+body.opening #bottom{z-index:4;background:none;border-color:transparent}
+body.opening #bottom::before{display:none}
+body.opening .choices{justify-content:flex-end;align-items:center;padding-bottom:44px}
+body.opening .choices button{width:min(74%,280px)}
+body.opening .choices p{-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
 /* はじまりの画面: ふれるまでの案内 */
-#tapstart{position:fixed;inset:0;z-index:5;width:100%;margin:0;padding:0;border:0;border-radius:0;background:none!important;box-shadow:none;outline:none}
-#tapstart span{position:absolute;left:0;right:0;top:76%;text-align:center;font-size:22px;font-weight:900;color:var(--paper);-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;animation:tapstart 1.5s ease-in-out infinite}
-@keyframes tapstart{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){#tapstart span{animation:none}}
+#tapstart{position:fixed;inset:0;z-index:6;width:100%;margin:0;padding:0;border:0;border-radius:0;background:none!important;box-shadow:none;outline:none}
+#tapstart span{position:absolute;left:0;right:0;top:82%;text-align:center;font-size:22px;font-weight:900;color:var(--paper);-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;animation:tapstart 1.5s ease-in-out infinite}
+@keyframes tapstart{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){#tapstart span,#opening *{animation:none}}
 #goal:empty{display:none}
