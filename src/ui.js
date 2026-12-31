@@ -90,20 +90,21 @@ export function grade(title, id, lv, wins) {
 
 // ---- 勝ったあとの画面。ゴールド・ひろった物・けいけんを一度に見せる。どこかにふれると、早送り→つぎへ
 // star: いちばん活躍した子。その子たちの姿は、うしろの表彰台（winners.js）に出る
+const COIN = '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#f2b638" stroke="#2a1626" stroke-width="3"/><circle cx="20" cy="20" r="10.500" fill="#ffd967"/><path d="M20 12v16M15 17h10M15 23h10" stroke="#a86a12" stroke-width="3" stroke-linecap="round"/></svg>', SPARK = '<svg viewBox="0 0 40 40"><path d="M20 3l5 11 12 1.500-9 8 2.500 12L20 29.500 9.500 35.500 12 23.500l-9-8L15 14z" fill="#5cc94b" stroke="#2a1626" stroke-width="3" stroke-linejoin="round"/><path d="M20 10l3 7-6 3z" fill="#c9f7a8"/></svg>';
 export function resultPanel(s, r, was, star, ready) {
   return new Promise((done) => {
     const p = el('div', star ? 'won' : ''), low = el('div', 'rlow'), gap = el('div', 'rgap'); p.id = 'result'; const g = el('div', 'rgot'), six = el('div', 'rsix'), rows = [];
-    const got = (t, v, pic) => { const d = el('div', pic ? 'pic' : '', t); d.append(el('b', '', v)); if (pic) d.insertAdjacentHTML('afterbegin', pic); g.append(d); }; got('ゴールド', `+${r.gold}`); got('けいけん', `+${r.exp}`);
+    const nums = [], big = (t, v, pic) => { const d = el('div', 'big'), b = el('b', '', '+0'); d.innerHTML = pic; d.append(el('span', '', t), b); g.append(d); nums.push([b, v]); }, got = (t, v, pic) => { const d = el('div', pic ? 'pic' : '', t); d.append(el('b', '', v)); if (pic) d.insertAdjacentHTML('afterbegin', pic); g.append(d); }; big('ゴールド', r.gold, COIN); big('けいけん', r.exp, SPARK);
     for (const [id, n] of Object.entries(r.drops.reduce((o, k) => ({ ...o, [k]: (o[k] || 0) + 1 }), {}))) got('ひろった', `${ITEMS[id].name}${n > 1 ? ` ×${n}` : ''}`, ITEM_ART[id]);
     for (const w of was) {                                       // 6体それぞれの顔・レベル・つぎまでの伸び
       const c = el('div', 'rone'), k = el('div', w ? 'dface' : 'dface none'); c.append(k); six.append(c); if (!w) continue;
-      const im = el('img'), up = el('em', '', 'アップ！'), l = el('span', '', 'Lv '), lv = el('b', '', String(levelAt(w.xp))), bar = el('i'), fill = el('u'); im.src = art.faces[faceKey(w.id, w.form)]; im.alt = unitOf(s, w.id).name; k.style.setProperty('--key', KEYS[w.id].color); up.hidden = true;
-      k.append(im); l.append(lv); bar.append(fill); c.append(up, l, bar); rows.push({ c, up, lv, fill, a: w.xp, b: xpOf(s, w.id), now: levelAt(w.xp) });
+      const im = el('img'), up = el('em', '', 'レベルアップ！'), l = el('span', '', 'Lv '), name = el('small', '', unitOf(s, w.id).name), lv = el('b', '', String(levelAt(w.xp))), bar = el('i'), fill = el('u'); im.src = art.faces[faceKey(w.id, w.form)]; im.alt = unitOf(s, w.id).name; k.style.setProperty('--key', KEYS[w.id].color); up.hidden = true;
+      k.append(im); l.append(lv); bar.append(fill); c.append(up, name, l, bar); rows.push({ c, up, lv, fill, a: w.xp, b: xpOf(s, w.id), now: levelAt(w.xp) });
     }
     if (star) { const n = el('div', 'rstar', 'だいかつやく'); n.append(el('b', '', unitOf(s, star).name)); gap.append(n); } low.append(g, six, el('p', '', 'ふれて、つぎへ')); p.append(el('div', 'rays'), el('h2', '', 'しょうり！'), gap, low); $('app').append(p); ready?.(gap);
     const t0 = performance.now(), long = 1000; let skip = false, over = false;
     const step = () => {
-      const k = skip ? 1 : Math.min(1, Math.max(0, (performance.now() - t0 - 250) / long)); let hit = false;
+      const k = skip ? 1 : Math.min(1, Math.max(0, (performance.now() - t0 - 250) / long)); let hit = false; for (const [b, v] of nums) b.textContent = `+${Math.round(v * k)}`;
       for (const q of rows) { const xp = q.a + (q.b - q.a) * k, n = levelAt(xp); if (n > q.now) { q.now = n; q.lv.textContent = n; q.up.hidden = false; q.c.classList.add('hop'); hit = true; } q.fill.style.width = `${expRate(n, xp) * 100}%`; }
       if (hit) sfx('quest'); if (k < 1) requestAnimationFrame(step); else over = true;
     };

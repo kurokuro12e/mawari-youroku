@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { toonMaterial, addOutline, seeThrough, throughWall, heroCut, litAtNight, nightUniforms } from './toon.js';
 
+import { indoors, onHome, resolve as inHome } from './homes.js';
 import { onTower } from './tower.js';
 import { RUINS, ruinNear } from './ruins.js';
 import { paintIsland } from './mapart.js';
@@ -368,6 +369,7 @@ export class World {
     const n = Math.max(0, (o.n - 0.45) / 0.55); this.night.visible = n > 0; this.night.position.set(eye.x, 0, eye.z); this.stars.material.opacity = n * (0.85 + 0.15 * Math.sin(this.t * 1.3)); this.moon.material.opacity = n;
   }
   resolve(p, r = 0.36) {
+    if (onHome(p.x)) return inHome(p, r);
     if (onTower(p.x)) return this.tower ? this.tower.resolve(p, r) : p;
     for (let k = 0; k < 2; k++) {
       for (const c of this.around(p.x, p.z)) {
@@ -387,7 +389,7 @@ export class World {
 
   // カメラと主人公の間に建物があるか
   blocked(ax, ay, az, bx, by, bz) {
-    if (onTower(ax)) return false;                             // 塔の中は、手前の壁がすけて見える
+    if (indoors(ax)) return false;                             // 塔の中は、手前の壁がすけて見える
     for (let i = 1; i < 16; i++) {
       const t = i / 16, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t;
       for (const b of this.boxes) if (b.h > 2 && y < b.h && Math.abs(x - b.x) < b.w / 2 + 0.5 && Math.abs(z - b.z) < b.d / 2 + 0.5) return true;

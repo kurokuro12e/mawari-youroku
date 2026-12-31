@@ -1,6 +1,7 @@
 // めぐり島の地形。海に囲まれた島なので、見えない壁はない。画面を持たず、テストからも使う
 import { IG, ISLE_MARKS, ISLE_PIER, isleCoast, isleGrid, isleName, isleWoods, onIsle } from './isle.js';
 import { floorAt, onTower } from './tower.js';
+import { homeAt, indoors } from './homes.js';
 import { RUINS, deckAt, level, ruinNear } from './ruins.js';
 export const G = { x0: -132, z0: -200, w: 264, h: 268, c: 1.6 };       // 地面の範囲と、ます目の大きさ
 export const WATER = -0.4;                                          // 川・湖・海の水面の高さ
@@ -13,7 +14,7 @@ export const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b 
 export function rng(seed) { let s = seed; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const bump = (x, z, p, h, r) => { const d = (x - p.x) ** 2 + (z - p.z) ** 2; return d > r * 7 ? 0 : h * Math.exp(-d / r); };
 export const streamZ = (x) => BRIDGE.z + Math.sin((x - BRIDGE.x) * 0.13) * 4.2 * Math.min(1, Math.abs(x - BRIDGE.x) / 7) + 37 * sm(30, 66, x) + 9 * sm(-22, -60, x);
-export function streamDist(x, z) { if (onIsle(x) || onTower(x)) return 99; const s = (streamZ(x + 0.5) - streamZ(x - 0.5)); return Math.abs(z - streamZ(x)) / Math.sqrt(1 + s * s); }
+export function streamDist(x, z) { if (onIsle(x) || indoors(x)) return 99; const s = (streamZ(x + 0.5) - streamZ(x - 0.5)); return Math.abs(z - streamZ(x)) / Math.sqrt(1 + s * s); }
 export const inTown = (x, z, m = 0) => x > TOWN.x0 - m && x < TOWN.x1 + m && z > TOWN.z0 - m && z < TOWN.z1 + m;
 // 岸からの距離（正=陸）
 export function coast(x, z) {
@@ -49,7 +50,7 @@ export const onPier = (x, z) => PIERS.some((p) => Math.abs(x - p.x) < 1.15 && z 
 export const onBridge = (x, z) => Math.abs(x - BRIDGE.x) < BRIDGE.w / 2 + 0.15 && Math.abs(z - BRIDGE.z) < BRIDGE.len / 2;
 // 足もとの高さ。見えている地面のます目とぴったり同じ
 export function ground(x, z) {
-  if (onTower(x)) return 0; if (onIsle(x)) return isleGround(x, z);
+  if (indoors(x)) return 0; if (onIsle(x)) return isleGround(x, z);
   const u = Math.min(NX - 1.001, Math.max(0, (x - G.x0) / G.c)), v = Math.min(NZ - 1.001, Math.max(0, (z - G.z0) / G.c)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * NX + i;
   return a + b < 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + NX] - H[k]) * b : H[k + NX + 1] + (H[k + NX] - H[k + NX + 1]) * (1 - a) + (H[k + 1] - H[k + NX + 1]) * (1 - b);
 }
@@ -58,14 +59,14 @@ export const STAIR = { x: TOWER.x, w: 2.5, top: TOWER.z + 6.6, end: TOWER.z + 13
 const LAND_Y = ground(TOWER.x, TOWER.z) + 1.56;
 export const onStair = (x, z) => Math.abs(x - STAIR.x) < STAIR.w && z > STAIR.door - 0.4 && z < STAIR.end;
 export function heightAt(x, z) {
-  if (onTower(x)) return 0;
+  if (indoors(x)) return 0;
   const h = ground(x, z); if (onStair(x, z)) return Math.max(h, LAND_Y - Math.max(0, z - STAIR.top) * 0.551); if (onPier(x, z)) return Math.max(h, DECK); const q = deckAt(x, z); if (q !== null) return Math.max(h, q);
   return onBridge(x, z) ? Math.max(h, 0.25 + 0.42 * Math.cos((z - BRIDGE.z) / 3.1 * Math.PI / 2)) : h;
 }
-export const wet = (x, z) => (onTower(x) || onBridge(x, z) || onPier(x, z) ? 0 : Math.max(0, WATER - ground(x, z)));   // 水の深さ
+export const wet = (x, z) => (indoors(x) || onBridge(x, z) || onPier(x, z) ? 0 : Math.max(0, WATER - ground(x, z)));   // 水の深さ
 // 深すぎる海では、浅い方へなめらかに戻す
 export function shore(p) {
-  if (onTower(p.x) || onPier(p.x, p.z)) return p;
+  if (indoors(p.x) || onPier(p.x, p.z)) return p;
   const cx = onIsle(p.x) ? 1000 : 0, cz = cx ? 0 : -66;
   for (let k = 0; k < 6; k++) {
     const over = WATER - DEEP - ground(p.x, p.z); if (over <= 0) return p;
@@ -87,7 +88,7 @@ export const MARKS = [
   ...RUINS.filter((r) => !onIsle(r.x)).map(({ id, name, x, z }) => ({ id, name, x, z })), ...ISLE_MARKS,
 ];
 export function areaName(x, z) {
-  if (onTower(x)) return `塔 ${floorAt(x, z).name}`; if (onIsle(x)) return isleName(x, z);
+  const home = homeAt(x, z); if (home) return home.name; if (onTower(x)) return `塔 ${floorAt(x, z).name}`; if (onIsle(x)) return isleName(x, z);
   const near = (p, r) => Math.hypot(x - p.x, z - p.z) < r;
   if (inTown(x, z, 0.5)) return 'めぐり里';
   if (near({ x: 0, z: 49 }, 9)) return '船着き場';
