@@ -11,7 +11,7 @@ import { Pick, Show } from './pick.js';
 import { plate } from './team.js';
 import { Battle } from './battle.js';
 import { Stage, BattleView } from './battleview.js';
-import { FOES, UNITS, ITEMS, KEYS, STARTERS, SPAWNS, LEGEND } from './data.js';
+import { wildLv, FOES, UNITS, ITEMS, KEYS, STARTERS, SPAWNS, LEGENDS, legendOf } from './data.js';
 import { keySvg } from './keys.js';
 import * as R from './rules.js';
 import { drawMap, markAt } from './minimap.js';
@@ -130,7 +130,7 @@ async function boot() {
   place(R.START); title();
   let last = performance.now();
   renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); if (document.body.classList.contains('flat')) return; mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
-  Object.assign(window, { game: { marks: MARKS, spots: SPOTS, stateOf: (id) => stateOf(s, id), get seek() { return seek; }, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, hero); }, ready: true } });
+  Object.assign(window, { game: { marks: MARKS, legends: LEGENDS, units: UNITS, spots: SPOTS, stateOf: (id) => stateOf(s, id), get seek() { return seek; }, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, hero, world, npcs, camState, renderer, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, hero); }, ready: true } });
 }
 
 function place(p) {
@@ -139,6 +139,7 @@ function place(p) {
 }
 
 // ---- はじまりの画面
+$('ver').textContent = __BUILT__;
 async function title() {
   mode = 'title'; hero.play('idle'); $('titlebox').hidden = false;
   let all = saver.all(); const r = all[0], last = () => all.filter((d) => d.data).sort((a, b) => b.at - a.at)[0];
@@ -268,7 +269,7 @@ async function fight(f, first) {
   mode = 'meet'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; sfx('meet');
   const leg = f.d.legend && f.d.kind;
   if (leg) {                                                     // 名所の主。いどむかどうか、先に聞く
-    await ui.say(UNITS[leg].name, LEGEND.meet[leg]); ui.sheet();
+    await ui.say(UNITS[leg].name, legendOf(leg).meet[leg]); ui.sheet();
     const go = await ui.choose(`ランクA「${UNITS[leg].name}」にいどみますか？`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd();
     if (!go) { const a = Math.atan2(hero.p.x - f.p.x, hero.p.z - f.p.z); foes.calm(1); place({ x: f.p.x + Math.sin(a) * 4.5, z: f.p.z + Math.cos(a) * 4.5, rot: a }); $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
     save(true);
@@ -281,11 +282,11 @@ async function fight(f, first) {
   }
   $('fade').className = 'on quick'; await wait(260); await call([...teamKeys(s), ...f.d.foes.map((k) => modelKey(k))]);
   music(boss ? 'boss' : 'battle');
-  const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, first }), fresh = !s.wins;
+  const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, lv: wildLv(f.d), first }), fresh = !s.wins;
   mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1), theme: f.theme || themeOf(areaName(hero.p.x, hero.p.z), boss) }); $('fade').className = 'quick';
   if (fresh && !first) view.say('輪をまわして、鍵をえらぼう');
   const result = await end;
-  const was = s.party.order.map((id) => id && { id, form: R.formOf(s, id), xp: R.xpOf(s, id) }), r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token, love: f.d.found ? { ...b.love, [f.d.kind]: Math.max(0.5, b.love[f.d.kind] || 0) } : b.love });   // 見つけた妖とは、心が通いやすい
+  const was = s.party.order.map((id) => id && { id, form: R.formOf(s, id), xp: R.xpOf(s, id) }), r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token, lv: wildLv(f.d), love: f.d.found ? { ...b.love, [f.d.kind]: Math.max(0.5, b.love[f.d.kind] || 0) } : b.love });   // 見つけた妖とは、心が通いやすい
   const moved = result === 'win' ? [...new Set(f.d.foes.flatMap((k) => tally(s, 'beat', k)))] : [];
   if (result === 'win' && boss) {
     foes.beaten(f); foes.calm(4); const c = R.claimNushi(s);
@@ -338,9 +339,10 @@ async function burst(id, form) {
 }
 // ---- レジェンド3体がそろった時、大将が雲にのってあらわれる
 async function legend(id) {
+  const L = legendOf(id);
   await cineOn(); await call([modelKey(id)]); present(id); $('unit').hidden = true; show.hide(true); ui.sheet(); $('fade').className = 'quick'; sfx('quest');
-  const g = $('keyget'); g.innerHTML = LEGEND.need.map((k) => keySvg(k)).join(''); g.classList.add('three'); g.hidden = false;
-  await ui.say('', `${LEGEND.need.map((k) => UNITS[k].name).join('・')}。三本の鍵が、ひとりでに鳴りはじめた……！`); await ui.say('', '空がひらいて、金色の雲がおりてくる！'); ui.talkEnd(); g.hidden = true; g.classList.remove('three'); sfx('warn');
+  const g = $('keyget'); g.innerHTML = L.need.map((k) => keySvg(k)).join(''); g.classList.add('three'); g.classList.toggle('many', L.need.length > 3); g.hidden = false;
+  await ui.say('', `${L.need.length > 3 ? L.group : L.need.map((k) => UNITS[k].name).join('・')}がそろった。${L.bells}の鍵が、ひとりでに鳴りはじめた……！`); await ui.say('', L.sky); ui.talkEnd(); g.hidden = true; g.classList.remove('three', 'many'); sfx('warn');
   show.hide(false); await burst(id, 0); sfx('clear'); $('unit').hidden = false; plate(s, id); $('unit').querySelector('.uword').remove();
   await ui.say('', `レジェンド妖怪「${UNITS[id].name}」が解放された！`); await ui.say(UNITS[id].name, UNITS[id].friend);
   await ui.say('', `約束の証に「${KEYS[id].name}」をもらった！`); await ui.say(UNITS[id].name, KEYS[id].promise.slice(1, -1));

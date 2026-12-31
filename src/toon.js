@@ -26,9 +26,23 @@ export function toonMaterial({ gloss, ...opts } = {}) {
 }
 
 const cache = new Map();
-export function outlineMaterial(px = 2, { color = INK, skinned = false, instanced = false } = {}) {
+// 翼のしなり。根元 uP を中心に、羽先ほど遅れて大きく動く。u = { p:根元, w:(時刻, ふれ幅, かたむき, 左右) }
+const BEND = `uniform vec3 uP; uniform vec4 uW;
+mat2 bendM(vec3 q, out float lag) { float r = length(q.xy - uP.xy); lag = uW.x - r * 1.5; float a = uW.w * (uW.y * sin(lag) + uW.z) * smoothstep(0., .30, r) * (.72 + .28 * smoothstep(.3, 1.2, r)); return mat2(cos(a), sin(a), -sin(a), cos(a)); }
+vec3 bendP(vec3 q) { float lag; mat2 m = bendM(q, lag); vec2 d = q.xy - uP.xy; return vec3(uP.xy + m * d, q.z + uW.y * .34 * cos(lag) * length(d) * smoothstep(.1, .6, length(d))); }
+vec3 bendN(vec3 q, vec3 n) { float lag; mat2 m = bendM(q, lag); return vec3(m * n.xy, n.z); }`;
+export function bendable(m, u, normal = true) {
+  const before = m.onBeforeCompile, key = normal ? 'bend' : 'bendline';
+  m.onBeforeCompile = (s, r) => {
+    before?.call(m, s, r); s.uniforms.uP = u.p; s.uniforms.uW = u.w;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + BEND).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = bendP(position);');
+    s.vertexShader = normal ? s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = bendN(position, objectNormal);') : s.vertexShader.replace('vec3 ln = aLine.xyz;', 'vec3 ln = bendN(position, aLine.xyz);');
+  };
+  m.customProgramCacheKey = () => key; return m;
+}
+export function outlineMaterial(px = 2, { color = INK, skinned = false, instanced = false, own = false } = {}) {
   const key = [px, color, skinned, instanced].join();
-  if (cache.has(key)) return cache.get(key);
+  if (!own && cache.has(key)) return cache.get(key);
   const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, toneMapped: false });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, outlineUniforms, { uPx: { value: px } });
@@ -51,7 +65,7 @@ export function outlineMaterial(px = 2, { color = INK, skinned = false, instance
         gl_Position.z += 0.00012 * gl_Position.w;`);
   };
   m.customProgramCacheKey = () => 'line';
-  cache.set(key, m);
+  if (!own) cache.set(key, m);
   return m;
 }
 

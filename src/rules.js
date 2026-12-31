@@ -1,5 +1,5 @@
 // 画面に関係しない決まりごと（お金・道具・クエスト）。すべて { ok, msg } を返す
-import { ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS, LEGEND } from './data.js';
+import { grown, ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS, LEGENDS } from './data.js';
 
 export const START = { x: 0, z: 9.5, rot: Math.PI };
 
@@ -16,9 +16,9 @@ export function evolve(s, id) {                                 // 1段ずつ。
   const from = unitOf(s, id); s.party.form[id] = formOf(s, id) + 1; s.party.hp[id] = 1; return { ok: true, from, to: unitOf(s, id) };
 }
 export const teamSize = (s) => s.party.order.filter(Boolean).length;
-export function join(s, id) {                                   // 仲間になる。枠があいていれば、そのまま隊に入る
+export function join(s, id, lv = teamLv(s)) {                                   // 仲間になる。枠があいていれば、そのまま隊に入る
   if (!(id in UNITS) || id in s.party.hp) return null;
-  s.party.xp[id] = needExp(teamLv(s) - 1); s.party.hp[id] = 1; const k = FILL.find((i) => !s.party.order[i]);   // 隊の平均のレベルで加わる
+  s.party.xp[id] = needExp(lv - 1); s.party.hp[id] = 1; const k = FILL.find((i) => !s.party.order[i]);   // 野の妖は出会った時のレベル、レジェンドは1、相棒の候補は隊の平均で加わる
   if (k !== undefined) s.party.order[k] = id;
   return { placed: k !== undefined };
 }
@@ -139,9 +139,10 @@ const teamLv = (s) => { const t = s.party.order.filter(Boolean); return t.length
 export function setLv(s, n, id) { for (const k of id ? [id] : Object.keys(s.party.hp)) s.party.xp[k] = needExp(n - 1); }   // 確認用
 export const upText = (s, up) => (up.length > 2 ? '妖たちのレベルが上がった！' : up.map((id) => `${unitOf(s, id).name}はレベル${lvOf(s, id)}に上がった！`).join(' '));
 export function healParty(s) { for (const k of Object.keys(s.party.hp)) s.party.hp[k] = 1; }
-export function gainExp(s, n) {
+// share[id]: 1ふつう。戦闘では、まえに長く出ていた子ほど多くもらい、レベルに差がつく
+export function gainExp(s, n, share = {}) {
   const up = [];                                                 // 隊の6体は全部、ひかえは半分もらう。上がった子は元気になる
-  for (const id of keysOf(s)) { const a = lvOf(s, id); s.party.xp[id] = xpOf(s, id) + (s.party.order.includes(id) ? n : Math.floor(n / 2)); if (lvOf(s, id) > a) { up.push(id); s.party.hp[id] = 1; } }
+  for (const id of keysOf(s)) { const a = lvOf(s, id); s.party.xp[id] = xpOf(s, id) + (s.party.order.includes(id) ? Math.round(n * (share[id] ?? 1)) : Math.floor(n / 2)); if (lvOf(s, id) > a) { up.push(id); s.party.hp[id] = 1; } }
   return up;
 }
 export function unitStats(s, id) {
@@ -152,7 +153,7 @@ export function battleParty(s) {
   return s.party.order.map((id) => { if (!id) return null; const t = unitStats(s, id); return { id, u: unitOf(s, id), form: formOf(s, id), ...t, pal: id === s.partner, hp: Math.max(1, Math.round(t.max * s.party.hp[id])) }; });
 }
 // allies: 戦闘が終わったときの [{id, hp, max}]。1つの戦闘につき一度だけ呼ぶ（token で二重取得を防ぐ）
-export function finishBattle(s, { result, allies, foes, order, token, love = {} }, rnd = Math.random) {
+export function finishBattle(s, { result, allies, foes, order, token, love = {}, lv = null }, rnd = Math.random) {
   if (token.used) return { ok: false };
   token.used = true;
   if (order) s.party.order = [...order];
@@ -164,26 +165,27 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {} 
   for (const a of allies) if (!a.empty) s.party.hp[a.id] = Math.max(0.1, a.hp / a.max);
   if (result !== 'win') return { ok: true };
   let gold = 0, exp = 0; const drops = [];
-  for (const id of foes) { const f = FOES[id]; gold += f.gold; exp += f.exp; if (rnd() < f.drop[1]) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
+  for (const id of foes) { const f = grown(id, FOES[id].legend || FOES[id].boss ? null : lv); gold += f.gold; exp += f.exp; if (rnd() < f.drop[1]) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
   s.gold += gold; s.wins++;
-  const up = gainExp(s, exp), friend = befriend(s, foes, rnd, love);
+  const all = Math.max(1e-6, ...allies.map((a) => a.out || 0)), share = Object.fromEntries(allies.filter((a) => !a.empty).map((a) => [a.id, all > 1e-3 ? 0.9 + 0.35 * (a.out || 0) / all : 1]));
+  const up = gainExp(s, exp, share), friend = befriend(s, foes, rnd, love, lv);
   return { ok: true, gold, exp, drops, friend, legend: unlockLegend(s), up };
 }
-// レジェンド3体の鍵がそろった時、一度だけ大将が仲間になる
-export const legendGot = (s) => LEGEND.need.filter((id) => id in s.party.hp).length;
-export function unlockLegend(s) { return legendGot(s) === LEGEND.need.length && join(s, LEGEND.id) ? LEGEND.id : null; }
+// レジェンドの組の鍵がそろった時、一度だけ大将が仲間になる
+export const legendGot = (s, l = LEGENDS[0]) => l.need.filter((id) => id in s.party.hp).length;
+export function unlockLegend(s) { return LEGENDS.find((l) => !(l.id in s.party.hp) && legendGot(s, l) === l.need.length && join(s, l.id, 1))?.id || null; }
 
 // ---- 鍵と約束
 export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);
 // 勝ったあと、まだ鍵のない妖と心が通うことがある。3度目には必ず。仲間が3体になるまでは、1度目で必ず。鍵は1体に1本だけ
-function befriend(s, foes, rnd, love) {
-  const hero = foes.find((id) => FOES[id].legend && !(id in s.party.hp)); if (hero) { join(s, hero); return hero; }   // レジェンドは、勝てば必ず
+function befriend(s, foes, rnd, love, lv) {
+  const hero = foes.find((id) => FOES[id].legend && !(id in s.party.hp)); if (hero) { join(s, hero, 1); return hero; }   // レジェンドは、勝てば必ず
   const next = Object.keys(STARTERS).find((k) => !(k in s.party.hp));   // 選ばなかった相棒候補も、旅を見ていて声をかけてくる
   const sure = keysOf(s).length < 3;
   for (const id of new Set([...[...foes].sort((a, b) => (love[b] || 0) - (love[a] || 0)), ...(next ? [next] : [])])) {   // 食べものをもらった妖から先に
     if (!UNITS[id]?.friend || id in s.party.hp) continue;
     s.party.met[id] = (s.party.met[id] || 0) + 1;
-    if (s.party.met[id] >= 3 || sure || rnd() < 0.35 + 0.5 * (love[id] || 0)) { join(s, id); return id; }
+    if (s.party.met[id] >= 3 || sure || rnd() < 0.35 + 0.5 * (love[id] || 0)) { join(s, id, foes.includes(id) && lv ? lv : undefined); return id; }
   }
   return null;
 }

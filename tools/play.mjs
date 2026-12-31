@@ -43,10 +43,10 @@ ok(!(await G(() => [...document.querySelectorAll('#play button, #goal, #status')
 await meet('elder'); await tap('はなす'); await idle(1500); await shot('game-talk');
 await talkThrough(); await idle(200); await shot('game-quest'); await tap('引き受ける'); await talkThrough();
 ok(await G(() => game.s.quest.orbs.step) === 1, 'クエストを引き受けた');
-await meet('shop'); await tap('はなす'); await talkThrough(); await idle(400);
+await meet('shop'); await tap('はなす'); await talkThrough(); await tap('あとで'); await talkThrough(); await idle(400);   // 先に、頼みごとを聞かれる
 await p.getByRole('button', { name: /きずぐすり/ }).click(); await idle(300); await shot('game-shop'); await tap('店を出る');
 ok(await G(() => game.s.gold) === 48, '買い物でお金が減る');
-await G(() => { game.s.party.hp.chochiko = 0.3; }); await meet('inn'); await tap('はなす'); await talkThrough(); await idle(200); await shot('game-inn'); await tap('とまる'); await p.waitForFunction(() => game.mode === 'walk');
+await G(() => { game.s.party.hp.chochiko = 0.3; }); await meet('inn'); await tap('はなす'); await talkThrough(); await tap('あとで'); await talkThrough(); await idle(200); await shot('game-inn'); await tap('とまる'); await p.waitForFunction(() => game.mode === 'walk');
 ok(await G(() => Object.values(game.s.party.hp).every((v) => v === 1) && game.s.gold === 40), '宿屋で回復');
 await G(() => game.go(0.4, -21.5)); await idle(900); await shot('game-field');
 await G(() => game.go(-1.5, -43.5)); await idle(900); await shot('game-bridge');

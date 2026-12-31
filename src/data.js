@@ -115,6 +115,13 @@ export const UNITS = {
   suiryu: { name: 'スイリュウ', legend: true, rank: 'A', role: 'heal', roleName: 'いやし', hp: 48, hpUp: 9, atk: 7, atkUp: 1.6, mag: 13, magUp: 2.9, def: 5, defUp: 1.1, spd: 0.9, waza: { name: 'みなもの大皿', kind: 'heal', power: 0.72, game: 'time' }, friend: '……しずかな、いい目だ。わが水は、おまえと流れよう。' },
   rengesou: { name: 'レンゲソウ', legend: true, rank: 'A', role: 'cheer', roleName: 'はげまし', hp: 45, hpUp: 8.5, atk: 8, atkUp: 2, mag: 13.5, magUp: 3, def: 5, defUp: 1.1, spd: 1.1, waza: { name: '千輪の蓮あかり', kind: 'cheer', power: 1, game: 'time' }, friend: 'しゃらん……。花が、あなたの方をむきました。ともにまいりましょう。' },
   tenshou: { name: 'ゴクウテンセイ', legend: true, wisp: [0xff6a3a, 0xffc93a, 0xfff6c0], rank: 'SS', role: 'attack', roleName: 'こうげき', hp: 50, hpUp: 9.3, atk: 16, atkUp: 4, mag: 16, magUp: 4, def: 5.5, defUp: 1.3, spd: 1.25, waza: { name: '如意棒大旋風', kind: 'all', power: 3.4, game: 'mash' }, friend: 'よう、めぐり手！ 三つの鍵の音、雲の上まで聞こえたぜ。' },
+  // 五色の鳥（A）と、五体そろうと舞いおりる鳳凰（SS）
+  shamo: { name: 'ホムラシャモ', legend: true, rank: 'A', role: 'attack', roleName: 'こうげき', hp: 50, hpUp: 9, atk: 12, atkUp: 2.8, mag: 11, magUp: 2.6, def: 5, defUp: 1.1, spd: 1.05, waza: { name: '紅蓮けづめ', kind: 'one', power: 5.6, game: 'mash' }, friend: 'コケーッ！ いい気合いだ！ つぎの勝負も、となりで見せてもらうぞ！' },
+  sagi: { name: 'シズクサギ', legend: true, rank: 'A', role: 'heal', roleName: 'いやし', hp: 46, hpUp: 8.8, atk: 7, atkUp: 1.7, mag: 13.5, magUp: 3, def: 4.5, defUp: 1, spd: 0.95, waza: { name: '千のしずく', kind: 'heal', power: 0.74, game: 'time' }, friend: 'ぽつん……。あなたの足音は、雨のように やさしいのね。' },
+  raizuku: { name: 'ライズク', legend: true, rank: 'A', role: 'guard', roleName: 'たて', hp: 62, hpUp: 11.2, atk: 9, atkUp: 2, mag: 9.5, magUp: 2.1, def: 8, defUp: 1.7, spd: 0.8, waza: { name: '雷雲がくれ', kind: 'shield', power: 1.4, game: 'time' }, friend: 'ホホウ。ねむい夜は、わしの雲で ひるねでもするか。' },
+  fubuki: { name: 'フブキダカ', legend: true, rank: 'A', role: 'attack', roleName: 'はやわざ', hp: 43, hpUp: 8, atk: 10.5, atkUp: 2.5, mag: 11, magUp: 2.6, def: 4.5, defUp: 1, spd: 1.4, waza: { name: '白銀いっせん', kind: 'all', power: 2.7, game: 'time' }, friend: 'ピィーッ！ 風より速い目を、おまえに かそう。' },
+  yata: { name: 'ヨイノヤタ', legend: true, rank: 'A', role: 'cheer', roleName: 'はげまし', hp: 46, hpUp: 8.6, atk: 8.5, atkUp: 2, mag: 13, magUp: 2.9, def: 5, defUp: 1.1, spd: 1.1, waza: { name: '宵の道しるべ', kind: 'cheer', power: 1, game: 'mash' }, friend: 'カァ。三本めの足は、道にまよった子のためにある。……ついてこい。' },
+  houou: { name: 'カグラホウオウ', legend: true, wisp: [0x3aa0ff, 0xffc93a, 0xffffff], rank: 'SS', role: 'heal', roleName: 'いやし', hp: 58, hpUp: 10.5, atk: 13, atkUp: 3.2, mag: 18, magUp: 4.4, def: 6.5, defUp: 1.5, spd: 1.15, waza: { name: '五彩の舞', kind: 'heal', power: 1, game: 'time' }, friend: '五つの色が、あなたのもとで ひとつになりました。この翼も、ともに。' },
   kagitcho: { name: 'カギッチョ', rank: 'B', role: 'cheer', roleName: 'はげまし', hp: 29, hpUp: 5.5, atk: 6, atkUp: 1.5, mag: 9, magUp: 2.1, def: 3, defUp: 0.8, spd: 1.15, waza: { name: 'ひみつの錠前', kind: 'cheer', power: 1, game: 'time' }, friend: '……みつかっちゃった。ひみつの鍵、きみにあずけるよ。' },
 };
 // 鍵。形と色が仲間ごとに違う。promise はかわした約束
@@ -133,11 +140,25 @@ export const KEYS = {
   suiryu: { name: 'みなもの鍵', color: '#2f9fd8', promise: '「かわいた日には、皿の水をわけよう」' },
   rengesou: { name: 'はすの鍵', color: '#f07aa8', promise: '「泥の中でも、花のさく道をてらします」' },
   tenshou: { name: 'きんとの鍵', color: '#ffb400', promise: '「よべば、雲にのって一番にかけつける」' },
+  shamo: { name: 'あかねの鍵', color: '#e8322a', promise: '「夜があける時は、かならず声をあげる」' },
+  sagi: { name: 'あまつゆの鍵', color: '#2f8fe8', promise: '「なみだの日は、翼のかげで雨やどりを」' },
+  raizuku: { name: 'とどろきの鍵', color: '#f2b81e', promise: '「こわい夢は、わしが雷でおいはらう」' },
+  fubuki: { name: 'はつゆきの鍵', color: '#e4eefc', promise: '「空の上から、かならず見つける」' },
+  yata: { name: 'よいやみの鍵', color: '#5a3fb0', promise: '「どんな夜道でも、三歩さきを飛んでいく」' },
+  houou: { name: 'ごさいの鍵', color: '#ff7a1e', promise: '「消えた灯りも、また灯しましょう」' },
 };
-// 3体そろうと id が解放される。where は一覧に出す、うわさの場所
-export const LEGEND = { id: 'tenshou', need: ['gouga', 'suiryu', 'rengesou'], where: { gouga: '立ち岩', suiryu: 'かがみ湖の小島', rengesou: '北西の蓮の池' },
-  meet: { gouga: 'ブルルル……。おれの岩場に、ふみこむやつは だれだ！', suiryu: '……水がさわぐ。わたしの島に、何用だ。', rengesou: 'しゃらん……。あなたの心、この花にうつしてみせて。' } };
+// レジェンドの組。need がそろうと id が解放される。where は一覧に出す、うわさの場所
+export const LEGENDS = [{ group: '伝説の3体', bells: '三本', sky: '空がひらいて、金色の雲がおりてくる！', id: 'tenshou', need: ['gouga', 'suiryu', 'rengesou'], where: { gouga: '立ち岩', suiryu: 'かがみ湖の小島', rengesou: '北西の蓮の池' },
+  meet: { gouga: 'ブルルル……。おれの岩場に、ふみこむやつは だれだ！', suiryu: '……水がさわぐ。わたしの島に、何用だ。', rengesou: 'しゃらん……。あなたの心、この花にうつしてみせて。' } },
+{ group: '五色の鳥', bells: '五本', sky: '五色の羽がうずをまいて、空から神楽の鈴が聞こえる！', id: 'houou', need: ['shamo', 'sagi', 'raizuku', 'fubuki', 'yata'], where: { shamo: '花の丘', sagi: 'みさきの灯台', raizuku: '千年樹', fubuki: '見晴らしの丘', yata: '六灯の塔のうら' },
+  meet: { shamo: 'コケーッ！ この丘の一番けづめに、いどむ気か！', sagi: '……しずかに。しずくの音が、きこえなくなるでしょう。', raizuku: 'ホウ……。わしのひるねを じゃまするのは、どこのどいつだ。', fubuki: 'ピィーッ！ この空は、わが つばさのもの！', yata: 'カァ……。日がしずんでから、塔のうらへ来るとはな。' } }];
+export const LEGEND = LEGENDS[0], legendOf = (id) => LEGENDS.find((l) => l.id === id || l.need.includes(id));
 export const FOES = {
+  shamo: { name: 'ホムラシャモ', rank: 'A', legend: true, hp: 1350, atk: 27, def: 3, spd: 0.9, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'slam', 'lock'], curse: 0 },
+  sagi: { name: 'シズクサギ', rank: 'A', legend: true, hp: 1350, atk: 23, def: 4, spd: 0.85, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'lock', 'fog'], curse: 0.15 },
+  raizuku: { name: 'ライズク', rank: 'A', legend: true, hp: 1550, atk: 25, def: 5, spd: 0.7, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'fog', 'lock'], curse: 0.05 },
+  fubuki: { name: 'フブキダカ', rank: 'A', legend: true, hp: 1250, atk: 24, def: 3, spd: 1.05, exp: 45, gold: 80, drop: ['kizu', 1], big: ['lock', 'slam', 'lock'], curse: 0 },
+  yata: { name: 'ヨイノヤタ', rank: 'A', legend: true, hp: 1350, atk: 24, def: 4, spd: 0.95, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'lock', 'slam'], curse: 0.2 },
   gouga: { name: '剛牙', rank: 'A', legend: true, hp: 1500, atk: 27, def: 5, spd: 0.7, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'lock', 'slam'], curse: 0 },
   suiryu: { name: 'スイリュウ', rank: 'A', legend: true, hp: 1400, atk: 25, def: 4, spd: 0.85, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'slam', 'lock'], curse: 0.1 },
   rengesou: { name: 'レンゲソウ', rank: 'A', legend: true, hp: 1300, atk: 23, def: 3, spd: 1, exp: 45, gold: 80, drop: ['kizu', 1], big: ['lock', 'fog', 'lock'], curse: 0.2 },
@@ -148,7 +169,7 @@ export const FOES = {
   dongurin: { name: 'ドングリン', rank: 'C', hp: 235, atk: 10, def: 2, spd: 0.8, exp: 9, gold: 15, drop: ['dango', 0.35], big: ['fog', 'lock'], curse: 0.15 },
   kozenigani: { name: 'コゼニガニ', rank: 'C', hp: 250, atk: 12, def: 4, spd: 0.72, exp: 9, gold: 40, drop: ['kizu', 0.3], big: ['slam', 'lock'], curse: 0 },
   kagitcho: { name: 'カギッチョ', rank: 'B', hp: 260, atk: 12, def: 3, spd: 0.95, exp: 14, gold: 30, drop: ['kizu', 0.5], big: ['lock', 'fog'], curse: 0.25 },
-  kazenushi: { name: '大風のヌシ', rank: 'A', boss: true, hp: 1150, atk: 15, def: 4, spd: 0.85, exp: 0, gold: 0, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15 },
+  kazenushi: { name: '大風のヌシ', rank: 'A', boss: true, lv: 10, hp: 1150, atk: 15, def: 4, spd: 0.85, exp: 0, gold: 0, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15 },
 };
 // 予告つきの大技。避け方がそれぞれ違う
 export const BIGS = {
@@ -157,6 +178,10 @@ export const BIGS = {
   gale: { name: '大ぶくろ', time: 9, hint: 'わざで、しぼませろ！' },
   fog: { name: 'のろいの霧', time: 4.6, hint: '輪を3回まわして、吹きはらえ！' },
 };
+// 野の妖のレベル。FOES の強さはレベル3の時のもの。里から遠いほど高く、強さも、もらえるけいけんも増える
+export const BASE = 3;
+export const wildLv = (d) => (d.legend || d.boss ? null : d.lv ?? (d.x === undefined ? BASE : Math.min(12, Math.max(1, Math.round(Math.hypot(d.x, d.z + 8) / 13)))));
+export function grown(id, lv) { const f = FOES[id], n = lv ? lv - BASE : 0; return { ...f, lv: lv || f.lv || null, hp: f.hp * (1 + 0.1 * n), atk: f.atk * (1 + 0.055 * n), exp: Math.round(f.exp * (1 + 0.13 * n)), gold: Math.round(f.gold * (1 + 0.08 * n)) }; }
 // move: roam うろうろ / chase 近づくと追う / flee 近づくと逃げる
 export const SPAWNS = [
   { id: 'k1', kind: 'karebaku', x: 9, z: -29.5, move: 'roam', foes: ['karebaku'] },
@@ -196,5 +221,10 @@ export const SPAWNS = [
   { id: 'l1', kind: 'gouga', x: 53, z: -120, move: 'stay', foes: ['gouga'], legend: true },
   { id: 'l2', kind: 'suiryu', x: 65.4, z: 7, move: 'stay', foes: ['suiryu'], legend: true },
   { id: 'l3', kind: 'rengesou', x: -34, z: -107.5, move: 'stay', foes: ['rengesou'], legend: true },
+  { id: 'q1', kind: 'shamo', x: 31, z: -33, move: 'stay', foes: ['shamo'], legend: true },
+  { id: 'q2', kind: 'sagi', x: -80, z: 0, move: 'stay', foes: ['sagi'], legend: true },
+  { id: 'q3', kind: 'raizuku', x: -57, z: -53, move: 'stay', foes: ['raizuku'], legend: true },
+  { id: 'q4', kind: 'fubuki', x: 74, z: -78, move: 'stay', foes: ['fubuki'], legend: true },
+  { id: 'q5', kind: 'yata', x: 1, z: -107, move: 'stay', foes: ['yata'], legend: true },
   { id: 'nushi', kind: 'kazenushi', x: NUSHI.x, z: NUSHI.z, move: 'stay', foes: ['kazenushi'], boss: true },
 ];

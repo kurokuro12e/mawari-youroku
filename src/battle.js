@@ -1,5 +1,5 @@
 // サークル回転戦闘の決まり。画面も時計も持たず、tick(秒) で進み、起きたことを ev にためる
-import { UNITS, FOES, BIGS, LIKES } from './data.js';
+import { grown, UNITS, FOES, BIGS, LIKES } from './data.js';
 
 // 枠 0=前左 1=前中 2=前右 3=後右 4=後中 5=後左（時計回り）
 export const FRONT = [0, 1, 2];
@@ -11,13 +11,13 @@ export const SCALE = [0, 0.36, 0.40, 0.50, 0.72, 0.88, 1].map((hp, n) => ({ hp, 
 const EMPTY = { empty: true, id: null, u: { name: '', role: 'none', roleName: '', spd: 0, waza: { kind: 'none', game: '' } }, hp: 0, max: 1, atk: 0, mag: 0, def: 0 };
 
 export class Battle {
-  constructor({ allies, foes, rnd = Math.random, first = false }) {
+  constructor({ allies, foes, lv = null, rnd = Math.random, first = false }) {
     this.rnd = rnd; this.ev = []; this.result = null; this.time = 0; this.rot = 0; this.spin = 0; this.token = { used: false };
     this.allies = allies.map((a, i) => (!a ? { ...EMPTY, i, gauge: 0, act: 9, curse: false, down: true, rise: 0, cheer: 0, shield: 0 } : { ...a, u: a.u || UNITS[a.id], i, gauge: 15 + 10 * (i % 3), act: 0.4 + i * 0.17, curse: false, down: false, rise: 0, cheer: 0, shield: 0 }));
     const team = this.allies.filter((a) => !a.empty), size = team.length;
     // ひとりきりの時は、その子の攻めの力に合わせる。たて役・いやし役を選んでも、長引かないように
     const solo = size === 1 ? Math.min(1, (team[0].u.atk * 1.5 - 2) * team[0].u.spd / 9.5) : 1;
-    this.foes = foes.map((id, i) => { const k = SCALE[FOES[id].boss ? Math.max(3, size) : size], f = { ...FOES[id], hp: Math.round(FOES[id].hp * k.hp * solo), atk: FOES[id].atk * k.atk }; return { id, f, i, name: f.name, hp: f.hp, max: f.hp, act: 1.4 + i * 0.8, big: 7 + i * 5, bigs: i, wind: null, stun: first ? 4 : 0 }; });
+    this.foes = foes.map((id, i) => { const k = SCALE[FOES[id].boss ? Math.max(3, size) : size], g = grown(id, FOES[id].legend || FOES[id].boss ? null : lv), f = { ...g, hp: Math.round(g.hp * k.hp * solo), atk: g.atk * k.atk }; return { id, f, lv: g.lv, i, name: f.name, hp: f.hp, max: f.hp, act: 1.4 + i * 0.8, big: 7 + i * 5, bigs: i, wind: null, stun: first ? 4 : 0 }; });
     this.target = 0; this.cool = { harai: 0, item: 0 };
     if (first) this.push('text', { text: '先手をとった！' });
   }
@@ -99,6 +99,7 @@ export class Battle {
   }
 
   tick(dt) {
+    if (!this.result) for (const a of this.front) if (!a.down) a.out = (a.out || 0) + dt;      // まえで戦った時間。けいけんの分けかたに使う
     if (this.result) return;
     this.time += dt;
     for (const k of Object.keys(this.cool)) this.cool[k] = Math.max(0, this.cool[k] - dt);
