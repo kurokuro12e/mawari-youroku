@@ -1,7 +1,7 @@
 // 六灯の塔の中の見た目。はじめて入る時に作る。場所と仕掛けの決まりは tower.js
 import { SEA } from './mapart.js';
 import * as THREE from 'three';
-import { BLOW, BRIDGE_W, CHESTS, DOWN, FLOORS, HUB, IR, ISLES, LAMPS, LANES, LEVERS, LIFT, PILLARS, R, SPRING, UP, WALLS, blow, fix, floorAt, laneAt, lit, open, resolve, shaded } from './tower.js';
+import { turn, BLOW, BRIDGE_W, CHESTS, DOWN, FLOORS, HUB, IR, ISLES, LAMPS, LANES, LEVERS, LIFT, PILLARS, R, SPRING, UP, WALLS, blow, fix, floorAt, laneAt, lit, open, resolve, shaded } from './tower.js';
 import { addOutline, cutUniforms, cutaway, toonMaterial } from './toon.js';
 
 const TINT = [0xfff1dc, 0xd6f0f4, 0xe2d8fa, 0xffdccc, 0xffffff], SKY = [0x3a3354, 0x28455c, 0x231c48, 0x4a2c40];
@@ -26,7 +26,7 @@ export class Tower {
     this.groups = FLOORS.map((f) => { const g = new THREE.Group(); g.position.set(f.x, 0, f.z); g.visible = false; world.scene.add(g); return g; });
     FLOORS.forEach((f, i) => this.build(f, this.groups[i], this.mats[i]));
     const cut = new Map(); for (const g of this.groups) g.traverse((o) => { if (o.isMesh && o.material.vertexColors | o.name === 'line') { if (!cut.has(o.material)) cut.set(o.material, cutaway(o.material)); o.material = cut.get(o.material); } });
-    this.arm = -fix(s).arm * Math.PI / 2; this.set(s);
+    this.arm = turn(s); this.set(s);
   }
   part(g, name, m, x, z, { y = 0, r = 0, s = 1, line = 2, shadow = true } = {}) {
     const geo = this.a[name]; if (!geo) { const q = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 24), toonMaterial({ color: 0xb8b0cc })); q.position.set(x, y + 0.5, z); if (!/floor|roof|shell/.test(name)) g.add(q); return q; }
@@ -74,8 +74,8 @@ export class Tower {
   set(s) {
     this.s = s; const t = fix(s); for (const [id, q] of Object.entries(this.lamps)) q.to = t.lamps.includes(id) ? 1 : 0; for (const [id, q] of Object.entries(this.chests)) q.to = t.chests.includes(id) ? 1 : 0; this.calm = s.quest.nushi.step === 2;
   }
-  snap() { for (const q of [...Object.values(this.lamps), ...Object.values(this.chests)]) q.on = q.to; this.doors.forEach((d, i) => { d.userData.k = open(this.s, i) ? 1 : 0; }); this.arm = -fix(this.s).arm * Math.PI / 2; }
-  get turning() { const d = this.arm + fix(this.s).arm * Math.PI / 2; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.02; }
+  snap() { for (const q of [...Object.values(this.lamps), ...Object.values(this.chests)]) q.on = q.to; this.doors.forEach((d, i) => { d.userData.k = open(this.s, i) ? 1 : 0; }); this.arm = turn(this.s); }
+  get turning() { const d = this.arm - turn(this.s); return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.02; }
   resolve(p, r) { return resolve(p, r, this.s); }
   // 空と霧の色。塔の外では null
   mood(p) { const f = p && floorAt(p.x, p.z).i; return p == null ? null : f === 4 ? (this.calm ? { sky: 0x8fd4f6, fog: 0xb4e4f2, near: 70, far: 320 } : { sky: 0x6f7fc4, fog: 0x8f98cc, near: 40, far: 260 }) : { sky: SKY[f], fog: SKY[f], near: 26, far: 74 }; }
@@ -89,7 +89,7 @@ export class Tower {
       this.wind = 0; LANES.forEach((l, k) => { const b = blow(k, this.t); for (const q of this.gusts[k]) { q.u = (q.u + dt * q.v * (b === 1 ? 0.62 : 0.12)) % 1; q.o.visible = b > 0; const x = -13.4 + q.u * 27; q.o.position.set(x, q.y, q.z + 0.3 * Math.sin(this.t * 5 + q.u * 9)); q.o.scale.x = b === 1 ? 3.4 : 1.2; q.o.material.opacity = (b === 1 ? 0.8 : 0.35) * Math.min(1, q.u * 6, (1 - q.u) * 6); } });
       if (live) { const x = p.x - FLOORS[1].x, z = p.z - FLOORS[1].z, k = laneAt(x, z); if (k >= 0 && blow(k, this.t) === 1 && !shaded(x, z)) { this.wind = 1; if (x > 12.7) out = 'blown'; else p.x += BLOW.v * dt; } }
     }
-    if (f === 2) { const to = -fix(this.s).arm * Math.PI / 2, d = Math.atan2(Math.sin(to - this.arm), Math.cos(to - this.arm)); this.arm += Math.sign(d) * Math.min(Math.abs(d), dt * 1.5); this.span.rotation.y = this.arm; this.deep.rotation.y += dt * 0.12; }
+    if (f === 2) { const to = turn(this.s), d = Math.atan2(Math.sin(to - this.arm), Math.cos(to - this.arm)); this.arm += Math.sign(d) * Math.min(Math.abs(d), dt * 1.5); this.span.rotation.y = this.arm; this.deep.rotation.y += dt * 0.12; }
     if (f === 4) { this.clouds.forEach((o, i) => { o.position.x += dt * (0.7 + (i % 5) * 0.25) * (this.calm ? 0.5 : 2.4); if (o.position.x > 130) o.position.x = -130; o.material.color.set(this.calm ? 0xffffff : 0xaab2dc); }); this.swirl.visible = !this.calm; this.swirl.rotation.y += dt * 1.5; this.fires.scale.y = 1 + 0.015 * Math.sin(this.t * 11); this.below[1].material.color.set(this.calm ? 0xffffff : 0xa8b0d8); this.below[0].material.color.set(this.calm ? 0x4f97d6 : 0x40609c); }
     return out;
   }

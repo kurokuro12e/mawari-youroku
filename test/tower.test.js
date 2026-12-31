@@ -31,3 +31,8 @@ test('塔: 風は交互に休み、柱のかげは ふきとばされない。�
   assert.equal(heightAt(W.TX, 0), 0); assert.equal(wet(W.TX, 0), 0); assert.equal(areaName(W.TX, -W.GAP), '塔 2かい・大風の間');
 });
 test('塔: 前からの記録にも、塔の進みができる', () => { const s = newState(); s.tower = { lamps: 'x', arm: 9.5 }; assert.deepEqual(W.fix(s), { lamps: [], arm: 2, chests: [], lift: false, gate: false }); });
+
+test('塔: 灯りが、柱・壁・へやのふちに埋まらない', () => {
+  const seg = (x, z, [a, b, c, d]) => { const l = (c - a) ** 2 + (d - b) ** 2, t = Math.min(1, Math.max(0, ((x - a) * (c - a) + (z - b) * (d - b)) / l)); return Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t); };
+  for (const l of W.LAMPS) { for (const [x, z] of W.RIBS) assert.ok(Math.hypot(x - l.x, z - l.z) > 0.62 + 0.7 + 0.4, l.id + ' ふちの柱'); for (const [x, z] of W.PILLARS[l.f]) assert.ok(Math.hypot(x - l.x, z - l.z) > 1.06 + 0.7 + 0.3, l.id + ' 柱'); for (const w of W.WALLS[l.f]) assert.ok(seg(l.x, l.z, w) > 0.46 + 0.7 + 0.3, l.id + ' 仕切り'); assert.ok(Math.hypot(l.x, l.z) < W.FLOORS[l.f].r - 1.6, l.id + ' 壁'); }
+});

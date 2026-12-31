@@ -30,7 +30,7 @@ export const PILLARS = [
 ];
 // 六つの灯り。1つの階の灯りがともると、その階の とびらがひらく
 export const LAMPS = [
-  { id: 'l1', f: 0, x: -11.6, z: 3.2 }, { id: 'l2', f: 0, x: -10.4, z: -10.6 }, { id: 'l3', f: 1, x: -11.6, z: 3.8 }, { id: 'l4', f: 1, x: 12, z: -3.2 }, { id: 'l5', f: 2, x: 12.2, z: 0 }, { id: 'l6', f: 2, x: -12.2, z: 0 },
+  { id: 'l1', f: 0, x: -11.6, z: 3.2 }, { id: 'l2', f: 0, x: -8.9, z: -9.0 }, { id: 'l3', f: 1, x: -11.6, z: 3.8 }, { id: 'l4', f: 1, x: 12, z: -3.2 }, { id: 'l5', f: 2, x: 12.2, z: 0 }, { id: 'l6', f: 2, x: -12.2, z: 0 },
 ];
 export const CHESTS = [
   { id: 'c1', f: 0, x: 12.2, z: -3.4, gold: 60 }, { id: 'c2', f: 1, x: 12, z: 3.6, item: 'kizu', n: 2 }, { id: 'c3', f: 2, x: 9.9, z: -2.1, item: 'dango', n: 2 }, { id: 'c4', f: 3, x: 11, z: 1.4, item: 'kizu', n: 3 },
@@ -45,6 +45,11 @@ export const shaded = (x, z) => PILLARS[1].some(([px, pz]) => x > px - 0.3 && x 
 export const ISLES = [[0, 11], [11, 0], [0, -11], [-11, 0]], IR = 3.5, HUB = 3.3, BRIDGE_W = 1.05;
 export const LEVERS = [{ x: 2.2, z: 11.4, i: 0 }, { x: 11.4, z: 2.2, i: 1 }, { x: -2.2, z: -11.4, i: 2 }, { x: -11.4, z: -2.2, i: 3 }];
 const ways = (k) => [...ISLES.map(([x, z]) => [x, z, x, z, IR]), [0, 0, 0, 0, HUB], ...[k, k + 1].map((i) => { const [x, z] = ISLES[i % 4]; return [0, 0, x, z, BRIDGE_W]; })];
+// 橋の絵の向き。0で南と東。舵を回すたび、南→東→北 の向きへまわる（上の ways と同じ向き）
+export const turn = (s) => fix(s).arm * Math.PI / 2;
+export const spans = (s) => [0, 1].map((k) => ISLES[(fix(s).arm + k) % 4]);      // いま橋がのびている島
+// 部屋のふちに張り出した柱（絵は tools/blender/tower.py の shell_room）
+export const RIBS = [...Array(12)].map((_, i) => { const a = (i + 0.5) * Math.PI / 6; return [(R - 0.1) * Math.cos(a), (R - 0.1) * Math.sin(a)]; });
 export const joined = (k, i) => i === k % 4 || i === (k + 1) % 4;
 const near = (x, z, [ax, az, bx, bz]) => { const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz, t = l ? Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l)) : 0; return [ax + dx * t, az + dz * t]; };
 

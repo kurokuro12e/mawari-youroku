@@ -107,6 +107,7 @@ export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
   else g.drawImage(img, X(G.x0), Z(G.z0), img.width / K_ * sc, img.height / K_ * sc);
   const dot = (x, z, col, r) => { g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = 2.2 * u; g.beginPath(); g.arc(X(x), Z(z), r * u, 0, 7); g.fill(); g.stroke(); };
   if (big && !A.tower && !A.isle) { g.font = `900 ${(wide ? 17 : 11) * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 3.6 * u; for (const [n, x, z] of LANDNAMES) { g.strokeStyle = '#1f5a34b8'; g.strokeText(n, X(x), Z(z)); g.fillStyle = '#f2ffd8'; g.fillText(n, X(x), Z(z)); } }
+  for (const [a, b] of marks.spans || []) for (const [w, col] of [[2.5, INK], [1.9, '#c98a4a']]) { g.lineCap = 'butt'; g.strokeStyle = col; g.lineWidth = w * sc; g.beginPath(); g.moveTo(X(a.x), Z(a.z)); g.lineTo(X(b.x), Z(b.z)); g.stroke(); }      // 塔の回り橋
   for (const o of marks.things || []) thing(g, o, X(o.x), Z(o.z), (big ? 11 : 9) * u);
   const close = (!big || wide) && !A.tower; if (close && !A.isle) for (const q of marks.blocks) if (q.c !== '#f2b638') roof(g, q, X, Z, sc, big ? u * 0.8 : u);
   for (const o of marks.glints || []) { g.fillStyle = '#fff27a'; g.strokeStyle = '#c47a12'; g.lineWidth = u; g.beginPath(); g.arc(X(o.x), Z(o.z), (big && !wide ? 1.6 : 3.4) * u, 0, 7); g.fill(); g.stroke(); }
