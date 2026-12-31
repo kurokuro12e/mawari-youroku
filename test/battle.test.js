@@ -11,7 +11,7 @@ import { Saver, encode, decode } from '../src/save.js';
 
 const rng = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 // 物語をおえて、よく育った隊（レジェンドが鍵をかわしてくれる所から）
-const late = (s, lv = 40) => { s.quest.nushi.step = 2; s.story = { last: 'c6-end', won: 7, lost: 0 }; R.setLv(s, lv); return s; };
+const late = (s, lv = 40) => { s.quest.nushi.step = 2; s.story = { last: 'c6-end', won: 7, lost: 0 }; s.side = Object.fromEntries(LEGENDS.map((l) => [l.id, { n: 5, told: [...l.need] }])); R.setLv(s, lv); return s; };
 const all = (s, pal = 'chochiko') => { R.chooseStarter(s, pal); s.party.order = ['kakiguma', pal, 'karebaku', 'kazekomori', 'dongurin', 'denchi']; s.party.hp = Object.fromEntries(s.party.order.map((k) => [k, 1])); return s; };
 const make = (foes = ['karebaku'], seed = 1, lv = 1, pal) => { const s = all(R.newState(), pal); if (!pal) { s.party.order = ['chochiko', 'haniusa', 'kasakura', 'kazekomori', 'dongurin', 'denchi']; s.party.hp = Object.fromEntries(s.party.order.map((k) => [k, 1])); } if (lv > 1) R.gainExp(s, R.needExp(lv - 1)); return new Battle({ allies: R.battleParty(s), foes, rnd: rng(seed) }); };
 // 隊をしたくして、通しで戦う

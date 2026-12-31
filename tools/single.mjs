@@ -12,5 +12,5 @@ const glb = models.map((f) => `<script type="text/plain" id="glb-${f.slice(0, -4
 const bgm = readdirSync('public/bgm').filter((f) => f.endsWith('.mp3')).map((f) => `<script type="text/plain" id="bgm-${f.slice(0, -4)}">${readFileSync('public/bgm/' + f, 'base64')}</script>`).join('\n');
 let html = String(output.find((o) => o.fileName === 'index.html').source).replace(/<script[^>]*src=[^>]*><\/script>/g, '').replace(/<link[^>]*rel="(stylesheet|modulepreload)"[^>]*>/g, '');
 html = html.replace('</head>', () => `<style>${style}</style>\n</head>`).replace('</body>', () => `${glb}\n${face}\n${bgm}\n<script type="module">${js[0].code.replace(/<\/script/gi, '<\\/script')}</script>\n</body>`);
-const left = html.match(/(?:src|href)="(?!data:|#)[^"]+"|url\(\/[^)]*\)/g); if (left) throw new Error('外の読み込みが残っている: ' + left);
+const left = html.match(/(?:src|href)="(?!data:|#|\$)[^"]+"|url\(\/[^)]*\)/g); if (left) throw new Error('外の読み込みが残っている: ' + left);
 mkdirSync('play', { recursive: true }); writeFileSync('play/mawari-youroku.html', html); console.log('play/mawari-youroku.html', (html.length / 1048576).toFixed(1) + 'MB');
