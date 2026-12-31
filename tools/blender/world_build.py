@@ -726,6 +726,9 @@ ruins.setup(globals())
 import tower as inside  # noqa: E402
 
 inside.setup(globals())
+import village  # noqa: E402
+
+village.setup(globals())
 
 
 def main(path, only=None):

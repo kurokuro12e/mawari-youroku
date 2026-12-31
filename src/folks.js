@@ -1,0 +1,44 @@
+// 里のにぎわい: 歩きまわる里の人と、広場へ あそびに来る仲間の妖。決まりと言葉だけ（画面は folkview.js）
+import { UNITS, ITEMS } from './data.js';
+import { ground, inTown } from './land.js';
+
+// route: 歩いてまわる所（1つだけなら その場に立つ）。call: ときどき手をふって よびこむ。home: 夜は家に帰る
+export const FOLKS = [
+  { id: 'cook', model: 'cook', name: 'あめ屋のゴロウ', x: 5.4, z: -9.55, rot: 0, call: true, stay: true, up: 0.34 },
+  { id: 'florist', model: 'florist', name: '花屋のソウ', x: -6.1, z: -9.65, rot: 0, call: true, stay: true, up: 0.34 },
+  { id: 'granny', model: 'granny', name: 'フミばあ', x: -4.3, z: 9.0, rot: 2.6, speed: 0.75, pause: 7, home: true, route: [[-4.3, 9.0], [-5.6, 11.8], [-2.2, 13.2], [-1.6, 9.6]] },
+  { id: 'yuzu', model: 'yuzu', name: 'ユズ', x: 5.2, z: -3.4, rot: 0, speed: 3.6, pause: 1.4, home: true, route: [[4.2, -3.6], [-0.8, -5.6], [-5.0, -2.6], [-4.9, 2.2], [-0.6, 5.6], [4.6, 1.4]] },
+  { id: 'smith', model: 'guard', dye: { '4272ae': '7d4f9e', d8deea: 'f0dcae', e4a83c: '5b3a72', '6c4836': 'b8783a', '36427e': '4a4668' }, name: '鍵屋のテツ', x: 13.2, z: -10.4, rot: -0.5, stay: true },
+  { id: 'aunt', model: 'inn', dye: { '429c8a': 'd8588a', d87e3c: '5b3a2e', fca854: 'f3d27a' }, name: 'せんたくのキヨ', x: -13.6, z: 2.4, rot: 1.9, stay: true },
+  { id: 'carter', model: 'farmer', dye: { cc544e: '4f86c0', '78483c': '3c3648', fce4a2: 'fbeed0' }, name: '荷はこびのマツ', x: 9.0, z: 3.0, rot: -1.2, speed: 1.15, pause: 5, route: [[9.0, 2.6], [15.4, 0.6], [9.2, -1.7]] },
+];
+const L = {
+  cook: (s) => (s.quest.orbs.step < 2 ? ['へい、らっしゃい！ ……と言いてえが、大風で屋根が飛びそうでな。', '名物りんごあめは、道具屋のゴンゾのところにも おいてもらってるよ。'] : ['へい、らっしゃい！ りんごあめは、里の名物さ。', '妖にあげると、ほっぺが落ちそうな顔をするんだよ。戦いのとちゅうで あげてみな！']),
+  florist: () => ['この花はね、花の丘から分けてもらったんだ。', '丘には、妖たちも昼寝に来るよ。ねている子を見つけたら、そっと近づいてごらん。'],
+  granny: () => ['わたしが子どものころはねえ、夜になると 妖と人が、この輪のまわりでおどったもんだよ。', 'おまえさんの鍵束、いい音がするねえ。ちりん、ちりんと。'],
+  yuzu: () => ['きゃはは！ つかまえてみてー！', 'あのね、妖さんと おにごっこしてたの。あの子たち、すっごく はやいんだよ！'],
+  smith: () => ['鍵のことなら、おれに聞きな。', 'おまえさんの輪の鍵は、おれが打った物じゃねえ。妖が、約束のしるしに 自分でこしらえるんだ。だから一本ずつ、形がちがう。'],
+  aunt: () => ['あら、こんにちは。きょうは よくかわきそうだわ。', '大風の日は、せんたく物が灯台まで飛んでいったのよ。ほんとよ？'],
+  carter: () => ['よっこらせ。畑のやさいを、宿と屋台にとどけるところさ。', '東の道をまっすぐ行くと、かがみ湖だ。水辺の妖は、水のそばにしか いないぜ。'],
+};
+const LOST = { cook: 'へい、らっしゃい！ お客さん、はじめてだね？', florist: 'こんにちは。はじめて見る顔だね。旅の人かな。', granny: 'おや……。どこかで、鍵の音を聞いた気がするねえ。', yuzu: 'おにいちゃんたち、だあれ？', smith: '見ない顔だな。……だが、いい鍵束だ。', aunt: 'あら、旅の方？ ごゆっくりね。', carter: 'よう、旅の人。道にまよったのかい？' };
+export const linesOf = (s, id, lost) => (lost ? [LOST[id].replace('おにいちゃんたち', 'あなた')] : L[id](s));
+export const isFolk = (id) => id in L;
+
+// ---- 広場へ あそびに来る妖。日がかわるごとに顔ぶれも かわる。隊の外にいる子から先に
+export const GUESTS = 3;
+export function guests(s, turn = 0) {
+  const all = Object.keys(s.party.hp), out = all.filter((id) => !s.party.order.includes(id)), team = s.party.order.filter((id) => id && all.includes(id));
+  const roll = (l) => l.map((_, i) => l[(i + turn) % l.length]); return [...roll(out), ...roll(team)].slice(0, GUESTS);
+}
+const SAY = {
+  attack: ['ぶんぶんと 腕をふりまわして、やる気まんまんだ！', 'かけっこの とちゅうみたい。'], guard: ['どっしりと すわって、日なたぼっこをしている。', '里の子どもたちを、見まもっているみたい。'],
+  heal: ['うっとりと 目をほそめている。', '花だんの花に、水をあげていたみたい。'], cheer: ['くるくる おどって、うれしそう！', '里の人の話を、にこにこ聞いている。'],
+};
+export const petLine = (id, n) => { const l = SAY[UNITS[id].role] || SAY.cheer; return l[n % l.length]; };
+// なでると、一日に一度だけ おみやげをくれる。二度は もらえない
+const GIFTS = ['dango', 'ringo', 'imo', 'niboshi', 'kizu'];
+export function gift(s, add, rnd = Math.random) {
+  if (s.gift) return null; const id = GIFTS[Math.floor(rnd() * GIFTS.length)]; s.gift = true; add(s, id, 1); return ITEMS[id].name;
+}
+export const inSquare = (x, z) => inTown(x, z) && Number.isFinite(ground(x, z));

@@ -163,6 +163,18 @@ export function seeThrough(m, from) {
   return m;
 }
 
+// 主人公の手前に立つ建物も、同じように網目に抜く。こちらは面ごとの近さで決める
+export function throughWall(m, line) {
+  const n = m.clone(), was = m.onBeforeCompile, key = m.customProgramCacheKey?.() || '';
+  n.onBeforeCompile = (s, r) => {
+    was?.call(n, s, r); Object.assign(s.uniforms, { uWall: heroCut.uCut, uFB: heroCut.uFB, uHC: heroCut.uHC });
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWall; uniform vec2 uFB; uniform vec2 uHC;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      { vec2 q = (gl_FragCoord.xy / uFB - uHC) * vec2(1.0, 0.9); float k = smoothstep(0.42, 0.26, length(q)) * smoothstep(0.9, 1.7, uWall - 1.0 / gl_FragCoord.w);
+        ivec2 b = ivec2(gl_FragCoord.xy) & 3; float t = float((b.x * 5 + b.y * 7 + b.x * b.y * 3) & 15) / 16.0; ${line ? 'if (k > 0.03) discard;' : 'if (k * 1.1 > t + 0.03) discard;'} }`);
+  };
+  n.customProgramCacheKey = () => 'wall' + (line ? 'L' : 'M') + key; return n;
+}
+
 export function toonLights(scene, shadowSize = 1024) {
   const hemi = new THREE.HemisphereLight(0xdfe6ff, 0xc9b4d8, 1.75);
   const key = new THREE.DirectionalLight(0xfff3dc, 2.1);

@@ -359,4 +359,13 @@ CAST = {
                   face=dict(_f, iris=(80, 110, 70), brow=(82, 54, 36), brow_w=.085)),
     "farmer": dict(outfit="apron", hair="inn", hair_col=hexc("7a4a3c"), skin=hexc("f3bf92"), cols=(hexc("c9574c"), hexc("ffe3a0"), NAVY), scale=.97,
                    face=dict(_f, iris=(110, 70, 50), brow=(96, 56, 44), brow_w=.055, tilt=0, brow_z=.39, soft=1, blush=True)),
+    # 里をにぎやかにする人たち
+    "granny": dict(outfit="apron", hair="inn", hair_col=hexc("d9d4e2"), skin=hexc("f3c39a"), cols=(hexc("8a6cb8"), hexc("f3d9ec"), NAVY), scale=.86,
+                   face=dict(_f, iris=(104, 84, 128), brow=(196, 188, 206), brow_w=.03, tilt=0, eye_h=.190, soft=1, wrinkle=True, blush=True)),
+    "yuzu": dict(outfit="child", hair="inn", hair_col=hexc("f0a63c"), skin=SKIN_L, cols=(hexc("7fd0c4"), hexc("fff3d8"), hexc("e4675a")), vest=hexc("e4675a"), scale=.70,
+                 face=dict(_f, iris=(64, 146, 96), brow=(176, 104, 36), brow_w=.050, tilt=.02, brow_z=.38, soft=1, lash=True, blush=True)),
+    "florist": dict(outfit="merchant", hair="hero", hair_col=hexc("a5673f"), skin=SKIN, cols=(hexc("fff3d8"), hexc("f39ab4"), hexc("6a8f5a")), vest=hexc("5fae6a"), scale=.98, hat=False,
+                    face=dict(_f, iris=(96, 140, 72), brow=(120, 72, 42), brow_w=.055, tilt=.01, soft=1, blush=True)),
+    "cook": dict(outfit="merchant", hair="merchant", hair_col=hexc("3f3a52"), skin=hexc("e8a878"), cols=(hexc("fbeed0"), hexc("fbeed0"), hexc("4d6fa8")), vest=hexc("d8483c"), scale=1.02,
+                 face=dict(_f, iris=(110, 70, 44), brow=(56, 46, 60), brow_w=.100, tilt=.03, eye_h=.235)),
 }

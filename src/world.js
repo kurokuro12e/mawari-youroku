@@ -1,6 +1,6 @@
 // めぐり島の見た目と当たり。地形そのものは land.js
 import * as THREE from 'three';
-import { toonMaterial, addOutline, seeThrough, heroCut, litAtNight, nightUniforms } from './toon.js';
+import { toonMaterial, addOutline, seeThrough, throughWall, heroCut, litAtNight, nightUniforms } from './toon.js';
 
 import { onTower } from './tower.js';
 import { RUINS, ruinNear } from './ruins.js';
@@ -202,10 +202,10 @@ export class World {
       const f = new THREE.Mesh(new THREE.BoxGeometry(b[0], b[2], b[1]), toonMaterial({ color: 0xd9c6a0 }));
       f.position.set(x, ground(x, z) + b[2] / 2, z); this.scene.add(f); return f;
     }
-    const m = new THREE.Mesh(geo, this.mat);
+    const m = new THREE.Mesh(geo, this.wall ??= throughWall(this.mat));
     m.position.set(x, y ?? ground(x, z), z); m.rotation.y = r; m.scale.setScalar(s);
     m.castShadow = m.receiveShadow = true;
-    const c = geo.attributes.color; addOutline(m, line, (i) => c.getW(i));
+    const c = geo.attributes.color, l = addOutline(m, line, (i) => c.getW(i)); if (l?.material) l.material = (this.wallLine ??= {})[line] ??= throughWall(l.material, true);
     this.scene.add(m);
     return m;
   }
@@ -236,6 +236,9 @@ export class World {
     this.one('house_a', 12, 7, { box: [3.8, 3.4, 4.2] });
     this.one('house_b', -6, -13.6, { box: [3.4, 3.8, 4.4] });
     this.one('house_a', 7.2, -13.6, { box: [3.8, 3.4, 4.2] });
+    this.one('keysmith', 14.2, -13.2, { box: [4, 3.6, 4.4] });
+    this.one('house_b', -14.2, -13.2, { box: [3.4, 3.8, 4.4] });
+    this.dress();
     this.wheel = this.one('wheel', 0, 0, { round: 1.95 });
     this.one('well', 6.2, 4.6, { round: 1.05 });
     this.gate = this.one('gate', 0, TOWN.z0, {});
@@ -249,6 +252,19 @@ export class World {
     this.put('lantern', [[-3.6, 6.6], [3.6, -5.4], [-3.4, -8.4], [3.2, 11], [-2.4, -21.5], [2.6, -52.8, 0.1], [-4.4, -45.2], [21, -1.4], [31, 2.2], [42, 0.4], [-20, -2], [-33, 2], [-47, 7], [-60, 7]].map(([x, z]) => ({ x, z, r: x > 0 ? Math.PI : 0 })), { solid: (o) => this.rounds.push({ x: o.x, z: o.z, r: 0.22 }) });
     this.put('barrel', [[-14.2, -3.6], [-14.9, -4.2], [14.3, -3.6], [9.4, 6.2], [4.4, -12.6]].map(([x, z]) => ({ x, z })), { solid: (o) => this.rounds.push({ x: o.x, z: o.z, r: 0.38 }) });
     this.put('sign', [[2.6, -21.6, 0], [6.4, -33.4, 0], [-1.6, -58, Math.PI], [21.4, 3.2, 0], [-21.4, 2, 0], [2.8, 19.6, 0]].map(([x, z, r]) => ({ x, z, r })), { solid: (o) => this.rounds.push({ x: o.x, z: o.z, r: 0.22 }) });
+  }
+
+  // 里のにぎわい: 屋台・旗かざり・花だん・長いす・庭木
+  dress() {
+    this.one('stall_apple', 5.4, -8.7, { box: [2.7, 1.3, 1.9] }); this.one('stall_flower', -6.1, -8.8, { box: [2.5, 1.3, 1.9] }); this.rounds.push({ x: -7.72, z: -8.25, r: 0.3 }, { x: -4.48, z: -8.25, r: 0.3 });
+    this.one('laundry', -15.2, 3.6, { r: 1.2, box: [1.4, 3, 1.6] }); this.one('cart', 15.4, 2.6, { r: 2.7, box: [2, 1.4, 1] }); this.one('board', 3.9, 9.6, { r: -0.5, box: [1.5, 0.7, 1.6] });
+    const R0 = 8.2, at = (k) => [Math.sin((k + 0.5) * Math.PI / 4) * R0, Math.cos((k + 0.5) * Math.PI / 4) * R0], poles = [], flags = [];      // 広場をかこむ8本の柱と、柱から柱への旗
+    for (let k = 0; k < 8; k++) { const [x, z] = at(k), [u, v] = at(k + 1); poles.push({ x, z, r: (k + 0.5) * Math.PI / 4 + Math.PI }); if (k !== 3 && k !== 7) flags.push({ x: (x + u) / 2, z: (z + v) / 2, r: (k + 1) * Math.PI / 4 }); }
+    this.put('mast', poles, { far: 60, solid: (o) => this.rounds.push({ x: o.x, z: o.z, r: 0.2 }) }); this.put('bunting', flags, { far: 60, line: 1.4 });
+    this.put('bench', [[-5.7, 9.4, 2.5], [6.4, 9.1, -2.6], [-9.4, 1.6, 1.6]].map(([x, z, r]) => ({ x, z, r })), { solid: (o) => this.rounds.push({ x: o.x, z: o.z, r: 0.6 }) });
+    this.put('flowerbed', [[-13.0, -3.0, 0], [13.4, -3.3, 0], [-9.6, 11.6, 0.6], [14.4, 9.4, 1.57], [-3.4, -14.4, 1.57], [3.6, -14.4, 1.57], [-3.2, 14.6, 0], [3.2, 14.6, 0], [10.9, -11.0, 0], [-10.9, -11.2, 0]].map(([x, z, r]) => ({ x, z, r })), { solid: (o) => (o.r === 0.6 ? this.rounds.push({ x: o.x, z: o.z, r: 0.8 }) : this.boxes.push({ x: o.x, z: o.z, w: o.r ? 0.9 : 2.3, d: o.r ? 2.3 : 0.9, h: 0.4 })) });
+    this.put('tree', [[-16.4, -8.6, 0.95], [16.6, -8.2, 1], [-16.2, 13.2, 1.1], [16.2, 13.6, 1.05], [-7.4, 14.2, 0.9], [7.6, 14.4, 0.95], [16.4, 6.4, 0.85], [-16.6, -1.8, 0.8]].map(([x, z, s], i) => ({ x, z, s, r: i * 1.7 })), { solid: (o) => this.rounds.push({ x: o.x, z: o.z, r: 0.42 }) });
+    this.put('bush', [[-10.2, -13.6], [10.6, -13.8], [-14.4, 7.6], [14.8, 11.4], [-7.6, 12.6], [9.4, 12.8], [-15.8, -5.6]].map(([x, z], i) => ({ x, z, s: 1.1, r: i })), { solid: (o) => this.rounds.push({ x: o.x, z: o.z, r: 0.5 }) });
   }
 
   field() {
