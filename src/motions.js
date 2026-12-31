@@ -92,6 +92,7 @@ export const WAZA = {
 };
 // 技の色と、舞うもの
 export const FX = {
+  enten: ['flame', 0xff5a14, 0xffd23a], touten: ['snow', 0x9fe0ff, 0xffffff],
   chochiko: ['flame', 0xffa22e, 0xff5a1e], haniusa: ['rock', 0xc98a4a, 0xffd27a], kasakura: ['drop', 0x5ac8ff, 0xe6fbff], kazekomori: ['wind', 0xb9a0ff, 0xffffff], denchi: ['bolt', 0xffe23a, 0x7ab8ff], karebaku: ['steam', 0xffc46a, 0xffffff], kakiguma: ['snow', 0x9fe4ff, 0xffffff],
   dongurin: ['leaf', 0x6cc84a, 0xf0a030], kozenigani: ['coin', 0xffcf3a, 0xfff3b0], kagitcho: ['star', 0xffd23a, 0x7fe05a], gouga: ['rock', 0xa8896a, 0xffe0b0], suiryu: ['drop', 0x35c8d8, 0xdffcff], rengesou: ['petal', 0xff86b8, 0xfff0f6], tenshou: ['flame', 0xffc62e, 0xff6a1e],
   shamo: ['flame', 0xff5a22, 0xffc03a], sagi: ['drop', 0x3aa6ff, 0xd8f2ff], raizuku: ['bolt', 0xffd42e, 0xb89aff], fubuki: ['snow', 0xbfe6ff, 0xffffff], yata: ['feather', 0x7a56d8, 0xffc94a], houou: ['feather', 0xff7a2a, 0xffe05a], hizan: ['feather', 0x9fb8e8, 0xffffff], koga: ['spark', 0xb8d0ff, 0xff5a3a],

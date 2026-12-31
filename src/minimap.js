@@ -1,4 +1,5 @@
 // 地図。小さい地図は主人公のまわり、ふれると島ぜんぶを大きく出す
+import { SKEW } from './weather.js';
 import { G, MARKS } from './land.js';
 import { FLOORS, floorAt, onTower, TX } from './tower.js';
 import { HX, homeAt, indoors, onHome } from './homes.js';
@@ -106,6 +107,11 @@ export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
   const F = frame(b, p, big, u), { A, sc } = F, G = A.G, K_ = A.k || K, g = c.getContext('2d'), X = (x) => F.cx + (x - F.ox) * sc, Z = (z) => F.cy + (z - F.oz) * sc, wide = big && look.k > 1;
   g.fillStyle = A.tower ? '#1d1838' : SEA; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; if (img.k) { const q = seaTile(), e = 40 * sc / 3; g.save(); g.fillStyle = g.createPattern(q, 'repeat'); g.translate(X(0) % (e * 8), Z(0) % (e * 8)); g.scale(e * 8 / 320 / 2, e * 8 / 320 / 2); g.fillRect(-1e4, -1e4, 2e4, 2e4); g.restore(); g.drawImage(img, X(img.x0), Z(img.z0), img.width / img.k * sc, img.height / img.k * sc); }
   else g.drawImage(img, X(G.x0), Z(G.z0), img.width / K_ * sc, img.height / K_ * sc);
+  if (marks.season && !A.tower && !A.isle) {                          // 天気の荒れている間は、地図も 西と東で色がかわる
+    const { heat, cold, spring } = marks.season, edge = X(-F.oz * SKEW), hw = 5 * sc, k = g.createLinearGradient(edge - hw, 0, edge + hw, 0); g.save();
+    if (heat + cold > 0.02) { k.addColorStop(0, `rgba(255,${150},60,${heat * 0.62})`); k.addColorStop(0.42, `rgba(255,190,110,${heat * 0.55})`); k.addColorStop(0.5, '#6a4a9acc'); k.addColorStop(0.58, `rgba(226,238,255,${cold * 0.6})`); k.addColorStop(1, `rgba(214,232,255,${cold * 0.72})`); g.transform(1, 0, -SKEW, 1, SKEW * F.cy, 0); g.fillStyle = k; g.fillRect(-W, 0, W * 3, H); }
+    else if (spring > 0.02) { g.fillStyle = `rgba(255,190,214,${spring * 0.3})`; g.fillRect(0, 0, W, H); } g.restore();
+  }
   const dot = (x, z, col, r) => { g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = 2.2 * u; g.beginPath(); g.arc(X(x), Z(z), r * u, 0, 7); g.fill(); g.stroke(); };
   if (big && !A.tower && !A.isle) { g.font = `900 ${(wide ? 17 : 11) * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 3.6 * u; for (const [n, x, z] of LANDNAMES) { g.strokeStyle = '#1f5a34b8'; g.strokeText(n, X(x), Z(z)); g.fillStyle = '#f2ffd8'; g.fillText(n, X(x), Z(z)); } }
   for (const [a, b] of marks.spans || []) for (const [w, col] of [[2.5, INK], [1.9, '#c98a4a']]) { g.lineCap = 'butt'; g.strokeStyle = col; g.lineWidth = w * sc; g.beginPath(); g.moveTo(X(a.x), Z(a.z)); g.lineTo(X(b.x), Z(b.z)); g.stroke(); }      // 塔の回り橋

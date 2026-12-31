@@ -1,5 +1,6 @@
 // めぐり島の見た目と当たり。地形そのものは land.js
 import * as THREE from 'three';
+import { seasoned } from './weather.js';
 import { toonMaterial, addOutline, seeThrough, throughWall, heroCut, litAtNight, nightUniforms } from './toon.js';
 
 import { indoors, onHome, resolve as inHome } from './homes.js';
@@ -119,7 +120,7 @@ export class World {
     this.scene = scene; this.a = assets; this.t = 0;
     this.boxes = [];                                           // 四角い障害物 {x,z,w,d,h}
     this.zones = []; this.rounds = [];                                          // 丸い障害物 {x,z,r}
-    this.mat = litAtNight(toonMaterial({ vertexColors: true })); this.hills = []; this.leaf = seeThrough(toonMaterial({ vertexColors: true, gloss: 0.22 })); this.sets = []; this.at = null;
+    this.mat = seasoned(litAtNight(toonMaterial({ vertexColors: true })), 'lit'); this.hills = []; this.leaf = seeThrough(seasoned(toonMaterial({ vertexColors: true, gloss: 0.22 }), 'leaf0')); this.sets = []; this.at = null;
     const t0 = performance.now(); this.map = paintMap(); this.mapMs = performance.now() - t0;
     this.ground();
     this.town();
@@ -133,7 +134,7 @@ export class World {
     this.blades = blades; this.tex = tex;
     const patch = this.relief(G, GRID);
     for (let j = 0; j < NZ - 1; j += ch) for (let i = 0; i < NX - 1; i += ch) patch(i, Math.min(NX - 1, i + ch), j, Math.min(NZ - 1, j + ch), mat, (x, z) => [(x - G.x0) / G.w, 1 - (z - G.z0) / G.h]);
-    const C = (x, o) => Math.round((x - o) / G.c), tm = toonMaterial({ map: tex(paintTown()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const C = (x, o) => Math.round((x - o) / G.c), tm = seasoned(toonMaterial({ map: tex(paintTown()), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'town');
     patch(C(T0.x0, G.x0), C(T0.x0 + T0.w, G.x0), C(T0.z0, G.z0), C(T0.z0 + T0.h, G.z0), tm, (x, z) => [(x - T0.x0) / T0.w, 1 - (z - T0.z0) / T0.h], 0.012);
     this.sea(G, GRID, [-420, 420, -486, 420]);
     // 主人公が水に入ると広がる輪
@@ -153,7 +154,7 @@ export class World {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uBlade;').replace('#include <map_fragment>', `#include <map_fragment>
         { float gr = smoothstep(1.12, 1.35, diffuseColor.g / max(diffuseColor.r, 0.01)); diffuseColor.rgb *= mix(vec3(1.0), texture2D(uBlade, vMapUv * vec2(${(G.w / 6.5).toFixed(3)}, ${(G.h / 6.5).toFixed(3)})).rgb * 2.0, gr); }`);
     };
-    return mat;
+    return seasoned(mat, `ground-${G.w}`);
   }
   // 起伏のある地面を、ます目の一部ぶん作る
   relief(G, { NX, H, NZ }) {

@@ -13,6 +13,9 @@ export const ITEMS = {
   hotaru: { name: 'ほたる根付', text: 'ほたるの光が入った根付。輪につけると、みんなが少し強くなる', kind: 'charm', atk: 3, def: 2 },
   udewa: { name: 'めぐりの腕輪', kind: 'charm', price: 0, atk: 1, def: 2, text: '隊みんなのこうげき+1 しゅび+2。六つ輪の光がやどる。' },
   soyokaze: { name: 'そよかぜの羽根', kind: 'charm', price: 0, atk: 5, def: 3, text: '隊みんなのこうげき+5 しゅび+3。ヌシが残した、やさしい風。' },
+  // 季節の主と心をかわすための品。戦いの間だけ、季節のいちばん深い姿に目ざめさせる。使っても、なくならない
+  furin: { name: '夏越しの風鈴', kind: 'awake', for: 'enten', text: '冬の主が、夏の主へおくった風鈴。戦いで鳴らすと、エンテンカブトが「大暑の姿」になる。' },
+  andon: { name: '冬越しの行灯', kind: 'awake', for: 'touten', text: '夏の主が、冬の主へおくった行灯。戦いでともすと、トウテンギュウが「大寒の姿」になる。' },
 };
 // 妖の大好物。あげると、勝ったあとに心が通いやすい
 export const LIKES = { dongurin: 'dango', haniusa: 'dango', karebaku: 'imo', chochiko: 'imo', denchi: 'niboshi', kozenigani: 'niboshi', kasakura: 'niboshi', kazekomori: 'ringo', kakiguma: 'ringo', kagitcho: 'ringo' };
@@ -130,6 +133,11 @@ export const UNITS = {
   itoguri: { name: '糸繰', rank: 'A', role: 'cheer', roleName: 'はげまし', hp: 50, hpUp: 9, atk: 9.5, atkUp: 2.1, mag: 13.5, magUp: 3, def: 5.5, defUp: 1.2, spd: 1.1, waza: { name: 'からくり糸', kind: 'cheer', power: 1.45, game: 'time' }, friend: 'カタカタ……。みんなの力を、糸でつないであげる。' },
   hizuchi: { name: '火槌', rank: 'A', role: 'guard', roleName: 'たて', hp: 64, hpUp: 11.6, atk: 11, atkUp: 2.4, mag: 9, magUp: 2, def: 8, defUp: 1.7, spd: 0.75, waza: { name: '火花のとりで', kind: 'shield', power: 1.4, game: 'time' }, friend: 'ドカンとは、いかねえぞ！ おまえを守るために、この火をつかう！' },
   quadra: { name: '機神斬鬼クアドラ', legend: true, wisp: [0xb00a1c, 0x2548b8, 0xff5a5a], rank: 'SS', role: 'attack', roleName: 'こうげき', hp: 60, hpUp: 10.8, atk: 18.5, atkUp: 4.2, mag: 13, magUp: 3, def: 7.5, defUp: 1.7, spd: 1.1, waza: { name: '四連・血桜斬', kind: 'one', power: 2.7, game: 'mash' }, friend: '……起動。四つの魂、ひとつの刃。主よ、命じてくれ。' },
+  // 季節の主。夏と冬の、対になる2体。peak=戦いの間だけの、特別な姿（furin・andon で目ざめる）
+  enten: { name: 'エンテンカブト', season: '夏の主', wisp: [0xff4a1a, 0xffb02a, 0xfff2b0], rank: 'SS', role: 'attack', roleName: 'こうげき', hp: 58, hpUp: 10.4, atk: 17, atkUp: 4.1, mag: 16, magUp: 3.9, def: 7, defUp: 1.6, spd: 1.0, waza: { name: '入道雲くずし', kind: 'one', power: 2.9, game: 'mash' }, friend: 'ゴウ……！ この角にのこる風鈴の音を、おまえは聞きわけた。夏の盛りは、おまえのものだ。',
+    peak: { by: 'furin', word: '大暑', name: 'エンテンカブト・大暑', hp: 1.3, k: 1.42, waza: { name: '大暑・日輪大落とし', kind: 'all', power: 3.3, game: 'mash' }, say: '日ざしが 仲間をふるいたたせる！' } },
+  touten: { name: 'トウテンギュウ', season: '冬の主', wisp: [0x2a6ad8, 0x9fe4ff, 0xffffff], rank: 'SS', role: 'guard', roleName: 'たて', hp: 72, hpUp: 12.6, atk: 13.5, atkUp: 3.1, mag: 15, magUp: 3.6, def: 9, defUp: 2, spd: 0.8, waza: { name: 'しんしん雪ぶすま', kind: 'shield', power: 1.6, game: 'time' }, friend: '……しずかな手だ。この行灯の火が消えぬかぎり、おまえの寒い夜に、わたしが立とう。',
+    peak: { by: 'andon', word: '大寒', name: 'トウテンギュウ・大寒', hp: 1.45, k: 1.36, waza: { name: '大寒・白夜の大とばり', kind: 'all', power: 3.0, game: 'time' }, say: 'こごえる風が 相手の足をとめる！' } },
   kagitcho: { name: 'カギッチョ', rank: 'B', role: 'cheer', roleName: 'はげまし', hp: 29, hpUp: 5.5, atk: 6, atkUp: 1.5, mag: 9, magUp: 2.1, def: 3, defUp: 0.8, spd: 1.15, waza: { name: 'ひみつの錠前', kind: 'cheer', power: 1, game: 'time' }, friend: '……みつかっちゃった。ひみつの鍵、きみにあずけるよ。' },
 };
 // 鍵。形と色が仲間ごとに違う。promise はかわした約束
@@ -158,6 +166,8 @@ export const KEYS = {
   koga: { name: 'てつきばの鍵', color: '#5a6c94', promise: '「夜の番は、おれにまかせろ」' },
   itoguri: { name: 'あやいとの鍵', color: '#9a90c8', promise: '「切れない糸で、つないでおくね」' },
   hizuchi: { name: 'ひばなの鍵', color: '#5f7aa8', promise: '「どんな爆風も、おれが止める」' },
+  enten: { name: 'なつごしの鍵', color: '#ff6a1c', promise: '「さむい朝は、おれの背で あたたまれ」' },
+  touten: { name: 'ふゆごしの鍵', color: '#5fb8f0', promise: '「つかれた夏は、わたしの雪で ねむれ」' },
   quadra: { name: 'きしんの鍵', color: '#2f4cb8', promise: '「この一刀、主のためだけに」' },
 };
 // レジェンドの組。need がそろうと id が解放される。where は一覧に出す、うわさの場所
@@ -167,7 +177,11 @@ export const LEGENDS = [{ group: '大地の三獣', yet: { gouga: 'グハハ、�
   meet: { shamo: 'コケーッ！ この丘の一番けづめに、いどむ気か！', sagi: '……しずかに。しずくの音が、きこえなくなるでしょう。', raizuku: 'ホウ……。わしのひるねを じゃまするのは、どこのどいつだ。', fubuki: 'ピィーッ！ この空は、わが つばさのもの！', yata: 'カァ……。よいやみの森へ、ひとりで来るとはな。', houou: '五色の鈴が、わたしをよんでいる……。鍵をならしたのは、あなたですね。' } },
 { group: 'からくり四機', yet: { hizan: 'キィン……。いい太刀すじだ。もうひと勝負、あずけておく。', koga: 'グルル……。強いな。だが、まだ しっぽはふらん。', itoguri: 'カタ……。糸が、一本だけ ほどけたわ。続きは、またね。', hizuchi: 'ジジッ……。火が、よわまっちまった。たきつけて、また来な！', quadra: 'ギ、ギギ……。損傷、確認。……マダ……止マラ、ナイ……！' }, calm: '赤い光が、すうっと しずまっていく……。', bells: '四本', sky: '歯車のまわる音がひびき、赤い一つ目が、やみの中で光る！', id: 'quadra', need: ['hizan', 'koga', 'itoguri', 'hizuchi'], rage: '歯車の遺跡', where: { hizan: '見晴らしの丘', koga: 'みさきの灯台', itoguri: '千年樹', hizuchi: '花の丘' },
   meet: { hizan: 'キィィン！ この丘の風は、おれの刃で切りきざむ！', koga: 'グルルル……。だれだ。ここから先は、とおさん！', itoguri: 'カタ、カタ……。わたしの糸に、かかったわね。', hizuchi: 'ジジジ……。おう、近よると、やけどするぜ！', quadra: 'ギ、ギギ……。敵影、確認。斬ル……斬ル……！' } }];
-export const LEGEND = LEGENDS[0], legendOf = (id) => LEGENDS.find((l) => l.id === id || l.need.includes(id));
+// 季節の主。レジェンドとは別の、対の2体。本編の「ふたつの空」のあと、それぞれの野で待っている
+export const SEASON = { c: '#ffb06a', group: '季節の主', id: 'season', need: ['enten', 'touten'], where: { enten: '夏の野（島の西）', touten: '冬の野（島の東）' },
+  meet: { enten: 'ゴゴゴ……。おお、めぐり手か。角がうずいておった。ひと汗、かいていけ！', touten: '……足音で、わかった。よく来た。すこし、体を あたためてゆくか。' },
+  yet: { enten: 'ガハハ！ いい汗だ！ だが、夏の盛りは まだこれからよ。また来い！', touten: '……見事だ。だが、雪は いそぐと とける。また、おいで。' } };
+export const LEGEND = LEGENDS[0], legendOf = (id) => [...LEGENDS, SEASON].find((l) => l.id === id || l.need.includes(id));
 export const FOES = {
   shamo: { name: 'ホムラシャモ', rank: 'A', guard: true, lv: 14, hp: 2000, atk: 38, def: 6, spd: 0.9, exp: 75, gold: 120, drop: ['kizu', 1], big: ['slam', 'slam', 'lock'], curse: 0 },
   sagi: { name: 'シズクサギ', rank: 'A', guard: true, lv: 14, hp: 2000, atk: 32, def: 7, spd: 0.85, exp: 75, gold: 120, drop: ['kizu', 1], big: ['fog', 'lock', 'fog'], curse: 0.15 },
@@ -212,6 +226,14 @@ export const FOES = {
   sabi2: { of: 'kakiguma', form: 1, rust: true, name: 'さびた 雪の妖', rank: 'A', boss: true, lv: 11, hp: 3700, atk: 27, def: 6, spd: 0.8, exp: 130, gold: 120, drop: ['kizu', 1], big: ['slam', 'fog', 'slam', 'lock'], curse: 0.08, call: [[0.68, 'kazekomori', 'karebaku'], [0.34, 'kakiguma', 'kakiguma']], big2: ['slam', 'still', 'fog', 'twin'], cry: 'サムイ……。ミンナ、サビロ……。' },
   sabi3: { of: 'denchi', form: 1, rust: true, name: 'さびた 鐘つき', rank: 'S', boss: true, lv: 17, hp: 5800, atk: 43, def: 9, spd: 0.95, exp: 220, gold: 220, drop: ['kizu', 1], big: ['lock', 'slam', 'fog', 'lock'], curse: 0.1, call: [[0.7, 'denchi', 'denchi'], [0.36, 'kazekomori2', 'denchi']], big2: ['charge', 'lock', 'still', 'twin'], cry: 'ビリリ……。アサハ、コナイ……。' },
   sabi4: { of: 'kazekomori', form: 1, rust: true, name: 'さびた つばさ', rank: 'S', boss: true, lv: 23, hp: 7800, atk: 60, def: 14, spd: 1.1, exp: 330, gold: 350, drop: ['kizu', 1], big: ['fog', 'lock', 'gale', 'slam'], curse: 0.15, call: [[0.72, 'kazekomori2', 'kazekomori2'], [0.38, 'kakiguma2', 'kazekomori2']], big2: ['twin', 'gale', 'still', 'lock'], cry: 'イトヲ……ダレカ……！' },
+  // 季節の主。sumer/huyu は本編で あらぶっている時、enten/touten は心を かわしたあとの手合わせ
+  enten: { name: 'エンテンカブト', rank: 'SS', guard: true, season: true, lv: 36, hp: 13200, atk: 128, def: 24, spd: 0.95, exp: 420, gold: 420, drop: ['kizu', 1], big: ['slam', 'charge', 'lock', 'twin', 'still'], curse: 0 },
+  touten: { name: 'トウテンギュウ', rank: 'SS', guard: true, season: true, lv: 36, hp: 14400, atk: 118, def: 28, spd: 0.8, exp: 420, gold: 420, drop: ['kizu', 1], big: ['fog', 'slam', 'still', 'lock', 'charge'], curse: 0.1 },
+  natsu: { of: 'enten', form: 0, name: '夏の主', rank: 'SS', boss: true, season: true, lv: 24, hp: 8000, atk: 64, def: 15, spd: 0.95, exp: 340, gold: 360, drop: ['kizu', 1], big: ['slam', 'lock', 'charge', 'slam'], curse: 0.05, call: [[0.62, 'karebaku', 'chochiko2']], big2: ['charge', 'twin', 'lock', 'still'], cry: 'アツク、ナレ……！' },
+  fuyu: { of: 'touten', form: 0, name: '冬の主', rank: 'SS', boss: true, season: true, lv: 25, hp: 8600, atk: 62, def: 17, spd: 0.85, exp: 360, gold: 380, drop: ['kizu', 1], big: ['fog', 'slam', 'still', 'lock'], curse: 0.12, call: [[0.62, 'kakiguma', 'kakiguma2']], big2: ['still', 'fog', 'twin', 'lock'], cry: 'シズカニ、ネムレ……。' },
+  // ぶつかり合って、いちばん深い姿になった2体。夏をしずめると、冬が前に出る
+  taisho: { of: 'enten', form: 1, name: '夏の主・大暑', rank: 'SS', boss: true, season: true, peak: true, lv: 27, hp: 6400, atk: 74, def: 17, spd: 1, exp: 260, gold: 300, drop: ['kizu', 1], big: ['slam', 'charge', 'twin', 'lock'], curse: 0.05, next: 'daikan', turn: { word: '大寒', arena: 'winter', say: 'こんどは、冬の主だ！ しずめて、思い出させよう！' } },
+  daikan: { of: 'touten', form: 1, name: '冬の主・大寒', rank: 'SS', boss: true, season: true, peak: true, lv: 27, hp: 6800, atk: 72, def: 19, spd: 0.9, exp: 260, gold: 300, drop: ['kizu', 1], big: ['fog', 'still', 'twin', 'swap'], curse: 0.12 },
   wasure: { name: 'ワスレ', rank: 'SS', boss: true, lv: 33, hp: 12500, atk: 122, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['fog', 'lock', 'slam', 'fog', 'lock', 'twin'], curse: 0.3, call: [[0.8, 'kakiguma2', 'denchi2'], [0.54, 'raizuku', 'koga'], [0.27, 'tenshou']], keys: true, strong: 1.45, cry: '鍵ヨ、ヒラケ', next: 'wasure2' },
   // 第2形態。手が本体を守り、大技も「むき・まつ・わざ」で切りぬける物に変わる
   wasure2: { name: 'ワスレ・開眼', rank: 'SS', boss: true, lv: 33, hp: 14000, atk: 128, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['order', 'still', 'doom', 'order', 'swap', 'still'], curse: 0.2, call: [[1, 'wasurete', 'wasurete'], [0.74, 'houou'], [0.48, 'wasurete', 'wasurete'], [0.22, 'quadra']], keys: true, strong: 1.45, cry: 'スベテ、ワスレヨ' },
@@ -288,6 +310,9 @@ export const SPAWNS = [
   { id: 'x7', kind: 'chochiko3', x: 1030, z: 24, lv: 31, late: true, move: 'chase', foes: ['chochiko3'] },
   { id: 'x8', kind: 'haniusa3', x: 996, z: -40, lv: 32, late: true, move: 'roam', foes: ['haniusa3'] },
   { id: 'x9', kind: 'kasakura3', x: 972, z: 24, lv: 31, late: true, move: 'roam', foes: ['kasakura3'] },
+  // 季節の主。本編で しずめたあとに
+  { id: 'n1', kind: 'enten', x: -68, z: -28, guard: true, season: true, move: 'roam', foes: ['enten'] },
+  { id: 'n2', kind: 'touten', x: 42, z: -16, guard: true, season: true, move: 'roam', foes: ['touten'] },
   // 7系統。それぞれ、ふんいきの合う場所に
   { id: 'b1', kind: 'kazekomori', x: -22, z: -52, move: 'flee', foes: ['kazekomori'] },
   { id: 'b2', kind: 'kazekomori', x: -78, z: -20, move: 'chase', foes: ['kazekomori', 'kazekomori'] },

@@ -14,8 +14,8 @@ const matOf = (id) => (LACQUER[id] ? shiny[id] ??= toonMaterial({ vertexColors: 
 const base = {}, rigs = {}, tmp = new THREE.Vector3(), turnQ = new THREE.Quaternion(), turnE = new THREE.Euler(), jobs = {}, live = new Set(), lost = new Set();
 let fetcher = null;
 export const faceKey = (id, form = 0) => (form ? id + (form + 1) : id);   // 姿の名前（顔の絵とモデルのファイル名）
-export const modelKey = (id, form = 0) => (FOES[id]?.rust ? faceKey(FOES[id].of, FOES[id].form) : faceKey(id, form));   // さびた妖は、もとの妖のモデルを使う
-export const allKeys = () => [...new Set(Object.keys(UNITS).flatMap((id) => [0, ...(UNITS[id].evo || []).map((_, i) => i + 1)].map((f) => modelKey(id, f)))), 'kazenushi', 'wasure', 'wasure2', 'wasurete'];
+export const modelKey = (id, form = 0) => (FOES[id]?.of ? faceKey(FOES[id].of, FOES[id].form) : faceKey(id, form));   // さびた妖や、あらぶる主は、もとの妖のモデルを使う
+export const allKeys = () => [...new Set(Object.keys(UNITS).flatMap((id) => [0, ...(UNITS[id].evo || []).map((_, i) => i + 1), ...(UNITS[id].peak ? [1] : [])].map((f) => modelKey(id, f)))), 'kazenushi', 'wasure', 'wasure2', 'wasurete'];
 export function setFetcher(f) { fetcher = f; }                 // f(ファイル名) → gltf。読めなければ失敗を投げる
 export const missing = (keys) => keys.filter((k) => lost.has(k));
 export const loaded = () => Object.keys(jobs).filter((k) => jobs[k].done);

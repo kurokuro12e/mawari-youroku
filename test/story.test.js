@@ -3,7 +3,7 @@ import * as St from '../src/story.js'; import * as Side from '../src/side.js'; i
 const start = () => { const s = R.newState(); s.name = 'ユウ'; R.chooseStarter(s, 'chochiko'); St.settle(s); return s; };
 const after = (last, lv = 20) => { const s = start(); s.quest.orbs.step = 2; s.quest.nushi.step = 2; s.story = { last, won: 3, lost: 0 }; R.setLv(s, lv); return s; };
 const win = (s, id, r = 0) => R.finishBattle(s, { result: 'win', allies: [], foes: [id], token: {} }, () => r).friend;
-test('物語: はじめから さいごまで、行き止まりなく進む。章は6つ、ライバルとは7回たたかう', () => {
+test('物語: はじめから さいごまで、行き止まりなく進む。章は7つ、ライバルとは7回たたかう', () => {
   const s = start(), seen = [], rivals = []; let guard = 0;
   while (!St.cleared(s) && guard++ < 200) {
     const q = St.current(s); if (seen.at(-1) !== q.ch) seen.push(q.ch); assert.ok(St.goal(s) || q.ch === 1 || ['auto', 'wake'].includes(q.kind), q.id);
@@ -16,7 +16,7 @@ test('物語: はじめから さいごまで、行き止まりなく進む。�
     if (q.who) assert.ok(NPCS.some((n) => n.id === q.who)); assert.ok(St.finish(s, q.id).ok); assert.ok(!St.finish(s, q.id).ok);
   }
   assert.ok(LEGENDS.every((l) => [l.id, ...l.need].every((k) => !(k in s.party.hp))), '本編は、レジェンドもランクAも いなくても終わる');
-  assert.ok(St.cleared(s)); assert.deepEqual(seen, [1, 2, 3, 4, 5, 6]); assert.equal(rivals.length, 7); assert.equal(St.wins(s), 7); assert.equal(St.recap(s).length, 6); assert.equal(St.chapter(decode(encode(s))), 7);
+  assert.ok(St.cleared(s)); assert.deepEqual(seen, [1, 2, 3, 4, 5, 6, 7]); assert.equal(rivals.length, 7); assert.equal(St.wins(s), 7); assert.equal(St.recap(s).length, 7); assert.equal(St.chapter(decode(encode(s))), 8);
   rivals.reduce((a, q) => { assert.ok(q.lv > a, 'だんだん強くなる'); return q.lv; }, 0);
 });
 test('ライバル: 相手は えらばなかったほう。せりふに、しるしが残らない。相棒3体は連れていない', () => {

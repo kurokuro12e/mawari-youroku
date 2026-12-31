@@ -16,6 +16,7 @@ export const PARTS = [{ key: 'left', name: '左の羽' }, { key: 'head', name: '
 const PART_HP = [0.15, 0.17, 0.15, 0.08], WING = 26, DAZE = 16, TORN = 24;          // 部位の体力（全体に対する割合）と、傷がなおるまでの秒
 const KIN = 0.075, COVER = 0.35;                                 // よばれた仲間の体力（ボスに対する割合）と、かばわれている間に通る傷
 export const DUO = 1.7;                                          // ふたりの時の、敵の体力
+export const PEAK = 28;                                         // 特別な姿でいられる秒数
 export class Battle {
   constructor({ allies, foes, lv = null, rnd = Math.random, first = false, grade = 'usual', team: near = 0 }) {   // grade: 再戦の強さ。team: 隊のレベル（本気の相手が追いついてくる）
     this.grade = grade;
@@ -237,13 +238,13 @@ export class Battle {
     for (const k of Object.keys(this.cool)) this.cool[k] = Math.max(0, this.cool[k] - dt);
     for (const a of this.allies) {
       const front = this.isFront(a);
-      a.cheer = Math.max(0, a.cheer - dt); a.shield = Math.max(0, a.shield - dt);
+      a.cheer = Math.max(0, a.cheer - dt); a.shield = Math.max(0, a.shield - dt); if (a.peak > 0 && (a.down || ((a.peak -= dt) <= 0 && !a.cast))) this.settleDown(a);
       if (a.down) continue;
       if (front) {
         a.gauge = clamp(a.gauge + dt * (a.curse ? 0 : a.pal ? 2 : 1), 0, 100);   // 相棒は、前でもわざの光がたまりやすい
         if (a.curse && this.alone) { if ((a.bound = (a.bound || 0) + dt) > 8) { a.bound = 0; a.curse = false; this.push('clean', { a: a.i }); } }   // ひとりきりだと うしろへ回せないので、しばらくすると自然にとける
         if (a.curse) { a.poison = (a.poison || 0) + dt; if (a.poison > 2.5) { a.poison = 0; if (a.hp > 1) { a.hp = Math.max(1, a.hp - Math.ceil(a.max * 0.04)); this.push('ache', { a: a.i }); } } }
-        a.act -= dt * a.u.spd * (a.curse ? 0.7 : 1);
+        a.act -= dt * a.u.spd * (a.curse ? 0.7 : 1) * (this.sky('enten') ? 1.25 : 1);   // 大暑の日ざしの下では、みんなの手が はやまる
         if (a.act <= 0) { a.act = 2.1 + this.rnd() * 0.3; this.allyAct(a); if (this.result) return; }
       } else {
         a.gauge = clamp(a.gauge + dt * (a.curse ? 1.5 : 4.5), 0, 100);
@@ -258,7 +259,7 @@ export class Battle {
       if (f.wind) { f.wind.t -= dt; if (f.wind.kind === 'swap' && !f.wind.done && f.wind.t < f.wind.max * 0.55) { f.wind.done = true; const c = this.front.filter((x) => !x.down && x.i !== f.wind.unit); if (c.length) { f.wind.unit = c[Math.floor(this.rnd() * c.length)].i; f.wind.t = Math.max(f.wind.t, 2.3); this.push('swap', { f: f.i, a: f.wind.unit }); } } if (f.wind.t <= 0) this.strike(f); if (this.result) return; continue; }
       f.big -= dt;
       if (f.big <= 0 && !this.foes.some((x) => x.wind)) { this.windUp(f); continue; }  // 予告は同時に1つまで
-      f.act -= dt * f.f.spd * (f.honki ? 1 + 0.18 * f.phase : 1);
+      f.act -= dt * f.f.spd * (f.honki ? 1 + 0.18 * f.phase : 1) * (this.sky('touten') ? 0.68 : 1);   // 大寒の風の中では、相手の手が にぶる
       if (f.act <= 0) {
         f.act = 2.0 + this.rnd() * 0.5;
         const pool = this.front.filter((x) => !x.down);          // 前衛には、いつも だれかがいる
@@ -289,6 +290,16 @@ export class Battle {
     else for (const x of this.allies) { x.cheer = 4.8 + 10 * k + a.mag * 0.13; if (x !== a && !x.down) x.gauge = clamp(x.gauge + 25 * k, 0, 100); }
     return true;
   }
+  // ---- 特別な姿。季節の品で、戦いの間だけ目ざめる。1体につき、ひと戦いに1回。PEAK 秒で もとにもどる
+  canPeak(i) { const a = this.allies[i]; return !!a?.u?.peak && !a.peaked && !a.down && !this.result && this.isFront(a); }
+  awake(i) {
+    if (!this.canPeak(i)) return false; const a = this.allies[i], p = a.u.peak, r = Math.min(1, a.hp / a.max + 0.35);
+    a.base = { u: a.u, form: a.form || 0, max: a.max, atk: a.atk, mag: a.mag, def: a.def }; a.peaked = true; a.peak = PEAK; if (a.curse) { a.curse = false; this.push('clean', { a: i }); }
+    Object.assign(a, { u: { ...a.u, ...p, hp: a.u.hp, spd: a.u.spd * 1.12, peak: null }, form: 1, max: Math.round(a.max * p.hp), atk: a.atk * p.k, mag: a.mag * p.k, def: a.def * p.k, gauge: 100 }); a.hp = Math.max(1, Math.round(a.max * r));
+    this.rest = Math.max(this.rest, 2.9); this.push('peak', { a: i, word: p.word, say: p.say }); return true;
+  }
+  settleDown(a) { const r = a.hp / a.max; Object.assign(a, a.base); a.base = null; a.peak = 0; a.hp = a.down ? 0 : Math.max(1, Math.round(a.max * r)); this.push('unpeak', { a: a.i }); }
+  sky(id) { return this.allies.some((a) => a.peak > 0 && a.id === id && !a.down); }        // 大暑・大寒の空が出ている間
   // かいふう。ふういん（curse）された仲間を、うしろへ回してから、鍵を回してとく
   sealed(i) { const a = this.allies[i]; return !this.result && !!a?.curse && !a.down && !this.isFront(a); }
   unseal(i) {

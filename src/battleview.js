@@ -8,7 +8,8 @@ import { Fx } from './fx.js';
 import { BANG, HIT } from './motions.js';
 import { isFood, BIGS, FOES, ITEMS, UNITS, KEYS } from './data.js';
 import { FOOD_ART, ITEM_ART } from './foods.js';
-import { Arena, LIGHT, HIGH } from './arena.js';
+import { Arena, LIGHT, HIGH, SEASONAL } from './arena.js';
+import { Fall, seasonUniforms } from './weather.js';
 import { flyKey, keySvg, rankSvg, Door } from './keys.js';
 import { lvOf } from './rules.js';
 import { sfx, music } from './audio.js';
@@ -45,6 +46,8 @@ const LOOK = {
   yata: { face: [[1.17, 1.9]] },
   hizan: { face: [[1.12, 1.7]] }, koga: { face: [[0.98, 1.9]] }, itoguri: { face: [[0.70, 1.9]] }, hizuchi: { face: [[0.80, 2.3]] }, quadra: { face: [[1.36, 2.1]] }, wasure2: { face: [[1.50, 1.9]] }, wasurete: { face: [[0.80, 1.8]] }, wasure: { face: [[1.50, 1.9]] },
   houou: { face: [[1.72, 1.9]] },
+  enten: { face: [[1.30, 4.6], [1.42, 5.0]] },
+  touten: { face: [[1.05, 4.8], [1.12, 5.2]] },
 };
 // 前衛の大きさ。体の高さと幅から決め、SやSSの大きな姿でも、敵や顔をかくさない
 export function fit(id, form, rank) { const e = extent(faceKey(id, form)), big = ['A', 'S', 'SS'].includes(rank); return e ? Math.min((rank === 'SS' ? 1.34 : big ? 1.06 : 0.78) / e.h, (rank === 'SS' ? 0.80 : big ? 0.64 : 0.48) / e.w, 0.95) : 0.5; }
@@ -70,22 +73,33 @@ export class Stage {
     this.mark = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.62, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe2573f, transparent: true, opacity: 0.9 })); this.mark.position.y = 0.03; this.mark.visible = false; s.add(this.mark);
     this.allies = {}; for (const id of Object.keys(UNITS)) { const y = new Youkai(id, 0, false); y.plain = true; y.obj.scale.setScalar(0.95); y.obj.visible = false; s.add(y.obj); this.allies[id] = y; }
     this.doors = {}; for (const id of Object.keys(UNITS)) { this.doors[id] = new Door(id); s.add(this.doors[id].obj); }
-    this.foes = []; this.kick = 0; this.fx = new Fx(s);
+    this.foes = []; this.kick = 0; this.fx = new Fx(s); this.fall = new Fall(s, 200, [17, 10, 15]); this.mood = null; this.moodK = 0;
   }
   // 戦闘の舞台に切りかえる。null で、ふだんの舞台へもどす。同じ場所で続けて戦う時は、作ったものを使い回す
   setArena(theme) {
     if (theme && this.arena?.theme !== theme) { this.arena?.dispose(); this.arena = new Arena(theme, this.parts, this.wmat); this.scene.add(this.arena.obj); }
+    this.theme = theme; this.mood = null; this.moodK = 0; this.season();
     this.plain.visible = !theme; if (this.arena) this.arena.obj.visible = !!theme;
     const [a, b, c, d] = LIGHT[theme || 'field'], [key, hemi] = this.lights; key.color.set(a); key.intensity = b; hemi.color.set(c); hemi.intensity = d;
     const o = theme && !['tower', ...HIGH].includes(theme) ? this.air : null, back = this.arena?.own[0]; if (back) back.material.color.set(o ? o.tint : 0xffffff);      // 外の戦いは、時刻の色にそまる
     if (o?.n) { const n = o.n * 0.75; key.color.lerp(tone.set(o.key), n); key.intensity += (o.k * 1.2 - b) * n; hemi.color.lerp(tone.set(o.hemi), n); hemi.intensity += (o.h * 1.15 - d) * n; }
   }
+  // 舞台の季節。mood: 大暑・大寒の姿でいる間だけ、空と ふる物が変わる
+  season() {
+    const u = seasonUniforms.uSe.value, a = this.fall.u.uAm.value, q = SEASONAL[this.theme], k = this.moodK, hot = this.mood === 'enten'; u.set(...(q || [0, 0, 0, 0])); this.fall.u.uEdge.value = q ? q[2] : 0; a.set(q ? q[0] * 0.8 : 0, q ? q[1] * 0.8 : 0, 0, 0);
+    if (this.mood) { a.set(hot ? k : 0, hot ? 0 : k, 0, 0); this.fall.u.uEdge.value = hot ? 999 : -999; u.set(hot ? k : 0, hot ? 0 : k, hot ? 999 : -999, 0); }
+  }
+  moodTick(dt) {
+    const on = this.mood && !this.ebb; if (this.mood) { const was = this.moodK; this.moodK = Math.min(1, Math.max(0, was + (on ? dt * 1.6 : -dt * 1.1))); this.season(); const b = this.arena?.own[0], c = this.mood === 'enten' ? 0xffa060 : 0x9cc8ff, [key, hemi] = this.lights; if (b) { this.back0 ??= b.material.color.clone(); b.material.color.copy(this.back0).lerp(tone.set(c), this.moodK * 0.62); } this.key0 ??= [key.color.clone(), hemi.color.clone()]; key.color.copy(this.key0[0]).lerp(tone.set(c), this.moodK * 0.35); hemi.color.copy(this.key0[1]).lerp(tone.set(c), this.moodK * 0.35); if (!on && !this.moodK) { this.mood = this.back0 = this.key0 = null; this.season(); } }
+    this.fall.update(dt, this.fall.at ??= new THREE.Vector3(0, 3.6, 0.5), this.cam, this.cam.userData.h || 600);
+  }
+  setMood(id) { if (id) { if (this.mood !== id) { if (this.back0) this.arena.own[0].material.color.copy(this.back0); if (this.key0) { this.lights[0].color.copy(this.key0[0]); this.lights[1].color.copy(this.key0[1]); } this.back0 = this.key0 = null; this.mood = id; this.moodK = 0; } this.ebb = false; } else this.ebb = true; }
   // 顔の絵を3Dの姿から撮る。ゲーム中には使わず、tools/faces.mjs が前もって撮って public/faces に置く（先に ready で読んでおく）
   faces(renderer, boy, girl) {
     const out = {}, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20), size = renderer.getSize(new THREE.Vector2()), pr = renderer.getPixelRatio();
     toonLights(sc).key.position.set(-1.6, 2.6, 5); renderer.setPixelRatio(1); renderer.setSize(192, 192, false);
     const col = { attack: 0xffc9a8, guard: 0xcfcbe2, heal: 0xc4f0d0, cheer: 0xffe9a0 };
-    const forms = Object.entries(UNITS).flatMap(([id, u]) => (u.evo || []).map((_, i) => [id, i + 1]));
+    const forms = Object.entries(UNITS).flatMap(([id, u]) => [...(u.evo || []), ...(u.peak ? [1] : [])].map((_, i) => [id, i + 1]));
     const foes = Object.keys(FOES).filter((k) => !UNITS[k] && !FOES[k].of);
     for (const [id, form] of [...Object.keys(UNITS).map((k) => [k, 0]), ...forms, ...foes.map((k) => [k, 0])]) {
       const y0 = new Youkai(id, form), o = y0.obj; sc.background = new THREE.Color(UNITS[id] ? col[UNITS[id].role] : 0xf2b3a4); sc.add(o);
@@ -121,9 +135,9 @@ export class BattleView {
     });
     $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); d.append(el('small'), el('span', 'lvb'), el('span', 'rk')); return d; }));
     for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); }
-    const first = b.foes.filter((f) => f.lord === undefined && f.form === undefined), n = first.length; this.gates = []; this.show = null; $('form').className = '';
+    const first = b.foes.filter((f) => f.lord === undefined && f.form === undefined), n = first.length; this.gates = []; this.show = null; this.awe = null; $('form').className = $('peak').className = ''; $('bPeak').hidden = true;
     this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; if (f.f.rust) y.rust(); y.wake(); y.home = new THREE.Vector3(n > 1 && f.i < n ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); if (f.form !== undefined) y.home.set(0, 0, -2.9); if (f.lord !== undefined) { const w = b.foes[f.lord].waves.find((q) => q.who.includes(i)).who, k = w.indexOf(i), hand = f.id === 'wasurete'; y.home.set(w.length > 1 ? (k ? 1 : -1) * (hand ? 1.72 : 1.62) : 1.32, 0, hand ? -1.1 : f.gate ? -1.2 : -1.0); }
-      y.size = f.lord !== undefined ? (f.id === 'wasurete' ? 1.15 : (!f.gate ? 1.32 : b.foes[f.lord].waves.find((q) => q.who.includes(i)).who.length > 1 ? 1.5 : 2.15) / (extent(modelKey(f.id))?.h || 1.4)) : f.id.startsWith('wasure') ? 1.75 : f.f.rust ? 2.9 / (extent(modelKey(f.id))?.h || 1.5) : f.f.boss ? 4.15 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(modelKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(modelKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; y.obj.visible = !f.away; y.up = f.away ? 0 : 1; this.st.scene.add(y.obj); if (f.parts) { y.sky(); y.home.z = -5; y.obj.position.copy(y.home); } return y; });
+      y.size = f.lord !== undefined ? (f.id === 'wasurete' ? 1.15 : (!f.gate ? 1.32 : b.foes[f.lord].waves.find((q) => q.who.includes(i)).who.length > 1 ? 1.5 : 2.15) / (extent(modelKey(f.id))?.h || 1.4)) : f.id.startsWith('wasure') ? 1.75 : f.f.season ? (f.f.peak ? 3.15 : 2.95) / (extent(modelKey(f.id))?.h || 2.5) : f.f.rust ? 2.9 / (extent(modelKey(f.id))?.h || 1.5) : f.f.boss ? 4.15 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(modelKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(modelKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; y.obj.visible = !f.away; y.up = f.away ? 0 : 1; this.st.scene.add(y.obj); if (f.parts) { y.sky(); y.home.z = -5; y.obj.position.copy(y.home); } return y; });
     this.partTags();
     this.aimOff();
     this.hud.classList.toggle('big', b.foes.some((f) => f.f.boss || f.f.lord)); $('pals').hidden = true; this.palKey = '';
@@ -269,11 +283,12 @@ export class BattleView {
   }
 
   bag() {
-    const g = $('bag'), l = el('div', 'list'), ids = Object.keys(this.s.items).filter((k) => ITEMS[k]?.kind === 'use' || isFood(k)).sort((a, b) => isFood(a) - isFood(b)), close = () => { g.hidden = true; };
+    const g = $('bag'), l = el('div', 'list'), ids = Object.keys(this.s.items).filter((k) => ITEMS[k]?.kind === 'use' || (ITEMS[k]?.kind === 'awake' && this.peaker(k)) || isFood(k)).sort((a, b) => isFood(a) - isFood(b)), close = () => { g.hidden = true; };
     const h = el('div', 'head'), c = el('button', '', 'とじる'); c.onclick = () => { sfx('back'); close(); }; h.append(el('h2', '', 'アイテム'), c);
     for (const id of ids) {
       const r = el('div', 'row'), t = el('div', '', `${ITEMS[id].name} ×${this.s.items[id]}`), g = el('div', 'acts'), add = (n, f) => { const b = el('button', '', n); b.disabled = this.b.cool.item > 0; b.onclick = f; g.append(b); };
       t.append(el('small', '', ITEMS[id].heal ? `仲間のHPを${ITEMS[id].heal}かいふく` : '大好物なら、仲間になりやすい'));
+      if (ITEMS[id].kind === 'awake') { const a = this.peaker(id); t.replaceChildren(ITEMS[id].name, el('small', '', a.peaked ? 'この戦いでは、もう使った' : !this.b.isFront(a) ? `${a.u.name}を前に回すと使える` : `${a.u.name}が「${a.u.peak?.word}」の姿になる（なくならない）`)); add(id === 'furin' ? 'ならす' : 'ともす', () => { $('bag').hidden = true; this.awaken(a); }); g.lastChild.disabled = !this.b.canPeak(a.i); }
       if (ITEMS[id].heal) add('つかう', () => this.pickItem(id)); if (!isFood(id) && ITEM_ART[id]) { r.classList.add('foodrow'); r.insertAdjacentHTML('afterbegin', ITEM_ART[id]); } if (isFood(id)) { r.classList.add('foodrow'); r.insertAdjacentHTML('afterbegin', FOOD_ART[id]); add('あげる', () => this.feed(id)); }
       r.append(t, g); l.append(r);
     }
@@ -282,6 +297,18 @@ export class BattleView {
     sfx('ok'); g.replaceChildren(h, l); g.hidden = false;
   }
 
+  // 季節の品で、特別な姿に目ざめる
+  peaker(id) { return this.b.allies.find((a) => !a.empty && a.id === ITEMS[id].for); }
+  awaken(a) { if (this.busy() || this.awe || !this.b.awake(a.i)) return; sfx('ready'); }
+  peakTick(dt) {
+    const b = this.b, st = this.st, w = $('bPeak'), a = !this.awe && !this.sel && !this.over ? b.allies.find((q) => b.canPeak(q.i) && this.s.items[q.u.peak.by]) : null, key = a ? a.id : ''; if (w.hidden !== !a) w.hidden = !a;
+    if (w.dataset.id !== key) { w.dataset.id = key; if (a) { w.innerHTML = ITEM_ART[a.u.peak.by] + `<b>${a.u.peak.word}</b>`; w.className = a.id === 'enten' ? 'hot' : 'ice'; w.setAttribute('aria-label', `${a.u.name}を「${a.u.peak.word}」の姿にする`); w.onclick = () => { const q = b.allies.find((x) => x.id === a.id); this.awaken(q); }; } }
+    st.moodTick(dt); const q = this.awe; if (!q) return; const was = q.t; q.t += dt; const at = (t) => was < t && q.t >= t, y = this.body(q.i), p = this.spot(q.i, 0.7); for (const c of $('peak').getAnimations({ subtree: true })) { c.pause(); c.currentTime = Math.min(2890, q.t * 1000); }
+    if (q.t < 1.0) { st.fx.charge(q.id, p, dt * 2.4, 1.5); st.kick = Math.max(st.kick, q.t * 0.7); }
+    if (at(1.0)) { y.setForm(1); y.size = fit(q.id, 1, 'SS') * 1.12; st.setMood(q.id); sfx('smash'); st.kick = 2.4; navigator.vibrate?.(50); y.cheer(); st.fx.impact(q.id, p, true); for (const [r, s] of [[2.6, 0.5], [4.4, 0.8]]) st.fx.ring(new THREE.Vector3(p.x, 0.06, p.z), q.id === 'enten' ? 0xffb02a : 0x9fe4ff, r, true, s); this.reface(q.i); }
+    if (at(1.35)) y.cheer(); if (q.t > 2.9) { this.awe = null; $('peak').className = ''; this.say(q.say); }
+  }
+  reface(i) { const a = this.b.allies[i], im = this.cards[i].e.querySelector('img'); im.src = this.faces[faceKey(a.id, a.form)]; cls(this.cards[i].e, 'peak', a.peak > 0); for (const d of $('fronts').children) if (d.dataset.n === a.id) d.dataset.n = ''; }
   // 輪の枠にふれて、1体を選ぶ。選べるのは前の3体。選べない子は灰色にして、理由を枠に出す
   // live=選んでいる間も戦いが進む（輪も回せる）。道具を選ぶ間だけは、これまで通り止まる
   ask(title, hint, back, info, live) {
@@ -397,6 +424,8 @@ export class BattleView {
       else if (e.type === 'phase') { const y = st.foes[e.f]; this.say(e.n === 1 ? `${b.foes[e.f].name}の目つきが かわった！` : `${b.foes[e.f].name}が、力をすべて出してきた！`); y.cheer(); st.kick = 1.5; st.fx.ring(new THREE.Vector3(0, 0.06, -1), 0xffd24a, 4.2, true, 0.7); sfx('warn'); $('foecards').children[e.f].dataset.phase = e.n; }
       else if (e.type === 'call') { const n = b.foes[e.f], y = st.foes[e.f]; this.say(`${n.name}が、仲間をよんだ！${b.kin(n).length ? '　仲間から たおせ！' : ''}`); this.shout(e.text); y.cheer(); sfx('warn'); st.kick = 1.6; e.who.forEach((i, n2) => { if (b.foes[i].gate) this.unlockGate(e.f, i, n2, e.who.length); }); for (const i of e.who) { const k = st.foes[i]; if (b.foes[i].gate) continue; k.obj.visible = true; k.up = 0; k.gone = 0; k.down = false; this.soon(() => { st.fx.ring(new THREE.Vector3(k.home.x, 0.06, k.home.z), 0xffd24a, 1.5, true, 0.6); st.fx.impact(k.name, this.fspot(i, 0.5), true); k.cheer(); }, 0.35); } }
       else if (e.type === 'form') this.reform(e);
+      else if (e.type === 'peak') { const a = b.allies[e.a], p = $('peak'); this.aimOff(); this.awe = { t: 0, i: e.a, id: a.id, say: e.say }; p.querySelector('b').textContent = e.word; p.querySelector('span').textContent = a.u.name; p.className = `on ${a.id === 'enten' ? 'hot' : 'ice'}`; sfx('warn'); }
+      else if (e.type === 'unpeak') { const a = b.allies[e.a], y = this.body(e.a); y.setForm(a.form || 0); y.size = fit(a.id, a.form || 0, a.u.rank); this.reface(e.a); const n = b.allies.find((q) => q.peak > 0); st.setMood(n?.id || null); st.fx.ring(new THREE.Vector3(this.spot(e.a).x, 0.06, this.spot(e.a).z), 0xffffff, 1.8, true, 0.5); if (!a.down) this.say(`${a.u.name}は、もとの姿にもどった`); }
       else if (e.type === 'dodge') { this.say(e.text); sfx('dodge'); }
       else if (e.type === 'text') this.say(e.text);
       else if (e.type === 'mate') { const y = st.foes[e.f]; if (y) { y.hurt(); this.float(this.fspot(e.f, 0.95), e.dmg, 'ours'); st.fx.impact(b.allies.find((a) => !a.empty)?.id, this.fspot(e.f, 0.6), false); sfx('hit'); } }
@@ -434,14 +463,14 @@ export class BattleView {
   shout(t) { if (!t) return; const e = $('shout'); e.textContent = t; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   // すがたが変わる。闇につつまれ、空が割れ、つぎの姿があらわれる（戦いは、その間 止まっている）
   reform(e) {
-    const st = this.st, a = st.foes[e.f], z = st.foes[e.to], el2 = $('form'), b = this.b; this.aimOff(); music(null); sfx('warn'); el2.querySelector('b').textContent = b.foes[e.to].name; el2.className = 'on'; a.cheer(); this.show = { t: 0, a, z, on: false };
+    const st = this.st, a = st.foes[e.f], z = st.foes[e.to], el2 = $('form'), b = this.b; this.aimOff(); music(null); sfx('warn'); el2.querySelector('b').textContent = b.foes[e.to].name; el2.className = b.foes[e.f].f.turn ? 'on ice' : 'on'; a.cheer(); this.show = { t: 0, a, z, on: false, turn: b.foes[e.f].f.turn };
     b.foes.forEach((f, i) => { if (f.lord === e.f) st.foes[i].down = true; });
   }
   reformTick(dt) {
     const q = this.show, st = this.st; if (!q) return; q.t += dt; for (const c of $('form').getAnimations({ subtree: true })) { c.pause(); c.currentTime = Math.min(4190, q.t * 1000); }   // 重い端末でも、絵と文字がずれない
     if (q.t < 1.25) { q.a.body.position.x += Math.sin(this.time * 70) * 0.05 * q.t; st.kick = Math.max(st.kick, q.t * 0.8); }
-    else if (!q.on) { q.on = true; q.a.obj.visible = false; q.z.obj.visible = true; q.z.up = 1; st.setArena('doom'); sfx('smash'); st.kick = 2.4; navigator.vibrate?.(60); q.z.cheer(); music('boss'); }
-    if (q.t > 4.2) { this.show = null; $('form').className = ''; this.say('まもる手を たおして、目をねらえ！'); }
+    else if (!q.on) { q.on = true; q.a.obj.visible = false; q.z.obj.visible = true; q.z.up = 1; st.setArena(q.turn?.arena || 'doom'); sfx('smash'); st.kick = 2.4; navigator.vibrate?.(60); q.z.cheer(); music('boss'); }
+    if (q.t > 4.2) { this.show = null; $('form').className = ''; this.say(q.turn?.say || 'まもる手を たおして、目をねらえ！'); }
   }
   async finish(r) {
     this.over = true; this.off = 0; this.show = null; $('form').className = ''; music(null); $('warn').className = '';
@@ -469,10 +498,10 @@ export class BattleView {
     if (!this.halted() && this.time > 1.7) { b.tick(dt); if (this.s.fast && !b.result && !b.foes.some((f) => f.wind)) b.tick(dt); }   // はやさ×2。大技の予告中は、よける間がいるので元の速さ
     if (this.sel && b.result) this.unask(); this.aimTick();
     if (this.stop && !b.casting(this.caster)) this.stop();       // 打つ前にたおれた・戦いが終わった
-    this.events(); if (!this.b) return; this.reformTick(dt); this.gateTick(dt);
+    this.events(); if (!this.b) return; this.reformTick(dt); this.peakTick(dt); this.gateTick(dt);
     if (this.later.length) { const now = this.later.filter((q) => q.t <= this.time); if (now.length) { this.later = this.later.filter((q) => q.t > this.time); for (const q of now) q.f(); } }
-    const cy = this.caster !== undefined && b.casting(this.caster) ? this.body(this.caster) : null, up = cy?.mo?.kind === 'waza' && !cy.struck; if (cy?.mo && cy.struck && this.bang) this.bang();
-    if (up) st.fx.charge(cy.name, this.spot(this.caster, 0.55 + cy.body.position.y * cy.size), dt); st.fx.tick(dt); this.zoom += ((up ? 1 : 0) - this.zoom) * Math.min(1, dt * 7);
+    const cy = this.awe ? this.body(this.awe.i) : this.caster !== undefined && b.casting(this.caster) ? this.body(this.caster) : null, up = !this.awe && cy?.mo?.kind === 'waza' && !cy.struck; if (cy?.mo && cy.struck && this.bang) this.bang();
+    if (up) st.fx.charge(cy.name, this.spot(this.caster, 0.55 + cy.body.position.y * cy.size), dt); st.fx.tick(dt); this.zoom += ((this.awe && this.awe.t < 2.4 ? 3.1 : up ? 1 : 0) - this.zoom) * Math.min(1, dt * 7);
     // 輪: 目標の位置へなめらかに寄せ、離すとぴたりと止まる
     const goal = b.rot + this.off;
     if (this.held) this.vis += (goal - this.vis) * Math.min(1, dt * 45);
@@ -499,6 +528,7 @@ export class BattleView {
         const t2 = ang(b.slotOf(i)), dx = Math.cos(t2) * 1.6, dz = lane(Math.sin(t2)), k = D.update(dt, dx, dz - 0.42);
         o.visible = k > 0.02; o.position.set(dx, Math.sin(Math.min(1, k) * Math.PI) * 0.55, dz - 0.5 * (1 - k)); o.scale.setScalar(this.body(i).size * (0.25 + 0.75 * k)); o.rotation.y = Math.PI * k + dx * 0.14;
       }
+      if (this.awe?.i === i) { const t = this.awe.t, k = Math.min(1, t / 0.55) * (1 - Math.max(0, Math.min(1, (t - 2.35) / 0.5))), e = k * k * (3 - 2 * k); o.rotation.y = Math.PI * (1 - e) + x * 0.22 * (1 - e) - 0.42 * e; o.position.y = 0.5 * Math.sin(Math.min(1, Math.max(0, (t - 0.6) / 0.6)) * Math.PI); }
       this.body(i).down = a.down; this.body(i).update(dt);
     });
     st.foes.forEach((y, i) => { const f = b.foes[i]; if (f.away || !y.obj.visible) return; if (y.up < 1 && !this.gates.some((g) => g.i === i)) y.up = Math.min(1, y.up + dt * 2.2); if (f.wind && f.wind.t < BANG && !y.mo && !this.halted()) { this.foeAim(i, b.at(1).i ?? 0); y.waza(BANG - f.wind.t); } if (f.wind && f.wind.t < 1.6 && f.hp > 0) st.fx.charge(f.id, this.fspot(i, 0.5), dt * 0.7, 1.6); if (y.air) this.partTick(f, y, dt); y.update(dt); if (f.wind) y.body.position.x += Math.sin(this.time * 40) * 0.025; y.puff = (y.puff || 0) + ((f.wind?.kind === 'gale' ? 1 - f.wind.spun / f.wind.need * 0.7 : f.stun > 0 && f.f.boss ? -0.7 : 0) - (y.puff || 0)) * Math.min(1, dt * 5); y.obj.scale.setScalar(y.size * (1 - (1 - y.up) ** 3) * (f.hp > 0 || !y.down ? 1 : Math.max(0.001, 1 - (y.gone = this.show?.a === y ? 0 : (y.gone || 0) + dt * 1.3)))); });
@@ -507,13 +537,13 @@ export class BattleView {
     const wn = $('warn'); if (w) { { const c = `on k-${w.kind}`; if (wn.className !== c) wn.className = c; } const n = `${wind.name}の${BIGS[w.kind].name}`; if (wn.dataset.n !== n) { wn.dataset.n = n; wn.children[0].textContent = n; } wn.children[1].textContent = w.kind === 'fog' ? `輪をまわして、はらえ！ あと${3 - w.spun}回` : w.kind === 'order' ? `輪を ${w.need > 0 ? '右' : '左'}へ、あと${Math.max(0, Math.abs(w.need) - w.spun * Math.sign(w.need))}つ まわせ！` : w.kind === 'doom' ? `わざで、鐘を止めろ！ あと${Math.max(0, w.need - w.spun)}回` : w.kind === 'gale' ? `${BIGS.gale.hint}（あと${Math.max(0, w.need - w.spun)}）` : w.kind === 'charge' ? `${BIGS.charge.hint}（あと${Math.max(0, w.need - w.spun)}）` : w.kind === 'twin' ? (w.left ? BIGS.twin.hint : 'もう1回！ たて役を回せ！') : w.kind === 'lock' && w.slot !== undefined ? '印の場所から、にげろ！' : BIGS[w.kind].hint; wn.children[2].firstChild.style.width = w.t / w.max * 100 + '%'; } else wn.className = '';
     const od = $('order'), oc = w?.kind === 'order' ? (w.need > 0 ? 'r' : 'l') : ''; if (od.dataset.w !== oc) { od.dataset.w = oc; od.setAttribute('class', oc); }
     const pt = $('point'); pt.hidden = w?.slot === undefined; if (w?.slot !== undefined) { const t = ang(w.slot); pt.style.transform = `translate(${this.cx + Math.cos(t) * this.R}px,${this.cy + Math.sin(t) * this.R}px)`; }
-    [...$('fronts').children].forEach((d, k) => { const a = b.at(k); cls(d, 'none', !!a.empty); if (a.empty) return; const q = this.sel?.info(a).name || ''; if (d.children[2].textContent !== q) d.children[2].textContent = q; if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.u.name; d.children[3].replaceChildren('Lv', el('b', '', String(lvOf(this.s, a.id)))); cls(d.children[0], 'long', a.u.name.length > 7); d.lastChild.innerHTML = rankSvg(a.u.rank); d.style.setProperty('--key', KEYS[a.id].color); } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
+    [...$('fronts').children].forEach((d, k) => { const a = b.at(k); cls(d, 'none', !!a.empty); if (a.empty) return; const q = this.sel?.info(a).name || ''; if (d.children[2].textContent !== q) d.children[2].textContent = q; if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.peak > 0 ? a.u.name.split('・')[0] : a.u.name; cls(d, 'peak', a.peak > 0); d.children[3].replaceChildren('Lv', el('b', '', String(lvOf(this.s, a.id)))); cls(d.children[0], 'long', a.u.name.length > 7); d.lastChild.innerHTML = rankSvg(a.u.rank); d.style.setProperty('--key', KEYS[a.id].color); } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
     const r = this.hud.getBoundingClientRect(), v = new THREE.Vector3();
     [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0; if (d.hidden) return; v.copy(this.fspot(i, 1.16)).project(st.cam); if (!f.f.boss && !f.f.lord) d.style.transform = `translate(${Math.min(r.width - 8 - (d.halfW ||= d.offsetWidth / 2), Math.max(8 + d.halfW, (v.x + 1) / 2 * r.width))}px,${Math.max(122, (1 - v.y) / 2 * r.height)}px) translate(-50%,-100%)`; d.children[1].firstChild.style[f.f.boss || f.f.lord ? 'height' : 'width'] = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
     
     $('bWaza').classList.toggle('glow', b.allies.some((a) => b.can(a.i))); $('bSeal').classList.toggle('glow', b.allies.some((a) => b.sealed(a.i)));
     st.kick = Math.max(0, st.kick - dt * 3); const k = st.kick * 0.09;
     const up2 = b.foes[0].parts ? 1 : 0, fov = up2 ? 48 : 36; if (st.cam.fov !== fov) { st.cam.fov = fov; st.cam.updateProjectionMatrix(); }   // ヌシは大きいので、下から見上げる
-    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, (up2 ? 3.2 : 3.9) - 0.35 * this.zoom + (Math.random() - 0.5) * k, 9.6 - 0.9 * this.zoom); if (cy) this.zx = cy.obj.position.x; st.cam.lookAt((this.zx || 0) * 0.18 * this.zoom, up2 ? (st.cam.aspect > 0.9 ? 2.15 : 2.6) : 1.13, 0);
+    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, (up2 ? 3.2 : 3.9) - 0.35 * this.zoom + (Math.random() - 0.5) * k, 9.6 - 0.9 * this.zoom); if (cy) this.zx = cy.obj.position.x; st.cam.userData.h = r.height * (devicePixelRatio || 1); st.cam.lookAt((this.zx || 0) * 0.3 * Math.min(3, this.zoom) * (this.awe ? 1 : 0.6), up2 ? (st.cam.aspect > 0.9 ? 2.15 : 2.6) : 1.13, 0);
   }
 }

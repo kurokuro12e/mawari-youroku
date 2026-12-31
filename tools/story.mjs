@@ -52,6 +52,6 @@ if (part === 'roof') {
 }
 if (part === 'end') {
   await begin(p, 'chochiko', null); await at('r7', 34, 0, 9); await G(() => game.openTower()); await G(() => game.climb({ ...game.tower.at(4, 0, 6), rot: Math.PI })); await idle(700); await G(() => { const q = game.story.current(game.s); game.go(q.x, q.z + 3, Math.PI); }); await idle(500); ok(await until(chosen), 'ワスレとの対面'); await btn('行く！').click(); await until(() => game.mode === 'battle' && !!game.view.b); await idle(1500); await shot('last-fight'); await fightWin(); await past(); ok(await until(ended), '終章の幕'); await idle(1500); await shot('last-end'); await p.locator('#chapend').click(); await until(walking);
-  ok(await G(() => game.story.cleared(game.s) && game.story.chapter(game.s) === 7), '物語をおえた'); await G(() => game.go(0.6, 9.6, Math.PI)); await idle(900); await shot('after'); await G(() => game.go(1.8, 8.6, Math.PI)); await idle(400); await p.locator('#act').click(); ok(await until(chosen), 'おえたあとも、ライバルと戦える');
+  ok(await G(() => game.story.cleared(game.s) && game.story.chapter(game.s) === 8), '物語をおえた'); await G(() => game.go(0.6, 9.6, Math.PI)); await idle(900); await shot('after'); await G(() => game.go(1.8, 8.6, Math.PI)); await idle(400); await p.locator('#act').click(); ok(await until(chosen), 'おえたあとも、ライバルと戦える');
 }
 ok(!errs.length, 'エラーなし ' + errs.slice(0, 3).join(' / ')); await br.close(); server.httpServer.close(); process.exit();
