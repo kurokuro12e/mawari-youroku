@@ -3,6 +3,7 @@ import { Ruins } from './ruinview.js';
 import { openingHtml } from './opening.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { toonLights, toonMaterial, outlineUniforms, heroCut } from './toon.js';
 import { dressCharacter } from './chara.js';
 import { World, heightAt, areaName, wet, inTown } from './world.js';
@@ -89,7 +90,7 @@ addEventListener('resize', resize);
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ui.toast('画面の表示が止まりました。ページを読み込み直してください', true); });
 
 // ---- 読み込み。1つ失敗しても遊べるようにし、そのことは画面に出す
-const loader = new GLTFLoader(), failed = [];
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), failed = [];
 // 1ファイル版（tools/single.mjs）では、モデルがページの中に圧縮して入っている
 const unpack = async (e, keep) => { const b = Uint8Array.from(atob(e.textContent.trim()), (c) => c.charCodeAt(0)); if (!keep) e.remove(); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
 let done = 0;
