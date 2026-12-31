@@ -69,7 +69,7 @@ const paint = {
 Object.assign(paint, {
   sky(b, r) {
     b.sky(['#2a78d0', '#8ccaf2', '#fff0b8']); b.glow(0, 3.6, 7, '#fff4b0ee');
-    for (const [x, y, k] of [[-3.4, 4.3, 1.5], [3.9, 4.6, 1.6], [-8.6, 4.0, 1.8], [9, 4.1, 1.7], [0.6, 5.3, 1.1]]) b.cloud(x, y, k, '#fff3b8', '#ffb83a', r);
+    for (const [x, y, k] of [[-3.4, 3.35, 1.5], [3.9, 4.6, 1.6], [-8.6, 4.0, 1.8], [9, 4.1, 1.7], [0.6, 5.3, 1.1]]) b.cloud(x, y, k, '#fff3b8', '#ffb83a', r);
     for (const [y, k, a, c] of [[2.6, 2.0, '#ffe58a', '#f0a02a'], [1.7, 2.5, '#fff6d0', '#ffc95a']]) for (let x = -12.5; x < 13; x += k * 1.25) b.cloud(x + r() * 0.8, y, k, a, c, r);
   },
   sun(b, r) {
@@ -93,9 +93,23 @@ Object.assign(paint, {
     for (const x of [-6, 0, 6, 12, -12]) { const k = g.createLinearGradient(b.X(x - 0.6), 0, b.X(x + 0.6), 0); k.addColorStop(0, '#7a70a6'); k.addColorStop(0.35, '#d6cff0'); k.addColorStop(1, '#6a6096'); g.fillStyle = k; g.fillRect(b.X(x - 0.55), 0, 1.1 * PX, 9e3); g.fillStyle = '#f2b638'; g.fillRect(b.X(x - 0.62), b.Y(4.95), 1.24 * PX, 0.16 * PX); g.fillStyle = '#35a29a'; g.fillRect(b.X(x - 0.62), b.Y(1.7), 1.24 * PX, 0.2 * PX); }
     for (const x of [-6, 0, 6]) b.glow(x, 3.6, 1.9, '#ffc85a88');
   },
+  // ワスレの空。日がかくれ、金の光がふってくる
+  omen(b, r, g) {
+    b.sky(['#1a1030', '#3a2352', '#8a4a5e']); b.glow(0, 3.35, 5.4, '#ffca6acc');
+    g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 15; i++) { const a = -2.0 + i * 0.285 + r() * 0.1, w = 0.035 + r() * 0.05, L = 12; g.fillStyle = `rgba(255,196,96,${0.05 + r() * 0.10})`; g.beginPath(); g.moveTo(b.X(0), b.Y(3.35)); g.lineTo(b.X(Math.sin(a - w) * L), b.Y(3.35 - Math.cos(a - w) * L)); g.lineTo(b.X(Math.sin(a + w) * L), b.Y(3.35 - Math.cos(a + w) * L)); g.fill(); } g.restore();
+    b.disc(0, 3.35, 1.5, '#fff0b8'); b.disc(0, 3.35, 1.38, '#140a1e');
+    for (const [y, k, a, c] of [[1.35, 1.5, '#4a3560', '#241638'], [0.9, 1.9, '#6a4668', '#38223f']]) for (let x = -12.5; x < 13; x += k * 1.2) b.cloud(x + r() * 0.8, y, k, a, c, r);
+  },
+  // 開眼。空が血の色にそまり、黒い日がひらく
+  doom(b, r, g) {
+    b.sky(['#12020a', '#5a0a1a', '#c42a2a']); b.glow(0, 3.35, 6.4, '#ff3a2acc');
+    g.strokeStyle = '#1a0208'; for (let i = 0; i < 16; i++) { let a = i / 16 * 6.283 + r() * 0.2, x = Math.cos(a) * 1.6, y = 3.35 + Math.sin(a) * 1.6; for (let k = 0; k < 7; k++) { g.lineWidth = (7 - k) * 2.2; g.beginPath(); g.moveTo(b.X(x), b.Y(y)); a += (r() - 0.5) * 0.9; x += Math.cos(a) * 0.95; y += Math.sin(a) * 0.95; g.lineTo(b.X(x), b.Y(y)); g.stroke(); } }
+    b.disc(0, 3.35, 1.62, '#ffd2a0'); b.disc(0, 3.35, 1.5, '#0c0206');
+    for (const [y, k, a, c] of [[1.3, 1.5, '#5a1020', '#2a0410'], [0.85, 1.9, '#7a1826', '#3a0814']]) for (let x = -12.5; x < 13; x += k * 1.2) b.cloud(x + r() * 0.8, y, k, a, c, r);
+  },
   roof(b, r) {
     b.sky(['#2c3a86', '#6a7cc8', '#cfd8f6']); b.glow(0, 3.6, 7, '#eaf2ffcc');
-    for (const [x, y, k] of [[-4.6, 4.7, 1.5], [5, 5.0, 1.6], [-9.4, 4.2, 1.7], [9.8, 4.3, 1.6]]) b.cloud(x, y, k, '#aab4e4', '#6c78b8', r);
+    for (const [x, y, k] of [[-4.6, 4.7, 1.5], [5, 5.0, 1.6], [-9.4, 4.2, 1.7], [9.8, 3.35, 1.6]]) b.cloud(x, y, k, '#aab4e4', '#6c78b8', r);
     for (const [y, k, a, c] of [[2.7, 1.9, '#c4cef2', '#8c98d2'], [1.8, 2.4, '#e6ecff', '#aab6e4']]) for (let x = -12.5; x < 13; x += k * 1.2) b.cloud(x + r() * 0.8, y, k, a, c, r);
   },
 });
@@ -110,7 +124,7 @@ function near(geo, name) {
 }
 // 地面。base=地の色 spots=まだら ring=味方の輪の色
 const GROUND = {
-  tower: { base: '#a79dc8', spots: ['#9c92be', '#b2a8d2', '#aaa0cc'], ring: '#f2c85a', rim: '#6a5f96' }, roof: { base: '#8f9ad0', spots: ['#8691c8', '#9aa5da', '#8f9ad0'], ring: '#ffd45a', rim: '#4f5a9a' },
+  tower: { base: '#a79dc8', spots: ['#9c92be', '#b2a8d2', '#aaa0cc'], ring: '#f2c85a', rim: '#6a5f96' }, roof: { base: '#8f9ad0', spots: ['#8691c8', '#9aa5da', '#8f9ad0'], ring: '#ffd45a', rim: '#4f5a9a' }, omen: { base: '#6a5a8a', spots: ['#5e4f7e', '#766696', '#6a5a8a'], ring: '#ffd45a', rim: '#3a2a55' }, doom: { base: '#7a3a4a', spots: ['#6a3040', '#8a4454', '#7a3a4a'], ring: '#ff5a4a', rim: '#2a0812' },
   field: { base: '#78d457', spots: ['#6cc94e', '#8ae062', '#9be86c'], ring: '#e2c58c', rim: '#c9a566' }, wood: { base: '#4fa04f', spots: ['#458f49', '#5cb058', '#6cb85c'], ring: '#a88a5c', rim: '#7f6640' },
   shore: { base: '#f4dfa4', spots: ['#ecd292', '#fae9ba', '#f0d89a'], ring: '#d8b070', rim: '#b98f52' }, hill: { base: '#b8c458', spots: ['#a8b44c', '#c8d068', '#d4cc70'], ring: '#d8a878', rim: '#b07f54' }, storm: { base: '#5b7f86', spots: ['#51737c', '#688d92', '#74989a'], ring: '#b8b4cc', rim: '#7f7c9c' },
   sky: { base: '#8ed45c', spots: ['#80c850', '#a0e06c', '#aee67a'], ring: '#ffd45a', rim: '#a87a1e' }, sun: { base: '#b8b04a', spots: ['#a8a040', '#c8c05a', '#d0a848'], ring: '#ff9a3a', rim: '#9a3a1a' }, gear: { base: '#5a5a48', spots: ['#4e4e40', '#666650', '#565048'], ring: '#ff4a4a', rim: '#5a1020' },
@@ -127,13 +141,14 @@ function ground(theme) {
 const flat = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 const PROPS = {
   tower: { tw_pillar: [[-4.6, -5.4, 1.15], [4.6, -5.4, 1.15]], tw_lamp: [[-3.4, -4.4, 0.95], [3.4, -4.4, 0.95]], tw_arch: [[0, -11.5, 1.05]], tw_stair: [[0, -11.6, 1.05]] },
-  field: { windmill: [[-5.6, -12.4, 0.62]], sails: [], fence: [[4.4, -8.4, 1.1], [7.1, -8.6, 1.1]], tree: [[6.6, -10.4, 1.15], [-7.8, -8.4, 1.2]], flower_r: [[-4.3, -2.6, 1.5], [4.2, -3.4, 1.5], [-3.4, -5.4, 1.3]], flower_w: [[3.7, -1.4, 1.5], [-4.8, -4.2, 1.4], [2.7, -6.2, 1.3]], grass: [[-3.5, -0.4, 1.5], [3.6, 0.4, 1.5], [-2.2, -6.6, 1.4], [5, -5.6, 1.6]] },
+  field: { windmill: [[-5.6, -12.4, 0.62]], sails: [], fence: [[4.4, -8.4, 1.1], [7.1, -8.6, 1.1]], tree: [[6.6, -10.4, 1.15], [-7.8, -8.4, 1.2]], flower_r: [[-3.35, -2.6, 1.5], [4.2, -3.4, 1.5], [-3.4, -5.4, 1.3]], flower_w: [[3.7, -1.4, 1.5], [-4.8, -4.2, 1.4], [2.7, -6.2, 1.3]], grass: [[-3.5, -0.4, 1.5], [3.6, 0.4, 1.5], [-2.2, -6.6, 1.4], [5, -5.6, 1.6]] },
   wood: { tree2: [[-5.6, -7.2, 1.7], [5.9, -7.6, 1.75], [-7.6, -11, 1.7], [8, -11, 1.6]], rock: [[4.4, -2.6, 1]], grass: [[-3.6, -1, 1.6], [3.5, 0.2, 1.6], [-4.6, -3.2, 1.7], [2.6, -6.4, 1.5]] },
-  shore: { rock: [[-4.4, -3.4, 1.2], [4.7, -4.6, 1.5], [6.4, -7.8, 1.9]], boulder: [[-6.4, -8.6, 0.72]], barrel: [[4.3, -1.6, 0.9]], lighthouse: [[5.6, -13.6, 0.42]], grass: [[-3.8, -0.6, 1.5], [-4.9, -2.2, 1.4]] },
-  hill: { boulder: [[-5.4, -7.6, 1.05], [5.8, -8.8, 1.2], [8.6, -11, 1.4]], rock: [[-4.3, -2.7, 1.2], [4.5, -3.8, 1.1], [3.2, -7.8, 0.9]], grass: [[-3.6, -0.5, 1.6], [3.7, 0.2, 1.5], [-2.6, -6.8, 1.6], [5, -5.6, 1.5]], flower_w: [[-4.6, -4.8, 1.4], [3.8, -1.6, 1.4]] },
+  shore: { rock: [[-4.4, -3.4, 1.2], [4.7, -4.6, 1.5], [6.4, -7.8, 1.9]], boulder: [[-6.4, -8.6, 0.72]], barrel: [[3.35, -1.6, 0.9]], lighthouse: [[5.6, -13.6, 0.42]], grass: [[-3.8, -0.6, 1.5], [-4.9, -2.2, 1.4]] },
+  hill: { boulder: [[-5.4, -7.6, 1.05], [5.8, -8.8, 1.2], [8.6, -11, 1.4]], rock: [[-3.35, -2.7, 1.2], [4.5, -3.8, 1.1], [3.2, -7.8, 0.9]], grass: [[-3.6, -0.5, 1.6], [3.7, 0.2, 1.5], [-2.6, -6.8, 1.6], [5, -5.6, 1.5]], flower_w: [[-4.6, -4.8, 1.4], [3.8, -1.6, 1.4]] },
   storm: { boulder: [[-6, -8.4, 1.0], [6.2, -8.8, 1.1]], lantern: [[-3.9, -4.4, 1.15], [3.9, -4.4, 1.15], [-4.9, -0.8, 1.15], [4.9, -0.8, 1.15]], rock: [[-5.2, -5.6, 1.1], [5.4, -5.8, 1.2]], tower: [[0, -14.2, 0.62]] },
 };
-export const LIGHT = { tower: [0xfff0d8, 2.0, 0xd8d0f8, 1.7], roof: [0xf4f6ff, 2.15, 0xd4dcff, 1.75], field: [0xfff3dc, 2.1, 0xdfe6ff, 1.75], wood: [0xf4ffd0, 1.95, 0xd0f0dc, 1.65], shore: [0xfffbe8, 2.2, 0xdff0ff, 1.8], hill: [0xffe0b0, 2.2, 0xf0dcf0, 1.65], storm: [0xe4e6ff, 1.95, 0xc4c8f4, 1.6], sky: [0xfff2c8, 2.2, 0xe6e8ff, 1.75], sun: [0xffd8a0, 2.25, 0xffd8c8, 1.6], gear: [0xffc8c0, 1.9, 0xb898c0, 1.35] };
+export const LIGHT = { tower: [0xfff0d8, 2.0, 0xd8d0f8, 1.7], roof: [0xf4f6ff, 2.15, 0xd4dcff, 1.75], omen: [0xffdca0, 1.95, 0xb8a4e0, 1.35], doom: [0xffb0a0, 1.9, 0xb87898, 1.25], field: [0xfff3dc, 2.1, 0xdfe6ff, 1.75], wood: [0xf4ffd0, 1.95, 0xd0f0dc, 1.65], shore: [0xfffbe8, 2.2, 0xdff0ff, 1.8], hill: [0xffe0b0, 2.2, 0xf0dcf0, 1.65], storm: [0xe4e6ff, 1.95, 0xc4c8f4, 1.6], sky: [0xfff2c8, 2.2, 0xe6e8ff, 1.75], sun: [0xffd8a0, 2.25, 0xffd8c8, 1.6], gear: [0xffc8c0, 1.9, 0xb898c0, 1.35] };
+export const HIGH = ['roof', 'omen', 'doom'];                          // 塔のてっぺんの空
 export class Arena {
   constructor(theme, parts, wmat) {
     this.theme = theme; this.obj = new THREE.Group(); this.own = [];
@@ -142,9 +157,9 @@ export class Arena {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, 26).rotateX(-Math.PI / 2), toonMaterial({ map: flat(ground(theme)) })); floor.position.z = BACK + 13; floor.receiveShadow = true; this.obj.add(floor); this.own.push(back, floor);
     const ruin = RUINS.find((r) => r.part === theme);
     if (theme === 'tower' && parts.glow_flame) for (const [x, z, k] of PROPS.tower.tw_lamp) { const m = new THREE.Mesh(parts.glow_flame, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); m.position.set(x, 0, z); m.scale.setScalar(k); this.obj.add(m); }
-    if (theme === 'roof' && parts.tw_roof) {                       // 頂上は、歩いている時と同じ模型。手前の胸壁は けずる
+    if (HIGH.includes(theme) && parts.tw_roof) {                       // 頂上は、歩いている時と同じ模型。手前の胸壁は けずる
       floor.visible = false; for (const [n, basic] of [['tw_roof', 0], ['glow_roof', 1]]) { const q = near(parts[n], n), m = new THREE.Mesh(q, basic ? new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }) : wmat), a = q.attributes.color; m.position.z = 1.6; m.scale.setScalar(0.88); if (!basic) { m.receiveShadow = m.castShadow = true; addOutline(m, 1.8, (i) => a.getW(i)); } this.obj.add(m); }
-      for (const [r0, r1, c, y] of [[1.52, 1.98, GROUND.roof.rim, 0.03], [1.6, 1.9, GROUND.roof.ring, 0.035]]) { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c })); m.position.set(0, y, 2.75); this.obj.add(m); }
+      for (const [r0, r1, c, y] of [[1.52, 1.98, GROUND[theme].rim, 0.03], [1.6, 1.9, GROUND[theme].ring, 0.035]]) { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c })); m.position.set(0, y, 2.75); this.obj.add(m); }
     }
     if (ruin) {
       floor.position.y = -STEP; back.position.y -= STEP; const g = parts['ruin_' + theme], w = parts['glow_' + theme];

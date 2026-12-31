@@ -41,6 +41,7 @@ export const ATTACK = {
   itoguri: hit({ rx: -0.42, y: 0.05, aR: 0.7, aL: 0.6 }, { go: 0.30, rx: 0.2, s: -0.08, aR: -0.7, aL: -0.8 }),       // 前あしで突く
   hizuchi: hit({ tw: -0.7, aR: -0.6 }, { go: 0.32, tw: 0.9, aR: 1.6, rx: 0.15 }),                                 // 鉄のこぶし
   quadra: hit({ tw: -0.8, aR: -0.7, oR: 0.6 }, { go: 0.40, tw: 0.9, aR: 1.3, be: 0.2 }),                          // ひと太刀
+  wasure2: hit({ y: 0.16, aR: -0.9, aL: -0.9, be: -0.25 }, { go: 0.42, y: 0.02, aR: 1.3, aL: 1.3, be: 0.45 }), wasurete: hit({ y: -0.10, be: -0.35 }, { go: 0.5, y: 0.06, be: 0.7 }),
   wasure: hit({ y: 0.10, aR: -0.6, aL: -0.6, be: -0.2 }, { go: 0.30, y: 0.04, aR: 1.1, aL: 1.1, be: 0.35 }),       // 長いそでで つつみこむ
   kazenushi: hit({ tw: -0.5, oR: 0.6, s: 0.05 }, { go: 0.24, tw: 0.6, aR: 1.0, aL: 0.7, be: 0.3 }),
 };
@@ -81,6 +82,7 @@ export const WAZA = {
   itoguri: [k(0.28, { ry: -0.45, rx: -0.25, y: 0.05 }), k(0.55, { ry: 0.45, rx: -0.40, y: 0.10 }), k(BANG, { ry: 0, rx: -0.55, y: 0.28, s: 0.08, aR: 0.9, aL: 0.8 }), k(1.05, { rx: 0.15, s: -0.12 }), k(1.5, {})],
   hizuchi: [k(0.2, { aR: 1.2, aL: -0.6, tw: 0.4 }), k(0.36, { aR: -0.6, aL: 1.2, tw: -0.4 }), k(0.56, { y: 0.5, oR: 1.0, oL: 1.0, s: 0.08 }), k(BANG, { y: 0, s: -0.18, aR: 1.0, aL: 1.0 }), k(1.1, { s: 0.04, oR: 0.7, oL: 0.7 }), k(1.5, {})],
   quadra: [k(0.22, { go: -0.08, tw: -0.9, aR: -0.7, s: -0.06 }), k(0.42, { go: 0.55, tw: 1.0, aR: 1.2 }), k(0.58, { go: 0.66, tw: -0.9, aR: 0.4, oR: 0.8 }), k(0.68, { go: 0.70, y: 0.5, ry: P, tw: -0.8, aR: 1.7 }), k(BANG, { go: 0.76, y: 0, ry: T, tw: 0.9, aR: 1.0, be: 0.4 }), k(1.1, { go: 0.72, tw: 0.9, aR: 0.9, be: 0.25 }), k(1.65, { ry: T })],
+  wasure2: [k(0.28, { y: 0.30, aR: -1.0, aL: -1.0, be: -0.35 }), k(0.58, { y: 0.55, s: 0.14, aR: -1.3, aL: -1.3, be: -0.4 }), k(BANG, { y: 0.02, go: 0.42, aR: 1.4, aL: 1.4, be: 0.55, s: -0.08 }), k(1.15, { go: 0.24, y: 0.08, aR: 0.6, aL: 0.6, be: 0.25 }), k(1.7, {})],
   wasure: [k(0.28, { y: 0.22, aR: -0.8, aL: -0.8, be: -0.3 }), k(0.58, { y: 0.42, s: 0.10, aR: -1.0, aL: -1.0, be: -0.35 }), k(BANG, { y: 0.05, go: 0.34, aR: 1.2, aL: 1.2, be: 0.5, s: -0.08 }), k(1.15, { go: 0.2, y: 0.08, aR: 0.5, aL: 0.5, be: 0.2 }), k(1.7, {})],
   kazenushi: [k(0.25, { s: 0.10, oR: 0.7, oL: 0.7, be: -0.25 }), k(0.55, { y: 0.55, oR: 1.0, oL: 1.0, be: -0.35 }), k(BANG, { y: 0, go: 0.35, aR: 1.2, aL: 1.2, be: 0.5, s: -0.14 }), k(1.1, { go: 0.25, be: 0.3, aR: 0.6, aL: 0.6 }), k(1.6, {})],
 };
@@ -89,7 +91,7 @@ export const FX = {
   chochiko: ['flame', 0xffa22e, 0xff5a1e], haniusa: ['rock', 0xc98a4a, 0xffd27a], kasakura: ['drop', 0x5ac8ff, 0xe6fbff], kazekomori: ['wind', 0xb9a0ff, 0xffffff], denchi: ['bolt', 0xffe23a, 0x7ab8ff], karebaku: ['steam', 0xffc46a, 0xffffff], kakiguma: ['snow', 0x9fe4ff, 0xffffff],
   dongurin: ['leaf', 0x6cc84a, 0xf0a030], kozenigani: ['coin', 0xffcf3a, 0xfff3b0], kagitcho: ['star', 0xffd23a, 0x7fe05a], gouga: ['rock', 0xa8896a, 0xffe0b0], suiryu: ['drop', 0x35c8d8, 0xdffcff], rengesou: ['petal', 0xff86b8, 0xfff0f6], tenshou: ['flame', 0xffc62e, 0xff6a1e],
   shamo: ['flame', 0xff5a22, 0xffc03a], sagi: ['drop', 0x3aa6ff, 0xd8f2ff], raizuku: ['bolt', 0xffd42e, 0xb89aff], fubuki: ['snow', 0xbfe6ff, 0xffffff], yata: ['feather', 0x7a56d8, 0xffc94a], houou: ['feather', 0xff7a2a, 0xffe05a], hizan: ['feather', 0x9fb8e8, 0xffffff], koga: ['spark', 0xb8d0ff, 0xff5a3a],
-  itoguri: ['star', 0xc08aff, 0xffffff], hizuchi: ['spark', 0xff8a2a, 0xffe27a], quadra: ['petal', 0xd8142e, 0x3a62e8], wasure: ['star', 0x6a4cc8, 0x7ee6ff], kazenushi: ['wind', 0xa8d8f0, 0xffffff],
+  itoguri: ['star', 0xc08aff, 0xffffff], hizuchi: ['spark', 0xff8a2a, 0xffe27a], quadra: ['petal', 0xd8142e, 0x3a62e8], wasure: ['star', 0xd8a83a, 0x8a1c3a], wasure2: ['star', 0xff2a3a, 0x2a0410], wasurete: ['star', 0xff3a4a, 0xe8dcff], kazenushi: ['wind', 0xa8d8f0, 0xffffff],
 };
 const SLASH = new Set(['hizan', 'koga', 'quadra', 'fubuki', 'tenshou', 'kazekomori']); export const slashes = (id) => SLASH.has(id);
 // その姿の動き。姿ごとのものがなければ、前の姿のものを使う

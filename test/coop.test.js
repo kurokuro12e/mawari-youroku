@@ -33,3 +33,13 @@ test('ふたり: 自動対戦。力を合わせて勝てて、どちらにも �
 });
 test('ふたり: てつだいの勝ちでは、経験は入るが、仲間にはならず 本気のしるしも付かない', () => { const s = team(), b = new Battle({ allies: R.battleParty(s), foes: ['gouga'], grade: 'honki' }); b.won(); s.party.met.gouga = 99; const r = R.finishBattle(s, { result: 'win', allies: b.allies, foes: ['gouga'], token: b.token, grade: 'honki', help: true }, () => 0); assert.ok(r.exp > 0 && !r.friend && !('gouga' in s.party.hp) && !s.honki); });
 test('ふたり: 妖は近い方のスマホが動かし、時刻と橋は部屋の主に合わせる', () => { const q = pair(), f = q.a.api.foes.list[i0], me = { x: f.p.x + 2, z: f.p.z, r: 0, a: 0, m: 0 }; q.b.tick(0.3, { x: f.p.x + 9, z: f.p.z, r: 0, a: 1, m: 0 }); q.run(); assert.ok(q.a.mine(f, me)); q.a.tick(0.3, me); q.run(); assert.ok(!q.b.mine(q.b.api.foes.list[i0], { x: f.p.x + 9, z: f.p.z })); assert.ok(q.b.api.foes.list[i0].net); assert.equal(q.b.clk, 50); assert.equal(q.b.armv, 1); });
+
+test('ふたり: あとから来る仲間と、つぎの姿も、番号と体力がそろう', () => {
+  for (const id of ['tenshou', 'wasure']) {
+    const mk = () => new Battle({ allies: R.battleParty(team(30)), foes: [id], lv: null }), A = mk(), B = mk(), snap = check({ k: 's', id: 'a', ...A.share('B') }); assert.ok(snap?.w, '姿の合図もとどく'); B.adopt(snap, 'A');
+    const both = (f) => { f(A); B.hear(A.mine, false); A.hear(B.mine, false); }, calm = (b) => { for (const a of b.allies) { a.act = 1e9; a.hp = a.max; } for (const f of b.foes) { f.act = f.big = 1e9; f.stun = 0; } }, go = () => { for (let i = 0; i < 160; i++) for (const b of [A, B]) { calm(b); b.tick(0.05); } }, same = (m) => { assert.deepEqual(A.foes.map((f) => [f.hp, !!f.away]), B.foes.map((f) => [f.hp, !!f.away]), m); };
+    assert.ok(check({ k: 'd', id: 'a', d: A.mine, u: [], b: false }), '数が多くても、とどく'); both((b) => b.hit(b.foes[0], b.foes[0].max * 0.6, b.allies[0], true)); go(); same('よびだし'); assert.equal(A.kin(A.foes[0]).length, 2);
+    both((b) => { for (const q of b.kin(b.foes[0])) b.hit(q, 1e6, b.allies[0], true); }); same('たおす'); assert.equal(B.kin(B.foes[0]).length, 0); both((b) => b.hit(b.foes[0], 1e7, b.allies[0], true));
+    if (id === 'tenshou') assert.ok(A.result === 'win' && B.result === 'win'); else { go(); assert.ok(!A.result && !B.result && A.foe && B.foe); same('第2形態'); A.part(); assert.ok(A.foes.every((f) => f.hp <= f.max)); }
+  }
+});

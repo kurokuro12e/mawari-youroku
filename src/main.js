@@ -14,7 +14,7 @@ import { Pick, Show } from './pick.js';
 import { plate } from './team.js';
 import { Battle } from './battle.js';
 import { Stage, BattleView } from './battleview.js';
-import { wildLv, FOES, UNITS, ITEMS, KEYS, STARTERS, SPAWNS, LEGENDS, legendOf } from './data.js';
+import { kinOf, wildLv, FOES, UNITS, ITEMS, KEYS, STARTERS, SPAWNS, LEGENDS, legendOf } from './data.js';
 import { keySvg } from './keys.js';
 import * as R from './rules.js';
 import * as St from './story.js';
@@ -385,10 +385,10 @@ async function fight(f, first, wild = false, help = null) {                    /
   if (f.d.keeper && !help) { await ui.say('塔の番人', 'カギッ、カギッ！ ここは、とおさん。上へ行きたくば、力をしめせ！'); ui.talkEnd(); save(true); }
   if (grade === 'honki' && !help) await ui.say(boss ? NUSHI.name : UNITS[leg].name, HONKI_SAY[f.d.kind]); ui.talkEnd();
   if (boss || leg) { (s.fought ??= {})[f.d.kind] = true; save(true); }
-  $('fade').className = 'on quick'; await wait(260); await call([...teamKeys(s), ...f.d.foes.map((k) => modelKey(k))]); if (f.d.lord) await world.ruins.need(f.d, 1);
+  $('fade').className = 'on quick'; await wait(260); await call([...teamKeys(s), ...f.d.foes.flatMap((k) => [k, ...kinOf(k)]).map((k) => modelKey(k))]); if (f.d.lord) await world.ruins.need(f.d, 1);
   const now = help && await coop?.ask(help);
   if (help && !now) { tidy(); now === null && ui.toast('戦いは、もう おわっていた'); $('fade').className = 'quick'; $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
-  const lv = help ? help.lv : wildLv(f.d), song = help?.song || songOf(f), theme = help?.theme || f.theme || (W.onTower(hero.p.x) ? (boss ? 'roof' : 'tower') : f.d.lord ? ruinOf(f.d.kind).part : themeOf(areaName(hero.p.x, hero.p.z), boss)); music(song);
+  const lv = help ? help.lv : wildLv(f.d), song = help?.song || songOf(f), theme = help?.theme || f.theme || (f.d.foes[0] === 'wasure' && 'omen') || (W.onTower(hero.p.x) ? (boss ? 'roof' : 'tower') : f.d.lord ? ruinOf(f.d.kind).part : themeOf(areaName(hero.p.x, hero.p.z), boss)); music(song);
   const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, lv, first, grade, team: help ? help.team : R.teamLv(s) }), fresh = !s.wins;
   if (help) { if (coop) { coop.began(b, help); b.adopt(now, coop.name); } } else coop?.began(b, { i: foes.list.indexOf(f), x: hero.p.x, z: hero.p.z, kind: f.d.kind, foes: f.d.foes, lv, grade, team: R.teamLv(s), theme, song });
   mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1), theme, waza: (a) => coop?.waza(a), mates: () => coop?.units || [] }); $('fade').className = 'quick';

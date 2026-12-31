@@ -179,9 +179,9 @@ export const FOES = {
   itoguri: { name: '糸繰', rank: 'A', guard: true, lv: 21, hp: 3400, atk: 51, def: 12, spd: 0.95, exp: 130, gold: 180, drop: ['kizu', 1], big: ['fog', 'lock', 'fog'], curse: 0.2 },
   hizuchi: { name: '火槌', rank: 'A', guard: true, lv: 21, hp: 3900, atk: 57, def: 14, spd: 0.7, exp: 130, gold: 180, drop: ['kizu', 1], big: ['slam', 'fog', 'slam'], curse: 0 },
   // 遺跡で戦う大将。lv は、いどむ目安のレベル
-  tenshou: { name: 'ゴクウテンセイ', rank: 'SS', guard: true, lord: true, lv: 15, hp: 2900, atk: 40, def: 8, spd: 1.1, exp: 160, gold: 200, drop: ['kizu', 1], big: ['slam', 'lock', 'slam', 'fog', 'lock'], curse: 0.05 },
-  houou: { name: 'カグラホウオウ', rank: 'SS', guard: true, lord: true, lv: 20, hp: 4200, atk: 54, def: 11, spd: 1, exp: 240, gold: 300, drop: ['kizu', 1], big: ['fog', 'slam', 'lock', 'fog', 'slam'], curse: 0.12 },
-  quadra: { name: '暴走クアドラ', rank: 'SS', guard: true, lord: true, rage: true, lv: 30, hp: 11500, atk: 114, def: 22, spd: 1, exp: 90, gold: 200, drop: ['kizu', 1], big: ['lock', 'slam', 'fog', 'slam', 'lock'], curse: 0.1 },
+  tenshou: { name: 'ゴクウテンセイ', rank: 'SS', guard: true, lord: true, lv: 15, hp: 4900, atk: 43, def: 8, spd: 1.1, exp: 160, gold: 200, drop: ['kizu', 1], big: ['slam', 'lock', 'slam', 'fog', 'lock'], curse: 0.05, call: [[0.7, 'gouga', 'suiryu'], [0.36, 'rengesou']], big2: ['twin', 'lock', 'still', 'slam', 'fog'], cry: 'でてこい、大地の三獣！' },
+  houou: { name: 'カグラホウオウ', rank: 'SS', guard: true, lord: true, lv: 20, hp: 7400, atk: 58, def: 11, spd: 1, exp: 240, gold: 300, drop: ['kizu', 1], big: ['fog', 'slam', 'lock', 'fog', 'slam'], curse: 0.12, call: [[0.76, 'shamo', 'sagi'], [0.5, 'raizuku', 'fubuki'], [0.26, 'yata']], big2: ['charge', 'fog', 'still', 'slam', 'lock'], cry: '五色の鳥よ、ここへ！' },
+  quadra: { name: '暴走クアドラ', rank: 'SS', guard: true, lord: true, rage: true, lv: 30, hp: 11500, atk: 114, def: 22, spd: 1, exp: 90, gold: 200, drop: ['kizu', 1], big: ['lock', 'slam', 'fog', 'slam', 'lock'], curse: 0.1, call: [[0.7, 'hizan', 'koga'], [0.38, 'itoguri', 'hizuchi']], big2: ['twin', 'swap', 'still', 'charge', 'lock'], cry: '四機、集合。敵ヲ、カコメ。' },
   gouga: { name: '剛牙', rank: 'A', guard: true, lv: 9, hp: 1500, atk: 27, def: 5, spd: 0.7, exp: 45, gold: 80, drop: ['kizu', 1], big: ['slam', 'lock', 'slam'], curse: 0 },
   suiryu: { name: 'スイリュウ', rank: 'A', guard: true, lv: 9, hp: 1400, atk: 25, def: 4, spd: 0.85, exp: 45, gold: 80, drop: ['kizu', 1], big: ['fog', 'slam', 'lock'], curse: 0.1 },
   rengesou: { name: 'レンゲソウ', rank: 'A', guard: true, lv: 9, hp: 1300, atk: 23, def: 3, spd: 1, exp: 45, gold: 80, drop: ['kizu', 1], big: ['lock', 'fog', 'lock'], curse: 0.2 },
@@ -208,8 +208,11 @@ export const FOES = {
   kakiguma2: { of: 'kakiguma', form: 1, name: 'コオリヤマ', rank: 'S', hp: 260, atk: 9.5, def: 3, spd: 0.7, exp: 14, gold: 0, drop: ['kizu', 0], big: ['slam', 'fog', 'slam'], curse: 0 },
   denchi2: { of: 'denchi', form: 1, name: 'ボルトデンデン', rank: 'S', hp: 245, atk: 9.5, def: 2, spd: 0.9, exp: 14, gold: 0, drop: ['kizu', 0], big: ['lock', 'slam', 'lock'], curse: 0.1 },
   // さいごの敵。名前をわすれられた妖
-  wasure: { name: 'ワスレ', rank: 'SS', boss: true, lv: 33, hp: 14500, atk: 122, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['fog', 'lock', 'slam', 'fog', 'lock', 'fog'], curse: 0.3 },
-  kazenushi: { name: '大風のヌシ', rank: 'A', boss: true, lv: 10, hp: 3000, parts: true, atk: 13, def: 4, spd: 0.85, exp: 60, gold: 60, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15 },
+  wasure: { name: 'ワスレ', rank: 'SS', boss: true, lv: 33, hp: 12500, atk: 122, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['fog', 'lock', 'slam', 'fog', 'lock', 'twin'], curse: 0.3, call: [[0.68, 'gouga', 'shamo'], [0.34, 'hizan', 'yata']], shadow: true, cry: 'ワスレラレタ 者ヨ、来イ', next: 'wasure2' },
+  // 第2形態。手が本体を守り、大技も「むき・まつ・わざ」で切りぬける物に変わる
+  wasure2: { name: 'ワスレ・開眼', rank: 'SS', boss: true, lv: 33, hp: 14000, atk: 128, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['order', 'still', 'doom', 'order', 'swap', 'still'], curse: 0.2, call: [[1, 'wasurete', 'wasurete'], [0.62, 'wasurete', 'wasurete'], [0.28, 'wasurete', 'wasurete']], cry: '忘却ノ手ヨ' },
+  wasurete: { name: '忘却の手', rank: 'S', guard: true, hp: 600, atk: 40, def: 12, spd: 0.8, exp: 0, gold: 0, drop: ['kizu', 0], big: ['lock'], curse: 0.2 },
+  kazenushi: { name: '大風のヌシ', rank: 'A', boss: true, lv: 10, hp: 2800, parts: true, atk: 13, def: 4, spd: 0.85, exp: 60, gold: 60, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15, call: [[0.68, 'kazekomori', 'kazekomori'], [0.34, 'kazekomori2']], big2: ['gale', 'twin', 'lock', 'gale', 'still'], cry: '風の子たち、手をかしてくれ！' },
 };
 // 予告つきの大技。避け方がそれぞれ違う
 export const BIGS = {
@@ -222,7 +225,11 @@ export const BIGS = {
   twin: { name: '二段おとし', time: 4.2, hint: 'つづけて2回！ たて役を回せ！' },
   still: { name: 'にらみの構え', time: 4.2, hint: '輪を、うごかすな！' },
   charge: { name: '力ため', time: 8, hint: 'こうげきで、くずせ！' },
+  // ワスレの第2形態だけが使う
+  order: { name: 'さかさの神託', time: 5.4, hint: '' }, doom: { name: 'おわりの鐘', time: 13, hint: 'わざを出して、鐘を止めろ！' },
 };
+// その相手が、戦いのとちゅうで呼ぶ仲間と、つぎの姿（モデルを先に読むため）
+export const kinOf = (id) => { const f = FOES[id]; return [...new Set([...(f?.call || []).flatMap((w) => w.slice(1)), ...(f?.next ? [f.next, ...kinOf(f.next)] : [])])]; };
 // 野の妖のレベル。FOES の強さはレベル3の時のもの。里から遠いほど高く、強さも、もらえるけいけんも増える
 export const BASE = 3;
 export const wildLv = (d) => (d.guard || d.boss ? null : d.lv ?? (d.x === undefined ? BASE : Math.min(12, Math.max(1, Math.round(Math.hypot(d.x, d.z + 8) / 13)))));

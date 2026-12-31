@@ -17,7 +17,7 @@
     <div id="area" aria-live="polite"></div>
     <div id="chapcard" aria-live="polite"></div>
     <button id="mate" aria-label="ふたりで あそぶ"></button>
-    <div id="cutin" aria-hidden="true"></div>
+    <div id="cutin" aria-hidden="true"></div><div id="shout" aria-hidden="true"></div>
     <div id="bhud" hidden>
       <div id="foecards"></div><div id="parts" hidden></div><div id="aims" hidden><b>ねらう所に ふれてね</b></div><div id="pals" hidden></div><div id="fronts"></div>
       <div id="btext" role="status"></div>
@@ -39,7 +39,7 @@
       <button id="dash" aria-label="ダッシュ（押している間、走る）"><svg viewBox="0 0 48 32" aria-hidden="true"><path class="w" d="M2 8h10M1 16h9M4 24h8"/><path d="M18 4c3 4 6 4 9 1l4 8c4 4 9 4 13 6 3 2 3 7 1 9H18c-3 0-4-2-4-5z"/><path class="w" d="M15 23.500h30M29 14l4-3M33 17l4-3"/></svg><span>ダッシュ</span></button>
     </div>
     <div id="battle" hidden>
-      <div id="ring"><div class="rail"></div><div id="hub"><b>まえ</b><button id="turnL" aria-label="左へ回す"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z"/></svg></button><button id="turnR" aria-label="右へ回す"><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8z"/></svg></button><b>うしろ</b></div><div id="ask" hidden><b id="askt"></b><button id="askx">やめる</button></div><div id="slots"></div><div id="point" hidden></div></div>
+      <div id="ring"><div class="rail"></div><div id="hub"><b>まえ</b><button id="turnL" aria-label="左へ回す"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z"/></svg></button><button id="turnR" aria-label="右へ回す"><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8z"/></svg></button><b>うしろ</b></div><div id="ask" hidden><b id="askt"></b><button id="askx">やめる</button></div><div id="slots"></div><div id="point" hidden></div><svg id="order" viewBox="0 0 200 200" aria-hidden="true"><path d="M58 28A84 84 0 0 1 142 28"/><path class="h" d="M134 8 168 44 122 52z"/></svg></div>
       <button id="bWaza" class="corner"><span>わざ</span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5 19.6 11l9.2-1.6-5.6 7.4 5.6 7-9-1.3L16 30l-3.8-7.5-9 1.3 5.6-7-5.6-7.4L12.400 11z"/><circle cx="16" cy="16.800" r="3.600" class="d"/></svg></button><button id="bAim" class="corner"><span>ねらう</span><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10.500"/><circle cx="16" cy="16" r="4" class="d"/><path class="s" d="M16 1.500v7M16 23.500v7M1.500 16h7M23.500 16h7"/></svg></button><button id="bSeal" class="corner"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M13.500 14.500V3.500h5v2.500h7v4h-3v2.500h-4v2z"/><circle cx="16" cy="22" r="8"/><circle cx="16" cy="22" r="3" class="d"/></svg><span>かいふう</span></button><button id="bItem" class="corner"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 10C4 15 3 20 4.500 25c1 3.500 4 4.500 11.500 4.500S26.500 28.500 27.500 25C29 20 28 15 21 10z"/><path d="M10 3.500l3 3 3-3 3 3 3-3-1.500 7h-9z"/><path class="s" d="M9.500 10.500h13"/></svg><span>アイテム</span></button>
       <button id="bFast"><small>速さ</small><b>×1</b></button>
       <button id="flee" aria-label="にげる"><span>にげる</span></button>
@@ -53,5 +53,6 @@
   <div id="loading" role="status"><p>読み込み中… <span id="pct">0</span>%</p></div>
 </div>
 <script type="module" src="/src/main.js"></script>
+<div id="form" aria-hidden="true"><i></i><b></b></div>
 </body>
 </html>

@@ -472,3 +472,14 @@ body.opening .choices p{-webkit-text-stroke:6px var(--ink);paint-order:stroke fi
 #chapend p{margin:22px 0 0;padding-top:20px;border-top:2px solid #f2b63880;font-size:16px;font-weight:700;line-height:1.8;animation:chapin 1s .9s both}#chapend.fin p+p{border:0;padding:0;margin-top:6px}#chapend u{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));text-decoration:none;font-size:13px;opacity:.75}
 .card.tale{background:linear-gradient(120deg,#ffe9a8,var(--paper))}.card.tale small{display:block;font-weight:900;color:#a8500e}.card.tale b{font-size:18px}
 .starter .dfoot button{white-space:nowrap;padding-left:6px;padding-right:6px}#chapend p{text-wrap:balance;word-break:auto-phrase}#mate:not(:has(span:not(:empty))){display:none}
+
+/* 仲間よび・すがたの変化・神託 */
+#shout{position:absolute;left:0;right:0;top:27%;text-align:center;font-weight:900;font-size:clamp(20px,6.4vw,30px);color:#fff;-webkit-text-stroke:8px #2a0818;paint-order:stroke fill;opacity:0;pointer-events:none;z-index:4;padding:0 10px}
+#shout.on{animation:shout 1.9s both}@keyframes shout{0%{opacity:0;transform:scale(1.9)}14%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+#form{position:fixed;inset:0;z-index:30;display:none;pointer-events:none;overflow:hidden}#form.on{display:block}
+#form i{position:absolute;inset:0;animation:formbg 4.2s linear both}@keyframes formbg{0%{background:#0c020800}24%{background:#0c0208f2}29%{background:#0c0208}30%{background:#fff4e4}36%{background:#ff2a2a66}52%{background:#ff2a2a00}100%{background:#ff2a2a00}}
+#form b{position:absolute;left:0;right:0;top:41%;padding:14px 0;text-align:center;font-weight:900;font-size:clamp(30px,10vw,46px);color:#fff;background:linear-gradient(90deg,#0c020800,#0c0208 22% 78%,#0c020800);-webkit-text-stroke:9px #8a0a1c;paint-order:stroke fill;letter-spacing:.08em;animation:formn 4.2s both}@keyframes formn{0%,44%{opacity:0;letter-spacing:.7em}56%{opacity:1;letter-spacing:.08em}90%{opacity:1}100%{opacity:0}}
+#order{position:absolute;left:50%;top:50%;width:62%;max-height:96%;aspect-ratio:1;transform:translate(-50%,-50%);display:none;pointer-events:none!important;z-index:2}#order.r,#order.l{display:block}#order path{fill:none;stroke:#ff3a4a;stroke-width:13;stroke-linecap:round}#order .h{fill:#ff3a4a;stroke:#fff;stroke-width:3}
+#order.r{animation:ordr .8s infinite}@keyframes ordr{from{transform:translate(-50%,-50%) rotate(-26deg)}to{transform:translate(-50%,-50%) rotate(26deg)}}#order.l{animation:ordl .8s infinite}@keyframes ordl{from{transform:translate(-50%,-50%) scaleX(-1) rotate(-26deg)}to{transform:translate(-50%,-50%) scaleX(-1) rotate(26deg)}}
+#warn.k-order{background:#a3122c}#warn.k-doom{background:#2a0612}
+#parts.kin .ptag{display:none}#foecards .foe.boss{height:54%}.foe.boss>b{overflow:visible}

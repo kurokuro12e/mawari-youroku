@@ -15,7 +15,7 @@ const base = {}, rigs = {}, tmp = new THREE.Vector3(), turnQ = new THREE.Quatern
 let fetcher = null;
 export const faceKey = (id, form = 0) => (form ? id + (form + 1) : id);   // 姿の名前（顔の絵とモデルのファイル名）
 export const modelKey = (id, form = 0) => faceKey(id, form);
-export const allKeys = () => [...new Set(Object.keys(UNITS).flatMap((id) => [0, ...(UNITS[id].evo || []).map((_, i) => i + 1)].map((f) => modelKey(id, f)))), 'kazenushi', 'wasure'];
+export const allKeys = () => [...new Set(Object.keys(UNITS).flatMap((id) => [0, ...(UNITS[id].evo || []).map((_, i) => i + 1)].map((f) => modelKey(id, f)))), 'kazenushi', 'wasure', 'wasure2', 'wasurete'];
 export function setFetcher(f) { fetcher = f; }                 // f(ファイル名) → gltf。読めなければ失敗を投げる
 export const missing = (keys) => keys.filter((k) => lost.has(k));
 export const loaded = () => Object.keys(jobs).filter((k) => jobs[k].done);
@@ -108,7 +108,7 @@ export class Youkai {
     this.cloak();
   }
   // 正体のわからない影にする。体は黒く、目だけ光る。veil で、体と目のこさを変える
-  shade(rim, eye) { this.sh = { body: shadeMaterial(rim), eye: new THREE.MeshBasicMaterial({ color: eye, transparent: true }) }; this.cloak(); }
+  shade(rim, eye, base = 0) { this.sh = { body: shadeMaterial(rim, base), eye: new THREE.MeshBasicMaterial({ color: eye, transparent: true }) }; this.cloak(); }
   cloak() { if (!this.sh || !this.body) return; this.obj.traverse((m) => { if (m.name === 'line') m.visible = false; else if (m.isMesh) { m.material = this.sh.body; m.castShadow = false; } }); this.eye?.traverse((m) => { if (m.isMesh && m.name !== 'line') m.material = this.sh.eye; }); }
   veil(body, eye) { this.sh.body.opacity = body; this.sh.eye.opacity = eye; }
   // 攻撃と必殺技。goal=相手の場所（自分から見て）、from=と中から始める時刻

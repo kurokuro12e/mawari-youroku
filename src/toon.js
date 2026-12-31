@@ -41,9 +41,9 @@ export function partMaterial(part, tint) {
 }
 
 // 正体のわからない影。まっ黒な体に、ふちだけ色の光がまわる
-export function shadeMaterial(color) {
+export function shadeMaterial(color, base = 0) {
   const m = new THREE.MeshToonMaterial({ gradientMap: ramp, color: 0x000000, transparent: true });
-  m.onBeforeCompile = (s) => { s.uniforms.uRim = { value: new THREE.Color(color) }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim;').replace('#include <opaque_fragment>', 'outgoingLight = vec3(0.012, 0.008, 0.03) + uRim * pow(1.0 - max(dot(normal, normalize(vViewPosition)), 0.0), 3.2) * 0.85;\n#include <opaque_fragment>'); };
+  m.onBeforeCompile = (s) => { s.uniforms.uRim = { value: new THREE.Color(color) }; s.uniforms.uBase = { value: new THREE.Color(base) }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim, uBase;').replace('#include <opaque_fragment>', 'outgoingLight = uBase + vec3(0.012, 0.008, 0.03) + uRim * pow(1.0 - max(dot(normal, normalize(vViewPosition)), 0.0), 3.2) * 0.85;\n#include <opaque_fragment>'); };
   m.customProgramCacheKey = () => 'shade'; return m;
 }
 

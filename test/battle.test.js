@@ -6,7 +6,7 @@ import { Battle } from '../src/battle.js';
 import { play as bot } from './bot.js';
 import * as R from '../src/rules.js';
 import { HABITS, HONKI, HONKI_SAY } from '../src/honki.js';
-import { BIGS, stir, grown, threat, wildLv, FOES, LEGEND, LEGENDS, RANKS, SPAWNS, STARTERS, UNITS } from '../src/data.js';
+import { kinOf, BIGS, stir, grown, threat, wildLv, FOES, LEGEND, LEGENDS, RANKS, SPAWNS, STARTERS, UNITS } from '../src/data.js';
 import { Saver, encode, decode } from '../src/save.js';
 
 const rng = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -103,7 +103,7 @@ test('強さの調整: 300戦の勝率と長さ', () => {
   for (const lv of [2, 3, 4, 5]) { const a = run(['kazenushi'], lv, 0.9), z = run(['kazenushi'], lv, 0); rows['b' + lv] = [a, z]; console.log('ヌシ Lv' + lv, 'まわす', a.win, a.t.toFixed(0) + '秒', '／放置', z.win); }
   assert.ok(rows.b4[0].win >= 0.8 && rows.b4[1].win < 0.2 && rows.b4[0].t > 90 && rows.b4[0].t < 200, 'ヌシは、したくをして予告に応じれば勝てる');
   assert.ok(rows['2体'][1].win < 0.5, '2体を放置では勝ちにくい');
-  for (const pal of ['chochiko', 'haniusa', 'kasakura']) { const r = [['karebaku'], ['kakiguma', 'kakiguma'], ['kazenushi']].map((f, i) => { let win = 0, t = 0; for (let k = 0; k < 30; k++) { const b = play(f, k * 11 + 5, [1, 2, 4][i], 0.9, pal); win += b.result === 'win'; t += b.time; } return [win / 30, t / 30]; }); console.log('相棒', pal, r.map((x) => `${x[0].toFixed(2)} ${x[1].toFixed(0)}秒`).join(' / ')); assert.ok(r.every((x) => x[0] >= 0.8 && x[1] < 200), `${pal} でも進める`); }
+  for (const pal of ['chochiko', 'haniusa', 'kasakura']) { const r = [['karebaku'], ['kakiguma', 'kakiguma'], ['kazenushi']].map((f, i) => { let win = 0, t = 0; for (let k = 0; k < 30; k++) { const b = play(f, k * 11 + 5, [1, 2, 4][i], 0.9, pal); win += b.result === 'win'; t += b.time; } return [win / 30, t / 30]; }); console.log('相棒', pal, r.map((x) => `${x[0].toFixed(2)} ${x[1].toFixed(0)}秒`).join(' / ')); assert.ok(r.every((x) => x[0] >= 0.8 && x[1] < 215), `${pal} でも進める`); }
   assert.equal(new Set(SPAWNS.filter((x) => !x.boss && !x.guard && !x.keeper).map((x) => x.move)).size, 3);
 });
 
@@ -255,7 +255,7 @@ test('遺跡の大将の強さ: めやすのレベルで、予告に応じれば
   const T = ['chochiko', 'haniusa', 'kasakura', 'kazekomori', 'dongurin', 'denchi'], run = (id, lv, skill) => { let w = 0, t = 0; for (let i = 0; i < 30; i++) { const s = R.newState(); R.chooseStarter(s, T[0]); T.slice(1).forEach((k) => R.join(s, k, 1)); R.setLv(s, lv); for (let k; (k = R.readyToEvolve(s));) R.evolve(s, k); const b = bot(new Battle({ allies: R.battleParty(s), foes: [id], rnd: rng(i * 7 + 3) }), i * 7 + 3, skill); w += b.result === 'win'; t += b.time; } return [w / 30, t / 30]; };
   for (const [id, low] of [['tenshou', 10], ['houou', 13], ['quadra', 25]]) {
     const lv = FOES[id].lv, a = run(id, lv, 0.9), z = run(id, low, 0.9), n = run(id, lv, 0); console.log(FOES[id].name, `Lv${lv}`, a[0].toFixed(2), a[1].toFixed(0) + '秒', `／Lv${low}`, z[0].toFixed(2), '／放置', n[0].toFixed(2));
-    assert.ok(a[0] >= 0.85 && a[1] > 35 && a[1] < 130, id); assert.ok(z[0] < 0.2, id + ' 早すぎ'); assert.ok(n[0] < 0.3, id + ' 放置');
+    assert.ok(a[0] >= 0.85 && a[1] > 60 && a[1] < 200, id); assert.ok(z[0] < 0.2, id + ' 早すぎ'); assert.ok(n[0] < 0.3, id + ' 放置');
   }
   assert.equal(FOES.quadra.lv, 30);
 });
@@ -319,11 +319,33 @@ test('本気の再戦: 技ごとに、避け方がちがう', () => {
   b = fresh('tenshou'); f = wind(b, 'twin'); let hits = 0; const g = b.allies.find((a) => a.u.role === 'guard'); run(b, f, (w) => { hits = Math.max(hits, 2 - w.left); if (b.slotOf(g.i) !== w.slot) b.rotate(((w.slot - b.slotOf(g.i) + 6) % 6) <= 3 ? 1 : -1); }); assert.equal(hits, 2); assert.equal(b.ev.filter((e) => e.type === 'dodge').length, 2, '2回とも、たて役が受ける');
   b = fresh('tenshou'); f = wind(b, 'charge'); b.hit(f, f.wind.need, b.allies[0], true); assert.ok(!f.wind && f.stun > 0, '攻めると、構えがくずれる');
   b = fresh('koga'); f = b.foes[0]; b.hit(f, 100, b.allies[0]); assert.equal(f.max - f.hp, 45); b.hit(f, 100, b.allies[0], true); b.hit(f, 100, b.allies[0]); assert.equal(f.max - f.hp, 245, 'わざで、かたい守りがくずれる');
-  b = fresh('tenshou'); f = b.foes[0]; b.hit(f, f.max * 0.4, b.allies[0], true); b.hit(f, f.max * 0.4, b.allies[0], true); assert.equal(f.phase, 2); b.windUp(f); assert.ok(f.chain >= 1, '弱ると、大技がつづけて来る');
+  b = fresh('tenshou'); f = b.foes[0]; f.waves = []; b.hit(f, f.max * 0.4, b.allies[0], true); b.hit(f, f.max * 0.4, b.allies[0], true); assert.equal(f.phase, 2); b.windUp(f); assert.ok(f.chain >= 1, '弱ると、大技がつづけて来る');
 });
 test('再戦の強さ: ごほうび・記録・前のセーブ', () => {
   const win = (grade) => { const s = all(R.newState()); return [R.finishBattle(s, { result: 'win', allies: [], foes: ['gouga'], token: {}, grade }, () => 0.99), s]; };
   const [e] = win('easy'), [u] = win('usual'), [h, s] = win('honki'); assert.ok(e.gold < u.gold && u.gold < h.gold && e.exp < h.exp); assert.equal(R.honkiWins(s, 'gouga'), 1);
   const old = R.newState(); delete old.honki; delete old.fought; assert.equal(R.rematch(old, 'gouga'), false); assert.equal(R.honkiWins(old, 'gouga'), 0); old.party.met.gouga = 1; assert.equal(R.rematch(old, 'gouga'), true);
   for (const id of Object.keys(HONKI)) { const [habit, big] = HONKI[id]; assert.ok(HABITS[habit] && HONKI_SAY[id] && big.every((k) => BIGS[k]), id); }
+});
+
+const six = (lv, foes, x = {}) => { const s = R.newState(); R.chooseStarter(s, 'chochiko'); for (const k of ['suiryu', 'raizuku', 'gouga', 'hizan', 'sagi']) s.party.hp[k] = 1; s.party.order = ['chochiko', 'suiryu', 'raizuku', 'gouga', 'hizan', 'sagi']; R.setLv(s, lv); const b = new Battle({ allies: R.battleParty(s), foes, lv: null, rnd: rng(9), ...x }); for (const a of b.allies) a.act = 1e9; return b; };
+const step = (b, sec, each) => { for (let t = 0; t < sec && !b.result; t += 0.05) { for (const a of b.allies) { a.act = 1e9; a.hp = a.max; a.down = false; } for (const f of b.foes) { f.act = 1e9; f.big = 1e9; } each?.(); b.tick(0.05); } };
+test('仲間よび: 大将は、解放に必要だった仲間を みんな呼ぶ。仲間がかばう間は、本体に効きにくい', () => {
+  for (const L of LEGENDS) assert.deepEqual([...kinOf(L.id)].sort(), [...L.need].sort(), L.id);
+  for (const id of ['tenshou', 'houou', 'quadra', 'kazenushi']) {
+    const b = six(20, [id]), f = b.foes[0], n = f.waves.length; f.parts = null; assert.equal(b.foes.filter((q) => q.hp > 0).length, 1);
+    for (let k = 0; k < n; k++) {
+      f.stun = 0; const h = f.hp; b.hit(f, f.max * 0.9, b.allies[0], true); assert.ok(f.hp > 0 && f.hp >= Math.floor(f.max * f.waves[k].at) && f.hp < h, 'つぎの仲間がくるまで、たおれない'); step(b, 0.2); const kin = b.kin(f); assert.equal(kin.length, f.waves[k].who.length); assert.equal(b.foe, kin[0], 'ねらいは、よばれた仲間へうつる');
+      const g = f.hp; b.hit(f, 100, b.allies[0], true); assert.ok(g - f.hp <= 60, '仲間がかばう'); for (const q of kin) { q.f.armor = false; b.hit(q, 1e6, b.allies[0], true); } assert.ok(f.stun > 5 && b.foe === f, 'みんな いなくなると、ひるむ');
+    }
+    assert.ok(b.ev.some((e) => e.type === 'call')); f.stun = 0; b.hit(f, 1e6, b.allies[0], true); assert.equal(b.result, 'win');
+  }
+});
+test('ワスレの第2形態: たおれずに姿がかわり、神託は向き、鐘は わざで切りぬける', () => {
+  const b = six(33, ['wasure']), f = b.foes[0]; b.allies[2].down = true; b.allies[2].hp = 0; b.allies[3].curse = true; b.hit(f, 1e7, b.allies[0], true); assert.equal(b.result, null); const g = b.foe; assert.equal(g.id, 'wasure2'); assert.equal(g.hp, g.max); assert.ok(!b.allies[2].down && !b.allies[3].curse, '仲間が立ち上がる');
+  const t = g.act; b.tick(1); assert.equal(g.act, t, '変わる間は、止まっている'); step(b, 6); assert.equal(b.kin(g).length, 2); for (const q of b.kin(g)) b.hit(q, 1e6, b.allies[0], true); assert.ok(g.stun > 0);
+  const wind = (k) => { g.stun = 0; g.f.big = [k]; g.bigs = 0; b.windUp(g); assert.equal(g.wind.kind, k); return g.wind; };
+  let w = wind('order'); const d = Math.sign(w.need); b.rotate(-d); assert.ok(g.wind); for (let i = 0; i < 4 && g.wind; i++) b.rotate(d); assert.equal(g.wind, null, '言われた向きに回すと とける');
+  w = wind('order'); b.ev = []; b.strike(g); assert.ok(b.ev.some((e) => e.type === 'hurt'), 'まちがえると、当たる');
+  w = wind('doom'); for (let i = 0; i < w.need; i++) { const a = b.front[0]; a.gauge = 100; b.waza(a.i, 1); } assert.ok(!g.wind && g.stun > 0, 'わざで、鐘が止まる'); g.stun = 0; b.hit(g, 1e7, b.allies[0], true); assert.equal(b.result, 'win');
 });
