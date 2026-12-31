@@ -21,7 +21,7 @@ async function talkThrough() { for (let i = 0; i < 40 && await p.locator('#talk'
 async function meet(id, dx = 0.2, dz = 1.4) { await G(([i, x, z]) => { const n = game.npcs.find((q) => q.d.id === i); game.go(n.d.x + x, n.d.z + z, Math.PI); }, [id, dx, dz]); await p.waitForFunction(() => !document.getElementById('act').disabled); }
 const begin = () => start(p);
 await p.goto(`http://localhost:${PORT}/`);
-await p.waitForFunction('window.game?.ready', null, { timeout: 90000 });
+await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')), null, { timeout: 90000 });
 await idle(700); await shot('game-title');
 await begin(); await G(() => game.foes.calm(1e9));   // 戦闘は tools/battle.mjs で確かめる
  await idle(900); await shot('game-town');
@@ -63,11 +63,11 @@ await meet('elder'); await tap('はなす'); await talkThrough(); await p.locato
 ok(await G(() => game.s.gold) === g0 + 120, 'もう一度話しても二重にもらえない');
 ok(await G(() => { const q = { x: -1.5, z: -44 }; for (let i = 0; i < 200; i++) { q.z -= 0.08; game.world.resolve(q); } return q.z < -58; }), '橋は渡れる');
 // 記録: 読み直して続きから。壊しても復旧する
-await p.reload(); await p.waitForFunction('window.game?.ready', null, { timeout: 90000 }); await idle(300); await tap('つづきから'); await tap('けってい');
+await p.reload(); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')), null, { timeout: 90000 }); await idle(300); await tap('つづきから'); await tap('けってい');
 ok(await G(() => game.s.quest.orbs.claimed && game.s.items.udewa === 1), 'つづきから再開');
 await G(() => { window.game = null; localStorage.setItem('mawari.save', 'こわれた'); });
 await p.evaluate(() => { document.addEventListener('visibilitychange', (e) => e.stopImmediatePropagation(), true); addEventListener('pagehide', (e) => e.stopImmediatePropagation(), true); });
-const p2 = await ctx.newPage(); await p2.goto(`http://localhost:${PORT}/`); await p2.waitForFunction('window.game?.ready', null, { timeout: 90000 }); await p2.waitForTimeout(400);
+const p2 = await ctx.newPage(); await p2.goto(`http://localhost:${PORT}/`); await p2.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')), null, { timeout: 90000 }); await p2.waitForTimeout(400);
 ok(/復旧/.test(await p2.locator('#toast').textContent()), '壊れた記録をバックアップから復旧し、画面で知らせる');
 const info = await p2.evaluate(() => { game.renderer.info.autoReset = true; return { ...game.renderer.info.render }; });
 console.log('描画', JSON.stringify(info));

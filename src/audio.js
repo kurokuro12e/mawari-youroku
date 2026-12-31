@@ -1,6 +1,6 @@
 // 効果音（すべてその場で合成するオリジナル）と、作者が用意した曲
 // loop=くり返す所（秒）。tools/bgm_loop.py が出した値。db=効果音がうもれない大きさ
-const BGM = { battle: { loop: [2936104 / 44100, 5708104 / 44100], db: -11 }, field: { loop: [3490000 / 44100, 6312400 / 44100], db: -14, keep: true }, town: { loop: [1222721 / 44100, 5456211 / 44100], db: -14, keep: true }, boss: { loop: [1071851 / 44100, 6069851 / 44100], db: -11, later: true } };   // keep=次は続きから鳴らす  later=いる時に読む（曲を広げるとメモリを使うため）
+const BGM = { battle: { loop: [2936104 / 44100, 5708104 / 44100], db: -11 }, field: { loop: [3490000 / 44100, 6312400 / 44100], db: -14, keep: true }, town: { loop: [1222721 / 44100, 5456211 / 44100], db: -14, keep: true }, boss: { loop: [1071851 / 44100, 6069851 / 44100], db: -11, later: true }, main: { loop: [1674701 / 44100, 3384458 / 44100], db: -12.5, later: true, once: true } };   // keep=次は続きから鳴らす  later=いる時に読む（曲を広げるとメモリを使うため）  once=はじまりの画面だけ。鳴り終えたら手放す
 const songs = {}; let want = null, now = null;
 let T, bus, ready = false, vol = 0.8, starting;
 const v = {};
@@ -11,7 +11,7 @@ export async function startAudio() {
     T = await import('tone');
     await Promise.race([T.start(), new Promise((r) => setTimeout(r, 1200))]);   // 許しが出るまで待ち続ける機種では、先に用意だけして、次のタップで鳴らす
     make(); stale = raw().state !== 'running';
-    ready = true; setVolume(vol); for (const k of Object.keys(BGM)) if (!BGM[k].later) load(k);
+    ready = true; setVolume(vol); for (const k of Object.keys(songs)) if (songs[k].buf && !songs[k].p) hook(k); turnMusic(); for (const k of Object.keys(BGM)) if (!BGM[k].later) load(k);
   })().catch(() => { starting = null; }));
 }
 const raw = () => T.getContext().rawContext;
@@ -34,7 +34,7 @@ async function load(name) {
   if (songs[name]) return; songs[name] = {};
   try {
     const e = document.getElementById(`bgm-${name}`), b = e ? Uint8Array.from(atob(e.textContent.trim()), (c) => c.charCodeAt(0)).buffer : await fetch(`bgm/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
-    const buf = await decode(b); e?.remove(); songs[name] = { buf, at: 0 }; hook(name); turnMusic();
+    const buf = await decode(b); e?.remove(); songs[name] = { buf, at: 0 }; if (ready) { hook(name); turnMusic(); }
   } catch { delete songs[name]; }                                // 曲が読めなくても、効果音だけで遊べる。次に鳴らすとき読み直す
 }
 function hook(name) {
@@ -49,12 +49,14 @@ function mark() {
 function turnMusic() {
   if (!ready || want === now) return;
   if (now) {
-    songs[now].p.stop(); mark(); now = null;
+    songs[now].p.stop(); mark(); const k = now; now = null;
+    if (BGM[k].once) setTimeout(() => { if (now === k || want === k) return; songs[k]?.p.dispose(); delete songs[k]; }, 1500);
   }
   if (!want) return;
   if (songs[want]?.p) { const o = songs[want]; o.from = T.now(); o.p.start(undefined, o.at); now = want; } else load(want);
 }
 export function music(name = null) { want = name; try { turnMusic(); } catch { now = null; } }
+export const preload = (name) => load(name);                       // 音の許しが出る前に、読むところまで済ませておく
 export const readySong = (name) => { if (ready) load(name); };     // 戦いの前のセリフの間に読んでおく
 export const musicState = () => ({ want, now, playing: now ? songs[now].p.state : 'stopped', loaded: Object.keys(songs).filter((k) => songs[k].p), song: now && songs[now].p, at: now && songs[now].at });
 // 画面を閉じている間は、曲も止める

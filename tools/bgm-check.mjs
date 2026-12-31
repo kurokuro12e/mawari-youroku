@@ -1,4 +1,4 @@
-// 里・野・戦闘の曲を確かめる: 始まり・くり返しのつなぎ目・切りかわり・続きから鳴る・画面を閉じた時。node tools/bgm-check.mjs [つなぎ目の音の出力.wav]
+// メインテーマと、里・野・戦闘の曲を確かめる: 始まり・くり返しのつなぎ目・切りかわり・続きから鳴る・画面を閉じた時。node tools/bgm-check.mjs [つなぎ目の音の出力.wav]
 import { begin as start } from './begin.mjs';
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
@@ -8,9 +8,13 @@ const srv = await preview({ preview: { port: 5661 }, logLevel: 'error' }), br = 
 const p = await (await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
 const G = (f, a) => p.evaluate(f, a), ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, st = () => G(() => { const { song, ...o } = game.musicState(); return o; });
 const fight = async (id) => { await G((k) => { game.fight(game.foes.list.find((f) => f.d.id === k), false); }, id); await p.waitForFunction(() => game.mode === 'battle'); }, out = async () => { await p.waitForFunction(() => { document.getElementById('talk').dispatchEvent(new Event('pointerdown', { bubbles: true })); return game.mode === 'walk'; }, null, { polling: 100 }); };
-await p.addInitScript(() => { for (const t of ['touchend', 'click']) addEventListener(t, () => { window.fingerUp = performance.now(); }, true); }); await p.goto('http://localhost:5661/'); await p.waitForFunction('window.game?.ready');
+await p.addInitScript(() => { for (const t of ['touchend', 'click']) addEventListener(t, () => { window.fingerUp = performance.now(); }, true); }); await p.goto('http://localhost:5661/'); await p.waitForSelector('#tapstart');
+// はじまりの画面: ふれるまでは鳴らず、ふれるとメインテーマ。名前を決める間も続き、冒険が始まると手放す
+ok((await G(() => game.musicState().now)) === null, 'ふれる前は、まだ鳴らない'); await p.waitForTimeout(800); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT }); await p.touchscreen.tap(195, 300); const t0 = Date.now(); await p.waitForFunction(() => game.musicState().now === 'main' && game.musicState().playing === 'started'); console.log('ふれてから鳴るまで', Date.now() - t0, 'ms');
+ok(await p.locator('#tapstart').count() === 0 && await p.getByRole('button', { name: '冒険をはじめる' }).isVisible(), 'ふれると、メインテーマが鳴り、えらぶボタンが出る'); await seam('メインテーマ', wav && wav.replace('.wav', '-main.wav'));
+await p.getByRole('button', { name: '冒険をはじめる' }).tap(); await p.waitForTimeout(500); ok((await st()).now === 'main' && await G(async () => { const c = game.musicState().song.context.rawContext, a = c.currentTime; await new Promise((r) => setTimeout(r, 300)); return c.currentTime > a; }), '名前を決める間も、流れつづける'); await p.reload(); await p.waitForSelector('#tapstart'); await p.touchscreen.tap(195, 300); await p.waitForFunction(() => game.musicState().now === 'main');
 await start(p);
-await p.waitForFunction(() => game.musicState().loaded.includes('battle')); await p.waitForFunction(() => game.musicState().loaded.length === 3); ok((await st()).now === 'town' && (await st()).playing === 'started', '里で、里の曲が鳴る'); await p.waitForTimeout(1500); await seam('里', wav && wav.replace('.wav', '-town.wav'));
+await p.waitForFunction(() => game.musicState().loaded.includes('battle')); await p.waitForFunction(() => game.musicState().loaded.length === 3 && !game.musicState().loaded.includes('main')); ok(true, '冒険が始まると、メインテーマは手放す（メモリをあける）'); ok((await st()).now === 'town' && (await st()).playing === 'started', '里で、里の曲が鳴る'); await p.waitForTimeout(1500); await seam('里', wav && wav.replace('.wav', '-town.wav'));
 await G(() => { game.foes.calm(1e9); game.go(0.4, -21.5); }); await p.waitForFunction(() => game.musicState().now === 'field'); await p.waitForTimeout(1500); ok((await st()).playing === 'started' && (await st()).at === 0, '野に出ると、野の曲に切りかわる'); await seam('野', wav && wav.replace('.wav', '-field.wav'));
 await fight('k2'); await p.waitForTimeout(600); ok((await st()).now === 'battle' && (await st()).playing === 'started', '通常戦闘で、戦闘の曲に切りかわる'); await seam('戦闘', wav);
 // 本物の再生の部品と設定のまま、くり返しの前後を先取りして書き出し、元の曲の続き方とくらべる

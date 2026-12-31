@@ -5,7 +5,7 @@ const { chromium } = createRequire(import.meta.url)('playwright'); const [S = 'd
 const errs = [], ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; };
 const srv = await preview({ preview: { port: +port }, logLevel: 'error' }); const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc }); p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(15000);
-await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.game?.ready', null, { timeout: 60000 }); await start(p);
+await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')), null, { timeout: 60000 }); await start(p);
 await p.evaluate(() => { game.foes.calm(1e9);  game.setLv(3); }); await p.locator('#menu').click(); const shot = async (n) => { await p.waitForTimeout(900); await p.screenshot({ path: `${S}/${n}.png` }); };
 
 const order = () => p.evaluate(() => game.s.party.order.join()), cut = () => p.evaluate(() => [...document.querySelectorAll('#sheet *, #unit *, #fronts *, #foecards *')].filter((e) => !e.closest('svg') && e.children.length < 3 && e.clientWidth && (e.scrollWidth > e.clientWidth + 1 || (e.matches('button') && e.scrollHeight > e.clientHeight + 6))).map((e) => e.className + e.textContent)), unit = () => p.locator('#unit').textContent();

@@ -6,7 +6,7 @@ const p = await br.newPage({ viewport: { width: +w, height: +h }, deviceScaleFac
 const G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/${id}-${n}.png` }), idle = (ms) => p.waitForTimeout(ms), line = () => p.locator('#line').textContent();
 const tap = () => G(() => { document.getElementById('result')?.dispatchEvent(new Event('pointerdown', { bubbles: true })); if (!document.getElementById('talk').hidden) document.getElementById('talk').dispatchEvent(new Event('pointerdown', { bubbles: true })); });
 const until = async (re) => { for (let i = 0; i < 300; i++) { if (re.test(await line())) return true; await tap(); await idle(80); } return false; };
-await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.game?.ready'); await begin(p); await G(() => game.foes.calm(1e9));
+await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices'))); await begin(p); await G(() => game.foes.calm(1e9));
 const L = await G((k) => { const l = game.legends.find((q) => q.id === k); return { need: l.need, names: l.need.map((q) => game.units[q].name), name: game.units[k].name }; }, id);
 const team = (o, lv) => G(([o, l]) => { const s = game.s; s.party.order = [...o, null, null, null, null, null, null].slice(0, 6); s.party.hp = Object.fromEntries(o.map((k) => [k, 1])); game.setLv(l); s.party.form = {}; s.partner = o[0]; s.wins = 3; }, [o, lv]);
 const far = await G((k) => game.foes.list.find((q) => q.d.kind === k && q.d.legend).p.x > 500, L.need.at(-1)); if (far) await G(() => game.openIsle());

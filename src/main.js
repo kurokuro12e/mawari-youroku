@@ -23,7 +23,7 @@ import { themeOf } from './arena.js';
 import { SPOTS, REACH, FEEL, hides, whoAt, leave, SeekView } from './seek.js';
 import { requestOf, stateOf, take, tally, deliver, progress } from './requests.js';
 import { Saver } from './save.js';
-import { startAudio, setVolume, sfx, music, musicState, pauseAudio, wake, readySong } from './audio.js';
+import { startAudio, setVolume, sfx, music, musicState, pauseAudio, wake, readySong, preload } from './audio.js';
 import * as ui from './ui.js';
 import * as loading from './loading.js';
 
@@ -148,6 +148,8 @@ async function title() {
   if (last()) ready([...teamKeys(last().data), ...keysAt(last().data.pos)]);   // はじまりの画面を見ている間に、つづきの分を読んでおく
   if (r.blocked) ui.toast('この端末では記録を残せません（保存がブロックされています）', true);
   else for (const d of all) if (d.broken) ui.toast(`日記${d.n}が、こわれていま${d.data ? 'した。ひかえから復旧しました' : 'す。読みこめませんでした'}`, true);
+  // メインテーマ。スマホは、画面にふれるまで音を出せないので、ふれてもらってから始める
+  preload('main'); setVolume(last()?.data.sound ?? 0.8); music('main'); await ui.tapStart(); startAudio();
   for (;;) {
     const c = await ui.choose('', last() ? [['つづきから', 'load', true], ['はじめから', 'new']] : [['冒険をはじめる', 'new', true]]);
     startAudio();

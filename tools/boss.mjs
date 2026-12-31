@@ -20,7 +20,7 @@ async function talkThrough() { let seen = false; for (let i = 0; i < 40 && await
 async function meet(id, dx = 0.2, dz = 1.4) { await G(([i, x, z]) => { const n = game.npcs.find((q) => q.d.id === i); game.go(n.d.x + x, n.d.z + z, Math.PI); }, [id, dx, dz]); await p.waitForFunction(() => !document.getElementById('act').disabled); }
 const begin = () => start(p);
 await p.goto('http://localhost:5633/');
-await p.waitForFunction('window.game?.ready', null, { timeout: 90000 });
+await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')), null, { timeout: 90000 });
 await begin(); await G(() => { game.foes.calm(1e9); const q = game.s.quest.orbs; q.step = 2; q.claimed = true; q.got = ['hana', 'mori', 'tou']; });   // 玉さがしのあとから
 // 章ボス: 引き受けると塔のふもとに現れ、触れるといどむか選べる
 ok(await G(() => game.s.quest.nushi.step === 0 && !game.foes.boss), '引き受けるまでヌシは出ない');

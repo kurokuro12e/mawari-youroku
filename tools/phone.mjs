@@ -4,7 +4,7 @@ const { chromium } = createRequire(import.meta.url)('playwright'), [out = 'docs/
 const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port: 5671 }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await br.newPage({ viewport: { width: 390, height: 743 }, deviceScaleFactor: +sc, hasTouch: true, isMobile: true }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(25000);
 const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34 } });
-await p.goto('http://localhost:5671/'); await p.waitForFunction('window.game?.ready', null, { timeout: 60000 }); await begin(p); await p.evaluate(() => game.foes.calm(1e9));
+await p.goto('http://localhost:5671/'); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')), null, { timeout: 60000 }); await begin(p); await p.evaluate(() => game.foes.calm(1e9));
 const tab = (n) => p.getByRole('button', { name: n, exact: true }).click();
 // 同じ画面に並ぶ部品どうしが重なっていないか、画面や親からはみ出していないか
 const bad = () => p.evaluate(() => {

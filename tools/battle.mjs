@@ -12,7 +12,7 @@ const G = (f, a) => p.evaluate(f, a), idle = (ms) => p.waitForTimeout(ms), shot 
 const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; };
 const cut = () => G(() => [...document.querySelectorAll('#bottom button, #bhud button, #warn span, #warn b, .tag, .fcard, .foe')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (e.scrollWidth > e.clientWidth + 1 || (e.classList.contains('who') && e.scrollHeight > e.clientHeight + 1) || r.left < -1 || r.right > innerWidth + 1); }).map((e) => e.id + e.className + e.textContent));
 const begin = () => start(p);
-await p.goto(`http://localhost:${port}/`); await p.waitForFunction('window.game?.ready', null, { timeout: 60000 });
+await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')), null, { timeout: 60000 });
 await begin(); await G(() => { game.s.quest.orbs.step = 1; game.s.items.kizu = 2; });
 await G(() => { game.go(9.5, -25, Math.PI); game.foes.list[0].p = { x: 9.4, z: -29.6 }; game.foes.list[0].goal = null; game.foes.list[0].wait = 9; }); await idle(900); await shot('field');
 ok(await G(() => !game.train), '野を歩くのは主人公だけ');

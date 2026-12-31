@@ -8,7 +8,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const server = await createServer({ server: { port: 5290 }, logLevel: 'error' }); await server.listen();
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await browser.newPage({ viewport: { width: 390, height: 844 } }); p.on('pageerror', (e) => console.log('ERR', e.message));
-await p.goto('http://localhost:5290/'); await p.waitForFunction('window.game?.ready', null, { timeout: 90000 });
+await p.goto('http://localhost:5290/'); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')), null, { timeout: 90000 });
 const out = await p.evaluate(() => game.faces()); mkdirSync('public/faces', { recursive: true });
 for (const [k, v] of Object.entries(out)) writeFileSync(`public/faces/${k}.png`, Buffer.from(v.split(',')[1], 'base64'));
 await browser.close(); await server.close();

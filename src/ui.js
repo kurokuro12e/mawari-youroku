@@ -59,6 +59,10 @@ export function talkEnd() { $('talk').hidden = true; }
 export function sheet(...nodes) { const s = $('sheet'); s.replaceChildren(...nodes); s.hidden = false; $('play').hidden = true; }
 export function closeSheet() { $('sheet').hidden = true; $('sheet').replaceChildren(); $('play').hidden = false; }
 
+// はじまりの画面: どこかにふれるまで待つ
+export function tapStart() {
+  sheet(); return new Promise((r) => { const b = el('button'); b.id = 'tapstart'; b.append(el('span', '', '画面にふれてください')); b.onclick = () => { b.remove(); r(); }; document.body.append(b); b.focus({ preventScroll: true }); });
+}
 export function choose(text, opts) {
   return new Promise((r) => {
     const c = el('div', 'choices'); if (text) c.append(el('p', '', text));

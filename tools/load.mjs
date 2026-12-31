@@ -6,7 +6,7 @@ const p = await br.newPage({ viewport: { width: 390, height: 844 }, deviceScaleF
 let slow = 0, dead = null;
 await p.route(/\.(glb|webp|mp3)$/, async (r) => { const f = new URL(r.request().url()).pathname; if (dead?.test(f)) return r.abort(); if (slow && f.endsWith('.glb')) await new Promise((x) => setTimeout(x, slow * (0.4 + Math.random()))); got[f] = statSync('dist' + f).size; return r.continue(); });
 const G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/load-${n}.png` }), mb = (re) => (Object.entries(got).filter(([f]) => re.test(f)).reduce((t, [, n]) => t + n, 0) / 1048576).toFixed(2), idle = (ms) => p.waitForTimeout(ms);
-slow = 1500; await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => +document.getElementById('pct')?.textContent >= 40); await idle(300); await shot('boot'); await p.waitForFunction('window.game?.ready');
+slow = 1500; await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => +document.getElementById('pct')?.textContent >= 40); await idle(300); await shot('boot'); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')));
 const all = readdirSync('public/models/youkai').reduce((t, f) => t + statSync('public/models/youkai/' + f).size, 0) / 1048576;
 ok(!Object.keys(got).some((f) => /youkai/.test(f)), `はじまりの画面までに妖のモデルは読まない（モデル ${mb(/glb/)}MB。妖ぜんぶは ${all.toFixed(1)}MB）`);
 await p.getByRole('button', { name: '冒険をはじめる' }).click(); await p.getByRole('button', { name: 'この名前でいく' }).click(); await p.waitForFunction(() => game.mode === 'walk'); console.log('   歩きだすまでの妖', mb(/youkai/), 'MB', await G(() => game.loaded().join(' ')));

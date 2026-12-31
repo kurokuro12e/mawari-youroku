@@ -19,7 +19,7 @@ const idle = (ms) => p.waitForTimeout(ms);
 const tap = (t) => p.getByRole('button', { name: t, exact: true }).click();
 const begin = () => start(p);
 await p.goto(`http://localhost:${PORT}/`);
-await p.waitForFunction('window.game?.ready', null, { timeout: 90000 });
+await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')), null, { timeout: 90000 });
 await begin(); await G(() => game.foes.calm(1e9));
 // どこへでも歩いて行ける: まっすぐ目ざして歩き（木や岩にあたったら横へよける）、着けるかを見る
 const walk = (from, to, near) => G(([[x, z], [tx, tz], near]) => {
