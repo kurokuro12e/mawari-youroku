@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../src/rules.js';
+import { ART, keySvg } from '../src/keyart.js';
 import { talk, QUEST, NPCS, KEYS, UNITS } from '../src/data.js';
 import { Saver, encode, decode } from '../src/save.js';
 
@@ -142,4 +143,10 @@ test('めぐり灯: けはいは陸の上。見つけるとしばらく消え、
   assert.equal(new Set(SPOTS.flatMap((o) => o.pool)).size, 7);
   const s = full(), o = SPOTS[0], a = whoAt(s, o); assert.ok(hides(s, o)); leave(s, o, true); assert.ok(!hides(decode(encode(s)), o)); s.time += REST; assert.ok(hides(s, o)); assert.notEqual(whoAt(s, o), a);
   for (const r of RANKS.slice(0, 5)) { const h = new Hunt(r, () => 0.4); while (!h.end) { const e = 0.35, x = h.x + (h.wx - h.x) * e, y = h.y + (h.wy - h.y) * e; h.aim(x, y); h.step(1 / 30); } assert.equal(h.end, 'found', r); const z = new Hunt(r, () => 0.4); while (!z.end) { z.aim(0.04, 0.1); z.step(1 / 30); } assert.equal(z.end, 'lost', r); }
+});
+
+test('鍵の絵: 全員に1つずつあり、頭も歯もほかの子とかさならない。数字のこわれた線がない', () => {
+  const ids = Object.keys(UNITS); assert.deepEqual(Object.keys(ART).sort(), [...ids].sort());
+  for (const part of ['head', 'teeth']) assert.equal(new Set(ids.map((k) => JSON.stringify(ART[k][part]))).size, ids.length, part);
+  for (const k of ids) for (const short of [false, true]) assert.ok(!/NaN|undefined|Infinity/.test(keySvg(k, short)), k);
 });

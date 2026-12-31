@@ -112,12 +112,12 @@ export class BattleView {
     this.slots.replaceChildren(); this.cards = b.allies.map((a) => {
       if (a.empty) { const e = el('div', 'slot none'); this.slots.append(e); return { e }; }
       const e = el('div', 'slot ' + a.u.role), im = el('img'); im.src = this.faces[faceKey(a.id, a.form)]; im.alt = a.u.name; im.draggable = false;
-      const kv = el('div', 'kv'); kv.innerHTML = keySvg(a.id, true); e.style.setProperty('--key', KEYS[a.id].color); e.append(kv); const g = el('i', 'gauge'), h = el('i', 'mini'), u = el('u'); h.append(u); const tag = el('b', 'tag'); const lv = el('span', 'lvb', 'Lv'); lv.append(el('b', '', String(lvOf(s, a.id)))); e.append(g, im, h, lv, tag); this.slots.append(e); return { e, g, u, tag, kv };
+      const kv = el('div', 'kv'); kv.innerHTML = keySvg(a.id, 'ring'); e.style.setProperty('--key', KEYS[a.id].color); e.append(kv); const g = el('i', 'gauge'), h = el('i', 'mini'), u = el('u'); h.append(u); const tag = el('b', 'tag'); const lv = el('span', 'lvb', 'Lv'); lv.append(el('b', '', String(lvOf(s, a.id)))); e.append(g, im, h, lv, tag); this.slots.append(e); return { e, g, u, tag, kv };
     });
     $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); d.append(el('small'), el('span', 'lvb'), el('span', 'rk')); return d; }));
     for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); }
     const n = b.foes.length;
-    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; y.wake(); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); y.size = f.f.boss ? 1.95 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(faceKey(f.id))?.h || 1.8) : f.f.legend ? Math.min(2.2, 2.4 / (extent(faceKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
+    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; y.wake(); y.home = new THREE.Vector3(n > 1 ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); y.size = f.f.boss ? 1.95 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(faceKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(faceKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; this.st.scene.add(y.obj); return y; });
     $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', f.f.boss || f.f.lord ? 'foe boss' : 'foe'); const nm = el('b', '', f.name), lv = el('span', 'lvb', 'Lv'); lv.append(el('b', '', f.lv ? String(f.lv) : '？')); nm.append(lv); d.append(nm, el('i')); d.lastChild.append(el('u')); d.insertAdjacentHTML('beforeend', rankSvg(f.f.rank)); d.onclick = () => b.aim(i) && sfx('ok'); return d; }));
     for (const y of Object.values(this.st.allies)) y.obj.visible = false;
     for (const [id, d] of Object.entries(this.st.doors)) { d.stop(); const k = b.allies.findIndex((a) => a.id === id); if (k >= 0 && b.isFront(b.allies[k])) d.start(0.25 + b.slotOf(k) * 0.22, 1.0); }
@@ -203,7 +203,7 @@ export class BattleView {
   feed(id) {
     const b = this.b, f = b.foe; $('bag').hidden = true;
     if (f.id in this.s.party.hp) return this.no(`${f.name}とは、もう心が通っている`);
-    if (f.f.boss || f.f.legend) return this.no(`${f.name}は、見むきもしない`);
+    if (f.f.boss || f.f.guard) return this.no(`${f.name}は、見むきもしない`);
     if (f.love) return this.no(`${f.name}は、もうおなかいっぱい`);
     if (!b.feed(id)) return; this.api.spend(id);
   }

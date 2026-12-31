@@ -17,18 +17,18 @@ function tagTex(lv, k) {
   })();
 }
 // 強いほど体が大きい。レベル1で小さめ、つわもので2倍ほど
-export const bulk = (d, lv) => (d.boss ? 1.6 : d.legend ? 1.5 : 1.08 + 0.036 * lv);
+export const bulk = (d, lv) => (d.boss ? 1.6 : d.guard ? 1.5 : 1.08 + 0.036 * lv);
 export class Foes {
   constructor(scene, world) {
     this.world = world;
     this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind, 0, false); const lv = wildLv(d) || FOES[d.kind].lv, size = bulk(d, lv); y.obj.scale.setScalar(size); scene.add(y.obj); return { d, y, lv, size, k: -1, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false }; });
   }
-  open(f) { return f.d.lord ? !!this.waiting?.includes(f.d.kind) : f.d.legend ? !(f.d.kind in (this.have || {})) : !f.d.boss || !!this.boss; }   // ヌシは引き受けている間だけ、レジェンドは仲間になるまで現れる
+  open(f) { return f.d.lord ? !!this.waiting?.includes(f.d.kind) : f.d.guard ? !(f.d.kind in (this.have || {})) : !f.d.boss || !!this.boss; }   // ヌシは引き受けている間だけ、名所の主は仲間になるまで現れる
   beaten(f) { f.dead = 75; f.y.obj.visible = false; }
   calm(sec) { for (const f of this.list) f.calm = Math.max(f.calm, sec); }
   // 隊の強さ（mine）とくらべて、気と札をつけかえる
   mark(f, d, dt) {
-    const k = Math.max(f.d.legend ? 1 : 0, threat(f.lv, this.mine || 1));
+    const k = Math.max(f.d.lord ? 1 : 0, threat(f.lv, this.mine || 1));
     if (f.k !== k) { f.k = k; f.aura?.dispose(); f.aura = null; if (!f.tag) { f.tag = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false })); f.tag.center.set(0.5, 0); f.tag.renderOrder = 6; f.y.obj.add(f.tag); } f.tag.material.map = tagTex(f.lv, k); f.tag.material.needsUpdate = true; }
     if (k && f.y.body && !f.y.aur && !f.aura) { f.aura = new Aura('threat' + k); f.aura.obj.scale.setScalar(f.y.tall / 1.5); f.y.obj.add(f.aura.obj); }
     if (f.aura) f.aura.update(dt, 0.9 + (f.alert ? 0.5 : 0) + 0.08 * Math.sin(this.t * 2 + f.d.x));
@@ -47,7 +47,7 @@ export class Foes {
       let sp = 0, to = null;
       const home = Math.hypot(f.p.x - f.d.x, f.p.z - f.d.z), front = Math.abs(ang(Math.atan2(dx, dz) - f.rot)) < 1.25;
       const was = f.alert;
-      if (f.d.boss || f.d.legend) { if (d < 14) f.rot += ang(Math.atan2(dx, dz) - f.rot) * Math.min(1, dt * 3); if (active && d < 2.3 && !f.calm && !hit) hit = { foe: f, first: false }; } else if (active) {
+      if (f.d.boss || f.d.guard) { if (d < 14) f.rot += ang(Math.atan2(dx, dz) - f.rot) * Math.min(1, dt * 3); if (active && d < 2.3 && !f.calm && !hit) hit = { foe: f, first: false }; } else if (active) {
         if (f.d.move !== 'roam' && !f.calm && d < (f.alert ? 9 : 6.2) && home < 11 && (f.alert || front || d < 2.2)) f.alert = true; else f.alert = false;
         if (f.alert && !was) f.y.cheer();
         if (f.alert) { const k = f.d.move === 'chase' ? 1 : -1; to = Math.atan2(dx * k, dz * k); sp = f.d.move === 'chase' ? 4.0 : 4.3; } else {

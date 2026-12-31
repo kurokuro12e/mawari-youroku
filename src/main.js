@@ -283,10 +283,10 @@ async function fight(f, first, wild = false) {                    // wild: 出�
   if (f.d.lord && !wild && !shown.has(f.d.kind)) { shown.add(f.d.kind); await (f.d.rage ? rampage : greet)(f.d.kind); return; }
   const boss = f.d.boss;
   mode = 'meet'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; sfx('meet');
-  const leg = f.d.legend && f.d.kind;
+  const leg = f.d.guard && f.d.kind;
   if (leg && !wild) { if (f.d.rage) readySong('quadra');                                                     // 名所の主。いどむかどうか、先に聞く
     await ui.say(UNITS[leg].name, legendOf(leg).meet[leg]); ui.sheet();
-    const go = await ui.choose(f.d.rage ? `暴走する「${UNITS[leg].name}」を、とめますか？（めやす レベル${FOES[leg].lv}）` : `ランク${FOES[leg].rank}「${UNITS[leg].name}」にいどみますか？（めやす レベル${FOES[leg].lv}）`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd();
+    const go = await ui.choose(f.d.rage ? `暴走する「${UNITS[leg].name}」を、とめますか？（めやす レベル${FOES[leg].lv}）` : `${f.d.lord ? 'レジェンド' : `ランク${FOES[leg].rank}`}「${UNITS[leg].name}」にいどみますか？（めやす レベル${FOES[leg].lv}）`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd();
     if (!go) { const a = Math.atan2(hero.p.x - f.p.x, hero.p.z - f.p.z); foes.calm(1); place({ x: f.p.x + Math.sin(a) * 4.5, z: f.p.z + Math.cos(a) * 4.5, rot: a }); $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
     save(true);
   }
@@ -412,7 +412,7 @@ async function calmed(id) {
   sfx('clear'); $('unit').hidden = false; plate(s, id); $('unit').querySelector('.uword').remove(); await welcome(id);
 }
 async function welcome(id) {
-  await ui.say('', `レジェンド妖怪「${UNITS[id].name}」が解放された！`); await ui.say(UNITS[id].name, UNITS[id].friend);
+  await ui.say('', `レジェンド「${UNITS[id].name}」が解放された！`); await ui.say(UNITS[id].name, UNITS[id].friend);
   await ui.say('', `約束の証に「${KEYS[id].name}」をもらった！`); await ui.say(UNITS[id].name, KEYS[id].promise.slice(1, -1));
   await ui.say('', s.party.order.includes(id) ? '輪のあいた枠に、鍵を通した。いっしょに戦える！' : 'メニューの「へんせい」で、隊に入れられる。'); await cineOff();
 }

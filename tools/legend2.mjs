@@ -9,16 +9,16 @@ const until = async (re) => { for (let i = 0; i < 300; i++) { if (re.test(await 
 await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices'))); await begin(p); await G(() => game.foes.calm(1e9));
 const L = await G((k) => { const l = game.legends.find((q) => q.id === k); return { need: l.need, names: l.need.map((q) => game.units[q].name), name: game.units[k].name }; }, id);
 const team = (o, lv) => G(([o, l]) => { const s = game.s; s.party.order = [...o, null, null, null, null, null, null].slice(0, 6); s.party.hp = Object.fromEntries(o.map((k) => [k, 1])); game.setLv(l); s.party.form = {}; s.partner = o[0]; s.wins = 3; }, [o, lv]);
-const far = await G((k) => game.foes.list.find((q) => q.d.kind === k && q.d.legend).p.x > 500, L.need.at(-1)); if (far) await G(() => game.openIsle());
+const far = await G((k) => game.foes.list.find((q) => q.d.kind === k && q.d.guard).p.x > 500, L.need.at(-1)); if (far) await G(() => game.openIsle());
 if (part === 'field') for (const [i, k] of L.need.entries()) {
-  const d = await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.legend); f.y.wake(); const a = { x: f.p.x, z: f.p.z + 1.6 }, b = { x: a.x, z: a.z }; game.world.resolve(b); game.go(f.p.x + 1.0, f.p.z + 4.6, Math.PI); game.camState.yaw = 0.2; return Math.hypot(a.x - b.x, a.z - b.z); }, k);
-  await p.waitForFunction((k) => game.foes.list.find((f) => f.d.kind === k && f.d.legend).y.body, k); await idle(700); await shot('field-' + k); ok(d < 1.2, `${L.names[i]}のそばまで、歩いて行ける`);
-  ok(await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.legend), h = game.hero.obj.position; return f.y.obj.visible && Math.hypot(h.x - f.p.x, h.z - f.p.z) < 8; }, k), `${L.names[i]}が待っている`);
+  const d = await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.guard); f.y.wake(); const a = { x: f.p.x, z: f.p.z + 1.6 }, b = { x: a.x, z: a.z }; game.world.resolve(b); game.go(f.p.x + 1.0, f.p.z + 4.6, Math.PI); game.camState.yaw = 0.2; return Math.hypot(a.x - b.x, a.z - b.z); }, k);
+  await p.waitForFunction((k) => game.foes.list.find((f) => f.d.kind === k && f.d.guard).y.body, k); await idle(700); await shot('field-' + k); ok(d < 1.2, `${L.names[i]}のそばまで、歩いて行ける`);
+  ok(await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.guard), h = game.hero.obj.position; return f.y.obj.visible && Math.hypot(h.x - f.p.x, h.z - f.p.z) < 8; }, k), `${L.names[i]}が待っている`);
 } else {
  const rage = await G((k) => !!game.legends.find((l) => l.id === k).rage, id);
  if (part !== 'team') {
   const last = L.need.at(-1), rest = L.need.slice(0, -1); await team(rest, 16);
-  await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.legend); f.calm = 0; game.go(f.p.x, f.p.z + 1.8); }, last); const go = p.getByRole('button', { name: 'いどむ', exact: true });
+  await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.guard); f.calm = 0; game.go(f.p.x, f.p.z + 1.8); }, last); const go = p.getByRole('button', { name: 'いどむ', exact: true });
   for (let j = 0; j < 200 && !await go.isVisible(); j++) { await tap(); await idle(80); } await go.click(); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 2.6 && game.view.st.foes[0].eye?.visible); await shot('battle');
   await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e6, b.allies.find((a) => !a.empty), true); }); ok(await until(/の鍵が、ひとりでに/), '全部そろうと、鍵が鳴る'); await idle(600); await shot('unlock-1');
   for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(80); } ok(await G((k) => game.foes.waiting.includes(k) && !(k in game.s.party.hp), id), '遺跡で待っている');

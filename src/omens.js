@@ -92,7 +92,7 @@ export function doubts(s, spawns) {
   const out = [];
   for (const id of lords) {
     const k = stage(s, id), c = LORDS[id].c; if (k > 2) continue;
-    if (known(s, id)) { const r = ruinOf(id); out.push({ x: r.x, z: r.z, c, big: true }); for (const n of legendOf(id).need) if (!(n in s.party.hp)) { const d = spawns.find((q) => q.legend && !q.lord && q.kind === n); if (d) out.push({ x: d.x, z: d.z, c }); } }
+    if (known(s, id)) { const r = ruinOf(id); out.push({ x: r.x, z: r.z, c, big: true }); for (const n of legendOf(id).need) if (!(n in s.party.hp)) { const d = spawns.find((q) => q.guard && !q.lord && q.kind === n); if (d) out.push({ x: d.x, z: d.z, c }); } }
     for (const q of cluesOf(id)) if (!fix(s).found.includes(q.id)) out.push({ x: q.x, z: q.z, c, near: true });
   }
   return out;

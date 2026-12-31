@@ -391,3 +391,8 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.
 - 決まりは `src/battle.js`（`reach/settle/alone/sealed/unseal`）、`src/rules.js`（`chance/SURE`）、`src/data.js`（`threat/grown/e1〜e6/s1〜s6`）。見た目は `src/foes.js`（`mark`）、`src/battleview.js`（`drag/let/unseal`）、`src/arena.js`（遺跡の舞台）。
 - 強さの確認に使う操作役は `test/bot.js`。大将3体は、めやすのレベルで予告に応じれば勝て、5〜7低いとほぼ勝てない。
 - 確認: `tools/tune.mjs 出力 倍率 1|2|tenshou|houou|quadra`。
+
+## レジェンドは大将だけ、鍵の描きなおし（2026-12-31）
+
+- `UNITS` の `legend` は大将3体だけ。名所で待つ性質は `FOES`・`SPAWNS` の `guard`、遺跡の大将は `lord` に分けた。
+- 鍵は `src/keyart.js` に25本。頭・軸・歯の3つを、層の重なりで描く。扉の飾りは `keys.js` の `crestOf` が同じ絵を浮き彫りにする。

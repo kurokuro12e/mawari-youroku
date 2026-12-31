@@ -147,7 +147,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
 /* 鍵 */
 /* 顔の右下に、その子の約束の鍵を小さくそえる。技のときはひねる */
-.kv{position:absolute;right:-7%;bottom:2%;width:30%;height:60%;transform-origin:50% 73.8%;pointer-events:none;z-index:1;rotate:28deg}
+.kv{position:absolute;right:-6%;bottom:-34.5%;width:38%;height:76%;transform-origin:50% 31.25%;pointer-events:none;z-index:1;rotate:-32deg}
 .kv svg{width:100%;height:100%;display:block;overflow:visible}
 .kv.twist svg{animation:twist .55s}
 @keyframes twist{0%,100%{transform:scaleX(1)}35%{transform:scaleX(.08)}65%{transform:scaleX(-1)}}
@@ -265,10 +265,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
 /* レジェンド */
 #keyget.three{grid-auto-flow:column;justify-content:center;gap:4vw}#keyget.three svg{height:62%}#keyget.three svg:nth-child(2){animation-delay:.25s;height:74%}#keyget.three svg:nth-child(3){animation-delay:.5s}
-.zcard.none.legend{border-color:var(--gold);border-left-color:var(--gold);color:#ffe9a8}.zcard.none.legend small{color:#d9d4f4;font-size:11px;white-space:nowrap;letter-spacing:-.04em}.zcard.none.legend b{font-size:13px}
+.zcard.none.legend{border-color:var(--gold);border-left-color:var(--gold);color:#ffe9a8}.zcard.none.shade small{color:#d9d4f4;font-size:11px;white-space:nowrap;letter-spacing:-.04em}.zcard.none.shade b{font-size:13px}
 .tevo.seed.gold em{background:#d99a00!important}
 #keyget.three{gap:3vw}#keyget.three svg{height:52%}#keyget.three svg:nth-child(2){height:62%}
-.zcard.none.legend .rank{right:-5px;bottom:-5px;width:26px;height:28px;filter:none;opacity:1}
+.zcard.none.shade .rank{right:-5px;bottom:-5px;width:26px;height:28px;filter:none;opacity:1}
 #fronts{grid-template-columns:repeat(3,minmax(0,1fr))}.fcard{min-width:0}.fcard b.long{letter-spacing:-.13em;font-size:11.5px}
 .fcard i{min-width:0}.tstat div{grid-template-columns:4.6em 2.55em 1fr}@media (max-width:370px){.fcard b.long{font-size:10px}}
 
@@ -332,7 +332,7 @@ button:disabled{background-image:linear-gradient(#ffffff38,#fff0 50%)!important}
 .oil{width:76%;height:20px;border:var(--line);border-radius:11px;background:#1b1a3a;overflow:hidden}.oil i{display:block;height:100%;background:linear-gradient(#fffa,#fff0 50%),linear-gradient(90deg,var(--red),var(--gold))}
 #act{position:relative;overflow:hidden}#act::after{content:"";position:absolute;left:0;bottom:0;height:7px;width:var(--heat,0%);background:linear-gradient(90deg,#8a5cf0,#e0b0ff);transition:width .2s}
 .favor{position:relative;padding-right:58px}.favor i{display:block;height:13px;margin-top:5px;border:2.5px solid var(--ink);border-radius:8px;background:#5b3550;overflow:hidden}.favor u{display:block;height:100%;background:linear-gradient(#fffa,#fff0 55%),var(--gold)}.favor>b{position:absolute;right:12px;bottom:8px;font-size:17px;font-weight:900}.favor.full{background:#dff5c4}.favor.full u{background:linear-gradient(#fffa,#fff0 55%),#5cc94b}
-#keyget.three.many{gap:0}#keyget.three.many svg{width:18vw;height:auto;animation-delay:.6s}#keyget.three.many svg:nth-child(odd){width:20vw;height:auto;animation-delay:.2s}
+#keyget.three.many{gap:1.6vw}#keyget.three.many svg{width:14.5vw;height:auto;animation-delay:.6s}#keyget.three.many svg:nth-child(odd){width:16vw;height:auto;animation-delay:.2s}
 
 /* 妖ひとりずつのレベル */
 .lvb{font-size:10px;font-weight:900;line-height:1;white-space:nowrap;color:var(--paper);-webkit-text-stroke:3.5px var(--ink);paint-order:stroke fill;pointer-events:none}.lvb b{display:inline!important;padding:0!important;margin-left:1px;font-size:14px;letter-spacing:0!important}
@@ -389,8 +389,8 @@ body.opening .choices p{-webkit-text-stroke:6px var(--ink);paint-order:stroke fi
 
 /* 大将の匂わせ */
 #toast.omen{background:#2a1c5c;color:#f3e9ff;border-color:#b79bff}
-.zcard.none.legend span{flex:none;width:46px;height:46px;border-radius:50%;overflow:hidden;border:3px solid var(--ink);background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 62%,#36346a),#1c1a40 78%)}
-.zcard.none.legend span img{width:100%;height:100%;border:0;border-radius:0;display:block}
+.zcard.none.shade span{flex:none;width:46px;height:46px;border-radius:50%;overflow:hidden;border:3px solid var(--ink);background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 62%,#36346a),#1c1a40 78%)}
+.zcard.none.shade span img{width:100%;height:100%;border:0;border-radius:0;display:block}
 .zcard.none.lord{cursor:pointer;border-style:solid;border-color:var(--c);border-left-color:var(--c);background:linear-gradient(100deg,#1c1a40,color-mix(in srgb,var(--c) 26%,#1c1a40));animation:lord 2.4s ease-in-out infinite}
 .zcard.none.lord.s0 span img{filter:blur(2.5px)}.zcard.none.lord.s1 span img{filter:blur(1px)}.zcard.none.lord.on{outline:3px solid #fff}
 @keyframes lord{50%{box-shadow:0 0 14px color-mix(in srgb,var(--c) 70%,#0000)}}
@@ -399,8 +399,8 @@ body.opening .choices p{-webkit-text-stroke:6px var(--ink);paint-order:stroke fi
 .ghost #top::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 60% 48% at 50% 50%,#7a63d0,#1a1440 92%);mix-blend-mode:multiply}.ghost #unit{z-index:2}
 .dream #top::after{background:radial-gradient(ellipse 70% 44% at 50% 46%,#0a061e00 30%,#0a061e 88%)}
 @media (prefers-reduced-motion:reduce){.zcard.none.lord{animation:none}}
-.zlist{grid-template-columns:repeat(2,minmax(0,1fr))}.zcard.none.legend span{width:42px;height:42px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 88%,#fff),color-mix(in srgb,var(--c) 45%,#1c1a40) 82%)}
-.zcard.none.legend{gap:6px}.zcard.none.legend small{white-space:normal;line-height:1.2;padding-right:14px;display:block}
+.zlist{grid-template-columns:repeat(2,minmax(0,1fr))}.zcard.none.shade span{width:42px;height:42px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 88%,#fff),color-mix(in srgb,var(--c) 45%,#1c1a40) 82%)}
+.zcard.none.shade{gap:6px}.zcard.none.shade small{white-space:normal;line-height:1.2;padding-right:14px;display:block}
 .zcard.none.lord small{padding-right:18px}.zcard.none.lord small span{all:unset;white-space:nowrap}
 
 /* かいふう: 鍵を回す */
@@ -410,7 +410,7 @@ body.opening .choices p{-webkit-text-stroke:6px var(--ink);paint-order:stroke fi
 .pins{display:flex;gap:14px;pointer-events:none}.pins i{width:26px;height:26px;border:var(--line);border-radius:50%;background:#1c1a40;box-shadow:inset 0 3px 0 #0006}.pins i.on{background:radial-gradient(circle at 35% 30%,#fff6c8,var(--gold) 55%,#d98a1a);box-shadow:0 0 12px #ffd84a}
 .dial{position:relative;flex:0 1 auto;height:66%;aspect-ratio:1;border-radius:50%;border:var(--line);pointer-events:none;background:radial-gradient(circle,#4b3478 0 57%,#0000 57.5%),conic-gradient(var(--gold) var(--q,0deg),#1c1a40 0);box-shadow:0 0 0 5px #d9b8ff,0 0 0 8px var(--ink),0 8px 22px #0007}
 [data-way=l] .dial{background:radial-gradient(circle,#4b3478 0 57%,#0000 57.5%),conic-gradient(#1c1a40 calc(360deg - var(--q,0deg)),var(--gold) 0)}
-.kk{position:absolute;inset:0;will-change:transform}.kk svg{position:absolute;left:50%;height:72%;top:-3.1%;transform:translateX(-50%);filter:drop-shadow(0 5px 0 #0005)}
+.kk{position:absolute;inset:0;will-change:transform}.kk svg{position:absolute;left:50%;height:72%;top:27.5%;transform:translateX(-50%);filter:drop-shadow(0 5px 0 #0005)}
 .way{position:absolute;inset:-3%;width:106%;height:106%;overflow:visible;animation:wayr 2.2s linear infinite}.way path{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;opacity:.92}.way .h{fill:#fff;stroke:none}
 [data-way=l] .way{animation-name:wayl}@keyframes wayr{to{transform:rotate(360deg)}}@keyframes wayl{from{transform:scaleX(-1)}to{transform:scaleX(-1) rotate(360deg)}}
 .pad.clack .dial{animation:clack .28s}@keyframes clack{30%{transform:scale(1.07)}60%{transform:scale(.97)}}.pad.seal.end .way{display:none}

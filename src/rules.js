@@ -165,7 +165,7 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {},
   for (const a of allies) if (!a.empty) s.party.hp[a.id] = Math.max(0.3, a.hp / a.max);   // 戦いが終わると、たおれた子も起き上がる
   if (result !== 'win') return { ok: true };
   let gold = 0, exp = 0; const drops = [];
-  for (const id of foes) { const f = grown(id, FOES[id].legend || FOES[id].boss ? null : lv); gold += f.gold; exp += f.exp; if (rnd() < f.drop[1]) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
+  for (const id of foes) { const f = grown(id, FOES[id].guard || FOES[id].boss ? null : lv); gold += f.gold; exp += f.exp; if (rnd() < f.drop[1]) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
   s.gold += gold; s.wins++;
   const all = Math.max(1e-6, ...allies.map((a) => a.out || 0)), share = Object.fromEntries(allies.filter((a) => !a.empty).map((a) => [a.id, all > 1e-3 ? 0.9 + 0.35 * (a.out || 0) / all : 1]));
   const up = gainExp(s, exp, share), friend = befriend(s, foes, rnd, love, lv);
@@ -182,7 +182,7 @@ const WARM = { E: 0.16, D: 0.12, C: 0.09, B: 0.06 };
 export const SURE = 12;
 export const chance = (id, met, love = 0, lv = 0) => (met >= SURE ? 1 : (WARM[FOES[id].rank] ?? 0.05) * (lv > 12 ? 0.5 : 1) + 0.015 * (met - 1) + 0.25 * love);
 function befriend(s, foes, rnd, love, lv) {
-  const hero = foes.find((id) => FOES[id].legend && !(id in s.party.hp)); if (hero) { join(s, hero, 1); return hero; }   // レジェンドは、勝てば必ず
+  const hero = foes.find((id) => FOES[id].guard && !(id in s.party.hp)); if (hero) { join(s, hero, FOES[hero].lord ? 1 : FOES[hero].lv); return hero; }   // 名所の主とレジェンドは、勝てば必ず
   for (const id of new Set([...foes].sort((a, b) => (love[b] || 0) - (love[a] || 0)))) {   // 食べものをもらった妖から先に
     if (!UNITS[id]?.friend || id in s.party.hp) continue;
     const met = s.party.met[id] = (s.party.met[id] || 0) + 1;
