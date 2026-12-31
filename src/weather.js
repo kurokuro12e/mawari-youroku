@@ -5,7 +5,8 @@ import * as THREE from 'three';
 // uSe: 炎天・雪・さかい目の x・春　　さかい目は、里のまん中から塔の方へ ななめに走る
 export const SKEW = 0.3, seasonUniforms = { uSe: { value: new THREE.Vector4(0, 0, 0, 0) } };
 export const sideAt = (x, z, edge = 0) => { const t = Math.min(1, Math.max(0, (x - edge + z * SKEW + 9) / 18)); return t * t * (3 - 2 * t); };   // 0=夏の側 1=冬の側
-export function seasoned(m, name) {
+// still: 季節の色はのせず、模様に使う座標（vSW・vSN）だけ渡す
+export function seasoned(m, name, still = false) {
   const was = m.onBeforeCompile, key = m.customProgramCacheKey?.();
   m.onBeforeCompile = (s, r) => {
     was?.call(m, s, r); Object.assign(s.uniforms, seasonUniforms);
@@ -16,7 +17,7 @@ export function seasoned(m, name) {
         #endif
         vSW = (modelMatrix * sp).xyz; vSN = mat3(modelMatrix) * sn; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW, vSN; uniform vec4 uSe;').replace('#include <color_fragment>', `#include <color_fragment>
-      if (uSe.x + uSe.y + uSe.w > 0.002 && abs(vSW.x) < 300.0) {
+      if (${still ? 'false && ' : ''}uSe.x + uSe.y + uSe.w > 0.002 && abs(vSW.x) < 300.0) {
         float w = sin(vSW.x * 0.9 + vSW.z * 0.6) * 0.5 + sin(vSW.x * 0.37 - vSW.z * 0.81) * 0.5, side = smoothstep(-5.0, 5.0, vSW.x - uSe.z + vSW.z * ${SKEW.toFixed(2)} + w * 2.6);
         vec3 c = diffuseColor.rgb; float g = smoothstep(1.02, 1.32, c.g / max(max(c.r, c.b), 0.01)), l = dot(c, vec3(0.3, 0.6, 0.1)), ho = uSe.x * (1.0 - side), co = uSe.y * side;
         c = mix(c, mix(vec3(1.62, 0.62, 0.24), vec3(1.46, 0.88, 0.30), smoothstep(0.26, 0.62, l + w * 0.07)) * (l + 0.05), ho * g * (0.62 + 0.24 * w)); c = mix(c, c * vec3(1.12, 0.94, 0.80), ho * (1.0 - g) * 0.7);

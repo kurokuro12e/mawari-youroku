@@ -3,18 +3,21 @@
 import * as THREE from 'three';
 
 const N = 512, rnd = (q) => () => (q = (q * 1664525 + 1013904223) >>> 0) / 4294967296;
-function sheet(f) { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#808080'; g.fillRect(0, 0, N, N); g.lineCap = g.lineJoin = 'round'; f(g); return g.getImageData(0, 0, N, N).data; }
+const sheets = {};
+function sheet(f, name) { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#808080'; g.fillRect(0, 0, N, N); g.lineCap = g.lineJoin = 'round'; f(g); if (name) sheets[name] = c; return g.getImageData(0, 0, N, N).data; }
+// 一枚絵（戦いの背景）に重ねる模様。grass / soil / leaf
+export const patternOf = (name) => { detailTexture(); return sheets[name]; };
 // はしが つながるように、まわりへも同じ物を描く
 const wrap = (x, y, r, f) => { for (const a of [-N, 0, N]) for (const b of [-N, 0, N]) if (x + a > -r && x + a < N + r && y + b > -r && y + b < N + r) f(x + a, y + b); };
 const grey = (v, a = 1) => `rgba(${v},${v},${v},${a})`;
 let made = null;
 export function detailTexture() {
   if (made) return made;
-  const grass = sheet((g) => { const r = rnd(3); for (let i = 0; i < 2300; i++) { const k = i / 2300, x = r() * N, y = r() * N, h = 11 + r() * 15, b = (r() - 0.5) * 13, v = Math.round(70 + k * 95 + r() * 34); wrap(x, y, 34, (X, Y) => { g.fillStyle = grey(v); g.beginPath(); g.moveTo(X - 2.6, Y); g.quadraticCurveTo(X - 1 + b * 0.3, Y - h * 0.6, X + b, Y - h); g.quadraticCurveTo(X + 2 + b * 0.3, Y - h * 0.5, X + 2.6, Y); g.fill(); }); } });
+  const grass = sheet((g) => { const r = rnd(3); for (let i = 0; i < 2300; i++) { const k = i / 2300, x = r() * N, y = r() * N, h = 11 + r() * 15, b = (r() - 0.5) * 13, v = Math.round(70 + k * 95 + r() * 34); wrap(x, y, 34, (X, Y) => { g.fillStyle = grey(v); g.beginPath(); g.moveTo(X - 2.6, Y); g.quadraticCurveTo(X - 1 + b * 0.3, Y - h * 0.6, X + b, Y - h); g.quadraticCurveTo(X + 2 + b * 0.3, Y - h * 0.5, X + 2.6, Y); g.fill(); }); } }, 'grass');
   const soil = sheet((g) => { const r = rnd(8); for (let i = 0; i < 160; i++) { const x = r() * N, y = r() * N, s = 14 + r() * 40, v = r() < 0.5 ? 104 : 152; wrap(x, y, s, (X, Y) => { const q = g.createRadialGradient(X, Y, 0, X, Y, s); q.addColorStop(0, grey(v, 0.4)); q.addColorStop(1, grey(v, 0)); g.fillStyle = q; g.fillRect(X - s, Y - s, s * 2, s * 2); }); }
     for (let i = 0; i < 46; i++) { const p = [[r() * N, r() * N]]; let a = r() * 6.28; for (let k = 0; k < 5; k++) { a += (r() - 0.5) * 1.5; p.push([p[k][0] + Math.cos(a) * 15, p[k][1] + Math.sin(a) * 15]); } wrap(p[0][0], p[0][1], 90, (X, Y) => { g.strokeStyle = grey(84, 0.6); g.lineWidth = 1.6; g.beginPath(); for (const [x, y] of p) g.lineTo(X + x - p[0][0], Y + y - p[0][1]); g.stroke(); }); }
-    for (let i = 0; i < 420; i++) { const x = r() * N, y = r() * N, s = 1.6 + r() ** 3 * 8, e = 0.65 + r() * 0.3, t = r() * 3, v = 138 + r() * 60; wrap(x, y, 12, (X, Y) => { g.fillStyle = grey(70, 0.55); g.beginPath(); g.ellipse(X + 1, Y + s * 0.35, s * 1.08, s * e, t, 0, 7); g.fill(); g.fillStyle = grey(v); g.beginPath(); g.ellipse(X, Y, s, s * e, t, 0, 7); g.fill(); g.fillStyle = grey(226, 0.6); g.beginPath(); g.ellipse(X - s * 0.25, Y - s * 0.25, s * 0.45, s * 0.3, t, 0, 7); g.fill(); }); } });
-  const leaf = sheet((g) => { const r = rnd(5); for (let i = 0; i < 900; i++) { const k = i / 900, x = r() * N, y = r() * N, s = 13 + r() * 13, a = r() * 6.28, v = Math.round(66 + k * 90 + r() * 40); wrap(x, y, 30, (X, Y) => { g.save(); g.translate(X, Y); g.rotate(a); g.fillStyle = grey(52, 0.4); g.beginPath(); g.ellipse(1, 3, s, s * 0.5, 0, 0, 7); g.fill(); g.fillStyle = grey(v); g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(0, -s * 0.85, s, 0); g.quadraticCurveTo(0, s * 0.85, -s, 0); g.fill(); g.strokeStyle = grey(v + 26, 0.7); g.lineWidth = 1.4; g.beginPath(); g.moveTo(-s * 0.8, 0); g.lineTo(s * 0.8, 0); g.stroke(); g.restore(); }); } });
+    for (let i = 0; i < 420; i++) { const x = r() * N, y = r() * N, s = 1.6 + r() ** 3 * 8, e = 0.65 + r() * 0.3, t = r() * 3, v = 138 + r() * 60; wrap(x, y, 12, (X, Y) => { g.fillStyle = grey(70, 0.55); g.beginPath(); g.ellipse(X + 1, Y + s * 0.35, s * 1.08, s * e, t, 0, 7); g.fill(); g.fillStyle = grey(v); g.beginPath(); g.ellipse(X, Y, s, s * e, t, 0, 7); g.fill(); g.fillStyle = grey(226, 0.6); g.beginPath(); g.ellipse(X - s * 0.25, Y - s * 0.25, s * 0.45, s * 0.3, t, 0, 7); g.fill(); }); } }, 'soil');
+  const leaf = sheet((g) => { const r = rnd(5); for (let i = 0; i < 900; i++) { const k = i / 900, x = r() * N, y = r() * N, s = 13 + r() * 13, a = r() * 6.28, v = Math.round(66 + k * 90 + r() * 40); wrap(x, y, 30, (X, Y) => { g.save(); g.translate(X, Y); g.rotate(a); g.fillStyle = grey(52, 0.4); g.beginPath(); g.ellipse(1, 3, s, s * 0.5, 0, 0, 7); g.fill(); g.fillStyle = grey(v); g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(0, -s * 0.85, s, 0); g.quadraticCurveTo(0, s * 0.85, -s, 0); g.fill(); g.strokeStyle = grey(v + 26, 0.7); g.lineWidth = 1.4; g.beginPath(); g.moveTo(-s * 0.8, 0); g.lineTo(s * 0.8, 0); g.stroke(); g.restore(); }); } }, 'leaf');
   const wave = sheet((g) => { const r = rnd(9); for (let i = 0; i < 90; i++) { const x = r() * N, y = r() * N, s = 50 + r() * 90, v = r() < 0.5 ? 20 : 236; wrap(x, y, s, (X, Y) => { const q = g.createRadialGradient(X, Y, 0, X, Y, s); q.addColorStop(0, grey(v, 0.34)); q.addColorStop(1, grey(v, 0)); g.fillStyle = q; g.fillRect(X - s, Y - s, s * 2, s * 2); }); } });
   const d = new Uint8Array(N * N * 4); [[grass, 46], [soil, 34], [leaf, 50], [wave, 44]].forEach(([a, dev], k) => {       // まん中の明るさ128・ばらつき dev に、そろえる（色が白っぽくならない）
     let m = 0, v = 0; const n = N * N; for (let i = 0; i < a.length; i += 4) m += a[i] / n; for (let i = 0; i < a.length; i += 4) v += (a[i] - m) ** 2 / n; const s = dev / Math.sqrt(v); for (let i = 0; i < a.length; i += 4) d[i + k] = Math.min(255, Math.max(0, 128 + (a[i] - m) * s)); });
@@ -43,6 +46,12 @@ export const plantDetail = (m, k = 1, leafy = true) => add(m, '#include <color_f
   vec2 uv = n.y > 0.72 ? vSW.xz : vec2(vSW.x * step(n.x, n.z) + vSW.z * step(n.z, n.x), vSW.y); uv *= mix(vec2(0.30), vec2(0.80, 0.14), step(0.5, br));
   vec4 d = texture2D(uDet, uv); vec3 lf = c * mix(vec3(0.24, 0.44, 0.42), vec3(1.66, 1.48, 1.16), d.b), rk = c * mix(0.42, 1.54, d.g);
   diffuseColor.rgb = mix(c, mix(rk, lf, gr), ${k.toFixed(2)}); }`);
+
+// 戦いの床。stone=石だたみ snow=雪 plank=板の間（草と砂は groundDetail）
+export const floorDetail = (m, kind) => add(m, '#include <map_fragment>', `{
+  vec3 c = diffuseColor.rgb; float wv = texture2D(uDet, vSW.xz * 0.024).a - 0.5;
+  ${kind === 'plank' ? 'vec4 d = texture2D(uDet, vec2(vSW.x * 0.05, vSW.z * 0.62)); c *= mix(0.62, 1.40, d.g) * (1.0 + wv * 0.3);' : kind === 'snow' ? 'vec4 d = texture2D(uDet, vSW.xz * 0.11); c *= mix(vec3(0.90, 0.95, 1.0), vec3(1.05), smoothstep(0.35, 0.62, d.g)); c *= 1.0 + wv * vec3(0.24, 0.18, 0.10);' : 'vec4 d = texture2D(uDet, vSW.xz * 0.21); c *= mix(0.55, 1.44, d.g) * (1.0 + wv * 0.34);'}
+  diffuseColor.rgb = c; }`);
 
 // ---- 空: 地平線へ明るくなる色と、ゆっくり流れる入道雲。何かにかくれた所は描かない
 function paintClouds() {

@@ -1,0 +1,8 @@
+// 戦闘の舞台を1枚描く時間（簡易描画）を測る。DIST=ビルド先 node tools/arena-load.mjs 名前,名前…
+import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
+const { chromium } = createRequire(import.meta.url)('playwright'), list = (process.argv[2] || 'field,wood,winter,roof').split(',');
+const srv = await preview({ preview: { port: 7300 + (process.pid % 400) }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await (await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true })).newPage(); await p.goto(srv.resolvedUrls.local[0]); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices'))); await begin(p);
+await p.evaluate(() => { game.foes.calm(1e9); game.go(0.4, -30); game.fight({ d: { foes: ['kagitcho'] }, theme: 'field', p: {}, y: { obj: {} } }, false); }); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 1.9);
+for (const n of list) console.log(n, await p.evaluate((n) => { const { stage: s, renderer: R } = game; s.setArena(n); const gl = R.getContext(), px = new Uint8Array(4), t = []; for (let i = 0; i < 34; i++) { const a = performance.now(); if (!R.shadowMap.autoUpdate) R.shadowMap.needsUpdate = i % 2 === 0; R.render(s.scene, s.cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 3) t.push(performance.now() - a); } t.sort((a, b) => a - b); return Math.round(t.reduce((a, b) => a + b, 0) / t.length) + 'ms ' + R.info.render.calls + '回 ' + R.info.render.triangles + '面'; }, n));
+await br.close(); await srv.close();
