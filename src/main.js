@@ -133,7 +133,7 @@ async function boot() {
   place(R.START); title();
   let last = performance.now();
   renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); if (document.body.classList.contains('flat')) return; mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
-  Object.assign(window, { game: { marks: MARKS, legends: LEGENDS, units: UNITS, spots: SPOTS, stateOf: (id) => stateOf(s, id), get seek() { return seek; }, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, hero, world, npcs, camState, renderer, openIsle, sail, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, hero); }, ready: true } });
+  Object.assign(window, { game: { marks: MARKS, legends: LEGENDS, units: UNITS, spots: SPOTS, stateOf: (id) => stateOf(s, id), get seek() { return seek; }, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, music, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, hero, world, npcs, camState, renderer, openIsle, sail, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, hero); }, ready: true } });
 }
 
 function place(p) {
@@ -275,7 +275,7 @@ async function fight(f, first, wild = false) {                    // wild: 暴�
   const boss = f.d.boss;
   mode = 'meet'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; sfx('meet');
   const leg = f.d.legend && f.d.kind;
-  if (leg && !wild) {                                                     // 名所の主。いどむかどうか、先に聞く
+  if (leg && !wild) { if (f.d.rage) readySong('quadra');                                                     // 名所の主。いどむかどうか、先に聞く
     await ui.say(UNITS[leg].name, legendOf(leg).meet[leg]); ui.sheet();
     const go = await ui.choose(f.d.rage ? `暴走する「${UNITS[leg].name}」を、とめますか？` : `ランクA「${UNITS[leg].name}」にいどみますか？`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd();
     if (!go) { const a = Math.atan2(hero.p.x - f.p.x, hero.p.z - f.p.z); foes.calm(1); place({ x: f.p.x + Math.sin(a) * 4.5, z: f.p.z + Math.cos(a) * 4.5, rot: a }); $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
@@ -288,7 +288,7 @@ async function fight(f, first, wild = false) {                    // wild: 暴�
     save(true);
   }
   $('fade').className = 'on quick'; await wait(260); await call([...teamKeys(s), ...f.d.foes.map((k) => modelKey(k))]);
-  music(boss || f.d.rage ? 'boss' : 'battle');
+  music(f.d.rage ? 'quadra' : boss ? 'boss' : 'battle');
   const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, lv: wildLv(f.d), first }), fresh = !s.wins;
   mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1), theme: f.theme || themeOf(areaName(hero.p.x, hero.p.z), boss || f.d.rage) }); $('fade').className = 'quick';
   if (fresh && !first) view.say('輪をまわして、鍵をえらぼう');
@@ -376,11 +376,11 @@ async function welcome(id) {
 }
 // ---- 四機がそろうと、大将がめざめて暴走する。鍵の光で隊をいやし、そのまま戦いへ
 async function rampage(id) {
-  const L = legendOf(id), g = $('keyget'); readySong('boss');
+  const L = legendOf(id), g = $('keyget'); readySong('quadra');
   await cineOn(); await call([modelKey(id)]); present(id); $('unit').hidden = true; show.hide(true); ui.sheet(); $('fade').className = 'quick'; sfx('quest');
   g.innerHTML = L.need.map((k) => keySvg(k)).join(''); g.classList.add('three', 'many'); g.hidden = false;
   await ui.say('', `${L.group}がそろった。${L.bells}の鍵が、ひとりでに鳴りはじめた……！`); await ui.say('', L.sky); ui.talkEnd(); g.hidden = true; sfx('warn');
-  show.hide(false); await burst(id, 0); document.body.classList.add('rage'); music('boss');
+  show.hide(false); await burst(id, 0); document.body.classList.add('rage'); music('quadra');
   await ui.say('？？？', L.meet[id]); sfx('warn'); await ui.say('', `「${UNITS[id].name}」が、暴走している！`);
   R.healParty(s); g.innerHTML = L.need.map((k) => keySvg(k)).join(''); g.hidden = false; sfx('heal'); await ui.say('', `${L.bells}の鍵が光り、みんなの傷をいやした。暴走を、とめるんだ！`); g.hidden = true; g.classList.remove('three', 'many');
   await cineOff(); document.body.classList.remove('rage'); foes.rage = id; save(true); await fight(foes.list.find((f) => f.d.kind === id), false, true);

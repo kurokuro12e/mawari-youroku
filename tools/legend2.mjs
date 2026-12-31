@@ -25,7 +25,7 @@ if (part === 'field') for (const [i, k] of L.need.entries()) {
   if (await G((k) => !!game.legends.find((l) => l.id === k).rage, id)) {   // 暴走: そのまま戦いになり、負けたら塔のうらで待ち、勝つと正気にもどる
     ok(await until(/暴走している/), '大将が、暴走する'); await idle(500); await shot('rage-1'); ok(await G((k) => !(k in game.s.party.hp), id), '勝つまでは、仲間にならない');
     const inBattle = () => p.waitForFunction((k) => game.mode === 'battle' && game.view.b.foes[0].id === k && game.view.time > 2.4 && game.view.st.foes[0].eye?.visible, id), start = async () => { for (let i = 0; i < 300 && await G(() => game.mode !== 'battle'); i++) { if (await go.isVisible()) await go.click(); await tap(); await idle(80); } await inBattle(); };
-    await start(); await shot('rage-battle'); ok(await G(() => game.musicState().want === 'boss'), 'ボスの曲がながれる'); ok(await G(() => !game.view.st.foes[0].aur), '戦闘中は、オーラなし');
+    await start(); await shot('rage-battle'); ok(await G(() => game.musicState().now === 'quadra'), 'クアドラの曲がながれる'); ok(await G(() => !game.view.st.foes[0].aur), '戦闘中は、オーラなし');
     ok(await G(() => game.view.b.allies.filter((a) => !a.empty).every((a) => a.hp > a.max * 0.5)), '傷をいやしてから、始まる');
     await G(() => { const b = game.view.b; for (const a of b.allies) if (!a.empty) b.hurt(a, 1e6); }); for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(80); }
     ok(await G((k) => !(k in game.s.party.hp) && game.foes.rage === k, id), '負けても、暴走はつづく'); await shot('rage-lose');
