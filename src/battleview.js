@@ -7,7 +7,7 @@ import { BELLY, FRONT, HEAD, PARTS } from './battle.js';
 import { Fx } from './fx.js';
 import { BANG, HIT } from './motions.js';
 import { isFood, BIGS, FOES, ITEMS, UNITS, KEYS } from './data.js';
-import { FOOD_ART } from './foods.js';
+import { FOOD_ART, ITEM_ART } from './foods.js';
 import { Arena, LIGHT, HIGH } from './arena.js';
 import { flyKey, keySvg, rankSvg, Door } from './keys.js';
 import { lvOf } from './rules.js';
@@ -274,7 +274,7 @@ export class BattleView {
     for (const id of ids) {
       const r = el('div', 'row'), t = el('div', '', `${ITEMS[id].name} ×${this.s.items[id]}`), g = el('div', 'acts'), add = (n, f) => { const b = el('button', '', n); b.disabled = this.b.cool.item > 0; b.onclick = f; g.append(b); };
       t.append(el('small', '', ITEMS[id].heal ? `仲間のHPを${ITEMS[id].heal}かいふく` : '大好物なら、仲間になりやすい'));
-      if (ITEMS[id].heal) add('つかう', () => this.pickItem(id)); if (isFood(id)) { r.classList.add('foodrow'); r.insertAdjacentHTML('afterbegin', FOOD_ART[id]); add('あげる', () => this.feed(id)); }
+      if (ITEMS[id].heal) add('つかう', () => this.pickItem(id)); if (!isFood(id) && ITEM_ART[id]) { r.classList.add('foodrow'); r.insertAdjacentHTML('afterbegin', ITEM_ART[id]); } if (isFood(id)) { r.classList.add('foodrow'); r.insertAdjacentHTML('afterbegin', FOOD_ART[id]); add('あげる', () => this.feed(id)); }
       r.append(t, g); l.append(r);
     }
     if (!ids.length) l.append(el('div', 'card', '使える道具がない。里の道具屋で買える。'));

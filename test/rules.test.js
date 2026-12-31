@@ -129,9 +129,9 @@ test('レベルは妖ごと: 隊の6体は全部、ひかえは3分の1。新し
 });
 
 test('頼みごと: 順に受け、数え、報酬は一度だけ。とどけた品は減る。保存しても残る', async () => {
-  const { REQUESTS, requestOf, stateOf, take, tally, deliver, progress } = await import('../src/requests.js'), { ITEMS } = await import('../src/data.js');
+  const { REQUESTS, requestOf, stateOf, take, tally, deliver, progress } = await import('../src/requests.js'), { ITEMS } = await import('../src/data.js'), { FOLKS, gift, guests, linesOf } = await import('../src/folks.js');
   assert.equal(stateOf(R.newState(), 'mio'), null, '相棒がいない間は、たのまれない');
-  for (const q of REQUESTS) { assert.ok(NPCS.some((n) => n.id === q.npc)); assert.ok(!q.item || ITEMS[q.item]); assert.ok(!q.reward.item || ITEMS[q.reward.item]); assert.ok(!q.after || REQUESTS.some((r) => r.id === q.after)); }
+  for (const q of REQUESTS) { assert.ok([...NPCS, ...FOLKS].some((n) => n.id === q.npc)); assert.ok(!q.item || ITEMS[q.item]); assert.ok(!q.reward.item || ITEMS[q.reward.item]); assert.ok(!q.after || REQUESTS.some((r) => r.id === q.after)); }
   const s = full(); assert.equal(stateOf(s, 'mio'), 'new'); assert.ok(!take(s, 'mio2').ok, '順番をとばせない'); assert.ok(take(s, 'mio1').ok); assert.ok(!take(s, 'mio1').ok);
   assert.ok(!deliver(s, 'mio1', R.add, R.gainExp).ok); R.add(s, 'ringo', 3); assert.equal(stateOf(s, 'mio'), 'done'); const g = s.gold;
   assert.ok(deliver(s, 'mio1', R.add, R.gainExp).ok); assert.equal(s.gold, g + 40); assert.equal(R.count(s, 'ringo'), 1);
@@ -162,4 +162,13 @@ test('はじめの相棒3体は野に出ない。進化形は、ヌシをしず�
 test('仲間のならべかえ: レベル・ランク・なまえ・手に入れた順と、その逆', () => {
   const s = R.newState(); R.chooseStarter(s, 'haniusa'); R.join(s, 'kagitcho', 4); R.join(s, 'chochiko', 9); const by = (k, b = false) => { s.sort = [k, b]; return R.sorted(s); };
   assert.deepEqual(R.sorted(s), ['haniusa', 'kagitcho', 'chochiko']); assert.deepEqual(by('got', true), ['chochiko', 'kagitcho', 'haniusa']); assert.deepEqual(by('lv'), ['chochiko', 'kagitcho', 'haniusa']); assert.deepEqual(by('rank'), ['kagitcho', 'chochiko', 'haniusa']); assert.deepEqual(by('name'), ['kagitcho', 'chochiko', 'haniusa']); s.sort = ['へん', 1]; assert.equal(R.sorted(s).length, 3);
+});
+
+test('里のにぎわい: 広場に来る仲間と、おみやげ', async () => {
+  const { FOLKS, gift, guests, linesOf, GUESTS } = await import('../src/folks.js'), { requestOf } = await import('../src/requests.js'), s = R.newState(); assert.deepEqual(guests(s), []);
+  s.partner = 'chochiko'; for (const id of ['chochiko', 'kakiguma', 'karebaku', 'dongurin', 'denchi', 'kazekomori', 'kozenigani']) s.party.hp[id] = 1; s.party.order = ['kakiguma', 'chochiko', 'karebaku', 'kazekomori', 'dongurin', 'denchi'];
+  for (let t = 0; t < 9; t++) { const l = guests(s, t); assert.equal(l.length, GUESTS); assert.equal(new Set(l).size, l.length); assert.equal(l[0], 'kozenigani'); }
+  const n = () => Object.values(s.items).reduce((a, b) => a + b, 0), a = n(); assert.ok(gift(s, R.add)); assert.equal(gift(s, R.add), null); assert.equal(n(), a + 1);
+  for (const f of FOLKS) for (const lost of [false, true]) assert.ok(linesOf(s, f.id, lost).every((l) => l.length > 4));
+  assert.ok(FOLKS.filter((f) => requestOf(s, f.id)).length <= 2, 'はじめから、たのみごとだらけに ならない');
 });

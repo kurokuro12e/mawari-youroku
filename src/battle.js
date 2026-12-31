@@ -130,7 +130,7 @@ export class Battle {
     dmg = Math.max(1, Math.round(dmg * (f.stun > 0 && (f.f.boss || f.waves?.length) ? 1.5 : 1) * (head ? 1.5 : k === BELLY ? (this.swollen(f) ? 1.6 : 0.6) : f.parts?.[k].broken ? 0.7 : 1)));      // しぼんだヌシには、よく効く。もう傷ついた羽には、効きにくい
     if (f.f.habit === 'wall') { if (waza) { if (f.open <= 0) this.push('text', { text: '守りがくずれた！ いまだ！' }); f.open = 9; } else if (f.open <= 0) dmg = Math.max(1, Math.round(dmg * 0.45)); }
     if (this.kin(f).length) dmg = Math.max(1, Math.round(dmg * COVER)); const low = this.floor(f); if (low && dmg < f.max) dmg = Math.max(0, Math.min(dmg, f.hp - low));   // 仲間がかばう。つぎの仲間がくるまでは、ふんばる
-    this.mine[f.i] += Math.min(f.hp, dmg); f.hp = Math.max(0, f.hp - dmg); this.push('hit', { f: f.i, dmg, a: a.i, waza, k }); if (k === BELLY && f.hp > 0) this.wound(f, k, dmg);      // ふくらんだお腹がやぶれると、大風は止まる
+    this.mine[f.i] += Math.min(f.hp, dmg); a.dealt = (a.dealt || 0) + Math.min(f.hp, dmg); f.hp = Math.max(0, f.hp - dmg); this.push('hit', { f: f.i, dmg, a: a.i, waza, k }); if (k === BELLY && f.hp > 0) this.wound(f, k, dmg);      // ふくらんだお腹がやぶれると、大風は止まる
     this.after(f, dmg);
     if (f.parts) { f.dealt[k] += dmg; if (k !== BELLY) this.wound(f, k, dmg); }
   }
@@ -154,7 +154,7 @@ export class Battle {
     const pw = (a.cheer > 0 ? 1.35 : 1) * (a.curse ? 0.6 : 1);
     if (a.u.role === 'heal') {
       const w = this.front.filter((x) => !x.down && x.hp < x.max * 0.75).sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
-      if (w) { this.push('cast', { a: a.i }); this.heal(w, (5 + a.mag * 0.55) * pw); a.gauge = clamp(a.gauge + 7, 0, 100); return; }
+      if (w) { this.push('cast', { a: a.i }); a.cured = (a.cured || 0) + this.heal(w, (5 + a.mag * 0.55) * pw); a.gauge = clamp(a.gauge + 7, 0, 100); return; }
     }
     if (a.u.role === 'cheer' && this.rnd() < 0.35) { this.push('cast', { a: a.i }); for (const x of this.front) if (!x.down) x.gauge = clamp(x.gauge + 8, 0, 100); return; }
     this.push('attack', { a: a.i, f: this.foe.i });
@@ -284,7 +284,7 @@ export class Battle {
     a.gauge = 0; this.push('waza', { a: i, name: w.name, good: score > 0.75, duo }); if (duo) this.combo = 0;
     if (w.kind === 'all') for (const f of this.foes) this.hit(f, this.dmg(a.mag, f.f.def, w.power * k), a, true);
     else if (w.kind === 'one') this.hit(this.foe, this.dmg(a.mag, this.foe.f.def, w.power * k), a, true);
-    else if (w.kind === 'heal') for (const x of this.allies) this.heal(x, x.max * w.power * k * (0.85 + a.mag * 0.015));
+    else if (w.kind === 'heal') for (const x of this.allies) a.cured = (a.cured || 0) + this.heal(x, x.max * w.power * k * (0.85 + a.mag * 0.015));
     else if (w.kind === 'shield') for (const x of this.allies) x.shield = 5.4 + 8 * k * w.power + a.mag * 0.15;
     else for (const x of this.allies) { x.cheer = 4.8 + 10 * k + a.mag * 0.13; if (x !== a && !x.down) x.gauge = clamp(x.gauge + 25 * k, 0, 100); }
     return true;

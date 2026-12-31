@@ -1,4 +1,5 @@
 // 文字と操作盤。ゲームの状態は変えず、押されたことだけ main.js へ伝える
+import { ITEM_ART } from './foods.js';
 import * as St from './story.js';
 import * as Side from './side.js';
 import { GRADES, HABITS, HONKI } from './honki.js';
@@ -88,17 +89,18 @@ export function grade(title, id, lv, wins) {
 }
 
 // ---- 勝ったあとの画面。ゴールド・ひろった物・けいけんを一度に見せる。どこかにふれると、早送り→つぎへ
-export function resultPanel(s, r, was) {
+// star: いちばん活躍した子。その子たちの姿は、うしろの表彰台（winners.js）に出る
+export function resultPanel(s, r, was, star, ready) {
   return new Promise((done) => {
-    const p = el('div'); p.id = 'result'; const g = el('div', 'rgot'), six = el('div', 'rsix'), rows = [];
-    const got = (t, v) => { const d = el('div', '', t); d.append(el('b', '', v)); g.append(d); }; got('ゴールド', `+${r.gold}`); got('けいけん', `+${r.exp}`);
-    for (const [id, n] of Object.entries(r.drops.reduce((o, k) => ({ ...o, [k]: (o[k] || 0) + 1 }), {}))) got('ひろった', `${ITEMS[id].name}${n > 1 ? ` ×${n}` : ''}`);
+    const p = el('div', star ? 'won' : ''), low = el('div', 'rlow'), gap = el('div', 'rgap'); p.id = 'result'; const g = el('div', 'rgot'), six = el('div', 'rsix'), rows = [];
+    const got = (t, v, pic) => { const d = el('div', pic ? 'pic' : '', t); d.append(el('b', '', v)); if (pic) d.insertAdjacentHTML('afterbegin', pic); g.append(d); }; got('ゴールド', `+${r.gold}`); got('けいけん', `+${r.exp}`);
+    for (const [id, n] of Object.entries(r.drops.reduce((o, k) => ({ ...o, [k]: (o[k] || 0) + 1 }), {}))) got('ひろった', `${ITEMS[id].name}${n > 1 ? ` ×${n}` : ''}`, ITEM_ART[id]);
     for (const w of was) {                                       // 6体それぞれの顔・レベル・つぎまでの伸び
       const c = el('div', 'rone'), k = el('div', w ? 'dface' : 'dface none'); c.append(k); six.append(c); if (!w) continue;
       const im = el('img'), up = el('em', '', 'アップ！'), l = el('span', '', 'Lv '), lv = el('b', '', String(levelAt(w.xp))), bar = el('i'), fill = el('u'); im.src = art.faces[faceKey(w.id, w.form)]; im.alt = unitOf(s, w.id).name; k.style.setProperty('--key', KEYS[w.id].color); up.hidden = true;
       k.append(im); l.append(lv); bar.append(fill); c.append(up, l, bar); rows.push({ c, up, lv, fill, a: w.xp, b: xpOf(s, w.id), now: levelAt(w.xp) });
     }
-    p.append(el('div', 'rays'), el('h2', '', 'しょうり！'), g, six, el('p', '', 'ふれて、つぎへ')); $('app').append(p);
+    if (star) { const n = el('div', 'rstar', 'だいかつやく'); n.append(el('b', '', unitOf(s, star).name)); gap.append(n); } low.append(g, six, el('p', '', 'ふれて、つぎへ')); p.append(el('div', 'rays'), el('h2', '', 'しょうり！'), gap, low); $('app').append(p); ready?.(gap);
     const t0 = performance.now(), long = 1000; let skip = false, over = false;
     const step = () => {
       const k = skip ? 1 : Math.min(1, Math.max(0, (performance.now() - t0 - 250) / long)); let hit = false;
@@ -165,6 +167,7 @@ function head(title, s, close, label = 'とじる') {
 function row(title, sub, action, on) {
   const r = el('div', on ? 'row on' : 'row'), t = el('div', '', title); t.append(el('small', '', sub)); r.append(t); if (action) r.append(action); return r;
 }
+const pic = (r, id) => { if (ITEM_ART[id]) { r.classList.add('pic'); r.insertAdjacentHTML('afterbegin', `<span class="ipic">${ITEM_ART[id]}</span>`); } return r; };      // 左に品物の絵
 const bonus = (it) => [it.atk && `こうげき+${it.atk}`, it.def && `しゅび+${it.def}`].filter(Boolean).join(' ');
 
 export function shopSheet(s, onBuy, close) {
@@ -173,7 +176,7 @@ export function shopSheet(s, onBuy, close) {
     for (const id of SHOP) {
       const it = ITEMS[id], b = btn(`${it.price}G`, () => { onBuy(id); draw(l.scrollTop); }); b.disabled = s.gold < it.price;
       b.setAttribute('aria-label', `${it.name}を${it.price}Gで買う`);
-      const w = row(it.name, it.text, b); w.querySelector('small').before(el('em', '', `所持 ${count(s, id)}`)); l.append(w);
+      const w = pic(row(it.name, it.text, b), id); w.querySelector('small').before(el('em', '', `所持 ${count(s, id)}`)); l.append(w);
     }
     sheet(head('ゴンゾの道具屋', s, close, '店を出る'), l); l.scrollTop = top;
   };
@@ -192,11 +195,11 @@ export function menuSheet(s, act, close, first = 'へんせい') {
       sheet(team.sel ? (many ? listPane : teamPane)(s, team, act, draw) : l); return;
     } else if (tab === 'もちもの') {
       const ids = Object.keys(s.items).filter((i) => ITEMS[i] && !(ITEMS[i].kind in SLOTS));
-      for (const id of ids) { const it = ITEMS[id]; l.append(row(`${it.name} ×${s.items[id]}`, it.text, it.kind === 'use' ? btn('つかう', () => { act('use', id); draw(); }) : null)); }
+      for (const id of ids) { const it = ITEMS[id]; l.append(pic(row(`${it.name} ×${s.items[id]}`, it.text, it.kind === 'use' ? btn('つかう', () => { act('use', id); draw(); }) : null), id)); }
       if (!ids.length) l.append(el('div', 'card', '何も持っていない。道具屋へ行ってみよう。'));
       const c = el('div', 'card', `輪のかざり（隊みんなに効く）　こうげき+${st.atk}　しゅび+${st.def}`); l.append(c);
       let n = 0;
-      for (const [slot, label] of Object.entries(SLOTS)) for (const id of Object.keys(s.items)) if (ITEMS[id]?.kind === slot) { n++; const on = s.equip[slot] === id; l.append(row(ITEMS[id].name, `${label}　${bonus(ITEMS[id])}`, btn(on ? 'はずす' : 'つける', () => { act('equip', id); draw(); }), on)); }
+      for (const [slot, label] of Object.entries(SLOTS)) for (const id of Object.keys(s.items)) if (ITEMS[id]?.kind === slot) { n++; const on = s.equip[slot] === id; l.append(pic(row(ITEMS[id].name, `${label}　${bonus(ITEMS[id])}`, btn(on ? 'はずす' : 'つける', () => { act('equip', id); draw(); }), on), id)); }
       if (!n) l.append(el('div', 'card', '輪につけるかざりを持っていない。'));
     } else if (tab === 'やくそく') {
       if (s.partner) { const n = St.chapter(s), k = el('div', 'card tale'); k.append(el('small', '', St.chapterName(n)), el('b', '', St.CHAPTERS[n - 1].title), el('p', '', goalText(s))); l.append(k); for (const c of St.recap(s).reverse()) { const d = el('div', 'card', c.name); d.append(el('p', '', c.text)); l.append(d); } }

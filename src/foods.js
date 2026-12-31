@@ -6,3 +6,13 @@ export const FOOD_ART = {
   niboshi: svg('<circle cx="24" cy="24" r="18" fill="#e8b45e"/><path d="M12 24c5-7 14-7 19 0-5 7-14 7-19 0zM31 24l6-5v10z" fill="#9fc3dc"/><circle cx="17" cy="23" r="1.300" fill="#2a1626"/>'),
   ringo: svg('<path d="M24 32v13" stroke="#8a5a34" stroke-width="4"/><circle cx="24" cy="20" r="15" fill="#e2352f"/><path d="M9 21c4 5 8-1 12 3s8-3 18-3" stroke="#ff8a6a"/><path d="M15 14c1-3 3-4 6-5" stroke="#fff"/>'),
 };
+// 食べもの以外の品物の絵
+export const ITEM_ART = {
+  ...FOOD_ART,
+  kizu: svg('<path d="M17 6h14v7H17z" fill="#b97a45"/><path d="M19 13h10v5c7 2 10 8 10 14 0 8-6 11-15 11S9 40 9 32c0-6 3-12 10-14z" fill="#8fe0c8"/><path d="M10 31c4-3 9 3 14 0s9-2 14 0c1 8-5 12-14 12s-15-4-14-12z" fill="#35b090" stroke="none"/><path d="M24 25v12M18 31h12" stroke="#fff" stroke-width="5"/><path d="M19 13h10v5c7 2 10 8 10 14 0 8-6 11-15 11S9 40 9 32c0-6 3-12 10-14z"/>'),
+  kinoken: svg('<path d="M24 5v6" stroke="#e2573f" stroke-width="5"/><path d="M24 10c10 0 14 8 14 16 0 6 3 7 3 10H7c0-3 3-4 3-10 0-8 4-16 14-16z" fill="#ffc93a"/><path d="M10 27h28" stroke="#a86a12"/><path d="M24 30v7" stroke-width="4"/><circle cx="24" cy="40" r="4" fill="#e2573f"/><path d="M16 18c1-2 3-4 5-4" stroke="#fff"/>'),
+  tabifuku: svg('<path d="M10 12c10-8 18 6 28-1M10 22c10-8 18 6 28-1M10 32c10-8 18 6 28-1" stroke="#2a1626" stroke-width="9"/><path d="M10 12c10-8 18 6 28-1" stroke="#ff6a5a" stroke-width="4.500"/><path d="M10 22c10-8 18 6 28-1" stroke="#ffd23f" stroke-width="4.500"/><path d="M10 32c10-8 18 6 28-1" stroke="#4fb8e8" stroke-width="4.500"/><circle cx="24" cy="38" r="6" fill="#7d62b8"/>'),
+  hotaru: svg('<path d="M24 4v8" stroke="#7d62b8" stroke-width="4"/><circle cx="24" cy="27" r="15" fill="#2f7a6a"/><circle cx="24" cy="28" r="8.500" fill="#e9ff7a" stroke="none"/><circle cx="24" cy="28" r="4" fill="#fff" stroke="none"/><path d="M14 20c2-4 5-6 9-6" stroke="#fff"/>'),
+  udewa: svg('<circle cx="24" cy="25" r="14" stroke="#2a1626" stroke-width="10"/><circle cx="24" cy="25" r="14" stroke="#f2b638" stroke-width="5"/><circle cx="24" cy="10" r="5" fill="#e2573f"/><circle cx="37" cy="32" r="4" fill="#fbeed0"/><circle cx="11" cy="32" r="4" fill="#fbeed0"/>'),
+  soyokaze: svg('<path d="M9 42C9 20 20 7 40 6c0 18-8 30-25 31z" fill="#8fe0d8"/><path d="M9 42C15 28 24 18 35 11M18 27l-1-8M24 21v-7M22 31l9-1M28 24l8-2" stroke="#2f8f98"/>'),
+};

@@ -10,6 +10,7 @@ import { Input } from './input.js';
 import { NPCS, QUEST, NUSHI, talk } from './data.js';
 import { ready, missing, loaded, setFetcher, allKeys, modelKey, trim, Youkai } from './youkai.js';
 import { Foes } from './foes.js';
+import { podium, Winners } from './winners.js';
 import { Pick, Show } from './pick.js';
 import { plate } from './team.js';
 import { Battle } from './battle.js';
@@ -47,7 +48,7 @@ const { $ } = ui;
 let store; try { store = localStorage; } catch { store = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } }; }
 const saver = new Saver(store);
 const cast = {}, FAR = 1e5, rivalSpot = { x: FAR, z: FAR, r: 0.34 };          // 主人公の2人。えらばなかったほうがライバル
-let s = R.newState(), mode = 'load', near = null, areaNow = '', world, hero, input, foes, stage, view, pick, show, omens;
+let s = R.newState(), mode = 'load', near = null, areaNow = '', world, hero, input, foes, stage, view, pick, show, omens, won = null;
 const npcs = [], spare = [], ALL = [...NPCS, ...FOLKS]; let pals = null, puffs = [];
 
 // ---- 画面
@@ -70,6 +71,7 @@ function resize() {
     const u = document.querySelectorAll('#unit > *'), up = u[0]?.getBoundingClientRect().bottom ?? b.top, lo = u[1]?.getBoundingClientRect().top ?? b.bottom - 150;
     show.resize(cam.aspect, (up - b.top) / b.height, (b.bottom - lo) / b.height);
   }
+  if (won?.box) { const q = won.box.getBoundingClientRect(); won.resize(cam.aspect, (q.top - b.top) / b.height, (b.bottom - q.bottom) / b.height); }
   if (stage) { stage.cam.aspect = cam.aspect; stage.cam.updateProjectionMatrix(); view.resize(); }
   outlineUniforms.uRes.value.set(b.width, b.height); renderer.getDrawingBufferSize(heroCut.uFB.value);
 }
@@ -152,7 +154,7 @@ async function boot() {
   place(R.START); title();
   let last = performance.now();
   renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; tick(dt); if (document.body.classList.contains('flat') || $('play').classList.contains('big')) return;   // 大きい地図は全画面なので、うしろの景色は描かない
-     mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
+     won ? renderer.render(won.scene, won.cam) : mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
   Object.assign(window, { game: { npcs, get pals() { return pals; }, assist, get coop() { return coop; }, get link() { return link; }, get mate() { return mate; }, spot: (x, z) => spotOf($('map'), x, z), day: D, tower: W, climb, openTower, touch, omens, omen: O, sign(k) { signT = 1e9; const q = O.sign(s, O.lords.indexOf(k), onIsle(hero.p.x)); omens.fire(q.kind, hero.p, camState.yaw); ui.toast(q.text, 'omen'); }, quiet() { signT = 1e9; }, get signs() { return signs; }, hurry() { signT = 0; }, marks: MARKS, legends: LEGENDS, units: UNITS, spots: SPOTS, stateOf: (id) => stateOf(s, id), get seek() { return seek; }, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, music, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, get hero() { return hero; }, get rival() { return rival; }, story: St, side: Side, world, npcs, camState, renderer, openIsle, sail, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, cast.boy, cast.girl); }, ready: true } });
 }
 
@@ -329,7 +331,7 @@ function result(r, good = 'ok') { sfx(r.ok ? good : 'no'); if (r.msg) ui.toast(r
 async function pet(n) {
   const u = R.unitOf(s, n.pal); lead(); n.busy = true; focus = n; sfx('ok'); n.y.cheer(); puffs.push(hearts(n.y.obj, n.y.tall + 0.1)); hero.mood = 2; hero.play('talk');
   await ui.say('', `${u.name}を なでた！ ${petLine(n.pal, n.pets++)}`); const g = gift(s, R.add); if (g) { sfx('buy'); n.y.cheer(); await ui.say('', `${u.name}が「${g}」をくれた！ ひろってきてくれたみたい。`); refresh(); save(true); }
-  hero.mood = 0; hero.play('idle'); n.busy = false; n.wait = 1.5; unlead();
+  const up = tally(s, 'pet'); hero.mood = 0; hero.play('idle'); n.busy = false; n.wait = 1.5; unlead(); note(up); if (up.length) save(); badge();
 }
 async function speak(n) {
   if (n.pal) { await pet(n); return; }
@@ -435,14 +437,14 @@ async function fight(f, first, wild = false, help = null) {                    /
   const was = s.party.order.map((id) => id && { id, form: R.formOf(s, id), xp: R.xpOf(s, id) }), r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token, grade, lv, help: !!f.d.aid || !!f.d.rival, love: f.d.found ? { ...b.love, [f.d.kind]: Math.max(0.5, b.love[f.d.kind] || 0) } : b.love });   // 見つけた妖とは、心が通いやすい
   const moved = result === 'win' && !f.d.aid ? [...new Set(f.d.foes.flatMap((k) => tally(s, 'beat', k)))] : [];
   if (result === 'win' && boss) {
-    foes.beaten(f); foes.calm(4); await ui.resultPanel(s, r, was); if (grade === 'honki') await ui.say('', `本気の「${NUSHI.name}」に、うちかった！`); const c = R.claimNushi(s);
+    foes.beaten(f); foes.calm(4); await victory(r, was, b.allies); if (grade === 'honki') await ui.say('', `本気の「${NUSHI.name}」に、うちかった！`); const c = R.claimNushi(s);
     if (!c.ok) await ui.say(NUSHI.name, 'プシュウウ……。はっはっは、いい風だった。また、いつでも来い！');
     else { await ui.say(NUSHI.name, 'プシュウウ……。……ああ、からだが、かるい。'); await ui.say(NUSHI.name, 'ひとりでためこんで、くるしかったんだ。風は、みんなに返すよ。'); }
     if (c.ok) { sfx('clear'); await ui.say('', `大風がやんだ！ ${c.msg}`); if (c.up.length) await ui.say('', R.upText(s, c.up)); }
   } else if (result === 'win') {
     foes.beaten(f); foes.calm(2);
     if (f.d.keeper) W.fix(s).gate = true;
-    await ui.resultPanel(s, r, was);                             // もらったものと成長は、1つの画面でまとめて見せる
+    await victory(r, was, b.allies);                             // もらったものと成長は、1つの画面でまとめて見せる
     if (grade === 'honki' && leg) await ui.say('', `本気の「${UNITS[leg].name}」に、うちかった！${R.honkiWins(s, leg) === 1 ? '　図鑑に、金のしるしが ついた。' : ''}`);
     if (leg && !r.friend) {                                      // 勝っても、心が通うとはかぎらない。どれくらい近づいたかを、言葉で伝える
       if (have) await ui.say('', `まぼろしは、まんぞくそうに 消えていった。${ruinNear(f.p.x, f.p.z, 14) ? '遺跡' : 'ここ'}に来れば、また戦える。`);
@@ -563,6 +565,11 @@ async function cineOn() {                                      // 進化と解�
 }
 async function cineOff() {
   ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); shotOf = null; $('burst').hidden = true; document.body.classList.remove('cine'); present(null); ui.closeSheet(); resize(); $('menu').disabled = false; input.enabled = true; snap = true; mode = 'walk'; areaNow = ''; refresh(); $('fade').className = 'quick';
+}
+// 勝った! 画面いっぱいの表彰台で、もらった物と成長を見せる
+async function victory(r, was, allies) {
+  const top = podium(allies); won = new Winners(top.map((id) => ({ id, form: R.formOf(s, id) }))); $('fade').className = 'on quick'; await wait(140); document.body.classList.add('won');
+  const p = ui.resultPanel(s, r, was, top[0], (box) => { won.box = box; resize(); }); $('fade').className = 'quick'; await p; $('fade').className = 'on quick'; await wait(140); won.close(); won = null; document.body.classList.remove('won'); resize(); $('fade').className = 'quick';
 }
 async function burst(id, form) {
   const bu = $('burst'); bu.style.setProperty('--c', '#' + UNITS[id].wisp[1].toString(16).padStart(6, '0')); bu.className = ''; bu.hidden = false; bu.offsetWidth; bu.className = 'on';
@@ -738,6 +745,7 @@ function goals() {                                              // 地図の星:
 
 function tick(dt) {
   if (mode !== 'title' && mode !== 'load') duoTick();
+  if (won) { won.tick(dt); return; }
   if (show) { ui.talkTick(dt); show.tick(dt); return; }
   if (mode === 'pick') { ui.talkTick(dt); pick.tick(dt); return; }
   if (mode === 'battle') { ui.talkTick(dt); view.tick(dt); return; }
