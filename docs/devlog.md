@@ -421,3 +421,8 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.
 
 - `public/bgm/tenshou.mp3`（1.8MB。作者から受け取った曲。もとは2分2秒）。ゴクウテンセイとの戦いで流れる。112.3秒まで流れ、43.7秒へもどる（テンポ140の40小節・68.57秒）。これで大将3体とも専用の曲になった。
 - かくれた妖（めぐり灯）に勝つと止まる不具合を直した。野の一覧にいない相手には連れ（`pals`）がないのに、`foes.beaten` が必ずあるものとして扱っていた。`tools/seek.mjs` と `tools/tune.mjs` で見つかった。
+
+## BGMの試聴ページ（2026-12-31）
+
+- `play/bgm.html`（21.4MB、通信なしで開ける）。8曲。`tools/bgm-page.mjs` が `public/bgm` と `src/audio.js` の値から作るので、曲を足したら作り直す。確認は `tools/bgm-page-check.mjs 出力`。
+- 作者の試聴用。公開はしない。
