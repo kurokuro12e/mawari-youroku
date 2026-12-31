@@ -465,3 +465,4 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.
 - 大風のヌシ: 決まりは `src/battle.js`（部位）、見た目は `src/youkai.js` の `sky`・`part` と `src/toon.js` の `partMaterial`。自動対戦（6体、うまい操作）でレベル4が約2分・ほぼ全勝、何もしないと勝てない。人が遊んだ手ごたえは未確認。
 - 公開用リポジトリは作成済み。公開への切りかえ・Pagesの設定・このリポジトリの非公開化は、作業環境から拒否されるため、作者の操作が必要。
 - ライバル: 3案（シグレ・コハク・ミカゲ）を `docs/screenshots/rival-plan.png` に。モデルは `tools/blender/chara_rival.py`（既定では書き出さない）。**作者がえらぶまで、ゲームには入れない**。
+- ライバルとの勝負の決まりだけ `src/rival.js` に用意（節目ごとに5回、順番どおり、勝つまで次へ進まない、ごほうびは一度だけ）。自動対戦では、操作すれば勝て、後半は何もしないと負ける強さ。**まだゲームにはつないでいない**。姿・名前・せりふは、作者が案をえらんでから。
