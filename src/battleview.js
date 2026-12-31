@@ -215,7 +215,7 @@ export class BattleView {
   }
   partTags() {
     const f = this.b.foes[0], box = $('parts'); box.hidden = !f.parts; if (!f.parts) return box.replaceChildren();
-    box.replaceChildren(...PARTS.map((p, k) => { const d = el('button', 'ptag'), i = el('i'); i.append(el('u')); d.append(el('b', '', p.name), i, el('small')); d.onclick = () => { if (!this.busy() && !this.sel) this.aimPart(k); }; return d; }), el('div', 'aimpt'));
+    box.replaceChildren(...PARTS.map((p, k) => { const d = el('button', 'ptag'); d.append(el('b', '', p.name), el('small')); d.onclick = () => { if (!this.busy() && !this.sel) this.aimPart(k); }; return d; }), el('div', 'aimpt'));
     box.lastChild.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 14V4h10M26 4h10v10M36 26v10H26M14 36H4V26"/><circle cx="20" cy="20" r="4"/></svg>';
   }
   partTick(f, y, dt) {
@@ -224,8 +224,8 @@ export class BattleView {
     f.parts.forEach((p, k) => {
       const e = $('parts').children[k], hot = k === BELLY && b.swollen(f), hid = b.hidden(f, k), rate = p.hp / p.max, st = p.broken > 0 ? 'broken' : hid ? 'hid' : hot ? 'hot' : k !== BELLY && rate < 0.5 ? 'weak' : '', t = q.tint[k]; q.hurt[k] = go(q.hurt[k], p.broken > 0 ? 1 : 0, 6);
       if (k === BELLY) { const c = 0.5 + 0.5 * Math.sin(this.time * 8), m = q.belly, to = p.broken > 0 ? [0.62, 0.42, 0.86] : hot ? [1.3, 0.42 + 0.2 * c, 0.30 + 0.16 * c] : [1, 1, 1]; m.setRGB(go(m.r, to[0], 9), go(m.g, to[1], 9), go(m.b, to[2], 9)); } else if (p.broken > 0) t.set(0.62, 0.30, 0.86, go(t.w, 0.72, 6)); else { const c = 0.5 + 0.5 * Math.sin(this.time * 6); t.set(1.35, 0.30, 0.18, go(t.w, rate < 0.5 ? 0.42 + 0.22 * c : (1 - rate) * 0.5, 8)); }   // 弱るほど赤く、傷つくと紫に
-      const on = f.part === k, c = `ptag p${k} ${st}${on ? ' on' : ''}`; if (e.className !== c) e.className = c; const w = Math.round(rate * 100) + '%', u = e.children[1].firstChild; if (u.style.width !== w) u.style.width = w;
-      const s = st === 'broken' ? (k === HEAD ? 'めまい' : k === BELLY ? 'やぶれた' : '傷ついた') : hid ? 'かくれた' : st === 'weak' ? 'よわってる' : hot ? 'いまだ！' : k === HEAD ? '大ダメージ' : k === BELLY ? 'ふくらむ時' : '風を弱める'; if (e.children[2].textContent !== s) e.children[2].textContent = s;
+      const on = f.part === k, c = `ptag p${k} ${st}${on ? ' on' : ''}`; if (e.className !== c) e.className = c;
+      const s = st === 'broken' ? (k === HEAD ? 'めまい' : k === BELLY ? 'やぶれた' : '傷ついた') : hid ? 'かくれた' : st === 'weak' ? 'よわってる' : hot ? 'いまだ！' : k === HEAD ? '大ダメージ' : k === BELLY ? 'ふくらむ時' : '風を弱める'; if (e.children[1].textContent !== s) e.children[1].textContent = s;
       const x = r.width * [0.125, 0.375, 0.875, 0.625][k], h = r.height * 0.655; e.style.transform = `translate(${x}px,${h}px) translate(-50%,-50%)`;
     });
     y.part(f.part, v).project(this.st.cam); $('parts').lastChild.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${(1 - v.y) / 2 * r.height}px) translate(-50%,-50%)`;
