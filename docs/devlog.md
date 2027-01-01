@@ -671,3 +671,11 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.
 - 作者がGeminiで作った曲を `public/bgm/hono.mp3` に。同じ演奏が74.805秒後にもう一度出てくるので、そこでくり返す（`tools/bgm_loop.py`、似ている度合い0.95）。元のファイルの題名などの情報は消した。
 - ほむら谷を歩いている間だけ鳴る。戦いのあとは続きから。谷をはなれると手放して、メモリをあける（`src/audio.js` の `fieldMusic` と `land`）。土地に自分の曲を持たせるには `src/lands/*.js` に `song` を書く。
 - 確認: `tools/land-bgm.mjs`（扉・戦い・はなれる・もう一度・里）、`tools/bgm-check.mjs`（9曲のつなぎ目と、閉じて戻った時）、`play/bgm.html` は10曲。実機での音は未確認。
+
+## ほしふり台と、星の妖（2027-01-01）
+
+- 第六章の新しい場所。塔のそばの「むすび扉」から、雲の上の天文台と星の庭へ。`src/lands/hoshi.js`、形は `tools/blender/sea_hoshi.py`、動き（流れ星・まわる星の輪・光のつぶ）は `src/seamove.js`。物語の場面 `c5-p` をここへ移した（idは変えていないので、途中のセーブもそのまま続く）。
+- 輪守ヨヅキ（レベル41、星のしるし）。野の妖はレベル37〜41。戦いの舞台 `stars`。
+- 新しい妖: ヨゾラヤギ（B・いやし）→ レベル40でテンモンヤギ（S）、ホシモグリ（B・こうげき）→ レベル41でリュウセイモグ（S）。`tools/blender/star_build.py`。
+- 確認用の `game.setLv` は、そのレベルで なっているはずの姿にもするようにした（`tools/begin.mjs`）。進化の演出が割りこんで道具が止まる問題への直し。
+- 確認: 単体テスト249件、`knot.mjs`（扉→場面→帰り）、`sea.mjs`（輪守戦まで）、`evos.mjs`2体、`warp.mjs`（390×844と360×640）、`single-check`。実機は未確認。強さのつり合い（人の手ごたえ）も未確認。
