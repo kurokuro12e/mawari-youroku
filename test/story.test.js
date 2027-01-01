@@ -65,3 +65,7 @@ test('そのあとの物語: 本編をおえた記録から始まる。その間
   for (const q of St.STEPS.filter((q) => q.ch === 8)) { assert.equal(St.current(s).id, q.id); const at = St.stand(s); assert.ok(at); assert.equal(at.step, q.kind === 'rival' ? q : null); const g = s.gold; St.finish(s, q.id); assert.equal(s.gold, g + (q.gold || 0)); St.finish(s, q.id); assert.equal(s.gold, g + (q.gold || 0), 'ごほうびは一度だけ'); }
   assert.ok(St.over(s)); assert.equal(St.current(s), null); assert.match(St.goal(s), /勝負/); assert.equal(St.stand(s).step, null);
 });
+test('島の鐘: 第二章の終わりに止まり、鐘つきの妖をしずめると もどる', () => {
+  const at = (id) => { const s = R.newState(); s.story = { ...(s.story || {}), last: id }; return St.belled(s); };
+  for (const [id, on] of [['c2-a', true], ['c2-end', false], ['c3-a', false], ['c3-b', false], ['c3-p', false], ['c3-c', false], ['c3-d', true], ['c3-end', true], ['c6-end', true]]) assert.equal(at(id), on, id);
+});

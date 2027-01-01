@@ -230,6 +230,8 @@ export function fix(s) {
 const index = (s) => { const l = s.story ? s.story.last : nushi(s) >= 2 ? 'c1-end' : null; return l === null || !(l in IDX) ? 0 : IDX[l] + 1; };
 export const current = (s) => STEPS[index(s)] || null;
 export const chapter = (s) => current(s)?.ch ?? LASTCH + 1;
+// 島の鐘が、堂に かかっているか（第三章のあいだだけ、さびて おちている）
+export const belled = (s) => index(s) < IDX['c3-a'] || index(s) > IDX['c3-d'];
 export const cleared = (s) => index(s) > IDX['c6-end'];           // 本編をおえた
 export const over = (s) => index(s) > LAST;                       // そのあとの物語も、おえた
 // だまって進む場面を、すすめる。変わったら true

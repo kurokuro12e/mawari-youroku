@@ -738,6 +738,9 @@ deep.setup(globals())
 import yoi  # noqa: E402
 
 yoi.setup(globals())
+import bellhall  # noqa: E402
+
+bellhall.setup(globals())
 
 
 def main(path, only=None):

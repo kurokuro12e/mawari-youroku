@@ -21,6 +21,7 @@ function make() {
   v.blip = new T.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.002, decay: 0.05, sustain: 0, release: 0.03 }, volume: -20 }).connect(bus);
   v.ui = new T.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.002, decay: 0.07, sustain: 0, release: 0.04 }, volume: -22 }).connect(bus);
   v.bell = new T.PolySynth(T.FMSynth, { harmonicity: 3.01, modulationIndex: 6, envelope: { attack: 0.002, decay: 0.5, sustain: 0, release: 0.4 }, volume: -15 }).connect(rev);
+  v.kane = new T.PolySynth(T.FMSynth, { harmonicity: 1.47, modulationIndex: 3.2, envelope: { attack: 0.003, decay: 4.6, sustain: 0, release: 2.4 }, modulationEnvelope: { attack: 0.002, decay: 1.6, sustain: 0.1, release: 1 }, volume: -9 }).connect(rev);
   v.pad = new T.PolySynth(T.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.02, decay: 0.3, sustain: 0.3, release: 0.6 }, volume: -14 }).connect(rev);
   v.step = new T.NoiseSynth({ noise: { type: 'brown' }, envelope: { attack: 0.002, decay: 0.05, sustain: 0 }, volume: -24 }).connect(bus);
   v.thud = new T.MembraneSynth({ pitchDecay: 0.03, octaves: 3, envelope: { attack: 0.001, decay: 0.16, sustain: 0, release: 0.05 }, volume: -12 }).connect(bus);
@@ -97,6 +98,7 @@ export function sfx(name, x = 0) {
     else if (name === 'no') seq(v.ui, ['D#4', 'D4'], 0.09, 0.08);
     else if (name === 'buy') seq(v.bell, ['A5', 'E6'], 0.07, 0.1);
     else if (name === 'orb') seq(v.bell, ['D5', 'A5', 'C6', 'G6'], 0.08, 0.3);
+    else if (name === 'kane') { const q = x || 1; v.kane.triggerAttackRelease('D3', 4, t, q); v.kane.triggerAttackRelease(['A3', 'F4'], 2.6, t + 0.01, q * 0.34); if (q > 0.6) v.thud.triggerAttackRelease('D2', 0.1, t); }   // 島の鐘。x=大きさ（遠いほど小さく）
     else if (name === 'quest') { v.pad.triggerAttackRelease(['D4', 'A4'], 0.3, t); seq(v.bell, ['D5', 'E5', 'A5'], 0.12, 0.3); }
     else if (name === 'clear') { v.pad.triggerAttackRelease(['D4', 'A4', 'E5'], 0.9, t + 0.45); seq(v.bell, ['A4', 'D5', 'E5', 'A5', 'B5', 'E6'], 0.11, 0.4); }
     else if (name === 'inn') { v.pad.triggerAttackRelease(['G3', 'D4', 'B4'], 1.2, t); seq(v.bell, ['B5', 'G5', 'A5', 'D5'], 0.32, 0.6); }

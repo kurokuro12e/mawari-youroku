@@ -16,6 +16,9 @@ export const LANDS = [
 ];
 export const YASHIRO = { x: OX, z: -2 }, ISLE_PIER = { x: OX, z0: 62, z1: 71 };
 export const ISLE_MARKS = [{ id: 'yashiro', name: '日輪の遺跡', isle: true, ...YASHIRO }, ...LANDS.map((l) => ({ id: l.id, name: l.name, isle: true, x: l.x, z: l.z })), { id: 'port2', name: '島の船着き場', isle: true, x: OX, z: 60 }];
+// 鐘つき堂。正面は東（やしろの側）。さびに のまれている間、鐘は草地に ころがっている
+export const BELL = { x: OX - 13, z: 5.5, down: { x: OX + 13.6, z: 15 } };
+export const atBell = (p) => Math.hypot(p.x - BELL.x - 3.4, p.z - BELL.z) < 1.7;
 export function isleCoast(x, z) {
   const u = x - OX, a = Math.atan2(z, u); return R * (1 + 0.05 * Math.sin(3 * a + 0.4) + 0.035 * Math.sin(5 * a + 1.1) + 0.015 * Math.sin(9 * a)) - Math.hypot(u, z);
 }

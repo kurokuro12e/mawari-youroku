@@ -1,7 +1,7 @@
 // 五彩の島の見た目。はじめて船で渡る時に作る。地形と場所は isle.js
 import * as THREE from 'three';
 import { rng, ground, streamDist } from './land.js';
-import { IG, ISLE_WATER, LANDS, YASHIRO, ISLE_PIER, ISLE_PATHS, OX, isleCoast, isleGrid, isleWoods, landOf } from './isle.js';
+import { BELL, IG, ISLE_WATER, LANDS, YASHIRO, ISLE_PIER, ISLE_PATHS, OX, isleCoast, isleGrid, isleWoods, landOf } from './isle.js';
 import { paintIsland } from './mapart.js';
 import { survey, blots, roads, smooth } from './world.js';
 import { toonMaterial } from './toon.js';
@@ -47,7 +47,8 @@ export class Isle {
     for (const [x, z, s, h, col] of [[-240, -160, 80, 32, 0x86c6c4], [60, -290, 90, 36, 0x7cc2b8], [260, -80, 70, 28, 0x86c6c4], [230, 170, 70, 26, 0x7cc2b8], [-60, 290, 110, 40, 0x86c6c4], [-270, 90, 70, 28, 0x7cc2b8]]) { const m = new THREE.Mesh(hill, new THREE.MeshBasicMaterial({ color: col, fog: false })); m.position.set(OX + x, -2, z); m.scale.set(s, h, s * 0.6); world.scene.add(m); }
     // 遺跡のまわりの、五つの鳥の灯り（遺跡そのものは ruinview.js）
     this.lamps = LANDS.map((l, i) => { const f = (36 + 72 * i) * Math.PI / 180, x = YASHIRO.x + Math.sin(f) * 11.4, z = YASHIRO.z + Math.cos(f) * 11.4; world.one('lantern', x, z, { round: 0.3, s: 1.25, r: f }); const m = new THREE.Mesh(new THREE.SphereGeometry(0.42, 28, 20), toonMaterial({ color: l.badge, gloss: 0.95 })); m.position.set(x, ground(x, z) + 3.0, z); world.scene.add(m); return { m, y: m.position.y, l, f }; });
-    const r = rng(31), free = (x, z, m) => ground(x, z) > 0.0 && isleCoast(x, z) > 8 && near(x, z) > m && Math.hypot(x - YASHIRO.x, z - YASHIRO.z) > 14 && LANDS.every((l) => Math.hypot(x - l.x, z - l.z) > 7.5) && !(Math.abs(x - OX) < 5 && z > 48);
+    this.hall(world);
+    const r = rng(31), free = (x, z, m) => ground(x, z) > 0.0 && isleCoast(x, z) > 8 && near(x, z) > m && Math.hypot(x - YASHIRO.x, z - YASHIRO.z) > 14 && Math.hypot(x - BELL.x, z - BELL.z) > 6 && Math.hypot(x - BELL.down.x, z - BELL.down.z) > 3 && LANDS.every((l) => Math.hypot(x - l.x, z - l.z) > 7.5) && !(Math.abs(x - OX) < 5 && z > 48);
     LANDS.forEach((l, k) => {                                    // 色ごとに、木・しげみ・草・岩
       const T = [[], []], bush = [], gr = [], rock = [], roomy = (x, z, d) => [...T[0], ...T[1]].every((o) => (o.x - x) ** 2 + (o.z - z) ** 2 > d * d), g = (n) => dye(a[n], l.leaf, l.leaf2), dg = (n) => dye(a[n], l.grass, l.leaf2);
       for (let i = 0; i < 2600; i++) {
@@ -60,8 +61,27 @@ export class Isle {
     // 土地ごとの大岩
     for (const [i, x, z, s, q] of [[0, 9, 4, 1.5, 0], [0, -8, 7, 1.1, 2], [1, 9, -6, 1.6, 1], [2, -10, -3, 2.0, 0.5], [2, 9, -7, 2.5, 3], [3, 9, -7, 1.3, 2.2], [4, 13, 9, 1.0, 1]]) world.one('boulder', LANDS[i].x + x, LANDS[i].z + z, { round: 1.12 * s, s, r: q, line: 2.4 });
   }
+  // 鐘つき堂。鐘と つき木は、つり元を中心に ゆれる
+  hall(w) {
+    const r = Math.PI / 2, y = ground(BELL.x, BELL.z) - 0.05, d = BELL.down; w.one('bellhall', BELL.x, BELL.z, { r, y, box: [4.4, 4.4, 5.2], line: 2 }); w.boxes.push({ x: BELL.x + 2.4, z: BELL.z, w: 0.7, d: 1.6, h: 0.4 });
+    if (!w.a.bell) return; this.bell = w.one('bell', BELL.x, BELL.z, { r, y: y + 3.42, line: 2 }); this.beat = w.one('striker', BELL.x + 1.46, BELL.z, { r, y: y + 3.62, line: 1.6 }); this.bell.rotation.order = this.beat.rotation.order = 'YXZ';
+    const g = w.a.bell.clone(), c = g.attributes.color, P = g.attributes.position, out = new Float32Array(c.count * 4), q = new THREE.Color(), a = new THREE.Color('#8a4630'), b = new THREE.Color('#4a3440'), e = new THREE.Color('#c2703a');   // さび色。金は のこさない
+    for (let i = 0; i < c.count; i++) { const x = P.getX(i), v = P.getY(i), z = P.getZ(i), n = 0.5 + 0.5 * Math.sin(x * 9 + 3 * Math.sin(v * 7)) * Math.cos(z * 8 + 2 * Math.sin(x * 11)), m = 0.5 + 0.5 * Math.sin(v * 17 + x * 13) * Math.sin(z * 15); q.copy(a).lerp(b, sm(0.45, 0.8, n)).lerp(e, sm(0.72, 0.95, m) * 0.8).multiplyScalar(0.62 + 0.5 * Math.min(1, c.getX(i) * 1.5)); out.set([q.r, q.g, q.b, c.getW(i)], i * 4); }
+    g.setAttribute('color', new THREE.BufferAttribute(out, 4)); w.a.bell_rust = g; this.fallen = w.one('bell_rust', d.x, d.z, { y: ground(d.x, d.z) + 0.5, line: 2 }); this.fallen.rotation.set(0.35, 0.6, 1.36, 'YXZ'); this.hole = { x: d.x + 0.6, z: d.z - 0.3, r: 1.0 };
+    this.rings = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 8, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, depthWrite: false })); m.position.set(BELL.x, y + 2.3, BELL.z); m.visible = false; w.scene.add(m); return m; }); this.swing = 99;
+  }
+  // on=堂に かかっている。さびに のまれている間は、草地に ころがる
+  hang(on) { if (!this.bell) return; this.bell.visible = on; this.fallen.visible = !on; const l = this.w.rounds, i = l.indexOf(this.hole); if (!on && i < 0) l.push(this.hole); else if (on && i >= 0) l.splice(i, 1); }
+  // 鐘をつく。hit=つき木が とどいた時
+  ring(hit) { if (!this.bell || this.swing < 1.2) return false; this.swing = 0; this.hit = hit; return true; }
+  toll(dt) {
+    if (!this.bell || this.swing > 12) return; const t = this.swing += dt, H = 0.62, k = t - H; if (k >= 0 && this.hit) { this.hit(); this.hit = null; }
+    this.beat.rotation.x = k < 0 ? (t < 0.42 ? -0.42 * Math.sin(t / 0.42 * 1.571) : -0.42 + 0.665 * ((t - 0.42) / 0.2) ** 2) : 0.245 * Math.exp(-k * 0.9) * Math.cos(k * 2.6);
+    this.bell.rotation.x = k < 0 ? 0 : 0.075 * Math.exp(-k * 0.55) * Math.sin(k * 3.1);
+    this.rings.forEach((m, i) => { const u = (k - i * 0.34) / 2.2; m.visible = u > 0 && u < 1 && this.bell.visible; if (m.visible) { m.scale.set(0.7 + 8 * u, 1 + u, 0.7 + 8 * u); m.material.opacity = 0.75 * (1 - u) ** 1.6; } });
+  }
   put(list, lods, solid) { if (!list.length) return; for (const o of list) { o.y = ground(o.x, o.z); solid?.(o); } this.w.scatter(list, lods.map(([geo, far, line = 0, shadow = false]) => ({ geo, far, line, shadow }))); }
   // 仲間にした鳥の灯りは、明るくうかぶ
   light(have) { for (const q of this.lamps) { const on = q.l.bird in have; q.on = on; q.m.material.color.set(on ? q.l.badge : 0x8d8a9c); q.m.material.emissive?.set(on ? q.l.badge : 0); if (q.m.material.emissive) q.m.material.emissiveIntensity = 0.35; } }
-  update(dt) { this.t += dt; for (const q of this.lamps) q.m.position.y = q.y + (q.on ? 0.35 + 0.16 * Math.sin(this.t * 2 + q.f) : 0); }
+  update(dt) { this.t += dt; this.toll(dt); for (const q of this.lamps) q.m.position.y = q.y + (q.on ? 0.35 + 0.16 * Math.sin(this.t * 2 + q.f) : 0); }
 }

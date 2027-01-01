@@ -1,0 +1,15 @@
+// 島の鐘つき堂を確かめて撮る。node tools/bell.mjs 出力の頭 [幅 高さ 倍率]
+import { createRequire } from 'node:module'; import { preview } from 'vite'; import { begin } from './begin.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright'), [out, w = 390, h = 844, sc = 1] = process.argv.slice(2), ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; };
+const srv = await preview({ preview: { port: 7200 + process.pid % 700 }, build: { outDir: process.env.DIST || 'dist' }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await (await br.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc, hasTouch: true, isMobile: true })).newPage(), errs = [], G = (f, a) => p.evaluate(f, a), till = (f, a) => p.waitForFunction(f, a, { timeout: 90000 }); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300)));
+await p.goto(srv.resolvedUrls.local[0]); await till(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')));
+await begin(p, 'chochiko', 'c6-end'); await G(async () => { game.foes.calm(1e9); game.quiet(); game.s.clock = 100; await game.openIsle(); });
+const go = async (x, z, r, y = r + Math.PI) => { await G(([x, z, r, y]) => { game.go(x, z, r); game.cam.yaw = y; game.foes.calm(1e9); }, [x, z, r, y]); await p.waitForTimeout(1500); }, snap = (n) => p.screenshot({ path: `${out}-${n}.png` }), act = () => p.locator('#act');
+await go(992.5, 13, -2.45); await snap('hall'); ok(await G(() => game.world.isle.bell.visible && !game.world.isle.fallen.visible), '鐘は、堂に かかっている');
+await go(990.3, 5.5, -Math.PI / 2); ok(await act().textContent() === '鐘をつく' && await act().isEnabled(), '前に立つと「鐘をつく」になる'); await act().click(); await till(() => game.world.isle.swing > 0.62 && !document.getElementById('toast').hidden); await p.waitForTimeout(500); await snap('ring'); ok(/ゴーン/.test(await p.locator('#toast').textContent()) && await G(() => game.mode === 'walk'), '鐘が鳴り、そのまま歩ける');
+await G(() => { game.go(987.5, 5.5, 0); }); await p.waitForTimeout(500); ok(await G(() => Math.max(Math.abs(game.hero.p.x - 987), Math.abs(game.hero.p.z - 5.5)) > 2), '堂の石の壇には、めりこまない');
+await go(996, 20, -2.55); await snap('far'); await G(() => { game.s.clock = 350; }); await go(993.5, 9, -2.05); await snap('night');
+await G(() => { game.s.clock = 479.5; game.go(994, 20, 0); }); await till(() => /朝の鐘/.test(document.getElementById('toast').textContent)); ok(true, '朝になると、ひとりでに鳴る');
+await G(() => { game.s.clock = 100; game.s.story.last = 'c3-b'; game.s.story.card = 3; game.refresh(); }); ok(await G(() => !game.world.isle.bell.visible && game.world.isle.fallen.visible), '第三章のあいだは、鐘がない'); await G(() => { game.s.story.last = 'c3-p'; game.refresh(); }); await go(1012.2, 18.6, 2.75); await snap('fallen'); ok(!errs.length, `エラーなし ${errs.slice(0, 2).join(' | ')}`);
+await br.close(); await srv.close(); process.exit();
