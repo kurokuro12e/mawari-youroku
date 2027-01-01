@@ -1,7 +1,7 @@
 // くろがね村。船でわたる、さびに のまれた 鍵打ちの村の島。場所と住人の決まりだけ（画面を持たず、テストからも使う）。見た目は kuroview.js
 // さびた妖を ひとり しずめるたびに、西（氷室）→東（火の見やぐら）→北（たたら場）の順に、村の色が もどる
 export const KX = -2500, onKuro = (x) => x < -2300, at = (x, z) => ({ x: KX + x, z });
-export const PIER = { z0: 41, z1: 56 }, START = { x: 0, z: 51, rot: Math.PI }, GATE = { x: 0, z: 31 }, STONE = { x: 0, z: 6 }, SEA = -0.7;
+export const PIER = { z0: 39, z1: 56 }, START = { x: 0, z: 51, rot: Math.PI }, GATE = { x: 0, z: 31 }, STONE = { x: 0, z: 6 }, SEA = -0.7;
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // さびた妖の いる所。0=西の氷室 1=東の火の見やぐら 2=北の たたら場
 export const LAIRS = [{ x: -21.5, z: -1, name: '氷室' }, { x: 21.5, z: -1, name: '火の見やぐら' }, { x: 0, z: -26.5, name: 'たたら場' }];
@@ -34,7 +34,7 @@ for (const [x, z, k] of TREES) SOLID.push([x, z, 0.42 * k]);
 
 // ---- 住人。zone: その一帯の さびが落ちると、自分の名前を思いだす（-1=はじめから おぼえている）
 export const PEOPLE = [
-  { id: 'suzu', model: 'child', name: 'スズ', zone: -1, lx: 2.3, z: 25.6, rot: 0.2, dye: { e4665a: 'f2f0ea', f6c03c: 'd8574a', '4e84c6': '3d5a8c', '5a669c': '6b3f34' } },
+  { id: 'suzu', model: 'child', name: 'スズ', zone: -1, lx: 1.9, z: 21.2, rot: 0.2, dye: { e4665a: 'f2f0ea', f6c03c: 'd8574a', '4e84c6': '3d5a8c', '5a669c': '6b3f34' } },
   { id: 'yukine', model: 'granny', name: '氷室番のユキネ', zone: 0, lx: -15.2, z: 3.4, rot: -1.9, dye: { '8a6cb8': '4f8fc4', f3d9ec: 'e8f4fc', d9d4e2: 'f4f4fa' } },
   { id: 'kikyo', model: 'inn', name: '宿のキキョウ', zone: 0, lx: -11.6, z: 15.6, rot: 1.3, dye: { '429c8a': '7d62b8', d87e3c: '3b3550', fca854: 'f3e2f8' } },
   { id: 'kanato', model: 'guard', name: '火の見番のカナト', zone: 1, lx: 17.2, z: 4.2, rot: 1.8, dye: { '4272ae': 'c8493f', d8deea: '3f4a78', e4a83c: 'f2e2b8', '6c4836': '2f2c40' } },
@@ -102,5 +102,5 @@ export function reach(p, off) {
   const l = LOOKS.find((q) => d(q) < 1.7); return l ? { kind: 'tell', lines: off[l.zone] ? l.b : l.a, text: 'しらべる', d: d(l) } : null;
 }
 // カメラと主人公の間に、大きな建物があるか
-const TALL = [...HOUSES.flatMap(([, x, z, r, l]) => l.map(([a, b, m]) => [...turned(x, z, r, a, b), m + 0.8]))];
+const TALL = [...HOUSES.flatMap(([, x, z, r, l]) => l.map(([a, b, m]) => [...turned(x, z, r, a, b), m + 0.8])), [-3, GATE.z, 1], [3, GATE.z, 1]];
 export function hides(x0, y0, z0, x1, y1, z1) { for (let i = 2; i <= 10; i++) { const k = i / 10, x = x0 + (x1 - x0) * k - KX, y = y0 + (y1 - y0) * k, z = z0 + (z1 - z0) * k; if (y < land(x, z) + 5.2 && TALL.some(([a, b, m]) => Math.hypot(x - a, z - b) < m)) return true; } return false; }

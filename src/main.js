@@ -234,15 +234,15 @@ const lead = () => { mode = 'talk'; $('chapcard').className = ''; input.enabled 
 const unlead = () => { ui.talkEnd(); focus = null; $('menu').disabled = false; input.enabled = true; mode = 'walk'; };
 const turnMaki = async (m, i) => { const q = m.find(([k]) => k === i); if (q) { sfx(q[1].startsWith('dark') ? 'omen' : 'door'); await unroll($('top'), q[1]); } };
 // 絵巻の場面のはじめと おわり。まん中では、readOut が絵をめくる
-async function makiOn(maki) { $('fade').className = 'on quick'; await wait(260); for (const n of npcs) if (n.tag) n.tag.visible = false; document.body.classList.add('cine', 'scene'); resize(); $('fade').className = 'quick'; await turnMaki(maki, 0); }
+async function makiOn(maki, ready) { $('fade').className = 'on quick'; await wait(260); if (ready) ready(); for (const n of npcs) if (n.tag) n.tag.visible = false; document.body.classList.add('cine', 'scene'); resize(); $('fade').className = 'quick'; await turnMaki(maki, 0); }
 async function makiOff() { ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); furl(); document.body.classList.remove('cine', 'scene'); snap = true; resize(); badge(); $('fade').className = 'quick'; }
 const readOut = async (l, on, maki) => { let i = 0; for (const [w, x] of l) { if (maki && i) await turnMaki(maki, i); await on?.[i]?.(); i++; await ui.say(w, x); } };
 // 場面を見せて、ごほうびをわたし、次へ。n=話し相手
 async function tell(q, lines, n) {
   lead(); if (n) { n.busy = true; n.play('talk'); focus = n; badge(); } if (q.heal) { R.healParty(s); sfx('heal'); }
-  const maki = q.maki && lines === q.lines ? q.maki : null; if (maki) await makiOn(maki);
+  const maki = q.maki && lines === q.lines ? q.maki : null; if (maki) await makiOn(maki, n?.d.kuro && (() => { place({ x: n.d.x - 0.5, z: n.d.z + 1.6, rot: Math.PI }); n.rot = n.d.rot; shotOf = pairView(n.d.x, n.d.z, 7.2, 0.2); snap = true; }));
   const cut = SCENES[q.scene] && (q.kind !== 'boss' || lines === q.win) ? SCENES[q.scene] : null; if (cut) await openScene(q);
-  if (q.kind === 'go') sfx('quest'); await readOut(St.read(s, lines), cut?.line || kuroLines(q, lines), maki); if (maki) await makiOff(); const r = St.finish(s, q.id); if (q.lamp) sfx('orb'); if (cut) await closeScene(); deepSet(); kuroSet(); if (n) { n.play('idle'); }
+  if (q.kind === 'go') sfx('quest'); await readOut(St.read(s, lines), cut?.line || kuroLines(q, lines), maki); if (maki) { if (n?.d.kuro) shotOf = null; await makiOff(); } const r = St.finish(s, q.id); if (q.lamp) sfx('orb'); if (cut) await closeScene(); deepSet(); kuroSet(); if (kuroLines(q, lines)) { $('fade').className = 'on quick'; await wait(260); reunite(q, true); $('fade').className = 'quick'; } if (n) { n.play('idle'); }
   if (r.ok) {
     const got = [r.gold && `${r.gold}ゴールド`, r.gift && `${ITEMS[r.gift[0]].name}×${r.gift[1]}`, r.exp && `けいけん ${r.exp}`].filter(Boolean); if (got.length) { sfx('clear'); await ui.say('', `${got.join('、')}を もらった！`); if (r.up.length) await ui.say('', R.upText(s, r.up)); }
     if (q.end) { ui.talkEnd(); sfx('clear'); const c = St.CHAPTERS[q.end - 1]; await ui.chapterEnd(St.chapterName(c.n), c.title, q.next ? St.read(s, ['|' + q.next])[0][1] : null, q.clear); }
@@ -298,7 +298,7 @@ const THEME = { natsu: 'summer', enten: 'summer', fuyu: 'winter', touten: 'winte
 async function finale(q) {
   lead(); readySong('boss'); await call([modelKey(q.boss)]); if (q.boss === 'taisho') { giants.form = 1; await call(['enten2', 'touten2', 'kouten']); } sfx('warn'); await readOut(St.intro(s, q)); s.story.met = q.id; ui.sheet();
   const go = await ui.choose(`「${FOES[q.boss].name}」${q.ask || 'に、声をとどけますか？'}（めやす レベル${FOES[q.boss].lv}）`, [['行く！', true, true], ['ひきかえす', false]]); ui.closeSheet(); unlead(); if (!go) { const a = Math.atan2(hero.p.x - q.x, hero.p.z - q.z); place(q.boss === 'wasure' ? { ...W.at(4, 0, 8), rot: 0 } : { x: q.x + Math.sin(a) * 7, z: q.z + Math.cos(a) * 7, rot: a }); return; }
-  R.healParty(s); save(true); const r = await fight({ d: { kind: q.boss, foes: [q.boss], last: true, boss: undefined, song: 'boss' }, theme: THEME[q.boss], p: { ...hero.p }, y: { obj: {} } }, false); if (r === 'win') { if (FOES[q.boss].rust) freed = q.boss; await tell(q, q.win); }
+  R.healParty(s); save(true); const r = await fight({ d: { kind: q.boss, foes: [q.boss], last: true, boss: undefined, song: 'boss' }, theme: THEME[q.boss], p: { ...hero.p }, y: { obj: {} } }, false); if (r === 'win') { if (FOES[q.boss].rust) { freed = q.boss; reunite(q); } await tell(q, q.win); }
 }
 // ---- 寄り道の物語。仲間が思い出を語る・遺跡がめざめる・なかなおり・むすび
 function sideStory() {
@@ -329,7 +329,7 @@ function story(dt) {
   if (!q) return false; const d = q.x === undefined ? 99 : Math.hypot(q.x - hero.p.x, q.z - hero.p.z);
   if (q.kind === 'auto' && q.ok(s)) { tell(q, q.lines); return true; }
   if (q.warp && U.onDeep(hero.p.x)) { sfx('smash'); climb(q.warp); return true; }
-  if (q.kind === 'go') { if (d < 4) { tell(q, q.lines); return true; } }
+  if (q.kind === 'go') { if (d < 4) { tell(q, q.lines, q.id === 'c2-p' ? villagers.find((n) => n.d.id === 'suzu') : undefined); return true; } }   // 村の門では、スズが むかえる
   if (q.kind === 'boss' && d < 4.4) { finale(q); return true; }
   if ((q.kind === 'meet' || (q.kind === 'rival' && s.story.met !== q.id)) && d < (q.kind === 'meet' ? 2.2 : 3.4)) { rivalTalk(); return true; }
   return false;
@@ -700,15 +700,19 @@ function kuroSet(now) {
   const off = St.rustOff(s); foes.kuro = off.indexOf(false); world.kuro?.set(off, now);
   for (const p of villagers) { const on = K.awake(p.d, off); p.d.name = K.nameOf(K.PEOPLE.find((q) => q.id === p.d.id), off); p.d.stay = on; p.numb = !on; world.kuro.dull(p.obj, !on); }
 }
+// 主人公と相手を、横から ならべて見る。side=どちら側から low=目の高さ
+const pairView = (x, z, far, up, side = 1) => { const a = Math.atan2(x - hero.p.x, z - hero.p.z) + side * 1.25, mx = (x + hero.p.x) / 2, mz = (z + hero.p.z) / 2, y = (heightAt(x, z) + heightAt(hero.p.x, hero.p.z)) / 2; return { t: 0, view: (l, e) => { l.set(mx, y + up, mz); e.set(mx - Math.sin(a) * far, Math.max(y + up + 0.7, heightAt(mx - Math.sin(a) * far, mz - Math.cos(a) * far) + 1.2), mz - Math.cos(a) * far); } }; };
+// しずめた妖のそばへ、つながりのある人が かけつけている
+function reunite(q, back) { const p = villagers.find((n) => n.d.zone === ['sabi2', 'sabi3', 'sabi4'].indexOf(q.boss)); if (!p) return; const at = back ? K.PEOPLE.find((n) => n.id === p.d.id) : null, a = Math.atan2(hero.p.x - q.x, hero.p.z - q.z), x = at ? at.x : q.x + Math.sin(a + 0.75) * 2.7, z = at ? at.z : q.z + Math.cos(a + 0.75) * 2.7; Object.assign(p.d, { x, z, rot: at ? at.rot : Math.atan2(q.x - x, q.z - z) }); p.rot = p.d.rot; p.obj.position.set(x, heightAt(x, z), z); }
 // さびが落ちる場面。その言葉のところで、村を高い所から見わたす
 const kuroLines = (q, lines) => {
   const k = ['c2-d', 'c3-d', 'c4-e'].indexOf(q.id); if (k < 0 || lines !== q.win || !world.kuro) return null; const i = lines.findIndex((l) => /もどっていく|落ちていく/.test(l));
-  return { [i]: async () => { $('fade').className = 'on quick'; await wait(260); const c = K.LAIRS[k], [dx, dz] = [[1, 0.9], [-1, 0.9], [0.25, 1]][k]; shotOf = { t: 0, view: (l, e, t) => { const u = Math.min(1, t / 5), g = u * u * (3 - 2 * u); l.set(K.KX + c.x + dx * (17 + 13 * g), 13 + 9 * g, c.z + dz * (21 + 11 * g)); e.set(K.KX + c.x * 0.8, 2, c.z + (k === 2 ? 4 : -2)); } }; snap = true; document.body.classList.add('cine', 'scene'); resize(); $('fade').className = 'quick'; await wait(450); sfx('clear'); world.kuro.set(world.kuro.off.map((v, j) => v || j === k)); await wait(1600); },
+  return { [i]: async () => { $('fade').className = 'on quick'; await wait(260); const c = K.LAIRS[k], [dx, dz] = [[1, 0.9], [-1, 0.9], [0.25, 1]][k]; shotOf = { t: 0, view: (l, e, t) => { const u = Math.min(1, t / 5), g = u * u * (3 - 2 * u); e.set(K.KX + c.x + dx * (23 + 15 * g), 19 + 12 * g, c.z + dz * (28 + 13 * g)); l.set(K.KX + c.x * 0.8, 2, c.z + (k === 2 ? 4 : -2)); } }; snap = true; document.body.classList.add('cine', 'scene'); resize(); $('fade').className = 'quick'; await wait(450); sfx('clear'); world.kuro.set(world.kuro.off.map((v, j) => v || j === k)); for (const p of villagers) if (p.d.zone === k) { world.kuro.dull(p.obj, false); p.numb = false; } await wait(1600); },
     [i + 1]: async () => { await wait(900); $('fade').className = 'on quick'; await wait(260); shotOf = null; snap = true; document.body.classList.remove('cine', 'scene'); resize(); $('fade').className = 'quick'; } };
 };
 async function kuroPal(id) {
-  const g = world.kuro.pals.find((o) => o.q.id === id), x = K.KX + g.q.x; g.y.cheer(); focus = { obj: g.y.obj, iron: true, d: { x, z: g.q.z } }; hero.rot = Math.atan2(x - hero.p.x, g.q.z - hero.p.z); mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle');
-  for (const l of St.forgot(s) ? ['おまえさん……。どこかで、名前を よんでくれた 気がするんだけどな。'] : g.q.say) await ui.say(g.q.name, l); ui.talkEnd(); focus = null; input.enabled = true; mode = 'walk';
+  const g = world.kuro.pals.find((o) => o.q.id === id), x = K.KX + g.q.x; g.y.cheer(); focus = { obj: g.y.obj, iron: true, d: { x, z: g.q.z } }; hero.rot = Math.atan2(x - hero.p.x, g.q.z - hero.p.z); mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); shotOf = pairView(x, g.q.z, 8.6, 1.5); snap = true;
+  for (const l of St.forgot(s) ? ['おまえさん……。どこかで、名前を よんでくれた 気がするんだけどな。'] : g.q.say) await ui.say(g.q.name, l); ui.talkEnd(); focus = null; shotOf = null; snap = true; input.enabled = true; mode = 'walk';
 }
 // 宵あかり島。はじめて船でわたる時に読みこむ
 async function openYoi() {
