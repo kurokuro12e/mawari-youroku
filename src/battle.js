@@ -335,14 +335,16 @@ export class Battle {
     if (!this.sealed(i)) return false;
     this.allies[i].curse = false; this.push('clean', { a: i }); return true;
   }
-  // ねらっている敵に食べものをあげる。1体に1回。大好物なら夢中になって、しばらく手が止まる
-  feed(food) {
-    const f = this.foe; if (this.result || this.cool.item > 0 || !f || f.love || f.f.boss || f.f.guard) return false;
-    const like = LIKES[f.f.of || f.id] === food; f.love = like ? 1 : 0.35; this.cool.item = 6;
+  // 食べものを、えらんだ敵にあげる（えらばなければ、ねらっている敵）。1体に1回。大好物なら夢中になって、しばらく手が止まる
+  eats(f) { return !!f && !f.away && f.hp > 0 && !f.love && !f.f.boss && !f.f.guard; }
+  likes(f) { return !f || f.f.boss || f.f.guard ? null : LIKES[f.f.of || f.id] || null; }   // 大好物。食べない相手は null
+  feed(food, f = this.foe) {
+    if (this.result || !this.eats(f)) return false;
+    const like = this.likes(f) === food; f.love = like ? 1 : 0.35;
     if (!f.wind) f.stun = Math.max(f.stun || 0, like ? 3.5 : 1.2);
     this.push('feed', { f: f.i, food, like }); return true;
   }
-  get love() { return Object.fromEntries(this.foes.filter((f) => f.love).map((f) => [f.id, f.love])); }
+  get love() { const o = {}; for (const f of this.foes) if (f.love) o[f.id] = Math.max(o[f.id] || 0, f.love); return o; }
   item(i, heal) {
     const a = this.allies[i];
     if (this.result || this.cool.item > 0 || !a || a.down || a.hp >= a.max || !this.isFront(a)) return false;   // 道具がとどくのも前衛だけ

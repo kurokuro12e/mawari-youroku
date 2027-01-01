@@ -12,7 +12,10 @@ import { sfx } from './audio.js';
 
 export const art = { faces: {} };
 export const $ = (id) => document.getElementById(id);
-export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+// 意味の切れ目の改行（auto-phrase）がないブラウザ（Safariなど）では、「かな→漢字・カタカナ」の変わり目に、見えない切れ目を入れる
+const plain = !globalThis.CSS?.supports?.('word-break', 'auto-phrase'), LONG = { p: 1, li: 1, small: 1 }; if (plain) document.documentElement.classList.add('plain');
+export const cut = (t) => (plain ? String(t).replace(/([ぁ-んー])(?=[一-龠々ァ-ヴ「（])/g, '$1\u200b') : t);
+export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = LONG[tag] ? cut(text) : text; return e; };
 export const btn = (text, fn, cls) => { const b = el('button', cls, text); b.onclick = fn; return b; };
 const set = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 
@@ -44,7 +47,7 @@ let line = '', shown = 0, timer = 0, onDone = null;
 // まだ出ていない文字も、見えないまま並べておく。出るとちゅうで、行がかわらない
 const type = () => { const r = el('span', 'yet', line.slice(shown)); $('line').replaceChildren(line.slice(0, shown), ...(shown < line.length ? [r] : [])); };
 export function say(who, text) {
-  $('talk').hidden = false; $('who').textContent = who; $('who').hidden = !who; line = text; shown = 0; timer = 0; type(); $('next').className = '';
+  $('talk').hidden = false; $('who').textContent = who; $('who').hidden = !who; line = cut(text); shown = 0; timer = 0; type(); $('next').className = '';
   return new Promise((r) => (onDone = r));
 }
 export function talkTick(dt) {

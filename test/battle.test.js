@@ -377,3 +377,10 @@ test('巨影: 体力が半分になると身をのりだす。勝っても仲間
   const s = R.newState(); R.chooseStarter(s, 'chochiko'); const n = Object.keys(s.party.hp).length; for (let i = 0; i < 40; i++) { const r = R.finishBattle(s, { result: 'win', allies: b.allies.filter((a) => a.id === 'chochiko'), foes: ['iwato'], token: { used: false }, love: { iwato: 1 } }, () => 0); assert.ok(!r.friend); } assert.equal(Object.keys(s.party.hp).length, n);
   const g = s.gold; assert.ok(R.claimTitan(s, 'iwato').ok); assert.ok(s.gold > g && s.items.iwajo === 1); const g2 = s.gold; assert.ok(!R.claimTitan(s, 'iwato').ok); assert.equal(s.gold, g2); assert.equal(s.items.iwajo, 1);
 });
+
+test('食べものは、えらんだ敵1体ごとにあげられる。同じ妖が2体いても、よろこんだほうの心が残る', () => {
+  const s = all(R.newState()), b = new Battle({ allies: R.battleParty(s), foes: ['kazekomori', 'karebaku', 'kazekomori'] }), [x, y, z] = b.foes;
+  assert.deepEqual(b.foes.map((f) => b.likes(f)), ['ringo', 'imo', 'ringo']);
+  assert.ok(b.feed('ringo', x)); assert.ok(b.feed('imo', z)); assert.ok(b.feed('imo', y)); assert.ok(!b.feed('ringo', x)); assert.deepEqual([x.love, y.love, z.love], [1, 1, 0.35]);
+  assert.deepEqual(b.love, { kazekomori: 1, karebaku: 1 }); const n = new Battle({ allies: R.battleParty(s), foes: ['kazenushi'] }); assert.equal(n.likes(n.foes[0]), null); assert.ok(!n.eats(n.foes[0]));
+});
