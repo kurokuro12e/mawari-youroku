@@ -292,6 +292,7 @@ export class World {
       const x = G.x0 + r() * G.w, z = G.z0 + r() * G.h, w = woods(x, z); if (r() > (w > 0.3 ? 0.9 : 0.075) || inTown(x, z, 2.4) || !free(x, z, 3.1)) continue;
       tree(x, z, (w > 0.3 ? 1.1 : 1) + r() * 0.6, r() < (w > 0.3 ? 0.62 : 0.25) ? 1 : 0, w > 0.3 ? 3.4 : 4.6);
     }
+    T.forEach((q, i) => { T[i] = q.filter((o) => Math.hypot(o.x + 51, o.z + 11) > 13 && Math.hypot(o.x + 40, o.z) > 8); });   // 巨影イワトザシの まわりは ひらけた野（植えたあとで抜くので、ほかの木は動かない）
     const trunk = (o) => this.rounds.push({ x: o.x, z: o.z, r: 0.34 * o.s });
     ['tree', 'tree2'].forEach((n, i) => this.put(n, T[i], { solid: trunk, lods: [{ geo: this.a[n], far: 22, line: 2, shadow: true }, { geo: this.a[n + '_mid'], far: 62 }, { geo: this.a[n + '_far'], far: 215 }] }));
     for (let i = 0; i < 17000; i++) {

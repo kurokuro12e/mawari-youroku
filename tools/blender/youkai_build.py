@@ -31,6 +31,9 @@ from wasure_build import wasure, wasure2, wasurete
 CAST = [iwato, kakegane, chochiko, chochiko2, chochiko3, kasakura, kasakura2, kasakura3, haniusa, haniusa2, haniusa3, kazekomori, kazekomori2, denchi, denchi2, karebaku, karebaku2, dongurin, kozenigani, kakiguma, kakiguma2, kagitcho, gouga, suiryu, rengesou, tensei, shamo, sagi, raizuku, fubuki, yata, houou, hizan, koga, itoguri, hizuchi, quadra, kazenushi, wasure, wasure2, wasurete, enten, enten2, touten, touten2, kouten, kouten2]
 
 
+MOUTH = {"iwato": ((-.80, -1.60, .78), (.80, -.25, 1.86))}              # 大きく開く口の場所
+
+
 def seen(P, N, T):
     """外から見える三角形だけ残す。よろいの下の体など、どの向きから見ても隠れている面は書き出さない（見た目は同じまま、軽くする）"""
     k = np.arange(72) + .5
@@ -82,7 +85,11 @@ def main(path_):
         P, N, T, C = map(np.vstack, (PP, NN, TT, CC))
         n0 = len(T)
         if n0 > 1000:
-            T = seen(P, N, T)
+            T0, T = T, seen(P, N, T)
+            if name in MOUTH:                                            # 口の中は、あけた時に見えるので残す
+                lo, hi = np.array(MOUTH[name])
+                M = P[T0].mean(1)
+                T = np.unique(np.vstack([T, T0[((M > lo) & (M < hi)).all(1)]]), axis=0)
         u, inv = np.unique(T, return_inverse=True)                      # 使っていない頂点を捨てる
         w.j["meshes"].append({"name": name, "primitives": [w.prim(P[u], N[u], inv.reshape(-1, 3), mat, C[u], small=True)]})
         w.j["scenes"][0]["nodes"].append(w.node(name=name, scale=[SPAN] * 3, mesh=len(w.j["meshes"]) - 1))

@@ -9,8 +9,8 @@ import { BANG, HIT, motionOf, poseAt, spanOf, GIANT } from './motions.js';
 
 const mat = toonMaterial({ vertexColors: true, gloss: 0.95 });
 // 機械の妖は、漆と鋼の照りを足す
-const LACQUER = { iwato: 0.35, enten: 0.8, enten2: 0.9, touten: 0.45, touten2: 0.5, kouten: 0.5, kouten2: 0.75, quadra: 1, hizan: 0.7, koga: 0.7, itoguri: 0.7, hizuchi: 0.7, kakegane: 0.14 }, shiny = {};
-const matOf = (id) => (LACQUER[id] ? shiny[id] ??= toonMaterial({ vertexColors: true, gloss: 1.1, lacquer: LACQUER[id] }) : mat);
+const LACQUER = { enten: 0.8, enten2: 0.9, touten: 0.45, touten2: 0.5, kouten: 0.5, kouten2: 0.75, quadra: 1, hizan: 0.7, koga: 0.7, itoguri: 0.7, hizuchi: 0.7, kakegane: 0.14 }, shiny = {};
+const matOf = (id) => (LACQUER[id] ? shiny[id] ??= toonMaterial({ vertexColors: true, gloss: 1.1, lacquer: LACQUER[id] }) : id === 'iwato' ? shiny[id] ??= toonMaterial({ vertexColors: true, gloss: 0.12 }) : mat);
 const base = {}, rigs = {}, tmp = new THREE.Vector3(), turnQ = new THREE.Quaternion(), turnE = new THREE.Euler(), jobs = {}, live = new Set(), lost = new Set();
 let fetcher = null;
 export const faceKey = (id, form = 0) => (form ? kind(id) + (form + 1) : kind(id));   // 姿の名前（顔の絵とモデルのファイル名）
@@ -76,7 +76,7 @@ export class Youkai {
   // 部位のある相手（ヌシ）。空を飛ぶ姿・頭をかくす羽・傷んだ羽を、戦いの画面から動かす。tint は 左の羽・頭・右の羽（画面で見た向き）、belly は大ぶくろの色
   sky(giant = false) { this.air = { giant, raise: [0, 0, 0], sunk: [0, 0, 0], open: 0, fold: 0, hurt: [0, 0, 0, 0], lift: 1, t: 0, belly: new THREE.Color(1, 1, 1), tint: [0, 1, 2].map(() => new THREE.Vector4(1, 0, 0, 0)) }; if (live.has(this)) { this.id = null; this.dress(); } return this; }
   // 部位の場所（世界の座標）
-  part(k, out = new THREE.Vector3()) { if (this.air?.giant) { const g = this.rig?.bone(['armR2', 'head0', 'armL2', 'jaw0'][k]); if (!g || k < 0) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return g.localToWorld(out.set(0, [-0.32, 0.32, -0.32, -0.04][k], [0.34, 0.62, 0.34, 0.50][k])); } const b = this.rig?.bone(['armR1', 'head0', 'armL1', 'sp1'][k]); if (!b) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return b.localToWorld(out.set([-0.12, 0, 0.12, 0][k], k === 1 ? 0.12 : 0.05, [0.05, 0.25, 0.05, 0.40][k])); }
+  part(k, out = new THREE.Vector3()) { if (this.air?.giant) { const g = this.rig?.bone(['armR2', 'head0', 'armL2', 'jaw0'][k]); if (!g || k < 0) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return g.localToWorld(out.set([0.22, 0, -0.22, 0][k], [-0.46, 0.46, -0.46, -0.22][k], [0.72, 0.95, 0.72, 0.80][k])); } const b = this.rig?.bone(['armR1', 'head0', 'armL1', 'sp1'][k]); if (!b) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return b.localToWorld(out.set([-0.12, 0, 0.12, 0][k], k === 1 ? 0.12 : 0.05, [0.05, 0.25, 0.05, 0.40][k])); }
   // 画面で ふれた所が、体のどこか。左の羽・頭・右の羽・お腹 = 0〜3、ほかの所は -1、体に当たっていなければ null
   touch(ray) {
     if (!this.body) return null; const ms = []; this.obj.updateWorldMatrix(true, true);
@@ -96,7 +96,7 @@ export class Youkai {
   dress() {
     const id = this.want; if (this.id === id && !lost.has(id)) return;
     if (!jobs[id]?.done && !lost.has(id)) { ready([id]); return; }
-    this.id = id; if (this.body) this.obj.remove(this.body); this.bare(); this.rig = rigs[id] ? new Bones(rigs[id]) : null; this.body = this.rig ? skin(id, this.rig) : build(id); if (this.rig) this.body.add(this.rig.root); this.obj.add(this.body); this.fires = []; if (this.air && this.rig) { this.airMat?.dispose(); this.airMat = partMaterial(this.rig.list.map((b) => ['armR', 'head', 'armL'].findIndex((n) => b.name.startsWith(n))), this.air.tint); this.body.material = this.airMat; } const e = extent(id); this.tall = e ? Math.max(0.6, e.h - 1.5 * (FLY[this.name] || 0)) : 0.9; this.aur?.dispose(); this.aur = AURAS[id] && base[id] && !this.plain ? new Aura(id) : null;
+    this.id = id; if (this.body) this.obj.remove(this.body); this.bare(); this.rig = rigs[id] ? new Bones(rigs[id]) : null; this.body = this.rig ? skin(id, this.rig) : build(id); if (this.rig) this.body.add(this.rig.root); this.obj.add(this.body); this.fires = []; if (this.air && this.rig) { this.airMat?.dispose(); this.airMat = partMaterial(this.rig.list.map((b) => ['armR', 'head', 'armL'].findIndex((n) => b.name.startsWith(n))), this.air.tint, this.air.giant ? 0.12 : 0.95); this.body.material = this.airMat; } const e = extent(id); this.tall = e ? Math.max(0.6, e.h - 1.5 * (FLY[this.name] || 0)) : 0.9; this.aur?.dispose(); this.aur = AURAS[id] && base[id] && !this.plain ? new Aura(id) : null;
     for (const k of ['L', 'R']) if (base[`${id}@wing${k}`]) this.body.add(skin(`${id}@wing${k}`, this.rig));
     if (this.aur) this.obj.add(this.aur.obj);
     for (const k of PARTS) {

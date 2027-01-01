@@ -27,7 +27,7 @@ const near = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // 相棒の姿ごとの見せ方。face: 顔の絵の [高さ, 近さ]
 const LOOK = {
-  iwato: { face: [[2.0, 4.6]] },
+  iwato: { face: [[1.95, 6.9]] },
   chochiko: { face: [[0.56, 3.0], [0.86, 2.6], [1.26, 2.35]] },
   haniusa: { face: [[0.54, 2.9], [0.86, 2.7], [1.24, 2.5]] },
   kasakura: { face: [[0.56, 3.0], [0.86, 2.9], [1.18, 2.6]] },
@@ -130,7 +130,7 @@ export class Stage {
 
 const lane = (y) => 2.4 + y * 0.45;                        // 前衛3体は、ほぼ横一列に並ぶ
 
-const UP = new THREE.Vector3(0, 1, 0), TITAN = { size: [2.8, 3.6], z: [-5.2, -4.6], tag: [[0.125, 0.52], [0.84, 0.27], [0.875, 0.52], [0.5, 0.555]] };   // 巨影の大きさと場所。[ふだん, 身をのりだした時]
+const UP = new THREE.Vector3(0, 1, 0), TITAN = { size: [2.8, 3.3], z: [-5.2, -4.6], tag: [[0.125, 0.52], [0.84, 0.27], [0.875, 0.52], [0.5, 0.555]] };   // 巨影の大きさと場所。[ふだん, 身をのりだした時]
 export class BattleView {
   constructor(stage, faces) {
     this.st = stage; this.root = $('battle'); this.hud = $('bhud'); this.slots = $('slots'); this.ring = $('ring'); this.faces = faces;
@@ -585,6 +585,6 @@ export class BattleView {
     $('bWaza').classList.toggle('glow', b.allies.some((a) => b.can(a.i))); $('bSeal').classList.toggle('glow', b.allies.some((a) => b.sealed(a.i)));
     st.kick = Math.max(0, st.kick - dt * 3); const k = st.kick * 0.09;
     const up2 = b.foes[0].parts ? 1 : 0, fov = up2 ? 48 : 36; if (st.cam.fov !== fov) { st.cam.fov = fov; st.cam.updateProjectionMatrix(); }   // ヌシは大きいので、下から見上げる
-    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, (up2 ? 3.2 : 3.9) - 0.35 * this.zoom + (Math.random() - 0.5) * k, 9.6 - 0.9 * this.zoom); if (cy) this.zx = cy.obj.position.x; st.cam.userData.h = r.height * (devicePixelRatio || 1); st.cam.lookAt((this.zx || 0) * 0.3 * Math.min(3, this.zoom) * (this.awe ? 1 : 0.6), up2 ? (st.cam.aspect > 0.9 ? 2.15 : 2.6) + (b.foes[0].f.titan ? 0.25 + (st.foes[0]?.air?.near || 0) * (st.cam.aspect > 0.9 ? 0.6 : 0.15) : 0) : 1.13, 0);
+    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, (up2 ? 3.2 : 3.9) - 0.35 * this.zoom + (Math.random() - 0.5) * k, 9.6 - 0.9 * this.zoom); if (cy) this.zx = cy.obj.position.x; st.cam.userData.h = r.height * (devicePixelRatio || 1); st.cam.lookAt((this.zx || 0) * 0.3 * Math.min(3, this.zoom) * (this.awe ? 1 : 0.6), up2 ? (st.cam.aspect > 0.9 ? 2.15 : 2.6) + (b.foes[0].f.titan ? 0.25 + (st.foes[0]?.air?.near || 0) * (st.cam.aspect > 0.9 ? 0.95 : 0.7) : 0) : 1.13, 0);
   }
 }
