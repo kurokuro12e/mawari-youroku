@@ -48,6 +48,8 @@ import * as D from './day.js';
 import { Tower } from './towerview.js';
 import { Omens } from './omenview.js';
 import { themeOf } from './arena.js';
+import * as Warp from './warp.js';
+import { warpSheet } from './warpui.js';
 import { SPOTS, REACH, FEEL, hides, whoAt, leave, SeekView } from './seek.js';
 import * as H from './homes.js';
 import * as U from './deep.js';
@@ -110,7 +112,7 @@ async function load(name, keep) {
 const glb = (name, keep) => { const box = document.getElementById(`glb-${name}`); return box ? unpack(box, keep).then((b) => loader.parseAsync(b, '')) : loader.loadAsync(`models/${name}.glb`); };
 setFetcher((name) => glb(name, true));                         // 妖は手放してまた読むことがあるので、1ファイル版でも元を残す
 // 顔の絵は小さな画像（tools/faces.mjs が3Dから撮ったもの）。画面に出たときに初めて読まれる
-for (const k of [...allKeys(), 'hero', 'heroine', ...SL.MASTERS.map((m) => m.model), ...LEGENDS.flatMap((l) => [l.id, ...l.need]).concat(SEASON.need).map((k) => `shade-${k}`)]) ui.art.faces[k] = document.getElementById(`face-${k}`)?.textContent.trim() || `faces/${k}.webp`;
+for (const k of [...allKeys(), 'hero', 'heroine', ...SL.MASTERS.map((m) => m.model), ...Warp.LANDS.map((l) => `warp-${l.id}`), ...LEGENDS.flatMap((l) => [l.id, ...l.need]).concat(SEASON.need).map((k) => `shade-${k}`)]) ui.art.faces[k] = document.getElementById(`face-${k}`)?.textContent.trim() || `faces/${k}.webp`;
 // 妖がそろうまで待つ。すぐ終わるなら画面は出さない。読めなければ、もう一度ためせる
 async function call(keys) {
   const list = [...new Set(keys)]; let n = 0, up = false;
@@ -176,7 +178,7 @@ async function boot() {
   renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000), jump = snap; last = t; tick(dt); const calm = mode === 'walk' || (mode === 'battle' && !won); renderer.shadowMap.autoUpdate = !calm; if (calm) renderer.shadowMap.needsUpdate = jump || had !== mode || !(half = !half); had = calm ? mode : '';      // 歩いている間と戦いの影は、1枚おきに作りなおす（その分を、地面の細かさに使う）
     if (document.body.classList.contains('flat') || $('play').classList.contains('big')) return;   // 大きい地図は全画面なので、うしろの景色は描かない
      covered() ? 0 : won ? renderer.render(won.scene, won.cam) : mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
-  Object.assign(window, { game: { refresh, duel: (id) => { const q = id === 'free' ? St.again(s) : St.STEPS.find((x) => x.id === id); return duel(q, St.levelOf(s, q), rival.d.name); }, get hero() { return hero; }, get deep() { return world.deep; }, openDeep, yoi: Y, kuro: K, openKuro, sea: SL, openSea, get world() { return world; }, book: () => Y.book(s), foxComes, cam: camState, weather, giants, npcs, homes: H, get pals() { return pals; }, assist, get coop() { return coop; }, get link() { return link; }, get mate() { return mate; }, spot: (x, z) => spotOf($('map'), x, z), day: D, tower: W, climb, openTower, touch, omens, omen: O, sign(k) { signT = 1e9; const q = O.sign(s, O.lords.indexOf(k), onIsle(hero.p.x)); omens.fire(q.kind, hero.p, camState.yaw); ui.toast(q.text, 'omen'); }, quiet() { signT = 1e9; }, get signs() { return signs; }, hurry() { signT = 0; }, marks: MARKS, legends: LEGENDS, units: UNITS, spots: SPOTS, stateOf: (id) => stateOf(s, id), get seek() { return seek; }, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, music, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, get hero() { return hero; }, get rival() { return rival; }, story: St, side: Side, world, npcs, camState, renderer, openIsle, sail, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, cast.boy, cast.girl); }, ready: true } });
+  Object.assign(window, { game: { refresh, duel: (id) => { const q = id === 'free' ? St.again(s) : St.STEPS.find((x) => x.id === id); return duel(q, St.levelOf(s, q), rival.d.name); }, get hero() { return hero; }, get deep() { return world.deep; }, openDeep, openIsle, openYoi, yoi: Y, kuro: K, openKuro, sea: SL, openSea, get world() { return world; }, book: () => Y.book(s), foxComes, cam: camState, weather, giants, npcs, homes: H, get pals() { return pals; }, assist, get coop() { return coop; }, get link() { return link; }, get mate() { return mate; }, spot: (x, z) => spotOf($('map'), x, z), day: D, tower: W, climb, openTower, touch, omens, omen: O, sign(k) { signT = 1e9; const q = O.sign(s, O.lords.indexOf(k), onIsle(hero.p.x)); omens.fire(q.kind, hero.p, camState.yaw); ui.toast(q.text, 'omen'); }, quiet() { signT = 1e9; }, get signs() { return signs; }, hurry() { signT = 0; }, marks: MARKS, legends: LEGENDS, units: UNITS, spots: SPOTS, stateOf: (id) => stateOf(s, id), get seek() { return seek; }, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, music, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, get hero() { return hero; }, get rival() { return rival; }, story: St, side: Side, world, npcs, camState, renderer, openIsle, sail, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, cast.boy, cast.girl); }, ready: true } });
 }
 
 function place(p) {
@@ -599,7 +601,7 @@ let duoAt = 0;
 function duoTick() {
   const now = performance.now(), dt = Math.min(1, (now - duoAt) / 1000); duoAt = now;      // 重い端末でも知らせがおくれないよう、本当の時間で数える
   if (coop && link?.state === 'on') { const run = hero.speed > 4.6; coop.tick(dt, { x: hero.p.x, z: hero.p.z, r: hero.rot, a: mode !== 'walk' || !hero.speed ? 0 : run ? 2 : 1, m: mode === 'walk' ? 0 : mode === 'battle' ? 2 : 1 }, link.busy); }
-  if (mode === 'walk' && guest) welcomeMate(); chip(); $('rankb').hidden = !s.partner || mode !== 'walk' || $('play').classList.contains('big'); $('mate').hidden = mode !== 'walk' || $('play').classList.contains('big');
+  if (mode === 'walk' && guest) welcomeMate(); chip(); $('rankb').hidden = $('warpb').hidden = !s.partner || mode !== 'walk' || $('play').classList.contains('big'); if (!$('warpb').hidden && hero.p && !H.onHome(hero.p.x)) Warp.visit(s, hero.p); $('mate').hidden = mode !== 'walk' || $('play').classList.contains('big');
 }
 $('top').addEventListener('pointerdown', () => { if (document.body.classList.contains('cine')) ui.talkNext(); });
 $('top').addEventListener('click', () => { if (mode !== 'menu' || !show) return; const k = show.act(); if (k) { sfx(k === 'waza' ? 'smash' : 'hit'); if (k === 'waza') ui.toast(`必殺技「${R.unitOf(s, show.id).waza.name}」`); } });
@@ -639,6 +641,15 @@ async function fly(m) {
   if (go) { sfx('door'); $('fade').className = 'on quick'; await wait(260); $('play').classList.remove('big', 'near'); const t = m.id === 'town'; await Promise.all([call(keysAt(m)), world.ruins.need(m)]); place(t ? R.START : { x: m.x, z: m.z + ({ tower: 13, lake: 20 }[m.id] || (ruinNear(m.x, m.z, 1) ? 13 : 9)), rot: Math.PI }); foes.calm(3); camState.yaw = camState.tilt = 0; snap = true; $('fade').className = 'quick'; }
   input.enabled = true; mode = 'walk'; if (go) save();
 }
+// 島をこえて、行ったことのある場所へ
+async function warp() {
+  if (mode !== 'walk' || $('menu').disabled) return; sfx('ok'); mode = 'menu'; input.enabled = false; input.reset(); hero.play('idle'); $('play').classList.remove('big', 'near');
+  const l = Warp.list(s, hero.p, s.partner && !St.forgot(s) ? St.stars(s).map((q) => ({ x: U.onDeep(q.x) ? U.HOLE.x : W.onTower(q.x) ? W.GATE.x : q.x, z: U.onDeep(q.x) ? U.HOLE.z : W.onTower(q.x) ? W.GATE.z : q.z })) : []), q = await warpSheet(l, '物語がすすむと、行ける場所がふえていくよ。');
+  if (!q) { input.enabled = true; mode = 'walk'; return; } await ringOut(); areaNow = ''; const near = q.mark && MARKS.find((m) => m.id === q.id); if (near) await world.ruins.need(near); await climb({ x: q.x, z: q.z, rot: q.rot });
+}
+// 鍵の輪が ひろがって、景色がかわる
+const ringOut = () => new Promise((r) => { const w = ui.el('div'); w.id = 'warpfx'; w.innerHTML = `<i></i><i></i><i></i><div>${Array.from({ length: 6 }, (_, i) => `<span style="--i:${i}">${keySvg(s.party.order[i] || s.partner || 'chochiko')}</span>`).join('')}</div>`; ($('app') || document.body).append(w); sfx('quest'); setTimeout(r, 620); setTimeout(() => w.remove(), 1500); });
+$('warpb').onclick = () => warp();
 $('act').onclick = () => { if (mode === 'walk') { if (near) speak(near); else if (tw) touch(tw); else if (spotNow) hunt(spotNow); else if (boatNow >= 0) sail(boatNow); else if (aidNow()) { sfx('ok'); assist(); } } };
 // ---- 進化。レベルがとどいた子から、野か里に立っている時に1段ずつ
 async function cineOn() {                                      // 進化と解放は全画面で見せる
