@@ -94,13 +94,13 @@ test('鍵: 仲間1体に1本、形と色がすべて違う。心が通うのは 
   assert.equal(R.keysOf(decode(encode(s))).length, 7);
 });
 
-test('7系統: 2段階はAかSまで進化し、タネは進化しない。古い段階の数が残っていても壊れない', () => {
-  const want = { kazekomori: ['D', 15, 'A'], denchi: ['C', 30, 'S'], karebaku: ['D', 15, 'A'], kakiguma: ['D', 30, 'S'] };
+test('野の妖: みんなAかSまで進化し、名所のAとレジェンドは進化しない。古い段階の数が残っていても壊れない', () => {
+  const want = { kazekomori: ['D', 15, 'A'], denchi: ['C', 30, 'S'], karebaku: ['D', 15, 'A'], kakiguma: ['D', 30, 'S'], dongurin: ['C', 25, 'A'], kozenigani: ['C', 25, 'A'], kagitcho: ['B', 30, 'S'], kakashimaru: ['C', 28, 'A'], momoguruma: ['B', 30, 'S'], yuokegame: ['C', 34, 'A'], kamaimori: ['B', 36, 'S'], kamakurashi: ['B', 37, 'S'], andokojo: ['B', 38, 'S'] };
   for (const [id, [a, lv, b]] of Object.entries(want)) {
     const s = R.newState(); R.join(s, id); assert.equal(R.unitOf(s, id).rank, a); R.setLv(s, lv - 1); assert.ok(!R.readyToEvolve(s));
     R.setLv(s, lv); assert.equal(R.readyToEvolve(s), id); assert.ok(UNITS[id].grow && UNITS[id].wisp.length === 3); R.evolve(s, id); assert.equal(R.unitOf(s, id).rank, b); R.setLv(s, 50); assert.ok(!R.readyToEvolve(s));
   }
-  for (const id of ['dongurin', 'kozenigani', 'kagitcho']) { const s = R.newState(); R.join(s, id); R.setLv(s, 50); assert.ok(!R.readyToEvolve(s)); assert.ok(!R.nextForm(s, id)); }
+  for (const id of Object.keys(UNITS).filter((k) => !UNITS[k].evo)) { assert.ok(['A', 'S', 'SS'].includes(UNITS[id].rank), id); const s = R.newState(); R.join(s, id); R.setLv(s, 50); assert.ok(!R.readyToEvolve(s)); assert.ok(!R.nextForm(s, id)); }
 });
 
 test('日記は3冊。たがいに混ざらず、前からの記録は日記1になる', () => {

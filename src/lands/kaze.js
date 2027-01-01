@@ -37,7 +37,7 @@ export const kaze = {
   ],
   master: {
     id: 'sorane', name: '風の輪守ソラネ', model: 'sorane', lx: 21, z: -3.6, rot: 0, lv: 25, style: 'rush', gold: 900, mark: '風のしるし', tough: [0.72, 0.8], color: 0x49c0d8,
-    foes: ['momoguruma', 'kazekomori2', 'kakashimaru', 'denchi', 'kagitcho', 'kozenigani'],
+    foes: ['momoguruma', 'kazekomori2', 'kakashimaru', 'denchi', 'kagitcho', 'kozenigani2'],
     lines: ['やあ、いい輪の音だ。……ああ、ごめん。腰の鍵の音だよ。風にのって、聞こえてたんだ。', 'ぼくは 風の輪守、ソラネ。輪守っていうのは、島ごとに ひとりいる、輪まわしの つわものさ。', 'ぼくの輪は、風まかせ。くるくる、くるくる、止まらない。……目を、まわさないでね。'],
     win: ['……あはは！ ぼくの風に、ちゃんと 合わせてきた。まいったな。', 'この「風のしるし」、もっていって。つぎの島にも、つぎの輪守が まってるよ。'], lose: ['風は、にげないよ。また おいで。'], again: ['また来たね。こんどは、もっと速い風だ！'],
   },

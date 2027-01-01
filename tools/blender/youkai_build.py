@@ -28,9 +28,10 @@ from nushi_build import iwato
 from yoi_build import kakegane
 from land_build import andokojo, kakashimaru, kamaimori, kamakurashi, momoguruma, yuokegame
 from evo_build import andokojo2, kamaimori2, kamakurashi2
+from evo2_build import dongurin2, kagitcho2, kakashimaru2, kozenigani2, momoguruma2, yuokegame2
 from wasure_build import wasure, wasure2, wasurete
 
-CAST = [kamaimori2, kamakurashi2, andokojo2, iwato, kakegane, kamakurashi, andokojo, yuokegame, kamaimori, momoguruma, kakashimaru, chochiko, chochiko2, chochiko3, kasakura, kasakura2, kasakura3, haniusa, haniusa2, haniusa3, kazekomori, kazekomori2, denchi, denchi2, karebaku, karebaku2, dongurin, kozenigani, kakiguma, kakiguma2, kagitcho, gouga, suiryu, rengesou, tensei, shamo, sagi, raizuku, fubuki, yata, houou, hizan, koga, itoguri, hizuchi, quadra, kazenushi, wasure, wasure2, wasurete, enten, enten2, touten, touten2, kouten, kouten2]
+CAST = [kakashimaru2, momoguruma2, yuokegame2, dongurin2, kozenigani2, kagitcho2, kamaimori2, kamakurashi2, andokojo2, iwato, kakegane, kamakurashi, andokojo, yuokegame, kamaimori, momoguruma, kakashimaru, chochiko, chochiko2, chochiko3, kasakura, kasakura2, kasakura3, haniusa, haniusa2, haniusa3, kazekomori, kazekomori2, denchi, denchi2, karebaku, karebaku2, dongurin, kozenigani, kakiguma, kakiguma2, kagitcho, gouga, suiryu, rengesou, tensei, shamo, sagi, raizuku, fubuki, yata, houou, hizan, koga, itoguri, hizuchi, quadra, kazenushi, wasure, wasure2, wasurete, enten, enten2, touten, touten2, kouten, kouten2]
 
 
 MOUTH = {"iwato": ((-1.2, -1.60, .70), (1.2, .10, 1.45))}              # 大きく開く口の場所

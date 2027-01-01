@@ -34,7 +34,7 @@ export const yuki = {
   ],
   master: {
     id: 'mizore', place: 'しろあかり峰', name: '雪の輪守ミゾレ', model: 'mizore', lx: 21, z: -3.2, rot: 0, lv: 34, style: 'deep', gold: 1400, mark: '雪のしるし', tough: [0.78, 0.74], color: 0x5aa8ec,
-    foes: ['andokojo', 'kakiguma2', 'kamakurashi', 'kagitcho', 'kazekomori2', 'denchi'],
+    foes: ['andokojo', 'kakiguma2', 'kamakurashi', 'kagitcho2', 'kazekomori2', 'denchi'],
     lines: ['……。', '……あ。ごめんなさい。輪の音を、聞いていました。雪の日は、よく 聞こえるので。', 'わたしは 雪の輪守、ミゾレ。……いそがない輪が、すきです。', 'つかれた子は、うしろで休む。元気になったら、また前へ。……では、しずかに、はじめましょう。'],
     win: ['……まけました。……ふふ。くやしいのに、あたたかい。ふしぎですね。', 'この「雪のしるし」を。……とけませんから、ポケットに入れても だいじょうぶです。'], lose: ['……だいじょうぶ。雪は、ころんでも いたくないですから。'], again: ['……お待ちしていました。お茶が、ちょうど はいったところです。'],
   },

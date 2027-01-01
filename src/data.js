@@ -110,7 +110,7 @@ export const STARTERS = {
 };
 // rank: E→D→C→B→A→S→SS（SSはレジェンドだけ）。相棒3体は進化で D→B→S。mag=ようりょく（わざと、いやしの強さ）
 export const RANKS = ['E', 'D', 'C', 'B', 'A', 'S', 'SS'];
-export const EVO = [15, 30];                                    // 相棒が進化するレベル
+export const EVO = [15, 30];                                    // 相棒と、はじめの野の妖が進化するレベル。土地の妖は、それぞれの evo に
 // 同じ妖を何体も仲間にできる。1体目は「dongurin」、2体目からは「dongurin~2」と、うしろに番号がつく。
 // 姿・鍵・顔の表は、番号のついた名前でも、もとの妖の行が引ける
 export const kind = (id) => (typeof id === 'string' ? id.split('~')[0] : id);
@@ -127,7 +127,7 @@ export const UNITS = byKind({
   kasakura: { name: 'カサクラ', wisp: [0x4fa8f0, 0x9be4ff, 0xffffff], grow: 'のまわりに、水がうずをまいて集まってくる……！', rank: 'D', role: 'heal', roleName: 'いやし', hp: 26, hpUp: 5, atk: 4, atkUp: 1, mag: 9, magUp: 2, def: 3, defUp: 0.6, spd: 0.85, waza: { name: 'しずくなで', kind: 'heal', power: 0.55, game: 'time' }, friend: '鍵の音、きこえたの！ わたしも、つれていって？',
     evo: [{ lv: EVO[0], name: 'バケカサ', rank: 'B', k: 1.3, waza: { name: '水ふでの雨', kind: 'heal', power: 0.65, game: 'time' } },
       { lv: EVO[1], name: 'アマノカイオウ', rank: 'S', k: 1.75, waza: { name: '天の大うず', kind: 'heal', power: 0.8, game: 'time' } }] },
-  // 野で出会う7系統。evo のない子は「タネ」（進化しない）
+  // 野で出会う系統。どの子も、決まったレベルで進化する（名所で待つAとレジェンドだけは「タネ」）
   kazekomori: { name: 'カゼコウモリ', wisp: [0xb48af0, 0xe8483a, 0xffffff], grow: 'のまわりを、つむじ風がまきあがる……！', rank: 'D', role: 'attack', roleName: 'はやわざ', hp: 22, hpUp: 4, atk: 5, atkUp: 1.4, mag: 5, magUp: 1.4, def: 2, defUp: 0.5, spd: 1.45, waza: { name: 'たこあげ風', kind: 'all', power: 1.9, game: 'mash' }, friend: 'ぱたぱた！ 糸のさき、きみがもっててくれる？',
     evo: [{ lv: EVO[0], name: 'オオダコバット', rank: 'A', k: 1.5, waza: { name: '大だこ嵐', kind: 'all', power: 2.6, game: 'mash' } }] },
   denchi: { name: 'デンチウナギ', wisp: [0xffe14a, 0x5b9cf0, 0xffffff], grow: 'の体に、ばちばちと力がたまっていく……！', rank: 'C', role: 'attack', roleName: 'こうげき', hp: 28, hpUp: 5, atk: 6, atkUp: 1.7, mag: 7, magUp: 1.8, def: 3, defUp: 0.7, spd: 0.95, waza: { name: 'びりびりプラグ', kind: 'one', power: 4.6, game: 'time' }, friend: 'じゅうでん、まんたん！ どこまでも、いっしょだよ。',
@@ -136,8 +136,10 @@ export const UNITS = byKind({
     evo: [{ lv: EVO[0], name: 'マハラバク', rank: 'A', k: 1.5, waza: { name: '王さまの大なべ', kind: 'heal', power: 0.72, game: 'mash' } }] },
   kakiguma: { name: 'カキグマ', wisp: [0xbfe8fa, 0xff6f92, 0xffffff], grow: 'の足もとから、まっ白にこおっていく……！', rank: 'D', role: 'guard', roleName: 'たて', hp: 40, hpUp: 7.5, atk: 6, atkUp: 1.3, mag: 5, magUp: 1.1, def: 5, defUp: 1.2, spd: 0.7, waza: { name: 'しゃりしゃり壁', kind: 'shield', power: 1, game: 'time' }, friend: 'ひんやり、すき？ とけないうちに、いっしょにいこ。',
     evo: [{ lv: EVO[1], name: 'コオリヤマ', rank: 'S', k: 1.75, waza: { name: '氷山くずし', kind: 'all', power: 3.2, game: 'mash' } }] },
-  dongurin: { name: 'ドングリン', rank: 'C', role: 'cheer', roleName: 'はげまし', hp: 30, hpUp: 5.5, atk: 5, atkUp: 1.3, mag: 8, magUp: 1.9, def: 4, defUp: 0.9, spd: 0.9, waza: { name: '木の葉おんど', kind: 'cheer', power: 1, game: 'mash' }, friend: 'ころころ、ぽん！ きみのポケット、あったかそう！' },
-  kozenigani: { name: 'コゼニガニ', rank: 'C', role: 'guard', roleName: 'たて', hp: 38, hpUp: 7, atk: 7, atkUp: 1.5, mag: 6, magUp: 1.3, def: 6, defUp: 1.3, spd: 0.75, waza: { name: 'ちゃりん返し', kind: 'one', power: 4.2, game: 'time' }, friend: 'ちゃりん！ きみには、一枚まけといてやるカニ。' },
+  dongurin: { name: 'ドングリン', wisp: [0xf0913a, 0x7cb848, 0xffe070], grow: 'のまわりで、落ち葉がぐるぐると舞いあがる……！', rank: 'C', role: 'cheer', roleName: 'はげまし', hp: 30, hpUp: 5.5, atk: 5, atkUp: 1.3, mag: 8, magUp: 1.9, def: 4, defUp: 0.9, spd: 0.9, waza: { name: '木の葉おんど', kind: 'cheer', power: 1, game: 'mash' }, friend: 'ころころ、ぽん！ きみのポケット、あったかそう！',
+    evo: [{ lv: 25, name: 'クヌギダヌキ', rank: 'A', k: 1.5, waza: { name: '森の大おんど', kind: 'cheer', power: 1.25, game: 'mash' } }] },
+  kozenigani: { name: 'コゼニガニ', wisp: [0xffc62e, 0xee5240, 0xfff3b0], grow: 'の体から、金の光が じゃらじゃらと あふれだす……！', rank: 'C', role: 'guard', roleName: 'たて', hp: 38, hpUp: 7, atk: 7, atkUp: 1.5, mag: 6, magUp: 1.3, def: 6, defUp: 1.3, spd: 0.75, waza: { name: 'ちゃりん返し', kind: 'one', power: 4.2, game: 'time' }, friend: 'ちゃりん！ きみには、一枚まけといてやるカニ。',
+    evo: [{ lv: 25, name: 'オオバンガニ', rank: 'A', k: 1.5, waza: { name: '大判がえし', kind: 'one', power: 5, game: 'time' } }] },
   // 名所で待つ妖（A）を組ごとに仲間にすると、レジェンド（SS）があらわれる。レジェンドは、よび出される3体だけ。どちらも進化はしない
   gouga: { name: '剛牙', rank: 'A', role: 'guard', roleName: 'たて', hp: 64, hpUp: 11.5, atk: 9.5, atkUp: 2, mag: 8, magUp: 1.8, def: 8.5, defUp: 1.8, spd: 0.75, waza: { name: '九つ歯の大突進', kind: 'one', power: 5, game: 'mash' }, friend: 'ブオオッ！ いい腕だ。この牙、おまえにあずけよう。' },
   suiryu: { name: 'スイリュウ', rank: 'A', role: 'heal', roleName: 'いやし', hp: 48, hpUp: 9, atk: 7, atkUp: 1.6, mag: 13, magUp: 2.9, def: 5, defUp: 1.1, spd: 0.9, waza: { name: 'みなもの大皿', kind: 'heal', power: 0.72, game: 'time' }, friend: '……しずかな、いい目だ。わが水は、おまえと流れよう。' },
@@ -165,13 +167,20 @@ export const UNITS = byKind({
   // 宵あかり島だけの妖。野にも出ない。面のかけらを5つ つなぐと会える
   kakegane: { name: 'カケガネ', isle: 'yoi', wisp: [0x6a3ad0, 0xffc83a, 0xff7a4a], rank: 'S', role: 'attack', roleName: 'はやわざ', hp: 44, hpUp: 8.4, atk: 13, atkUp: 3.1, mag: 14, magUp: 3.3, def: 4.8, defUp: 1.1, spd: 1.42, waza: { name: '化かし札・九尾の舞', kind: 'all', power: 1.55, game: 'timing' }, friend: 'コン。……いい目をしているね。この勝負、きみに かけてみよう。' },
   // 土地ごとの妖。その場所へ行くと出会える
-  kakashimaru: { name: 'カカシマル', land: 'kaze', rank: 'C', role: 'guard', roleName: 'たて', hp: 39, hpUp: 7.3, atk: 6, atkUp: 1.4, mag: 6, magUp: 1.4, def: 6, defUp: 1.3, spd: 0.72, waza: { name: 'いなほの壁', kind: 'shield', power: 1.1, game: 'time' }, friend: 'ぴょん、ぴょん！ 一本足でも、どこまでも ついていくぞい。' },
-  momoguruma: { name: 'モモグルマ', land: 'kaze', rank: 'B', role: 'attack', roleName: 'はやわざ', hp: 31, hpUp: 5.8, atk: 7.5, atkUp: 2, mag: 8, magUp: 2, def: 3, defUp: 0.8, spd: 1.28, waza: { name: 'つむじ風の舞', kind: 'all', power: 1.15, game: 'mash' }, friend: 'くるくる〜！ いい風だね。きみの肩、とまってもいい？' },
-  yuokegame: { name: 'ユオケガメ', land: 'hono', rank: 'C', role: 'heal', roleName: 'いやし', hp: 40, hpUp: 7.2, atk: 5, atkUp: 1.2, mag: 9, magUp: 2.1, def: 5, defUp: 1.2, spd: 0.66, waza: { name: 'ぽかぽかゆず湯', kind: 'heal', power: 1.1, game: 'time' }, friend: 'いい湯だな〜。つかれたら、ぼくの背中で ひとっぷろ、どうぞ。' },
-  kamaimori: { name: 'カマイモリ', land: 'hono', rank: 'B', role: 'attack', roleName: 'こうげき', hp: 38, hpUp: 7, atk: 8.5, atkUp: 2.1, mag: 9, magUp: 2.1, def: 5, defUp: 1.1, spd: 0.92, waza: { name: '大窯ばくえん', kind: 'all', power: 1.2, game: 'mash' }, friend: 'グルル……。おまえの火は、消えんな。よし、この窯で いっしょに 焼こうぜ。' },
-  kamakurashi: { name: 'カマクラシ', land: 'yuki', rank: 'B', role: 'guard', roleName: 'たて', hp: 48, hpUp: 8.8, atk: 6.5, atkUp: 1.5, mag: 7, magUp: 1.6, def: 7.5, defUp: 1.6, spd: 0.62, waza: { name: 'ぬくぬく雪の家', kind: 'shield', power: 1.25, game: 'time' }, friend: 'きゅう。おうち、ふたり用なの。……きみが、ふたりめ！' },
-  andokojo: { name: 'アンドコジョ', land: 'yuki', rank: 'B', role: 'cheer', roleName: 'はげまし', hp: 33, hpUp: 6.2, atk: 7, atkUp: 1.7, mag: 10, magUp: 2.3, def: 3.8, defUp: 0.9, spd: 1.16, waza: { name: '雪夜の道しるべ', kind: 'cheer', power: 1.25, game: 'time' }, friend: 'カチ、カチ。火の用心！ きみの夜道、わたしが てらしてあげる。' },
-  kagitcho: { name: 'カギッチョ', rank: 'B', role: 'cheer', roleName: 'はげまし', hp: 29, hpUp: 5.5, atk: 6, atkUp: 1.5, mag: 9, magUp: 2.1, def: 3, defUp: 0.8, spd: 1.15, waza: { name: 'ひみつの錠前', kind: 'cheer', power: 1, game: 'time' }, friend: '……みつかっちゃった。ひみつの鍵、きみにあずけるよ。' },
+  kakashimaru: { name: 'カカシマル', wisp: [0xffd24a, 0x3f6fb8, 0xfff0c0], grow: 'の足もとから、金の稲穂がのびていく……！', land: 'kaze', rank: 'C', role: 'guard', roleName: 'たて', hp: 39, hpUp: 7.3, atk: 6, atkUp: 1.4, mag: 6, magUp: 1.4, def: 6, defUp: 1.3, spd: 0.72, waza: { name: 'いなほの壁', kind: 'shield', power: 1.1, game: 'time' }, friend: 'ぴょん、ぴょん！ 一本足でも、どこまでも ついていくぞい。',
+    evo: [{ lv: 28, name: 'ミノリムシャ', rank: 'A', k: 1.5, waza: { name: '万作いなほ陣', kind: 'shield', power: 1.35, game: 'time' } }] },
+  momoguruma: { name: 'モモグルマ', wisp: [0x48c8b4, 0xffc83a, 0xffffff], grow: 'のかざぐるまが、うなりをあげて回りだした……！', land: 'kaze', rank: 'B', role: 'attack', roleName: 'はやわざ', hp: 31, hpUp: 5.8, atk: 7.5, atkUp: 2, mag: 8, magUp: 2, def: 3, defUp: 0.8, spd: 1.28, waza: { name: 'つむじ風の舞', kind: 'all', power: 1.9, game: 'mash' }, friend: 'くるくる〜！ いい風だね。きみの肩、とまってもいい？',
+    evo: [{ lv: 30, name: 'ハヤテグルマ', rank: 'S', k: 1.6, waza: { name: '大つむじ風車', kind: 'all', power: 3, game: 'mash' } }] },
+  yuokegame: { name: 'ユオケガメ', wisp: [0x7fe0e4, 0xffd23a, 0xffffff], grow: 'の背中から、もうもうと湯けむりが立ちのぼる……！', land: 'hono', rank: 'C', role: 'heal', roleName: 'いやし', hp: 40, hpUp: 7.2, atk: 5, atkUp: 1.2, mag: 9, magUp: 2.1, def: 5, defUp: 1.2, spd: 0.66, waza: { name: 'ぽかぽかゆず湯', kind: 'heal', power: 0.55, game: 'time' }, friend: 'いい湯だな〜。つかれたら、ぼくの背中で ひとっぷろ、どうぞ。',
+    evo: [{ lv: 34, name: 'ゴクラクガメ', rank: 'A', k: 1.5, waza: { name: '極楽ろてん湯', kind: 'heal', power: 0.72, game: 'time' } }] },
+  kamaimori: { name: 'カマイモリ', wisp: [0xff7a1e, 0xffd84a, 0xff4a1e], grow: 'の窯が、まっ赤にもえあがっていく……！', land: 'hono', rank: 'B', role: 'attack', roleName: 'こうげき', hp: 38, hpUp: 7, atk: 8.5, atkUp: 2.1, mag: 9, magUp: 2.1, def: 5, defUp: 1.1, spd: 0.92, waza: { name: '大窯ばくえん', kind: 'all', power: 2.1, game: 'mash' }, friend: 'グルル……。おまえの火は、消えんな。よし、この窯で いっしょに 焼こうぜ。',
+    evo: [{ lv: 36, name: 'カマドリュウ', rank: 'S', k: 1.65, waza: { name: '登り窯ばくえん', kind: 'all', power: 3.3, game: 'mash' } }] },
+  kamakurashi: { name: 'カマクラシ', wisp: [0xdff4ff, 0x6fa0e8, 0xffd870], grow: 'のまわりに、雪が つぎつぎと つみあがる……！', land: 'yuki', rank: 'B', role: 'guard', roleName: 'たて', hp: 48, hpUp: 8.8, atk: 6.5, atkUp: 1.5, mag: 7, magUp: 1.6, def: 7.5, defUp: 1.6, spd: 0.62, waza: { name: 'ぬくぬく雪の家', kind: 'shield', power: 1.25, game: 'time' }, friend: 'きゅう。おうち、ふたり用なの。……きみが、ふたりめ！',
+    evo: [{ lv: 37, name: 'ユキシロトド', rank: 'S', k: 1.65, waza: { name: '雪の城がため', kind: 'shield', power: 1.45, game: 'time' } }] },
+  andokojo: { name: 'アンドコジョ', wisp: [0x3fd8b8, 0xa06cf0, 0xffdc86], grow: 'の灯りに、空から極光がおりてくる……！', land: 'yuki', rank: 'B', role: 'cheer', roleName: 'はげまし', hp: 33, hpUp: 6.2, atk: 7, atkUp: 1.7, mag: 10, magUp: 2.3, def: 3.8, defUp: 0.9, spd: 1.16, waza: { name: '雪夜の道しるべ', kind: 'cheer', power: 1.25, game: 'time' }, friend: 'カチ、カチ。火の用心！ きみの夜道、わたしが てらしてあげる。',
+    evo: [{ lv: 38, name: 'トモシビテン', rank: 'S', k: 1.65, waza: { name: '極光の道しるべ', kind: 'cheer', power: 1.4, game: 'time' } }] },
+  kagitcho: { name: 'カギッチョ', wisp: [0xffd23a, 0x4db848, 0xe8404e], grow: 'の大鍵が、カチリ、とひとりでに回った……！', rank: 'B', role: 'cheer', roleName: 'はげまし', hp: 29, hpUp: 5.5, atk: 6, atkUp: 1.5, mag: 9, magUp: 2.1, def: 3, defUp: 0.8, spd: 1.15, waza: { name: 'ひみつの錠前', kind: 'cheer', power: 1, game: 'time' }, friend: '……みつかっちゃった。ひみつの鍵、きみにあずけるよ。',
+    evo: [{ lv: 30, name: 'カギシノビ', rank: 'S', k: 1.6, waza: { name: '千本かぎの術', kind: 'cheer', power: 1.4, game: 'time' } }] },
 });
 // 鍵。形と色が仲間ごとに違う。promise はかわした約束
 export const KEYS = byKind({
@@ -266,6 +275,17 @@ export const FOES = {
   andokojo: { name: 'アンドコジョ', rank: 'B', hp: 285, atk: 12.5, def: 3, spd: 1.08, exp: 19, gold: 46, drop: ['kizu', 0.6], big: ['lock', 'fog', 'lock', 'slam'], curse: 0.2 },
   kagitcho: { name: 'カギッチョ', rank: 'B', hp: 260, atk: 12, def: 3, spd: 0.95, exp: 14, gold: 30, drop: ['kizu', 0.5], big: ['lock', 'fog'], curse: 0.25 },
   // ライバルだけが連れている進化形。野には出ない
+  // 進化した姿（ライバル・輪守の隊で使う）。能力は進化前と同じ＝つり合いは、その勝負の tough で決める
+  kakashimaru2: { of: 'kakashimaru', form: 1, name: 'ミノリムシャ', rank: 'A', hp: 262, atk: 11, def: 4, spd: 0.72, exp: 12, gold: 24, drop: ['imo', 0.4], big: ['slam', 'fog'], curse: 0.05 },
+  momoguruma2: { of: 'momoguruma', form: 1, name: 'ハヤテグルマ', rank: 'S', hp: 235, atk: 11.5, def: 2, spd: 1.12, exp: 14, gold: 28, drop: ['ringo', 0.4], big: ['lock', 'fog', 'lock'], curse: 0.15 },
+  yuokegame2: { of: 'yuokegame', form: 1, name: 'ゴクラクガメ', rank: 'A', hp: 290, atk: 10.5, def: 4, spd: 0.62, exp: 13, gold: 28, drop: ['dango', 0.45], big: ['fog', 'slam'], curse: 0 },
+  kamaimori2: { of: 'kamaimori', form: 1, name: 'カマドリュウ', rank: 'S', hp: 330, atk: 13, def: 4, spd: 0.85, exp: 19, gold: 44, drop: ['kizu', 0.6], big: ['lock', 'slam', 'fog', 'lock'], curse: 0.1 },
+  kamakurashi2: { of: 'kamakurashi', form: 1, name: 'ユキシロトド', rank: 'S', hp: 335, atk: 11, def: 5, spd: 0.6, exp: 16, gold: 32, drop: ['niboshi', 0.5], big: ['slam', 'fog', 'slam'], curse: 0 },
+  andokojo2: { of: 'andokojo', form: 1, name: 'トモシビテン', rank: 'S', hp: 285, atk: 12.5, def: 3, spd: 1.08, exp: 19, gold: 46, drop: ['kizu', 0.6], big: ['lock', 'fog', 'lock', 'slam'], curse: 0.2 },
+  dongurin2: { of: 'dongurin', form: 1, name: 'クヌギダヌキ', rank: 'A', hp: 235, atk: 10, def: 2, spd: 0.8, exp: 9, gold: 15, drop: ['dango', 0.35], big: ['fog', 'lock'], curse: 0.15 },
+  kozenigani2: { of: 'kozenigani', form: 1, name: 'オオバンガニ', rank: 'A', hp: 250, atk: 12, def: 4, spd: 0.72, exp: 9, gold: 40, drop: ['kizu', 0.3], big: ['slam', 'lock'], curse: 0 },
+  kagitcho2: { of: 'kagitcho', form: 1, name: 'カギシノビ', rank: 'S', hp: 260, atk: 12, def: 3, spd: 0.95, exp: 14, gold: 30, drop: ['kizu', 0.5], big: ['lock', 'fog'], curse: 0.25 },
+  karebaku2: { of: 'karebaku', form: 1, name: 'マハラバク', rank: 'A', hp: 290, atk: 10, def: 2, spd: 0.62, exp: 7, gold: 14, drop: ['dango', 0.5], big: ['fog', 'slam'], curse: 0.15 },
   kazekomori2: { of: 'kazekomori', form: 1, name: 'オオダコバット', rank: 'A', hp: 215, atk: 9, def: 2, spd: 1.08, exp: 12, gold: 0, drop: ['kizu', 0], big: ['lock', 'fog', 'lock'], curse: 0.15 },
   kakiguma2: { of: 'kakiguma', form: 1, name: 'コオリヤマ', rank: 'S', hp: 260, atk: 9.5, def: 3, spd: 0.7, exp: 14, gold: 0, drop: ['kizu', 0], big: ['slam', 'fog', 'slam'], curse: 0 },
   denchi2: { of: 'denchi', form: 1, name: 'ボルトデンデン', rank: 'S', hp: 245, atk: 9.5, def: 2, spd: 0.9, exp: 14, gold: 0, drop: ['kizu', 0], big: ['lock', 'slam', 'lock'], curse: 0.1 },

@@ -36,7 +36,7 @@ export const hono = {
   ],
   master: {
     id: 'kagari', place: 'ほむら谷', name: '火の輪守カガリ', model: 'kagari', lx: -20, z: -9.8, rot: 0, lv: 31, style: 'brave', gold: 1200, mark: '火のしるし', tough: [0.74, 0.78], color: 0xe8552c,
-    foes: ['kamaimori', 'denchi', 'yuokegame', 'kagitcho', 'kozenigani', 'kazekomori'],
+    foes: ['kamaimori', 'denchi', 'yuokegame', 'kagitcho2', 'kozenigani2', 'kazekomori2'],
     lines: ['おっ、いい目をしてるね！ 熱い目だ。……この暑さで のぼせてるだけ？ あははっ！', 'あたしは 火の輪守、カガリ。この谷で、火の番と 輪の番を してる。', 'あたしの輪は、まっすぐだ。いちばん熱い子から、どーんと行く。……うけとめてみな！'],
     win: ['あっはっは！ まいった、まいった！ こんなに 気もちよく 燃えたのは、ひさしぶりだ！', 'ほら、「火のしるし」だ。あついから、気をつけて持ちな。……つぎに会う時は、あたしも もっと燃えてるよ！'], lose: ['火はね、いちど消えても、また おこせるんだ。まってるよ！'], again: ['来たね！ 窯も あたしも、あったまってるよ！'],
   },

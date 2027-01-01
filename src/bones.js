@@ -7,7 +7,7 @@ export function boneDef(skinned) {
   return bs.map((b) => ({ name: b.name, par: bs.indexOf(b.parent), pos: b.position.clone(), at: new THREE.Vector3().setFromMatrixPosition(b.matrixWorld) }));
 }
 const V = new THREE.Vector3(), F = new THREE.Vector3(), Q = new THREE.Quaternion(), LIMB = /^(arm|leg|[fb])([LR])$|^c([LR])(\d)$/;
-const SOFT = { tail: [1, 0.16], tl: [1, 0.13], nt: [0.42, 0.075], tn: [0.8, 0.10], ear: [0.7, 0.035], hair: [0.9, 0.05], cape: [1, 0.05], beard: [0.8, 0.06], trunk: [0.6, 0.10], kite: [0.6, 0.08], hat: [0.18, 0.012], hem: [0.7, 0.05], fu: [1.6, 0.10], ab: [0.22, 0.02] };   // ゆれやすさ、ふだんのゆれ幅
+const SOFT = { tail: [1, 0.16], mast: [0.22, 0.05], tl: [1, 0.13], nt: [0.42, 0.075], tn: [0.8, 0.10], ear: [0.7, 0.035], hair: [0.9, 0.05], cape: [1, 0.05], beard: [0.8, 0.06], trunk: [0.6, 0.10], kite: [0.6, 0.08], hat: [0.18, 0.012], hem: [0.7, 0.05], fu: [1.6, 0.10], ab: [0.22, 0.02] };   // ゆれやすさ、ふだんのゆれ幅
 export class Bones {
   constructor(def) {
     this.def = def; this.list = def.map((d) => { const b = new THREE.Bone(); b.name = d.name; b.position.copy(d.pos); return b; }); def.forEach((d, i) => { if (d.par >= 0) this.list[d.par].add(this.list[i]); });

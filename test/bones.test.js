@@ -1,6 +1,6 @@
 // 全員のモデルに骨が入り、面が正しく結びついているか
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { UNITS } from '../src/data.js'; import { poseAt, motionOf, spanOf, KEYS } from '../src/motions.js';
+import { UNITS } from '../src/data.js'; import { FX, poseAt, motionOf, spanOf, KEYS } from '../src/motions.js';
 const dir = new URL('../public/models/youkai/', import.meta.url), keys = [...Object.keys(UNITS).flatMap((id) => ['', ...(UNITS[id].evo || []).map((_, i) => i + 2)].map((f) => id + f)), 'kazenushi'];
 const read = (k) => { const b = fs.readFileSync(new URL(k + '.glb', dir)), n = b.readUInt32LE(12); return { j: JSON.parse(b.subarray(20, 20 + n)), bin: b.subarray(28 + n) }; };
 test('全員に骨があり、重みの合計が1で、背骨と体がつながっている', () => {
@@ -17,4 +17,8 @@ test('攻撃と必殺技は、どの姿でもおわりに元の姿勢へもど�
   for (const id of [...Object.keys(UNITS), 'kazenushi']) for (const kind of ['attack', 'waza']) for (let f = 0; f <= (UNITS[id]?.evo?.length || 0); f++) {
     const m = motionOf(kind, id, f), end = spanOf(m, kind), z = poseAt(m, kind, end); for (const n of KEYS) { const v = ['ry', 'fx', 'fz'].includes(n) ? Math.sin(z[n]) : z[n]; assert.ok(Math.abs(v) < 0.02, `${id}${f} ${kind} ${n} ${v}`); }
   }
+});
+test('技の粒は、描ける種類だけを使う（ない種類だと、攻撃した瞬間に戦闘が止まる）', () => {
+  const src = fs.readFileSync(new URL('../src/fx.js', import.meta.url), 'utf8'); for (const [id, [k]] of Object.entries(FX)) assert.ok(new RegExp(`\\b${k}: \\(g\\)`).test(src), `${id}: ${k}`);
+  for (const id of Object.keys(UNITS)) assert.ok(FX[id], id);
 });
