@@ -13,6 +13,7 @@ from chara_face import draw_face  # noqa: E402
 from chara_parts import CAST, make_parts  # noqa: E402
 import chara_girl  # noqa: E402,F401  もうひとりの主人公を CAST に足す
 import chara_master  # noqa: E402,F401  島の輪守を CAST に足す
+import chara_west  # noqa: E402,F401  かざおり島の カウボーイを CAST に足す
 from geo import A, nrm, sm  # noqa: E402
 from glb import Writer, to_y  # noqa: E402
 

@@ -7,7 +7,7 @@ from pathlib import Path
 from fontTools import subset
 
 root = Path(__file__).parent.parent
-text = "".join(p.read_text("utf8") for p in [root / "index.html", *(root / "src").glob("*.js")])
+text = "".join(p.read_text("utf8") for p in [root / "index.html", *(root / "src").rglob("*.js")])
 chars = set(re.sub(r"\s", "", text)) | {chr(c) for r in ((0x20, 0x7F), (0x3041, 0x30FF), (0xFF01, 0xFF5E), (0x3000, 0x3015)) for c in range(*r)}
 (root / "public/fonts").mkdir(parents=True, exist_ok=True)
 for name in ("Bold", "Black"):

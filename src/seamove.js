@@ -1,6 +1,7 @@
 // 島ごとの、動く物。風車・たこ・溶岩・雪・流れ星など。v は seaview.js の Sea
 import * as THREE from 'three';
 import { addOutline } from './toon.js';
+import { coast } from './sea.js';
 
 const rnd = (q) => () => (q = (q * 1664525 + 1013904223) >>> 0) / 4294967296, tau = Math.PI * 2;
 // 風の すじ。くるりと 巻いて 消える
@@ -14,10 +15,33 @@ function motes(v, { n = 220, size = 0.2, color = 0xffffff, fall = 0.5, drift = 1
   const w = (q, c) => c + ((q - c) % 40 + 60) % 40 - 20; v.tick.push((dt, t, px, pz) => { b.forEach(([x, y, z, k, q], i) => { const X = w(x + t * k * drift, px), Z = w(z + Math.sin(t * 0.5 + q) * 1.2, pz); a[i * 3] = X; a[i * 3 + 1] = Math.max(v.Y(X, Z), -0.7) + ((y - t * k * fall) % tall + tall) % tall + 0.05; a[i * 3 + 2] = Z; }); g.attributes.position.needsUpdate = true; }); return o;
 }
 const child = (v, host, id, [x, y, z], line = 1.8) => { const geo = v.geo(id); if (!geo || !host) return null; const o = v.mesh(geo, v.m, line); o.position.set(x, y, z); host.add(o); return o; };
+// 風馬。足としっぽは 別の部品。柵のそばに つながれた馬と、島のまわりの 浅瀬を かける群れ
+function horses(v) {
+  const leg = { f: v.geo('hlegf'), b: v.geo('hlegb') }, tail = v.geo('htail'), body = v.geo('horse'); if (!body || !leg.f) return; const L = [[0.18, 1.16, 0.50, 'f', 0], [-0.18, 1.16, 0.50, 'f', 0.7], [0.20, 1.16, -0.52, 'b', 2.9], [-0.20, 1.16, -0.52, 'b', 3.6]];
+  const rig = (g) => { const legs = L.map(([x, y, z, k, f]) => { const o = v.mesh(leg[k], v.m, 1.6); o.position.set(x, y, z); g.add(o); return [o, f, k]; }), t = v.mesh(tail, v.m, 1.6); t.position.set(0, 1.42, -0.80); g.add(t); return { legs, t }; };
+  for (const [x, z, a, s] of v.props.horse || []) { const g = new THREE.Group(); g.position.set(x, v.Y(x, z), z); g.rotation.y = a; g.scale.setScalar(s); v.g.add(g); const { t } = rig(g); v.tick.push((dt, q) => { t.rotation.set(-0.12 + 0.10 * Math.sin(q * 1.7 + x), 0, 0.28 * Math.sin(q * 2.3 + x)); }); }
+  const N = 120, ring = [...Array(N)].map((_, i) => { const a = i / N * 2 * Math.PI, c = Math.sin(a), s = Math.cos(a); let d = 20; while (coast(v.l, c * d, s * d) > -1.6 && d < 80) d += 0.25; return [c * d, s * d]; }).map((p, i, R) => { let x = 0, z = 0; for (let k = -3; k <= 3; k++) { const q = R[(i + k + N) % N]; x += q[0] / 7; z += q[1] / 7; } return [x, z]; }), len = [0]; for (let i = 0; i < N; i++) { const [p, q] = [ring[i], ring[(i + 1) % N]]; len.push(len[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); } const total = len[N];
+  const at = (d) => { d = ((d % total) + total) % total; let i = 0; while (len[i + 1] < d) i++; const k = (d - len[i]) / (len[i + 1] - len[i]), p = ring[i], q = ring[(i + 1) % N]; return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]; }, drops = [];
+  for (let i = 0; i < 3; i++) {
+    const g = new THREE.Group(), b = v.mesh(body, v.m, 1.8), s = [1.12, 1.0, 0.94][i]; g.add(b); const { legs, t } = rig(g); g.scale.setScalar(s); v.g.add(g); const q = { d: 30 - i * 3.6, f: i * 1.3 }, spray = [...Array(4)].map((_, k) => v.halo(0, -9, 0, 1.3, 0xffffff, 0.5)); drops.push(spray);
+    v.tick.push((dt, n) => { q.d += dt * (8.2 + 0.7 * Math.sin(n * 0.4 + i)); const [x, z] = at(q.d), [X, Z] = at(q.d + 0.8), w = n * 11 + q.f, jump = Math.max(0, 1 - (x / 6) ** 2) * (z > 30 ? 2.9 : 0), side = (i % 2 ? 0.9 : -0.5); g.position.set(x + side * 0.6, -0.62 + 0.13 * Math.abs(Math.sin(w * 0.5)) + jump, z + side * 0.6); g.rotation.set(0.07 * Math.sin(w), Math.atan2(X - x, Z - z), 0, 'YXZ'); legs.forEach(([o, f, k]) => { o.rotation.x = jump > 0.3 ? (k === 'f' ? -1.0 : 0.9) : 0.78 * Math.sin(w + f); }); t.rotation.set(0.75 + 0.18 * Math.sin(w), 0, 0.2 * Math.sin(n * 3)); spray.forEach((o, k) => { const u = (n * 2.4 + k / 4 + i * 0.2) % 1; o.position.set(x - Math.sin(g.rotation.y) * (0.6 + u * 2.2) + side * 0.6, -0.5 + 1.4 * u * (1 - u) + 0.1, z - Math.cos(g.rotation.y) * (0.6 + u * 2.2) + side * 0.6); o.scale.setScalar(0.7 + 1.3 * u); o.material.opacity = jump > 0.2 ? 0 : 0.7 * (1 - u); }); });
+  }
+}
+// 風に ころがる 草の玉
+function weeds(v, n) {
+  const geo = v.geo('weed'); if (!geo) return; const r = rnd(31), o = new THREE.InstancedMesh(geo, v.m, n), k = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = geo.attributes.color; o.frustumCulled = false; o.castShadow = true; addOutline(o, 1.1, (i) => c.getW(i)); v.g.add(o);
+  const l = [...Array(n)].map(() => ({ x: r() * 60 - 30, z: r() * 70 - 35, v: 2.8 + r() * 2.6, s: 0.75 + r() * 0.55, f: r() * 6, a: 0 })); v.tick.push((dt, t, px) => { l.forEach((w, i) => { const g = w.v * (0.75 + 0.5 * Math.sin(t * 0.7 + w.f)); w.x += g * dt; w.z += Math.sin(t * 0.4 + w.f) * 0.6 * dt; w.a -= g * dt / (0.5 * w.s); const out = coast(v.l, w.x, w.z); if (out < 0.4 && w.x > 0) { w.x = -40 - Math.random() * 8; w.z = Math.random() * 66 - 34; } const on = out > 0.4, hop = Math.abs(Math.sin(t * 2.6 + w.f)) ** 1.4 * 0.55; e.set(0.3 * Math.sin(w.f), 0, w.a); s.setScalar(on ? w.s : 0.0001); o.setMatrixAt(i, k.compose(p.set(w.x, v.Y(w.x, w.z) + 0.46 * w.s + hop, w.z), q.setFromEuler(e), s)); }); o.instanceMatrix.needsUpdate = true; });
+}
+// 砂あらし: 地面を はう 砂のけむりと、遠くを あるく つむじ風。強くなったり 弱くなったりする
+function storm(v) {
+  const r = rnd(23), puff = (col) => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: v.glow, color: col, transparent: true, depthWrite: false, fog: false, opacity: 0 })); v.g.add(o); return o; };
+  for (let i = 0; i < 22; i++) { const o = puff(i % 2 ? 0xffdca0 : 0xe8b070), f = r(), h = 0.3 + r() * 1.3, z = r() * 34 - 17, w = 5 + r() * 6, k = 0.7 + r() * 0.6; v.tick.push((dt, t, px, pz) => { const u = (t * 0.17 * k + f) % 1, Z = z + pz, X = px - 22 + 44 * u; o.position.set(X, Math.max(v.Y(X, Z), -0.6) + h, Z); o.scale.set(w, w * 0.30, 1); o.material.opacity = Math.sin(Math.PI * u) * (0.20 + 0.16 * Math.sin(t * 0.35)); }); }
+  for (const [x, z, R, s] of [[-27, -4, 4, 1.0], [25, -24, 5, 1.25]]) for (let i = 0; i < 20; i++) { const o = puff(i % 3 ? 0xf2c888 : 0xd89a5c), h = i / 20; v.tick.push((dt, t) => { const X = x + R * Math.sin(t * 0.17 + x), Z = z + R * 0.6 * Math.cos(t * 0.23), a = t * (5.2 - 2 * h) + i * 2.1, q = (0.25 + 1.5 * h * h) * s; o.position.set(X + Math.cos(a) * q + 0.7 * Math.sin(t * 0.9 + h * 3) * h, v.Y(X, Z) + h * 6.5 * s + 0.2, Z + Math.sin(a) * q); o.scale.setScalar((0.9 + 2.0 * h) * s); o.material.opacity = 0.42 * (1 - 0.6 * h); }); }
+}
 export const MOVES = {
-  // 風の島: 風車がまわり、たこが ならんで空に あがる
+  // 砂漠と風の島: 風車がまわり、たこが あがり、草の玉が ころがって、風馬が なみうちぎわを かける
   kaze(v) {
-    const sails = [...(v.at.mill || []).map((h, i) => [child(v, h, 'sail', [0, 6.75, 2.45]), 1.1 + i * 0.3]), [child(v, v.at.great?.[0], 'gsail', [0, 13.2, 4.55]), 0.42]].filter(([o]) => o); v.tick.push((dt) => { for (const [o, k] of sails) o.rotation.z -= dt * k; });
+    const sails = [...(v.at.mill || []).map((h, i) => [child(v, h, 'sail', [0, 6.75, 1.78]), 2.0 + i * 0.5]), [child(v, v.at.great?.[0], 'gsail', [0, 13.2, 4.55]), 0.62]].filter(([o]) => o); v.tick.push((dt) => { for (const [o, k] of sails) o.rotation.z -= dt * k; });
     const pins = v.props.pin || [], geo = v.geo('pinv'); if (geo) { const o = new THREE.InstancedMesh(geo, v.m, pins.length), k = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), c = geo.attributes.color; o.frustumCulled = false; o.castShadow = true; addOutline(o, 1.5, (i) => c.getW(i)); v.g.add(o); v.tick.push((dt, t) => { pins.forEach(([x, z, a], i) => { e.set(0, a, -t * (4.5 + i % 3) - i, 'YXZ'); p.set(x + Math.sin(a) * 0.14, v.Y(x, z) + 1.95, z + Math.cos(a) * 0.14); o.setMatrixAt(i, k.compose(p, q.setFromEuler(e), s)); }); o.instanceMatrix.needsUpdate = true; }); }
     const g = child(v, v.g, 'gate', [-0.8, v.Y(-0.8, 34.5), 34.5], 2); if (g) g.rotation.y = 0.02;
     for (const [x, z, h] of [[-26.5, 25, 5.2], [26, 15.6, 5.2], [14.6, -3.5, 3.4], [-8.5, -24, 4.6], [9.5, -33, 4.6]]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, h, 8).translate(0, h / 2, 0), new THREE.MeshToonMaterial({ color: 0x7a4e32 })); pole.position.set(x, v.Y(x, z), z); pole.castShadow = true; v.g.add(pole); const o = child(v, v.g, 'sock', [x, v.Y(x, z) + h, z]); if (o) v.tick.push((dt, t) => { o.rotation.set(0, 0.25 * Math.sin(t * 0.9 + x), 0.10 * Math.sin(t * 2.3 + z) + 0.05); }); }
@@ -26,7 +50,7 @@ export const MOVES = {
       const o = child(v, v.g, id, [x, h, z]); if (!o) continue; o.scale.setScalar(s); const y0 = v.Y(x, z) + 1.1, line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(24 * 3), 3)), new THREE.LineBasicMaterial({ color: 0xfff6e0, fog: false })); line.frustumCulled = false; v.g.add(line); const a = line.geometry.attributes.position;
       v.tick.push((dt, t) => { const q = t * 0.5 + x, X = x + w * 0.9 + 2.2 * Math.sin(q), Y = y0 + h + 1.2 * Math.sin(q * 1.7), Z = z - w * 0.5 + 1.8 * Math.cos(q * 0.8); o.position.set(X, Y, Z); o.rotation.set(0.35, 0.3 * Math.sin(q), 0.16 * Math.sin(q * 2.3)); for (let i = 0; i < 24; i++) { const k = i / 23; a.setXYZ(i, x + (X - x) * k, y0 + (Y - y0) * k - Math.sin(k * Math.PI) * 1.6, z + (Z - z) * k); } a.needsUpdate = true; });
     }
-    gusts(v, 14); motes(v, { n: 130, size: 0.17, color: 0xfff2b0, fall: 0.35, drift: 4.2, opacity: 0.85 });
+    horses(v); weeds(v, 12); storm(v); gusts(v, 20, 0xfff0d0); motes(v, { n: 300, size: 0.13, color: 0xffe0a0, fall: 0.25, drift: 9, opacity: 0.9, tall: 7 });
   },
   // 火の谷: 湯けむりと 火の粉、ゆれる風鈴、窯の火
   hono(v) {

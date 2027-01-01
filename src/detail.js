@@ -26,7 +26,8 @@ export function detailTexture() {
 const add = (m, at, code) => { const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.uniforms.uDet = { value: detailTexture() }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uDet;').replace(at, `${at}\n${code}`); }; return m; };
 // 地面: 草は葉の重なり、道や砂は小石とひび、急な斜面は岩はだ。草と土のさかい目は、葉の形で ぎざぎざに
 // bloom: 地面の絵で青みを足した所に、花を1輪ずつ くっきり咲かせる
-export const groundDetail = (m, bloom = false) => add(m, '#include <map_fragment>', `{
+// strata: 崖を 赤い地層に（砂漠の島）
+export const groundDetail = (m, bloom = false, strata = false) => add(m, '#include <map_fragment>', `{
   vec4 d = texture2D(uDet, vec2(vSW.x, -vSW.z) * 0.19); float wv = texture2D(uDet, vSW.xz * 0.021).a - 0.5, up = normalize(vSN).y;
   vec3 c = diffuseColor.rgb; ${bloom ? 'float fd = smoothstep(0.24, 0.55, c.b / max(c.g, 0.01)) * smoothstep(1.7, 2.4, c.g / max(c.r, 0.01)) * step(-0.12, vSW.y); c = mix(c, vec3(c.r, c.g, c.g * 0.16), step(0.01, fd));' : ''}
   float q = c.g / max(c.r, 0.01), gr = smoothstep(1.14, 1.24, q + (d.r - 0.5) * 0.30), mid = 1.0 - smoothstep(0.0, 0.42, abs(q - 1.22)), cold = smoothstep(0.96, 1.06, c.b / max(c.r, 0.01));
@@ -34,6 +35,7 @@ export const groundDetail = (m, bloom = false) => add(m, '#include <map_fragment
   gc *= mix(vec3(0.30, 0.52, 0.46), vec3(1.56, 1.36, 1.22), d.r); gc *= vec3(1.0 + wv * 0.62, 1.0 + wv * 0.22, 1.0 - wv * 0.16);
   sc *= mix(0.42, 1.56, d.g) * (1.0 + wv * 0.22); sc = mix(sc, c * mix(0.72, 1.28, d.g), cold);
   float st = smoothstep(0.80, 0.70, up + (d.g - 0.5) * 0.22 + (d.r - 0.5) * 0.10); vec3 rk = mix(vec3(0.20, 0.15, 0.13), vec3(0.62, 0.52, 0.42), d.g) * (0.9 + 0.2 * sin(vSW.y * 7.0 + wv * 9.0));
+  ${strata ? 'float ly = vSW.y * 1.9 + wv * 1.1 + 0.16 * sin(vSW.x * 0.9) + 0.10 * sin(vSW.x * 2.7 + vSW.z), li = floor(ly), lf = ly - li, lh = fract(sin(li * 12.9898) * 43758.5); rk = mix(vec3(0.50, 0.11, 0.045), vec3(0.86, 0.34, 0.13), lh) * mix(0.62, 1.34, d.g) * (0.72 + 0.28 * smoothstep(0.0, 0.16, lf)) * (1.0 + 0.16 * smoothstep(0.80, 0.98, lf));' : ''}
   diffuseColor.rgb = mix(mix(sc, gc, gr), rk, st * 0.85);
   ${bloom ? `if (fd > 0.01) { vec2 p = vSW.xz * 2.1, i = floor(p), f = fract(p); float h = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5), k = fract(h * 57.3); vec2 v = f - 0.5 - (vec2(fract(h * 7.3), fract(h * 13.7)) - 0.5) * 0.42; float r = length(v), z = 0.23 + 0.09 * k, e = fwidth(r) * 1.2, on = step(h, fd * 1.05), far = smoothstep(0.10, 0.34, e);
     vec3 fc = k < 0.27 ? vec3(1.0, 0.24, 0.17) : k < 0.56 ? vec3(1.0, 0.93, 0.80) : k < 0.80 ? vec3(1.0, 0.66, 0.10) : vec3(0.62, 0.34, 0.92); float a = atan(v.y, v.x) * 5.0 + h * 40.0, w = z * (0.76 + 0.24 * cos(a));

@@ -24,6 +24,8 @@ for (const q of spots) {
     let got = false; for (let i = 0; i < 500 && !got; i++) { got = await G((mk) => !document.getElementById('keyget').hidden && !!document.querySelector('#keyget .wmark') && document.getElementById('talk').textContent.includes(mk), m.mark); if (!got) { await tap(); await p.keyboard.press('Enter'); await idle(80); } } ok(got, `「${m.mark}」をもらう`); await idle(700); await shot('master-mark');
     ok(await until(() => game.mode === 'walk'), 'もどる'); ok(await G((m) => game.s.masters[m.id] === 1 && game.s.gold >= m.gold, m), '勝った数が のこる'); continue;
   }
+  // talk:id その人の前に立って話す
+  if (q.startsWith('talk:')) { const n = q.slice(5), d = await G((n) => { const o = game.npcs.find((o) => o.d.id === n); if (!o) return null; const { x, z } = o.d, r = o.d.rot; game.go(x + Math.sin(r) * 1.5, z + Math.cos(r) * 1.5, r + Math.PI); return o.d.name; }, n); ok(d, `${d} がいる`); await idle(900); await p.locator('#act').click(); await idle(1100); ok(await G((d) => document.getElementById('talk').textContent.includes(d.replace(/^.*の/, '')) || !document.getElementById('talk').hidden, d), `${d} と話せる`); await shot(n); ok(await until(() => game.mode === 'walk'), '話しおわる'); continue; }
   // new: 土地の妖を仲間にした隊と、一覧・鍵／wild:番号 野での姿／fight:番号 その妖との戦い
   if (q === 'new') {
     await G(() => { const s = game.s, L = ['kakashimaru', 'momoguruma', 'kamaimori', 'yuokegame', 'kamakurashi', 'andokojo']; s.party.order = L; s.party.hp = Object.fromEntries(L.map((k) => [k, 1])); s.party.form = {}; s.partner = L[0]; game.setLv(30); game.refresh(); }); await idle(300);
