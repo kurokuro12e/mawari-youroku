@@ -46,6 +46,6 @@ if (part === 'fete') {
 }
 if (part === 'prize') {
   await G(() => { game.book().chip = 420; game.s.items.menkake = 1; }); await enter('prize'); await shot('prize'); for (let i = 0; i < 4; i++) { await press(/宵ぎつねの面のかけら/); await idle(200); } await idle(500); await shot('prize-ready'); await press(/よびだす/); ok(await line('うきあがる'), 'かけらが つながる'); await idle(700); await shot('fox-1'); ok(await line('ぼくは'), 'カケガネがあらわれる'); await idle(1500); await shot('fox-2'); ok(await line('仲間になった'), '仲間になる'); await idle(700); await shot('fox-3'); ok(await until(() => game.mode === 'walk'), 'おわる'); ok(await G(() => 'kakegane' in game.s.party.hp && game.hero.p.x < -1900), '島にもどる');
-  await go(0, 46); await p.locator('#act').click(); await p.getByRole('button', { name: '船にのる' }).click(); ok(await until(() => game.mode === 'walk' && game.hero.p.x > -100), '船で帰る');
+  await go(0, 46); await p.locator('#act').click(); await p.getByRole('button', { name: /めぐり島/ }).click(); ok(await until(() => game.mode === 'walk' && game.hero.p.x > -100), '船で帰る');
 }
 ok(!errs.length, `エラーなし ${errs.join(' / ')}`); await br.close(); server.httpServer.close(); process.exit(process.exitCode || 0);

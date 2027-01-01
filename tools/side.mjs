@@ -18,7 +18,7 @@ const fightWin = async () => { ok(await until(() => game.mode === 'battle' && !!
 await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')));
 await begin(p, 'chochiko', null);
 if (part === 'sabi') {
-  const [last, lv, isle] = { 2: ['c2-c', 12], 3: ['c3-c', 18, true], 4: ['c4-d', 24] }[id]; if (isle) await G(() => game.openIsle()); await at(last, lv, 0, 12);
+  const [last, lv] = { 2: ['c2-c', 12], 3: ['c3-c', 18], 4: ['c4-d', 24] }[id]; await G(() => game.openKuro()); await at(last, lv, 0, 12);
   const q = await G(() => game.story.current(game.s)); await G((q) => game.go(q.x + 1.5, q.z + 7.5, Math.PI), q); await idle(1800); await shot('field'); ok(q.kind === 'boss', 'さびた妖が待っている ' + await p.locator('#goal').innerText());
   await G((q) => game.go(q.x, q.z + 3.4, Math.PI), q); ok(await until(() => !!document.querySelector('#sheet .choices button')), '近づくと、たしかめる'); await shot('ask'); await btn('行く！').click(); await fightWin(); ok(await until(ended), '勝つと、章のおわりの幕'); await idle(900); await shot('end'); await p.locator('#chapend').click(); ok(await until(walking), '次の章へ ' + await G(() => game.s.story.last));
 } else {
