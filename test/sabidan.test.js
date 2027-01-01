@@ -27,6 +27,6 @@ test('サビ団: おわったあとは、ふたりが里でくらす。首領の
 });
 test('サビ団: マークは人・物・画面で同じ色。みがき団になると、かんぬきが金になる', () => {
   const py = readFileSync('tools/blender/sabimark.py', 'utf8'); for (const c of Object.keys(CLEAN)) { assert.ok(py.includes(c), c); assert.ok(sabiSvg().includes(c), c); assert.ok(!sabiSvg(true).includes(c), c); }
-  for (const q of Object.values(G)) for (const l of [...q.lines, ...(q.win || [])]) { const n = l.split('|')[0]; if (!n || /スズ|バロン|ガンジ|？/.test(n)) assert.ok(!isGang(n), n); else assert.ok(isGang(n), n); }
+  for (const q of Object.values(G)) for (const l of [...q.lines, ...(q.win || [])]) { const n = l.split('|')[0]; if (!n || /スズ|バロン|ガンジ|natsu|？/.test(n)) assert.ok(!isGang(n), n); else assert.ok(isGang(n), n); }
   assert.ok(castOf(G.g8a).who.every((w) => w.clean) && castOf(G.g2a).who.every((w) => !w.clean));
 });

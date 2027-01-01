@@ -6,7 +6,7 @@ import { STYLE } from './circle.js';
 import { checkVs } from './versus.js';
 export const CALLS = ['こっち！', 'まって！', 'いくよ！', 'ありがとう！', 'たすけて！', 'やったね！'];
 const num = (v, a, b) => (Number.isFinite(v) && v >= a && v <= b ? v : null), int = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : null), r2 = (v) => Math.round(v * 100) / 100;
-const list = (v, n, f) => { if (!Array.isArray(v) || v.length > n) return null; const o = v.map(f); return o.includes(null) ? null : o; }, FAR = 8000, HP = 1e7;
+const list = (v, n, f) => { if (!Array.isArray(v) || v.length > n) return null; const o = v.map(f); return o.includes(null) ? null : o; }, FAR = 9900, HP = 1e7;
 const THEMES = /^[a-z_]{1,16}$/;
 const FMAX = 16;                                                // ひとつの戦いに出る相手の数（あとから来る仲間もふくむ）
 const four = (v) => { const l = Array.isArray(v) && v.length === 4 ? list(v, 4, (n) => num(n, 0, HP)) : null; return l; };   // 部位の傷（左の羽・頭・右の羽・お腹）

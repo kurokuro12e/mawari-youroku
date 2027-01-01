@@ -1,7 +1,7 @@
 // 大将の匂わせの確認。node tools/omen.mjs 出力 倍率 1|2|3|4 [幅 高さ]  1=うわさ・地図 2=図鑑の影・夢 3=そろう前の演出・遺跡の影 4=空と地面の気配
 import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out, sc = 1, part = '1', w = 390, h = 844] = process.argv.slice(2), port = 8500 + (process.pid % 700);
-const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, build: { outDir: process.env.DIST || 'dist' }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await br.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => /THREE.*(error|Shader)/i.test(m.text()) && errs.push(m.text().slice(0, 300))); p.setDefaultTimeout(40000);
 const G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/omen-${n}.png` }), idle = (ms) => p.waitForTimeout(ms), line = () => p.locator('#line').textContent();
 const tap = () => G(() => { document.getElementById('result')?.dispatchEvent(new Event('pointerdown', { bubbles: true })); if (!document.getElementById('talk').hidden) document.getElementById('talk').dispatchEvent(new Event('pointerdown', { bubbles: true })); });

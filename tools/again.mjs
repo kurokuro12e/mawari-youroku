@@ -1,7 +1,7 @@
 // 何度でも戦えること・確率で仲間になることの確認。node tools/again.mjs 出力 倍率 主か大将の名前（gouga / tenshou / quadra など）
 import { begin, sleepy, woken } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out, sc = 1, id = 'gouga'] = process.argv.slice(2), port = 9700 + (process.pid % 300);
-const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, build: { outDir: process.env.DIST || 'dist' }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await br.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: +sc }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(30000);
 const G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/again-${id}-${n}.png` }), idle = (ms) => p.waitForTimeout(ms), said = [];
 const step = async () => { const t = await G(() => { const l = document.getElementById('line').textContent, open = !document.getElementById('talk').hidden; document.getElementById('result')?.dispatchEvent(new Event('pointerdown', { bubbles: true })); if (open) document.getElementById('talk').dispatchEvent(new Event('pointerdown', { bubbles: true })); return open ? l : ''; }); said.push(t); await idle(60); return t; };

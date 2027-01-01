@@ -1,7 +1,7 @@
 // 島ごとのダンジョン。図面（マス目）から、歩ける所・高さ・仕掛けの決まりを作る（画面を持たず、テストからも使う）。見た目は dunview.js
 // 一つの島に、一つのダンジョン。図面は dunmaps.js。ほかの土地と同じ座標の、ずっと西（x=-7000 から）に、階ごとに離して置いてある
-import { DUNS } from './dunmaps.js';
-export { DUNS };
+import { DUNS, denOf } from './dunmaps.js';
+export { DUNS, denOf };
 export const CELL = 3, FAR = 150, DX = -7000, DGAP = 300;
 export const onDun = (x) => x < -6800 && x > -9800;
 const LIST = Object.entries(DUNS).map(([id, d], k) => Object.assign(d, { id, k, x: DX - k * DGAP }));
@@ -9,7 +9,7 @@ const LIST = Object.entries(DUNS).map(([id, d], k) => Object.assign(d, { id, k, 
 //  #=岩 .=床 ~=深いあな +=床の線路 ==あなの上の線路 %=板の橋 _=氷 文字=things の物（床の上）
 for (const d of LIST) d.floors.forEach((f, i) => {
   f.d = d; f.i = i; f.h = f.map.length; f.w = f.map[0].length; f.x0 = d.x - f.w * CELL / 2; f.z0 = -i * FAR - f.h * CELL / 2; f.cells = []; f.things = [];
-  f.map.forEach((row, r) => [...row].forEach((c, q) => { const t = f.at?.[c]; f.cells.push(t ? t.on || '.' : c); if (t) f.things.push({ ...t, c, id: `${d.id}${i}${c}${f.map.slice(0, r + 1).join('').slice(0, r * f.w + q).split(c).length}`, q, r, x: f.x0 + (q + 0.5) * CELL, z: f.z0 + (r + 0.5) * CELL }); }));
+  f.map.forEach((row, r) => [...row].forEach((c, q) => { const t = f.at?.[c]; f.cells.push(t ? t.on || '.' : c); if (c === 'B') f.seat = { x: f.x0 + (q + 0.5) * CELL, z: f.z0 + (r + 0.5) * CELL }; if (t) f.things.push({ ...t, c, id: `${d.id}${i}${c}${f.map.slice(0, r + 1).join('').slice(0, r * f.w + q).split(c).length}`, q, r, x: f.x0 + (q + 0.5) * CELL, z: f.z0 + (r + 0.5) * CELL }); }));
 });
 export const duns = LIST, dunOf = (id) => DUNS[id];
 export const floorOf = (x, z) => { if (!onDun(x)) return null; const d = LIST[Math.round((DX - x) / DGAP)]; return d ? d.floors[Math.max(0, Math.min(d.floors.length - 1, Math.round(-z / FAR)))] : null; };
@@ -32,6 +32,7 @@ const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
 export const WALLH = 4.3;
 // 床の高さ。岩かべは なめらかに立ちあがり、上はでこぼこ。あなは深く落ちる。deck: 板の橋の上も床とみる（人が歩く高さ）
 export function groundY(f, x, z, deck = true) {
+  if (f.d.air) { const o = openAt(f, x, z), low = o < 0.5 ? 9.5 * sm(0.5, 0.16, o) : 0; return -low - (deck ? 0 : 0.5 * sm(7.5, 6.6, Math.hypot(x - f.seat.x, z - f.seat.z))); }
   const o = openAt(f, x, z), a = x - f.d.x, b = z + f.i * FAR, roll = 0.05 * Math.sin(a * 0.9) * Math.cos(b * 0.8); let y = roll;
   if (o < 0.5) { const k = sm(0.5, 0.10, o + 0.05 * Math.sin(a * 1.7 + b * 0.6) + 0.035 * Math.sin(b * 2.3 - a * 0.9)); y += WALLH * k * (1 + 0.16 * Math.sin(a * 0.55 + 1) * Math.cos(b * 0.47)) + 0.35 * k * Math.sin(a * 1.9) * Math.sin(b * 1.6); }
   const h = holeAt(f, x, z); if (h > 0.42 && !(deck && '%='.includes(cellAt(f, ...cellOf(f, x, z))))) y -= 7 * sm(0.42, 0.72, h); return y;
@@ -45,9 +46,9 @@ for (const d of LIST) d.floors.forEach((f) => {
   for (let e = 1; e < f.h - 1; e++) for (let q = 1; q < f.w - 1; q++) {
     if (!isWalk(cellAt(f, q, e))) continue; const c = posOf(f, q, e), side = rock(q - 1, e) && rock(q + 1, e), deep = rock(q, e - 1) && rock(q, e + 1), far = (m) => f.lights.every((l) => Math.hypot(l.x - c.x, l.z - c.z) > m);
     if (L.frame && (side !== deep) && cellAt(f, q, e) === '.' && !f.things.some((o) => o.q === q && o.r === e) && far(7)) { f.deco.push({ k: L.frame, x: c.x, z: c.z, rot: side ? 0 : Math.PI / 2, tall: true }); f.lights.push({ x: c.x, z: c.z, y: 2.5, c: L.light }); continue; }
-    if (!plain(q, e)) continue; const s = [[0, -1, 0], [-1, 0, Math.PI / 2], [1, 0, -Math.PI / 2], [0, 1, Math.PI]].find(([a, b]) => rock(q + a, e + b) && isWalk(cellAt(f, q - a, e - b)) && isWalk(cellAt(f, q - b, e + a)) && isWalk(cellAt(f, q + b, e - a))); if (!s) continue;
+    if (!plain(q, e) || (d.air && Math.hypot(c.x - f.seat.x, c.z - f.seat.z) < 9.5)) continue; const s = [[0, -1, 0], [-1, 0, Math.PI / 2], [1, 0, -Math.PI / 2], [0, 1, Math.PI]].find(([a, b]) => rock(q + a, e + b) && isWalk(cellAt(f, q - a, e - b)) && isWalk(cellAt(f, q - b, e + a)) && isWalk(cellAt(f, q + b, e - a))); if (!s) continue;
     const at = (n) => ({ x: c.x + s[0] * n, z: c.z + s[1] * n }); if (L.lamp && far(9) && !s[1] !== (r() < 0.3)) { const p = at(1.15); f.deco.push({ k: L.lamp, ...p, rot: s[2] - Math.PI / 2, m: 0.3, tall: true }); f.lights.push({ x: p.x - s[0] * 0.66, z: p.z - s[1] * 0.66, y: 1.7, c: L.light }); continue; }
-    if (r() < (L.much ?? 0.42)) { const k = L.list[Math.floor(r() * L.list.length)], p = at(1.25 + r() * 0.15), u = (r() - 0.5) * 0.9; f.deco.push({ k, x: p.x + s[1] * u, z: p.z + s[0] * u, rot: s[2] + (r() - 0.5) * 0.7, s: 0.85 + r() * 0.35, m: 0.62, glow: L.glow?.[k] }); if (L.glow?.[k]) f.lights.push({ x: p.x, z: p.z, y: 0.9, c: L.glow[k], small: true }); }
+    if (r() < (L.much ?? 0.42)) { const k = L.list[Math.floor(r() * L.list.length)], p = at(d.air ? 0.95 : 1.25 + r() * 0.15), u = (r() - 0.5) * 0.9; f.deco.push({ k, x: p.x + s[1] * u, z: p.z + s[0] * u, rot: s[2] + (r() - 0.5) * 0.7, s: 0.85 + r() * 0.35, m: 0.62, glow: L.glow?.[k] }); if (L.glow?.[k]) f.lights.push({ x: p.x, z: p.z, y: 0.9, c: L.glow[k], small: true }); }
   }
 });
 
@@ -98,16 +99,22 @@ export function resolve(p, r = 0.36, s, rocks) {
   for (let k = 0; k < 2; k++) {
     for (const q of rs) box(q.q, q.r, 1.16);
     for (const o of f.things) { if ((o.t === 'gate' || o.t === 'lock') && !isOpenGate(st, f, o)) box(o.q, o.r, CELL / 2); else if (SOLID.has(o.t)) ball(o, o.t === 'spring' ? 1.2 : 0.6); }
-    for (const o of f.deco) if (o.m) ball(o, o.m);
+    for (const o of f.deco) if (o.m) ball(o, o.m); if (f.d.air) onStage(f, p, r);
     for (let i = 0; i < 10; i++) { const w = walkAt(f, p.x, p.z); if (w >= thr) break; const gx = walkAt(f, p.x + 0.3, p.z) - walkAt(f, p.x - 0.3, p.z), gz = walkAt(f, p.x, p.z + 0.3) - walkAt(f, p.x, p.z - 0.3), g = Math.hypot(gx, gz); if (g < 1e-5) { const c = near(f, p.x, p.z); p.x += (c.x - p.x) * 0.5; p.z += (c.z - p.z) * 0.5; continue; } const m = Math.min(0.6, Math.max(0.02, (thr - w) / (g / 0.6))); p.x += gx / g * m; p.z += gz / g * m; }
   }
   return p;
 }
+// 大将の舞台。まるい ふちと、四本の柱。南の まん中だけ あいている
+const POSTS = [[-5.3, -1.5], [5.3, -1.5], [-4.6, 3.65], [4.6, 3.65]];
+function onStage(f, p, r) { const x = p.x - f.seat.x, z = p.z - f.seat.z, l = Math.hypot(x, z); if (l > 8.4) return; if (l > 6.5 - r && !(z > 0 && Math.abs(x) < 2.4)) { const k = (6.5 - r) / l; p.x = f.seat.x + x * k; p.z = f.seat.z + z * k; } for (const [a, b] of POSTS) { const dx = p.x - f.seat.x - a, dz = p.z - f.seat.z - b, d = Math.hypot(dx, dz), m = 0.66 + r; if (d < m) { p.x = f.seat.x + a + dx / (d || 1) * m; p.z = f.seat.z + b + dz / (d || 1) * m; } } }
 function near(f, x, z) { let b = null, m = 1e9; for (let r = 0; r < f.h; r++) for (let q = 0; q < f.w; q++) if (isWalk(cellAt(f, q, r))) { const c = posOf(f, q, r), d = Math.hypot(c.x - x, c.z - z); if (d < m) { m = d; b = c; } } return b || { x, z }; }
 // 中にいる妖（data.js の SPAWNS に足す）。ward: 番人。たおすと、その名の戸がひらく
 export const WILDS = LIST.flatMap((d) => d.floors.flatMap((f) => f.things.filter((o) => o.t === 'foe').map((o) => ({ id: o.id, kind: o.foes[0], x: o.x, z: o.z, move: o.move || 'roam', lv: o.lv, foes: o.foes, dun: d.id, floor: f.i, ...(o.ward ? { warden: o.ward, move: 'stay', tough: o.tough, say: o.say, done: o.done } : {}) }))));
 export const markOf = (id, name = 'B') => { const o = DUNS[id].floors.flatMap((f) => f.things).find((q) => q.c === name && q.t === 'mark'); return { x: o.x, z: o.z }; };
 const TEXT = { chest: 'あける', lever: 'うごかす', lamp: 'ともす', lock: 'あける', sign: 'しらべる', reset: '鳴らす', spring: 'のむ', cart: 'のる', down: 'すすむ', up: 'もどる', lift: 'のる', find: 'しらべる' };
+// ふき出す湯の穴。t=秒。しずか → ゴボゴボ → ふき出す
+export const GEYSER = 4.4;
+export const geyserAt = (o, t) => { const u = ((t / GEYSER + o.at) % 1 + 1) % 1; return u < 0.5 ? { k: 'rest', v: 0 } : u < 0.66 ? { k: 'warn', v: 0.14 } : { k: 'blow', v: Math.min(1, (u - 0.66) * 14, (1 - u) * 9) }; };
 // 手のとどく仕掛け
 export function reach(s, p) {
   const f = floorOf(p.x, p.z); if (!f) return null; const st = fix(s, f.d.id); let b = null;

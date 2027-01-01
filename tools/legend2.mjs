@@ -1,7 +1,7 @@
 // レジェンドのほかの組: 名所で待つ姿、大将の解放、編成画面、戦闘を確かめて撮る。node tools/legend2.mjs 出力先 倍率 大将の名前 field|unlock|team（暴走する大将は、編成と戦闘を team で） [幅 高さ]
 import { begin, sleepy, woken } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out, sc = 1, id = 'houou', part = 'unlock', w = 390, h = 844] = process.argv.slice(2), port = 9300 + (process.pid % 700);
-const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, build: { outDir: process.env.DIST || 'dist' }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await br.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => /THREE.*(error|Shader)/i.test(m.text()) && errs.push(m.text().slice(0, 300))); p.setDefaultTimeout(40000);
 const G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/${id}-${n}.png` }), idle = (ms) => p.waitForTimeout(ms), line = () => p.locator('#line').textContent();
 const tap = () => G(() => { document.getElementById('result')?.dispatchEvent(new Event('pointerdown', { bubbles: true })); if (!document.getElementById('talk').hidden) document.getElementById('talk').dispatchEvent(new Event('pointerdown', { bubbles: true })); });
@@ -22,7 +22,7 @@ if (part === 'field') for (const [i, k] of L.need.entries()) {
   for (let j = 0; j < 200 && !await go.isVisible(); j++) { await tap(); await idle(80); } await go.click(); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 2.6 && game.view.st.foes[0].eye?.visible); await shot('battle');
   await sleepy(p, id); await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e6, b.allies.find((a) => !a.empty), true); }); ok(await until(/の鍵が、ひとりでに/), '全部そろうと、鍵が鳴る'); await woken(p, id); await idle(600); await shot('unlock-1');
   for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(80); } ok(await G((k) => game.foes.waiting.includes(k) && !(k in game.s.party.hp), id), '遺跡で待っている');
-  await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.lord); f.calm = 0; game.go(f.p.x, f.p.z + 1.9); }, id); await p.waitForFunction(() => game.mode !== 'walk');
+  await G(async (k) => { await game.climb(game.dun.enter(game.dun.denOf(k).id, 0)); game.foes.calm(0); }, id); await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.lord); f.calm = 0; game.go(f.p.x, f.p.z + 1.9); }, id); await p.waitForFunction(() => game.mode !== 'walk');
   for (let j = 0; j < 100 && await p.locator('#burst').isHidden(); j++) { await tap(); await idle(80); }
   if (await G((k) => !!game.legends.find((l) => l.id === k).rage, id)) {   // 暴走: そのまま戦いになり、負けたら遺跡で待ち、勝つと正気にもどる
     ok(await until(/暴走している/), '大将が、暴走する'); await idle(500); await shot('rage-1'); ok(await G((k) => !(k in game.s.party.hp), id), '勝つまでは、仲間にならない');
@@ -30,7 +30,7 @@ if (part === 'field') for (const [i, k] of L.need.entries()) {
     await start(); await shot('rage-battle'); ok(await G(() => game.musicState().now === 'quadra'), 'クアドラの曲がながれる'); ok(await G(() => !game.view.st.foes[0].aur), '戦闘中は、オーラなし');
     ok(await G(() => game.s.party.order.filter(Boolean).every((k) => game.s.party.hp[k] === 1)), '傷をいやしてから、始まる');
     await G(() => { const b = game.view.b; for (const a of b.allies) if (!a.empty) b.hurt(a, 1e6); }); for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(80); }
-    ok(await G((k) => !(k in game.s.party.hp) && game.foes.waiting.includes(k), id), '負けても、暴走はつづく'); await shot('rage-lose');
+    ok(await G((k) => !(k in game.s.party.hp) && game.foes.waiting.includes(k), id), '負けても、暴走はつづく'); await shot('rage-lose'); await G(async (k) => { await game.climb(game.dun.enter(game.dun.denOf(k).id, 0)); game.foes.calm(0); }, id); await G(() => game.foes.calm(1e9));
     await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k); game.go(f.p.x, f.p.z + 4.5); }, id); await p.waitForFunction((k) => game.foes.list.find((f) => f.d.kind === k).y.body, id); await idle(700); await shot('rage-field');
     await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k); f.calm = 0; game.go(f.p.x, f.p.z + 1.8); }, id); await start(); ok(true, '遺跡で、もういちど挑める');
     await G(() => { const b = game.view.b; b.hit(b.foes[0], b.foes[0].max * 0.7, b.allies.find((a) => !a.empty), true); }); await idle(300); await shot('rage-mad'); await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e6, b.allies.find((a) => !a.empty), true); });

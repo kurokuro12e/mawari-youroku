@@ -1,7 +1,7 @@
 // ダンジョンの見た目。はじめて入る時に作り、階ごとに組み立てる。図面と仕掛けの決まりは dun.js / dunmaps.js
 // 床・岩かべ・あなは 1枚のなめらかな面。主人公とカメラの間の岩かべは、ひくく しずんで 中が見える
 import * as THREE from 'three';
-import { CELL, FAR, cellAt, fix, floorOf, groundY, holeAt, iceAt, isOpenGate, openAt, resolve, ride, rocksOf, flagOn } from './dun.js';
+import { CELL, FAR, cellAt, fix, floorOf, groundY, geyserAt, holeAt, iceAt, isOpenGate, openAt, resolve, ride, rocksOf, flagOn } from './dun.js';
 import { floorDetail, groundDetail } from './detail.js';
 import { addOutline, cutaway, toonMaterial } from './toon.js';
 
@@ -12,6 +12,22 @@ export const TINTS = {
   mine: { floor: '#a88a6c', edge: '#6b5248', wall: '#7a6672', rim: '#a8909a', top: '#4a3c50', deep: '#1c1622', line: '#3a2a34', slab: ['#96795f', '#b2957a', '#a08468'], mood: { sky: 0x1a1420, fog: 0x2a1f2c, near: 17, far: 44, key: 0xffd9a8, k: 1.55, hemi: 0xc9a8b8, low: 0x6a4838, h: 1.25 } },
   ice: { floor: '#9db4cc', edge: '#5f7ba4', wall: '#6f97c4', rim: '#c8ecff', top: '#3d5c8c', deep: '#101c38', line: '#24406c', slab: ['#8ea8c4', '#adc4da', '#98b2cc'], mood: { sky: 0x0f1a34, fog: 0x1f3a62, near: 17, far: 46, key: 0xd8f0ff, k: 1.6, hemi: 0xa8d0f4, low: 0x3c5a8c, h: 1.35 } },
 };
+Object.assign(TINTS, {
+  magma: { floor: '#7c5a58', edge: '#4a2c34', wall: '#5c3a46', rim: '#7e4c4e', top: '#2c1822', deep: '#e0480f', line: '#2a141c', slab: ['#6e4e4e', '#8e6a64', '#785654'], pool: ['#c8300e', '#ff7a1e', '#ffd24a'], dust: 0xff9a4a, mood: { sky: 0x1e0c12, fog: 0x43181c, near: 17, far: 48, key: 0xffcfa0, k: 1.6, hemi: 0xe0a0a0, low: 0xa03c20, h: 1.35 } },
+  // 大将の すみか。sky3=空の 上・中・地平 sea=下に ひろがる物の色 [かげ・おもて・ふち]
+  sky: { floor: '#fbeac6', edge: '#ffffff', wall: '#fff6e0', rim: '#f4dcb4', top: '#3f8fdc', deep: '#e8c48c', line: '#e0c492', slab: ['#f4deb2', '#fff4dc', '#f0d8a8'], sky3: ['#1e62c8', '#7cc4f6', '#fff2c0'], sea: ['#f0b860', '#fff4d4', '#ffffff'], dust: 0xffe08a, mood: { sky: 0x7cc4f6, fog: 0xffeec4, near: 60, far: 200, key: 0xfff0cc, k: 1.75, hemi: 0xfff0d8, low: 0xffd890, h: 1.25 } },
+  sun: { floor: '#e8955a', edge: '#ffd27a', wall: '#f0a050', rim: '#d8643a', top: '#8a2436', deep: '#a83a2a', line: '#a84a30', slab: ['#dd8448', '#f4a86a', '#d87a44'], sky3: ['#8a1e3a', '#f0662c', '#ffdf7a'], sea: ['#c83a24', '#ff9a3a', '#ffe88a'], sol: '#fff2b0', dust: 0xffd05a, mood: { sky: 0xf0662c, fog: 0xffb45a, near: 60, far: 200, key: 0xffe0a8, k: 2.05, hemi: 0xffd0a0, low: 0xff8a4a, h: 1.5 } },
+  gear: { floor: '#5e6680', edge: '#8a94b4', wall: '#49506c', rim: '#343a54', top: '#1c1830', deep: '#171226', line: '#2a2c42', slab: ['#555d78', '#6c7592', '#4e566e'], sky3: ['#0c0816', '#2a0f28', '#8a2434'], sea: ['#12091a', '#3a1026', '#c0303a'], dust: 0xff6a4a, mood: { sky: 0x140b1c, fog: 0x3a1428, near: 40, far: 150, key: 0xffd8d0, k: 1.75, hemi: 0xb0a8d8, low: 0xa03a48, h: 1.45 } },
+});
+// 下に ひろがる 雲の海・溶岩。段のついた ゆっくりした もよう
+const seaMat = (c, far, size, up) => { const u = { uT: { value: 0 }, A: { value: new THREE.Color(c[0]) }, B: { value: new THREE.Color(c[1]) }, D: { value: new THREE.Color(c[2]) }, F: { value: new THREE.Color(far || c[0]) }, uK: { value: far ? 1 : 0 }, uS: { value: size }, uUp: { value: up } }; return new THREE.ShaderMaterial({ uniforms: u, fog: false, toneMapped: false, vertexShader: 'varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `uniform float uT, uK, uS, uUp; uniform vec3 A, B, D, F; varying vec2 vP;
+float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+void main() { vec2 p = vP * uS + vec2(uT * 0.05, uT * 0.02) * uUp; float a = n(p + 1.6 * vec2(n(p * 0.8 + uT * 0.04), n(p * 0.8 + 7.0))) * 0.62 + n(p * 2.3 - uT * 0.05 * uUp) * 0.28 + n(p * 5.1) * 0.10; vec3 c = mix(A, B, smoothstep(0.34, 0.50, a)); c = mix(c, D, smoothstep(0.60, 0.68, a)); c = mix(c, F, uK * smoothstep(26.0, 105.0, length(vP))); gl_FragColor = vec4(c, 1.0);
+#include <colorspace_fragment>
+}` }); };
+const domeMat = (L) => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false, uniforms: { A: { value: new THREE.Color(L.sky3[0]) }, B: { value: new THREE.Color(L.sky3[1]) }, D: { value: new THREE.Color(L.sky3[2]) }, S: { value: new THREE.Color(L.sol || '#000000') }, uS: { value: L.sol ? 1 : 0 } }, vertexShader: 'varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `uniform vec3 A, B, D, S; uniform float uS; varying vec3 vD; void main() { vec3 d = normalize(vD); vec3 c = mix(D, B, smoothstep(-0.02, 0.20, d.y)); c = mix(c, A, smoothstep(0.18, 0.75, d.y)); float a = acos(clamp(dot(d, normalize(vec3(0.0, 0.16, -1.0))), -1.0, 1.0)); c = mix(c, S, uS * 0.45 * smoothstep(0.75, 0.25, a)); c = mix(c, S, uS * smoothstep(0.300, 0.292, a)); gl_FragColor = vec4(c, 1.0);
+#include <colorspace_fragment>
+}` });
 const ICEC = ['#7fd6ff', '#3fa4ea', '#f4feff'];                       // すべる氷: あかるい所・ふかい所・ふち
 const uCut = { value: new THREE.Vector4(0, 0, 0, 1) };                 // 主人公と目の位置（階の中の座標）
 // 主人公の手前にある岩かべを しずめる
@@ -44,10 +60,10 @@ export class Dungeon {
   at(k) { return [(k.q + 0.5) * CELL - this.f.w * CELL / 2, 0, (k.r + 0.5) * CELL - this.f.h * CELL / 2]; }
   want(o, st) { const q = o.o; return q.t === 'gate' || q.t === 'lock' ? +isOpenGate(st, this.f, q) : q.t === 'lever' ? +flagOn(st, this.f, q.flag) : +st.got.includes(q.id); }
   build(f) {
-    const g = this.g = new THREE.Group(), L = TINTS[f.tint || f.d.look], n = this.now = { g, halos: [], parts: [], stones: [], rocks: [], flames: [], tracks: [], L }; this.f = f; this.floors.set(f, n); g.position.set(f.d.x, 0, -f.i * FAR); this.w.scene.add(g);
+    const g = this.g = new THREE.Group(), L = TINTS[f.tint || f.d.look], n = this.now = { g, halos: [], parts: [], stones: [], rocks: [], flames: [], tracks: [], jets: [], seas: [], spin: [], L }; this.f = f; this.floors.set(f, n); g.position.set(f.d.x, 0, -f.i * FAR); this.w.scene.add(g);
     this.land(f, L); const X = (o) => o.x - f.d.x, Z = (o) => o.z + f.i * FAR, st = { got: [], flag: {} }; void st;
     for (const o of f.deco) { const q = this.mesh(o.k, X(o), Z(o), o.rot, { s: o.s || 1, line: 1.7 }), l = this.a[o.k.replace('dm_', 'dng_')]; if (l) { const e = new THREE.Mesh(l, this.bright); q.add(e); } }
-    for (const l of f.lights) { this.halo(X(l), l.y, Z(l), l.small ? 1.8 : 3.0, l.c); this.pool(X(l), Z(l), l.small ? 4.5 : 9, l.c); }
+    for (const l of f.lights) { this.halo(X(l), l.y, Z(l), l.small ? 1.8 : 3.0, l.c); const q = this.pool(X(l), Z(l), l.small ? 4.5 : 9, l.c); if (f.d.air) q.material.opacity = f.d.stage === 'gear' ? 0.3 : 0.12; }
     const part = (o, obj, kind) => n.parts.push({ o, obj, kind, k: 0, v: 0 });
     for (const o of f.things) {
       const x = X(o), z = Z(o), wall = (a, b) => cellAt(f, o.q + a, o.r + b) === '#', side = wall(-1, 0) && wall(1, 0) ? 0 : Math.PI / 2, face = Math.atan2(...([[0, 1], [0, -1], [1, 0], [-1, 0]].find(([a, b]) => !wall(a, b)) || [0, 1]));
@@ -62,12 +78,30 @@ export class Dungeon {
       if (o.t === 'reset') this.mesh('dn_bell', x, z, 0);
       if (o.t === 'spring') { const q = this.a.tw_spring ? 'tw_spring' : null; if (q) this.mesh(q, x, z, 0, { s: 0.72 }); this.halo(x, 1.3, z, 3.6, '#9fe8ff'); this.pool(x, z, 8, '#7fd8ff'); }
       if (o.t === 'down') { this.mesh('dn_down', x, z, Math.atan2(...([[0, 1], [0, -1], [1, 0], [-1, 0]].find(([a, b]) => !wall(a, b) && !f.things.some((t) => t.q === o.q + a && t.r === o.r + b)) || [0, 1]))); this.halo(x, 1.3, z, 3.4, '#8fd8ff'); }
-      if (o.t === 'up') { const r = Math.atan2(...([[0, -1], [0, 1], [1, 0], [-1, 0]].find(([a, b]) => !wall(a, b)) || [0, -1])); this.mesh('dn_up', x, z, r); const e = this.a.dng_up && new THREE.Mesh(this.a.dng_up, (this.beam ??= new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.FrontSide, transparent: true, opacity: 0.55, depthWrite: false }))); if (e && !(Math.abs(r) > 3)) { e.position.set(x, 0, z); e.rotation.y = r; g.add(e); } this.pool(x, z, 9, '#fff0c0'); this.halo(x, 1.8, z, 4.2, '#fff0c0'); }
+      if (o.t === 'up' && f.d.air) { for (const [s, k] of [[1.5, 0.9], [1.05, 0.5]]) { const q = new THREE.Mesh(new THREE.TorusGeometry(s, 0.07, 10, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fffbe8', toneMapped: false })); q.position.set(x, 0.12 * k, z); g.add(q); } this.pool(x, z, 7, L.sol || '#ffe0a0').material.opacity = 0.16; } else if (o.t === 'up') { const r = Math.atan2(...([[0, -1], [0, 1], [1, 0], [-1, 0]].find(([a, b]) => !wall(a, b)) || [0, -1])); this.mesh('dn_up', x, z, r); const e = this.a.dng_up && new THREE.Mesh(this.a.dng_up, (this.beam ??= new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.FrontSide, transparent: true, opacity: 0.55, depthWrite: false }))); if (e && !(Math.abs(r) > 3)) { e.position.set(x, 0, z); e.rotation.y = r; g.add(e); } this.pool(x, z, 9, '#fff0c0'); this.halo(x, 1.8, z, 4.2, '#fff0c0'); }
       if (o.t === 'lift') { this.mesh('dn_lift', x, z, 0); this.pool(x, z, 6, '#ffe08a'); }
     }
+    for (const o of f.things) if (o.t === 'geyser') n.jets.push(this.jet(o, X(o), Z(o)));
+    if (L.pool) { const W = f.w * CELL, q = new THREE.Mesh(new THREE.PlaneGeometry(W - 1, f.h * CELL - 1).rotateX(-Math.PI / 2), seaMat(L.pool, null, 0.42, 1.6)); q.position.y = -1.15; g.add(q); n.seas.push(q); for (const x of f.falls || []) { const z = -f.h * CELL / 2 + 6.2, e = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 7, 8, 14).rotateX(-Math.PI / 2), seaMat(L.pool, null, 0.8, -26)), a = e.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const v = a.getZ(i) / 7 + 0.5; a.setX(i, a.getX(i) * (0.55 + 0.5 * v * v) + 0.12 * Math.sin(v * 9 + a.getX(i))); a.setY(i, 0.9 * v * v * v); } e.rotation.x = Math.PI / 2 - 0.12; e.position.set(x, 2.1, z); g.add(e); n.seas.push(e); this.halo(x, 0.4, z + 1.2, 6.5, '#ff7a2a'); this.halo(x, 3.6, z + 0.8, 4.5, '#ff5a1a'); } }
+    if (f.d.air) this.stage(f, L);
     this.track(f);
-    { const c = 90, r = rng(7 + f.i), a = new Float32Array(c * 3); n.bits = [...Array(c)].map(() => [r() * 26, r() * 6, r() * 26, 0.3 + r() * 0.8, r() * 6]); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(a, 3)); n.dust = new THREE.Points(q, new THREE.PointsMaterial({ map: this.glow, size: f.tint === 'ice' ? 0.20 : 0.15, color: f.tint === 'ice' ? 0xe0f6ff : 0xffd89a, transparent: true, opacity: 0.75, depthWrite: false, fog: false })); n.dust.frustumCulled = false; g.add(n.dust); }
+    { const c = 90, r = rng(7 + f.i), a = new Float32Array(c * 3); n.bits = [...Array(c)].map(() => [r() * 26, r() * 6, r() * 26, 0.3 + r() * 0.8, r() * 6]); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(a, 3)); n.dust = new THREE.Points(q, new THREE.PointsMaterial({ map: this.glow, size: f.tint === 'ice' ? 0.20 : 0.15, color: L.dust || (f.tint === 'ice' ? 0xe0f6ff : 0xffd89a), transparent: true, opacity: 0.75, depthWrite: false, fog: false })); n.dust.frustumCulled = false; g.add(n.dust); }
     n.map = this.paint(f, L);
+  }
+  // 大将の舞台と、まわりの けしき
+  stage(f, L) {
+    const n = this.now, g = this.g, x = f.seat.x - f.d.x, z = f.seat.z, k = f.d.stage, o = this.mesh('den_' + k, x, z, 0, { y: 0.02, line: 2.1, m: this.solid }); void o;
+    const e = this.a['glowden_' + k]; if (e) { const q = new THREE.Mesh(e, this.bright); q.position.set(x, 0.03, z); g.add(q); }
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(190, 48, 32), domeMat(L)); sky.renderOrder = -5; sky.position.y = -6; g.add(sky); const sea = new THREE.Mesh(new THREE.CircleGeometry(180, 64).rotateX(-Math.PI / 2), seaMat(L.sea, L.sky3[2], k === 'gear' ? 0.05 : 0.085, 2)); sea.position.y = -6.6; g.add(sea); n.seas.push(sea);
+    const r = rng(k.length * 31 + 5), far = [[-19, -3, -22, 4.2], [20, -2, -26, 5], [-27, 3, -44, 6.5], [30, 5, -50, 7], [-15, -5, 6, 3], [17, -4.5, 10, 3.2], [2, 9, -64, 7.5], [-38, -3, -10, 5.5], [40, 0, -16, 6]];
+    if (k === 'gear') for (const [a, b, c, s] of far) { const t = 10 + Math.floor(r() * 7), R = s * 1.15, sh = new THREE.Shape(); for (let i = 0; i < t; i++) for (const [u, v] of [[0, 1], [0.22, 1], [0.32, 1.18], [0.62, 1.18], [0.72, 1]]) { const w = (i + u) / t * 6.2832; sh[i + u ? 'lineTo' : 'moveTo'](Math.cos(w) * R * v, Math.sin(w) * R * v); } const hole = new THREE.Path(); hole.absarc(0, 0, R * 0.45, 0, 6.2832, true); sh.holes.push(hole); const q = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.9, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 2, curveSegments: 40 }), toonMaterial({ color: r() < 0.4 ? 0x8a5a3a : 0x4c5474 })); q.position.set(a, b, c); q.rotation.y = (r() - 0.5) * 0.7; addOutline(q, 2); g.add(q); n.spin.push([q, (r() < 0.5 ? -1 : 1) * (0.10 + r() * 0.16)]); }
+    else for (const [a, b, c, s] of far) { const q = this.mesh('dm_kumo', a, c, r() * 0.8 - 0.4, { y: b, s, line: 2, m: k === 'sun' ? (this.warm ??= toonMaterial({ vertexColors: true, color: 0xffb070 })) : this.solid }); q.castShadow = false; n.seas.push({ cloud: q, y: b, p: r() * 6 }); }
+  }
+  // ふき出す湯
+  jet(o, x, z) {
+    this.mesh('dn_geyser', x, z, 0, { m: this.solid, line: 1.5 }); const q = new THREE.Group(); q.position.set(x, 0.2, z); this.g.add(q); const t = (this.jetT ??= tex(canvas(64, 128, (g) => { const k = g.createLinearGradient(0, 0, 0, 128); k.addColorStop(0, '#ffffff00'); k.addColorStop(0.3, '#ffffffcc'); k.addColorStop(1, '#d8fbff'); g.fillStyle = k; g.fillRect(0, 0, 64, 128); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(0,0,0,${0.18 + (i % 3) * 0.1})`; g.fillRect((i * 23) % 64, 0, 3 + i % 4, 128); } })));
+    const col = [[0.34, 3.4, 0xffffff, 0.95], [0.52, 2.7, 0xa8f0ff, 0.55]].map(([r, h, c, a]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.5, r, h, 24, 1, true).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ map: t, color: c, transparent: true, opacity: a, side: THREE.DoubleSide, depthWrite: false, fog: false, toneMapped: false })); q.add(m); return m; });
+    const balls = [...Array(9)].map((_, i) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: 0xf4ffff, transparent: true, depthWrite: false, fog: false })); m.userData.p = i / 9; q.add(m); return m; }); return { o, q, col, balls };
   }
   fire(to, x, y, z, s) { for (let i = 0; i < 2; i++) { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.flame, transparent: true, depthWrite: false, fog: false })); o.center.set(0.5, 0.1); o.position.set(x + (i ? 0.16 : -0.08), y, z + (i ? -0.05 : 0.05)); to.add(o); this.now.flames.push([o, s * (i ? 0.72 : 1), i * 2.1 + x]); } }
   // 線路。となりの線路へ つながる向きに、まっすぐ・曲がりを えらぶ。分かれ道は、切りかえで かわる
@@ -94,7 +128,7 @@ export class Dungeon {
       const im = g.createImageData(W * q0, H * q0), a = im.data, C = Object.fromEntries(Object.entries(L).filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, rgb(v)])), ic = ICEC.map(rgb), icy = f.cells.includes('_'); let o = 0;
       for (let j = 0; j < H * q0; j++) for (let i = 0; i < W * q0; i++, o += 4) {
         const x = f.x0 + (i + 0.5) / q0, z = f.z0 + (j + 0.5) / q0, k = openAt(f, x, z), h = holeAt(f, x, z), n = Math.sin(x * 0.7 + Math.sin(z * 0.5) * 2) * Math.cos(z * 0.6) * 0.5 + 0.5; let c;
-        if (k > 0.5) { c = mix(C.edge, C.floor, sm(0.5, 0.86, k + n * 0.06)); c = mix(c, c.map((v) => v * 1.1), n * 0.5); { const e = icy ? iceAt(f, x, z) : 0; if (e > 0.3) c = mix(c, e > 0.56 ? mix(ic[1], ic[0], sm(0.6, 0.95, e) * (0.35 + 0.65 * n)) : ic[2], sm(0.34, 0.44, e)); } if (h > 0.3) c = mix(c, C.deep, sm(0.36, 0.60, h)); }
+        if (k > 0.5) { c = mix(C.edge, C.floor, sm(0.5, 0.86, k + n * 0.06)); c = mix(c, c.map((v) => v * 1.1), n * 0.5); { const e = icy ? iceAt(f, x, z) : 0; if (e > 0.3) c = mix(c, e > 0.56 ? mix(ic[1], ic[0], sm(0.6, 0.95, e) * (0.35 + 0.65 * n)) : ic[2], sm(0.34, 0.44, e)); } if (h > 0.3) c = mix(c, C.deep, sm(0.36, 0.60, h)); if (L.pool && h > 0.04) c = mix(c, [255, 138, 48], 0.62 * sm(0.04, 0.42, h)); }
         else { c = k > 0.3 ? mix(C.wall, C.edge, sm(0.34, 0.5, k) * 0.6) : k > 0.12 ? mix(C.rim, C.wall, sm(0.14, 0.27, k)) : mix(C.top, C.rim, sm(0.03, 0.13, k)); c = mix(c, C.deep, sm(0.05, 0.0, k)); }
         a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255;
       } g.putImageData(im, 0, 0);
@@ -105,12 +139,13 @@ export class Dungeon {
         if (c === '_') { g.strokeStyle = '#ffffffa0'; g.lineCap = 'round'; for (let k = 0; k < 2; k++) { const [x, y] = P(i, j), l = 14 + r() * 26; g.lineWidth = 2 + r() * 4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y - l * 0.6); g.stroke(); } continue; }
         if (c !== '.' && c !== '+') continue; for (let k = 0; k < 5; k++) { const [x, y] = P(i, j), z = 5 + r() * 11; g.fillStyle = L.line + '66'; g.beginPath(); g.ellipse(x + 1, y + 2, z + 1, z * 0.74 + 1, r() * 3, 0, 7); g.fill(); g.fillStyle = L.slab[Math.floor(r() * 3)]; g.beginPath(); g.ellipse(x, y, z, z * 0.72, r() * 3, 0, 7); g.fill(); g.fillStyle = '#ffffff22'; g.beginPath(); g.ellipse(x - z * 0.2, y - z * 0.25, z * 0.5, z * 0.28, 0, 0, 7); g.fill(); }
         if (r() < 0.3) { g.strokeStyle = L.line + '88'; g.lineWidth = 1.6; let [x, y] = P(i, j), a = r() * 6.28; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { a += (r() - 0.5) * 1.4; x += Math.cos(a) * 12; y += Math.sin(a) * 12; g.lineTo(x, y); } g.stroke(); } }
+      if (L.pool) for (let j = 0; j < f.h; j++) for (let i = 0; i < f.w; i++) if (cellAt(f, i, j) === '.' && r() < 0.34) { let [x, y] = P(i, j), b = r() * 6.28; const l = [[x, y]]; for (let k = 0; k < 6; k++) { b += (r() - 0.5) * 1.5; x += Math.cos(b) * 15; y += Math.sin(b) * 15; l.push([x, y]); } g.lineCap = g.lineJoin = 'round'; for (const [w, c] of [[11, '#ff5a1a2a'], [5, '#e8420ecc'], [2.2, '#ffc858']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); l.forEach((p, k) => g[k ? 'lineTo' : 'moveTo'](...p)); g.stroke(); } }   // 溶岩の光る ひび
       // 灯りのまわりは、床も岩かべも あたたかい色に
       g.globalCompositeOperation = 'soft-light'; for (const l of f.lights) { const x = (l.x - f.x0) * q, y = (l.z - f.z0) * q, R = (l.small ? 3.4 : 8) * q, k = g.createRadialGradient(x, y, 2, x, y, R); k.addColorStop(0, l.c); k.addColorStop(0.45, l.c + '99'); k.addColorStop(1, l.c + '00'); g.fillStyle = k; g.fillRect(x - R, y - R, R * 2, R * 2); }
     }));
     const nx = Math.round(W / 0.5), nz = Math.round(H / 0.5), geo = new THREE.PlaneGeometry(W, H, nx, nz).rotateX(-Math.PI / 2), p = geo.attributes.position, zo = -f.i * FAR;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), o = openAt(f, x + f.d.x, z + zo), b = sm(0.5, 0.3, o) * sm(0.0, 0.1, o) * 0.34; p.setY(i, groundY(f, x + f.d.x, z + zo, false)); p.setX(i, x + b * Math.sin(z * 2.7 + x * 0.9)); p.setZ(i, z + b * Math.sin(x * 2.9 + z * 1.1)); } geo.computeVertexNormals();
-    const o = new THREE.Mesh(geo, sinking(f.tint === 'ice' ? floorDetail(toonMaterial({ map: t }), 'stone') : groundDetail(toonMaterial({ map: t })))); o.receiveShadow = true; this.g.add(o); this.now.land = o;
+    const o = new THREE.Mesh(geo, sinking(f.tint === 'ice' || f.d.air || L.pool ? floorDetail(toonMaterial({ map: t }), 'stone') : groundDetail(toonMaterial({ map: t })))); o.receiveShadow = true; this.g.add(o); this.now.land = o;
   }
   still(k) {                                                          // 戸・ふた・灯りを、いまの姿へ近づける
     const n = this.now; n.parts.forEach((o) => { o.v += (o.k - o.v) * k; if (Math.abs(o.k - o.v) < 0.002) o.v = o.k; const v = o.v;
@@ -125,14 +160,17 @@ export class Dungeon {
     this.still(1 - Math.exp(-dt * 5)); n.stones.forEach((o, i) => { const [a, , b] = this.at(n.rocks[i]), k = Math.min(1, dt * 3.4 / Math.max(0.001, Math.hypot(a - o.position.x, b - o.position.z))); o.position.x += (a - o.position.x) * k; o.position.z += (b - o.position.z) * k; });
     for (const [o, s, a] of n.halos) o.scale.setScalar(s * (1 + 0.05 * Math.sin(t * 7 + a) + 0.04 * Math.sin(t * 11.3 + a * 2))); for (const [o, s, a] of n.flames) { const w = 1 + 0.10 * Math.sin(t * 13 + a), h = 1 + 0.16 * Math.sin(t * 9.1 + a * 2); o.scale.set(s * 0.95 * w, s * 1.3 * h, 1); }
     { const a = n.dust.geometry.attributes.position; n.bits.forEach(([u, v, w, k, e], i) => { const m = (q, c) => ((q - c) % 26 + 39) % 26 - 13; a.setXYZ(i, x + m(u + t * k * 0.35 + Math.sin(t * 0.5 + e), x), 0.3 + ((v + t * k * (f.tint === 'ice' ? -0.5 : 0.18)) % 6 + 6) % 6, z + m(w + Math.cos(t * 0.4 + e), z)); }); a.needsUpdate = true; }
+    for (const q of n.seas) if (q.cloud) q.cloud.position.y = q.y + 0.5 * Math.sin(t * 0.35 + q.p); else q.material.uniforms.uT.value = t;
+    for (const [q, v] of n.spin) q.rotation.z += v * dt;
+    for (const j of n.jets) { const w = geyserAt(j.o, t), up = w.k === 'blow'; j.col.forEach((m, i) => { m.visible = up; m.scale.set(1 + 0.07 * Math.sin(t * 31 + i), Math.max(0.01, w.v * (1 + 0.06 * Math.sin(t * 23 + i * 2))), 1 + 0.07 * Math.cos(t * 29)); m.rotation.y = t * (i ? 3 : -4); }); for (const m of j.balls) { const k = (t * (up ? 1.5 : 0.9) + m.userData.p) % 1, a = m.userData.p * 40; m.visible = w.k !== 'rest'; m.position.set(Math.sin(a) * (up ? 0.3 + k * 0.9 : 0.34), up ? 2.6 * w.v + k * 1.3 : 0.05 + k * 0.5, Math.cos(a) * (up ? 0.3 + k * 0.9 : 0.34)); m.scale.setScalar(up ? 1.1 + k : 0.5 * (1 - k) + 0.15); m.material.opacity = (1 - k) * 0.9; } }
     const r = this.run; if (!r) return null; const left = r.l - r.d; r.v += ((left < 3 ? 2.2 : 9) - r.v) * Math.min(1, dt * 2.6); r.d = Math.min(r.l, r.d + r.v * dt); const u = r.d / r.l, c = r.c.getPointAt(u), g = r.c.getTangentAt(u); n.cart.position.set(c.x, 0.2 + Math.abs(Math.sin(t * 17)) * 0.025 * r.v / 9, c.z); n.cart.rotation.y = Math.atan2(g.x, g.z);
     const out = { x: c.x + f.d.x, z: c.z - f.i * FAR, rot: Math.atan2(g.x, g.z), v: r.v }; if (r.d >= r.l) { this.run = null; n.cartAt = r.to; r.done(r.to); } return out;
   }
   // 地図の絵
   paint(f, L) {
     const k = 16, W = f.w * CELL, H = f.h * CELL; return canvas(W * k / 2, H * k / 2, (g) => {
-      const q = k / 2, im = g.createImageData(W * q, H * q), a = im.data, col = { '.': rgb('#f0dcb4'), '+': rgb('#f0dcb4'), _: rgb('#bfeaff'), '~': rgb('#2c2440'), '=': rgb('#2c2440'), '%': rgb('#c98a4a') }, ink = rgb('#2a1626'), bg = rgb(L.top), rim = rgb(L.rim); let o = 0;
-      for (let j = 0; j < H * q; j++) for (let i = 0; i < W * q; i++, o += 4) { const x = f.x0 + (i + 0.5) / q, z = f.z0 + (j + 0.5) / q, v = openAt(f, x, z), c = v > 0.56 ? col[cellAt(f, Math.floor((x - f.x0) / CELL), Math.floor((z - f.z0) / CELL))] || col['.'] : v > 0.40 ? ink : v > 0.2 ? rim : bg; a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255; } g.putImageData(im, 0, 0);
+      const q = k / 2, im = g.createImageData(W * q, H * q), a = im.data, col = { '.': rgb('#f0dcb4'), '+': rgb('#f0dcb4'), _: rgb('#bfeaff'), '~': rgb('#f0dcb4'), '=': rgb('#2c2440'), '%': rgb('#c98a4a') }, ink = rgb('#2a1626'), bg = rgb(L.top), rim = rgb(L.rim); let o = 0;
+      for (let j = 0; j < H * q; j++) for (let i = 0; i < W * q; i++, o += 4) { const x = f.x0 + (i + 0.5) / q, z = f.z0 + (j + 0.5) / q, v = openAt(f, x, z); let c = v > 0.56 ? col[cellAt(f, Math.floor((x - f.x0) / CELL), Math.floor((z - f.z0) / CELL))] || col['.'] : v > 0.40 ? ink : v > 0.2 ? rim : bg, hk = v > 0.56 && cellAt(f, Math.floor((x - f.x0) / CELL), Math.floor((z - f.z0) / CELL)) !== '=' ? holeAt(f, x, z) : 0; if (hk > 0.5 && cellAt(f, Math.floor((x - f.x0) / CELL), Math.floor((z - f.z0) / CELL)) !== '%') c = L.pool ? rgb('#f0642a') : rgb('#2c2440'); else if (hk > 0.42 && L.pool) c = ink; a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255; } g.putImageData(im, 0, 0);
       g.strokeStyle = '#8a5a34'; g.lineWidth = 4; g.setLineDash([3, 4]); for (let r = 0; r < f.h; r++) for (let c = 0; c < f.w; c++) for (const [u, v] of [[1, 0], [0, 1]]) if ('+='.includes(cellAt(f, c, r)) && '+='.includes(cellAt(f, c + u, r + v))) { g.beginPath(); g.moveTo((c + 0.5) * CELL * q, (r + 0.5) * CELL * q); g.lineTo((c + u + 0.5) * CELL * q, (r + v + 0.5) * CELL * q); g.stroke(); }
     });
   }

@@ -1,6 +1,7 @@
 // 野に立つ季節の主。物語の間、山のような大きさで見える。ふたつがそろう所では、ぶつかり合い、しずまると角をあわせる
 import * as THREE from 'three';
 import { FOES } from './data.js';
+import { markOf } from './dun.js';
 import { Youkai, ready } from './youkai.js';
 import { heightAt } from './world.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -11,12 +12,12 @@ export const RIFT = { x: 18, z: -61 };                                // ふた�
 export class Giants {
   constructor(scene, boom) { this.scene = scene; this.boom = boom; this.key = null; this.list = []; this.t = 0; this.shot = null; this.form = 0; }
   // だれを、どう立たせるか
-  want(q) { if (this.shot) return this.shot; if (!q) return null; if (DUEL.includes(q.id)) return 'duel'; if (q.boss === 'taisho') return 'held'; if (q.id === 'n-end') return 'calm'; return q.kind === 'boss' && FOES[q.boss].season ? q.boss : null; }
+  want(q) { if (this.shot) return this.shot; if (!q) return null; if (DUEL.includes(q.id)) return 'duel'; if (q.boss === 'taisho') return 'held'; if (q.id === 'n-end') return 'calm'; if (q.id === 'g5-t') return 'natsu'; return q.kind === 'boss' && FOES[q.boss].season ? q.boss : null; }
   clear() { for (const y of this.list) { this.scene.remove(y.obj); y.sleep(); } this.list = []; this.key = null; }
   make(key, q) {
     const two = CAST[key], who = two ? ['enten', 'touten', 'kouten'].slice(0, two) : [FOES[key].of]; this.clear(); ready(who); this.key = key; this.t = 0; if (key === 'held') this.form = 1;
     this.list = who.map((id) => { const y = new Youkai(id, 0, false); y.plain = true; y.obj.scale.setScalar(id === 'kouten' ? LORD.size : SIZE); if (key === 'shade') y.shade(id === 'enten' ? 0xff6a1e : 0x8fd8ff, id === 'enten' ? 0xffd23a : 0xdff6ff); y.wake(); this.scene.add(y.obj); return y; });
-    if (!two) this.at = { x: q.x, z: q.z }; this.pose(0);
+    if (!two) this.at = q.id === 'g5-t' ? markOf('hono') : { x: q.x, z: q.z }; this.pose(0);
   }
   // 大地の主。k: 0=地の底 1=地上。せり上がる間は、まわりの土もふるえる
   lord(dt, k) { const y = this.list[2], z = RIFT.z + LORD.z; if (!y) return; y.obj.visible = k > 0.001; y.obj.position.set(RIFT.x + (k < 1 ? Math.sin(this.t * 47) * 0.05 : 0), heightAt(RIFT.x, z) - LORD.deep * (1 - k), z); y.obj.rotation.y = 0; y.update(dt); }

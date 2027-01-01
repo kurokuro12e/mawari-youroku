@@ -3,7 +3,7 @@ import { RUINS } from './ruins.js';
 import { LANDS } from './isle.js';
 import { WILDS } from './kuro.js';
 import { WILDS as SEAS } from './sea.js';
-import { WILDS as DUNWILDS } from './dun.js';
+import { WILDS as DUNWILDS, denOf, markOf } from './dun.js';
 // 物語・人・品物のデータ。文章はすべてオリジナル
 export const ITEMS = {
   kizu: { name: 'きずぐすり', kind: 'use', price: 12, heal: 20, text: '仲間ひとりのHPを20かいふく。' },
@@ -465,7 +465,7 @@ export const SPAWNS = [
   { id: 'tw5', kind: 'denchi', ...at(2, 0, 0), lv: 7, move: 'roam', foes: ['denchi', 'kazekomori'] },
   { id: 'tw6', kind: 'kagitcho', ...at(3, 0, -5.4), lv: 9, move: 'stay', foes: ['kagitcho', 'kazekomori', 'kazekomori'], keeper: true },
   // 大将は、組がそろうと遺跡に現れる。暴走する大将（rage）は、とめるまで仲間にならない
-  ...RUINS.map((r, i) => ({ id: 'u' + i, kind: r.legend, x: r.x, z: r.z, move: 'stay', foes: [r.legend], guard: true, lord: true, ...(LEGENDS.find((l) => l.id === r.legend).rage ? { rage: true } : {}) })),
+  ...RUINS.map((r, i) => ({ id: 'u' + i, kind: r.legend, ...markOf(denOf(r.legend).id), move: 'stay', foes: [r.legend], guard: true, lord: true, ...(LEGENDS.find((l) => l.id === r.legend).rage ? { rage: true } : {}) })),
   // 五彩の島
   ...LANDS.map((l, i) => ({ id: 'g' + i, kind: l.bird, x: l.x, z: l.z, move: 'stay', foes: [l.bird], guard: true })),
   { id: 'v1', kind: 'karebaku', x: 1010, z: 40, lv: 8, move: 'roam', foes: ['karebaku', 'dongurin'], nap: true },

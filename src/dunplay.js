@@ -4,20 +4,21 @@ import { Dungeon } from './dunview.js';
 import { ITEMS } from './data.js';
 
 export function dunPlay(g) {
-  let pushT = 0, slide = null, moved = 0; const S = () => g.s(), hero = () => g.hero(), view = () => g.world().dun;
+  let pushT = 0, slide = null, moved = 0, safe = null, den = null; const S = () => g.s(), hero = () => g.hero(), view = () => g.world().dun;
   const here = () => D.floorOf(hero().p.x, hero().p.z), stOf = (f) => D.fix(S(), f.d.id);
   const say = async (...l) => { g.hush(true); for (const t of l) await g.ui.say('', t); g.ui.talkEnd(); g.hush(false); };
   // 部品を読み、その階を出す
   async function open(p) {
     const w = g.world(), f = D.floorOf(p.x, p.z); slide = null; pushT = 0;
     if (!w.dun) { g.loading.open(); g.loading.paint(0.2); const a = {}; for (const n of ['dungeon', 'tower']) try { const m = await g.glb(n); m.scene.traverse((q) => { if (q.isMesh && (n !== 'tower' || q.name === 'tw_spring')) a[q.name] = q.geometry; }); } catch { g.ui.toast('ダンジョンの絵を読み込めませんでした。かんたんな形で表示しています', true); } g.loading.paint(0.7); await g.wait(40); w.dun = new Dungeon(w, a); g.parts(a); g.loading.paint(1); await g.wait(80); g.loading.close(); }
+    if (!den && (f.d.air || f.d.look === 'magma')) { den = {}; g.loading.open(); g.loading.paint(0.4); try { const m = await g.glb('den'); m.scene.traverse((q) => { if (q.isMesh) den[q.name] = q.geometry; }); } catch { den = null; g.ui.toast('ここの絵を読み込めませんでした。かんたんな形で表示しています', true); } Object.assign(w.dun.a, den); g.parts(den || {}); g.loading.paint(1); await g.wait(60); g.loading.close(); }
     w.dun.show(f, S()); w.dun.near(p); const st = stOf(f); if (g.won(f.d)) st.boss = true; if (f.i > st.deep) st.deep = f.i;
   }
   // 島の入り口にいるか。まだ入れない時は、しらべるだけ
-  const gate = (p) => { const d = D.duns.find((q) => Math.hypot(q.door.x - p.x, q.door.z - p.z) < 2.9); return d ? { kind: 'dungate', d, d1: 1, text: g.may(d) ? 'はいる' : 'しらべる' } : null; };
+  const gate = (p) => { const d = D.duns.find((q) => Math.hypot(q.door.x - p.x, q.door.z - p.z) < 2.9); return d ? { kind: 'dungate', d, d1: 1, text: g.may(d) ? d.go || 'はいる' : 'しらべる' } : null; };
   async function enter(d) {
     if (!g.may(d)) { g.sfx('no'); await say(...d.shut); return; }
-    const st = D.fix(S(), d.id); let i = 0;
+    const st = D.fix(S(), d.id); let i = 0; if (d.ride) { g.sfx('orb'); if (!st.flag.seen) { g.sfx('omen'); await say(...d.ride); st.flag.seen = true; } }
     if (st.deep > 0) { g.hush(true); g.ui.sheet(); i = await g.ui.choose(`${d.name}。どこへ 行く？`, [...d.floors.slice(0, st.deep + 1).map((f, k) => [f.name, k, k === st.deep]).reverse(), ['やめる', -1]]); g.ui.closeSheet(); g.hush(false); if (i < 0) return; }
     await g.climb(D.enter(d.id, i), true); if (st.deep === 0 && !S().dunTip) { S().dunTip = true; g.ui.toast('ダンジョンの地図は、左下の地図に ふれると ひらく'); }
   }
@@ -52,7 +53,12 @@ export function dunPlay(g) {
     if (!k) { pushT = 0; return false; } if ((pushT += dt) < 0.3) return false; pushT = -0.55; const t = D.push(st, f, rocks, k, ...a); if (!t) { g.sfx('hit'); return false; }
     g.sfx('quake'); if (t.plate) setTimeout(() => { g.sfx('smash'); if (!t.done) g.ui.toast('ゴトン！ 岩が 床板に はまった'); }, 700); if (t.done) { opened(f, f.things.find((o) => o.t === 'plate' && o.q === k.q && o.r === k.r).flag); g.save(true); } return false;
   }
+  // ふき出す湯に あたると、さっき立っていた 安全な所へ とばされる（傷は つかない）
+  function jets() {
+    const f = here(), h = hero(), v = view(), l = f.things.filter((o) => o.t === 'geyser'); if (!l.length) return; const d = l.map((o) => [Math.hypot(o.x - h.p.x, o.z - h.p.z), o]).sort((a, b) => a[0] - b[0])[0]; if (!safe || safe.f !== f || d[0] > 1.75) { safe = { f, x: h.p.x, z: h.p.z, rot: h.rot }; }
+    if (d[0] < 1.25 && D.geyserAt(d[1], v.t).k === 'blow') { const a = { ...h.p }, b = safe; g.hush(true); g.sfx('splash'); let n = 0; const fly = () => { n = Math.min(1, n + 1 / 15); h.p.x = a.x + (b.x - a.x) * n; h.p.z = a.z + (b.z - a.z) * n; h.rot += 0.4; g.lift(1.9 * Math.sin(n * Math.PI)); if (n < 1) { setTimeout(fly, 33); return; } g.lift(0); h.rot = b.rot; g.sfx('hit'); g.hush(false); g.ui.toast('あちちっ！ 湯が しずまった すきに、わたろう'); }; fly(); }
+  }
   // 地図にのせる しるし
   function things() { const f = here(), st = stOf(f), K = { up: 'up', down: 'down', chest: 'chest', lamp: 'lamp', lever: 'lever', spring: 'spring', lift: 'lift', cart: 'lift' }; return f.things.filter((o) => K[o.t] && !(o.t === 'chest' && st.got.includes(o.id))).map((o) => ({ kind: K[o.t], x: o.x, z: o.z, off: o.t === 'lamp' ? !st.got.includes(o.id) : o.t === 'lift' && !st.boss })); }
-  return { open, gate, touch, walk, things, stop() { slide = null; }, get sliding() { return !!slide; } };
+  return { open, gate, touch, walk, things, jets, stop() { slide = null; }, get sliding() { return !!slide; } };
 }

@@ -2,6 +2,7 @@ import * as St from '../src/story.js';
 import { MARKS, areaName, ground, heightAt } from '../src/land.js';
 import { RUINS, STEP, solids } from '../src/ruins.js';
 import test from 'node:test';
+import { denOf, floorOf, walkAt } from '../src/dun.js';
 import assert from 'node:assert/strict';
 import { Battle } from '../src/battle.js';
 import { play as bot } from './bot.js';
@@ -245,7 +246,7 @@ test('レジェンドのほかの組: 全部そろうまで遺跡はねむり、
 test('遺跡: 大将ごとに1つ。地面はたいらで、門から石だたみのまん中まで、当たりにぶつからずに行ける', () => {
   assert.deepEqual(RUINS.map((r) => r.legend).sort(), LEGENDS.map((l) => l.id).sort());
   for (const r of RUINS) {
-    const d = SPAWNS.filter((x) => x.kind === r.legend); assert.equal(d.length, 1); assert.ok(d[0].lord && d[0].x === r.x && d[0].z === r.z); assert.ok(MARKS.some((m) => m.id === r.id && m.name === r.name)); assert.equal(areaName(r.x, r.z), r.name);
+    const d = SPAWNS.filter((x) => x.kind === r.legend); assert.equal(d.length, 1); assert.ok(d[0].lord); { const e = denOf(r.legend), f = floorOf(d[0].x, d[0].z); assert.ok(f.d === e && e.air && e.stage === r.part && walkAt(f, d[0].x, d[0].z) > 0.9, 'ふつうは入れない すみかに いる'); assert.ok(Math.hypot(e.door.x - r.x, e.door.z - r.z) < 6 && Math.hypot(e.out.x - r.x, e.out.z - r.z) < 2, '遺跡が 入り口'); } assert.ok(MARKS.some((m) => m.id === r.id && m.name === r.name)); assert.equal(areaName(r.x, r.z), r.name);
     assert.ok(Math.abs(heightAt(r.x, r.z) - r.y - STEP) < 0.01); let was = heightAt(r.x, r.z + 16);
     for (let a = 0; a < 6.28; a += 0.2) for (const k of [2, 6, 10]) assert.ok(ground(r.x + Math.cos(a) * k, r.z + Math.sin(a) * k) < r.y + 0.12, '地面が石だたみを突きぬけない');
     for (let q = 16; q >= 0; q -= 0.2) { const x = r.x, z = r.z + q, h = heightAt(x, z); assert.ok(Math.abs(h - was) < 0.22, `${r.name} 段差 ${q}`); was = h; assert.ok(solids(r).every((o) => Math.hypot(o.x - x, o.z - z) > o.r + 0.36), `${r.name} ふさがっている ${q}`); }
@@ -284,7 +285,7 @@ test('レベルは妖ごと: まえで戦った子ほど、けいけんを多く
   const x = s.party.xp; assert.ok(x.chochiko > x.kasakura && x.kasakura > x.haniusa && x.haniusa > 0 && x.chochiko === x.karebaku, JSON.stringify(x));
 });
 test('野の妖は、場所ごとのレベルを持つ。仲間になる時は、そのレベルのまま。名所の主もそのまま。レジェンドだけレベル1から', () => {
-  const lv = SPAWNS.filter((d) => !d.guard && !d.boss && !d.late && d.kuro === undefined && !d.sea && !/^e/.test(d.id)).map(wildLv); assert.ok(lv.every((n) => n >= 1 && n <= 12) && Math.min(...lv) <= 2 && Math.max(...lv) >= 9, String(lv));
+  const lv = SPAWNS.filter((d) => !d.guard && !d.boss && !d.late && d.kuro === undefined && !d.sea && !d.dun && !/^e/.test(d.id)).map(wildLv); assert.ok(lv.every((n) => n >= 1 && n <= 12) && Math.min(...lv) <= 2 && Math.max(...lv) >= 9, String(lv));
   const s = all(R.newState()); R.setLv(s, 5); const a = R.battleParty(s), b = new Battle({ allies: a, foes: ['kozenigani'], lv: 8 }), c = new Battle({ allies: a, foes: ['kozenigani'], lv: 2 });
   assert.ok(b.foes[0].max > c.foes[0].max && b.foes[0].lv === 8); assert.equal(new Battle({ allies: a, foes: ['shamo'], lv: 8 }).foes[0].lv, 14, 'レジェンドは、めやすのレベルをしめす');
   s.party.met.kozenigani = R.SURE - 1; const r = R.finishBattle(s, { result: 'win', allies: b.allies, foes: ['kozenigani'], token: { used: false }, lv: 8 }, () => 0.99); assert.equal(r.friend, 'kozenigani'); assert.equal(R.lvOf(s, 'kozenigani'), 8);

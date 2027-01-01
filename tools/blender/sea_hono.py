@@ -15,7 +15,7 @@ def setup(ns):
     BRICK, BRICK2, BRICK3, CREAM, INK = C("c8694a"), C("b05238"), C("de8a62"), C("fff6e2"), C("2a1f34")
     LEAF, LEAF2, LEAF3, TRUNK, WATER = C("e8642c"), C("c8442a"), C("ffa83c"), C("4a3236"), C("58c8c8")
     GL = [C("ff8a7a"), C("7ad0f0"), C("ffd86a"), C("a8e08a"), C("c8a4f4")]
-    for f in (hn_house, hnl_house, hn_bath, hn_kiln, hnl_kiln, hn_rack, hn_bell, hn_lamp, hnl_lamp, hn_tree, hn_spike, hn_bridge, hn_vent, hnl_vent, hn_gate, hn_crate, hn_horn):
+    for f in (hn_house, hnl_house, hn_bath, hn_kiln, hnl_kiln, hn_rack, hn_bell, hn_lamp, hnl_lamp, hn_tree, hn_spike, hn_bridge, hn_vent, hnl_vent, hn_gate, hn_crate, hn_horn, hn_mouth, hnl_mouth):
         ns["asset"](f)
 
 
@@ -226,3 +226,29 @@ def hn_horn(a):
     for s in (-1, 1):
         limb(a, [(0, -.5, 2.7), (s * .4, -.8, 3.1), (s * .85, -.85, 3.3)], .18, .05, C("7a3a2a"), n=8, m=10)
     a.tube(.37, .06, GOLD, (0, .03, 1.0), n=22, m=8, line=.6)
+
+
+def hn_mouth(a):
+    """大窯の わきの、地下へつづく ほら穴の口。前（-Y）から はいる。中は くらく、おくが赤い"""
+    from dungeon import boulder
+    g = np.random.default_rng(21)
+    for i in range(11):                                                        # 岩を アーチに つむ
+        t = np.pi * (-.06 + 1.12 * i / 10)
+        x, z = 1.95 * np.cos(t), .25 + 2.35 * np.sin(t)
+        boulder(a, (STONE, STONE2, STONE3)[i % 3], (x, .05 * g.normal(), max(z, .3)), (.72, .95, .66), 40 + i)
+    for x, y, z, s in ((-2.5, .9, .7, 1.25), (2.5, .9, .7, 1.3), (0, 1.3, 2.3, 1.5), (-1.4, 1.5, 1.6, 1.4), (1.4, 1.5, 1.6, 1.4), (-2.9, -.2, .3, .6), (2.95, -.3, .3, .65)):
+        boulder(a, (STONE2, STONE)[int(s * 20) % 2], (x, y, z), (s, s * .9, s * .85), int(70 + x * 7))
+    a.poly([(1.5 * np.cos(t), 2.2 * np.sin(t)) for t in np.linspace(0, np.pi, 24)], .1, INK, (0, .55, 0), bevel=0, line=0)
+    for i in range(4):
+        a.box((2.5 - .18 * i, .44, .12), (STONE3, STONE)[i % 2], (0, -1.05 + .38 * i, .03), bevel=.04, line=.6)
+    for s in (-1, 1):                                                          # 注連の くいと、風鈴
+        a.cyl(.10, .12, 2.1, WOODD, (s * 2.05, -.95, 0), n=14, bevel=.03)
+        a.blob(.15, GOLD, (s * 2.05, -.95, 2.16), bump=0, sub=3, line=.7)
+    limb(a, [(-2.05, -.95, 1.9), (-1.0, -.98, 1.62), (0, -.98, 1.55), (1.0, -.98, 1.62), (2.05, -.95, 1.9)], .07, .07, CREAM, 28, 8)
+    for x in (-1.1, 0, 1.1):
+        a.poly([(-.10, 0), (.10, 0), (.16, -.2), (.02, -.2), (.12, -.44), (-.10, -.24), (0, -.24)], .03, CREAM, (x, -1.05, 1.55), bevel=.004, line=.5)
+
+
+def hnl_mouth(a):
+    a.poly([(1.05 * np.cos(t), 1.5 * np.sin(t)) for t in np.linspace(0, np.pi, 24)], .04, C("c8401e"), (0, .49, 0), bevel=0, line=0)
+    a.poly([(.62 * np.cos(t), .85 * np.sin(t)) for t in np.linspace(0, np.pi, 24)], .04, C("ffb04a"), (0, .46, 0), bevel=0, line=0)

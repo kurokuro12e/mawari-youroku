@@ -115,13 +115,13 @@ Object.assign(paint, {
   sun(b, r) {
     b.sky(['#b8302a', '#ff8a34', '#ffe48a']); b.glow(0, 3.7, 8, '#fff0a0ff'); b.disc(0, 3.9, 2.5, '#ffd24a'); b.disc(0, 3.9, 2.15, '#fff2b0');
     for (const [x, y, k] of [[-5, 4.6, 1.6], [5.4, 4.2, 1.7], [-9.6, 3.6, 1.7], [10, 3.7, 1.6]]) b.cloud(x, y, k, '#ffd9a0', '#e8603a', r);
-    b.ridge((x) => 2.0 + 0.5 * Math.sin(x * 0.5 + 1) + 0.16 * Math.sin(x * 1.5), ['#c8583a', '#f09a4a'], 1.1); b.ridge((x) => 1.4 + 0.25 * Math.sin(x * 0.5 + 3), ['#b8a040', '#8f9a40'], 0.2, '#6a6a2c');
+    for (const [y, k, a, c] of [[2.5, 2.0, '#ffcf70', '#e8602a'], [1.6, 2.5, '#ffe9a8', '#f08a3a']]) for (let x = -12.5; x < 13; x += k * 1.25) b.cloud(x + r() * 0.8, y, k, a, c, r);
   },
   gear(b, r, g) {
     b.sky(['#120a1e', '#3c1230', '#b0303a']); b.glow(0, 3.2, 7, '#ff5a4acc');
     g.lineCap = 'butt'; for (const [x, y, q, n] of [[-6.2, 4.0, 2.0, 14], [6.4, 4.5, 2.4, 16], [1.2, 5.6, 1.2, 10]]) { g.strokeStyle = '#2a0f28'; g.lineWidth = q * 26; g.beginPath(); g.arc(b.X(x), b.Y(y), q * PX * 0.72, 0, 7); g.stroke(); g.lineWidth = q * 20; for (let a = 0; a < n; a++) { const t = a / n * Math.PI * 2; g.beginPath(); g.moveTo(b.X(x + Math.cos(t) * q * 0.8), b.Y(y + Math.sin(t) * q * 0.8)); g.lineTo(b.X(x + Math.cos(t) * q * 1.08), b.Y(y + Math.sin(t) * q * 1.08)); g.stroke(); } }
     for (const [x, y, k] of [[-3.4, 4.0, 1.6], [3.8, 3.6, 1.6], [-9.4, 3.5, 1.9], [10, 3.4, 1.8]]) b.cloud(x, y, k, '#5c2040', '#2a0f28', r);
-    b.ridge((x) => 2.0 + 0.6 * Math.sin(x * 0.6 + 2) + 0.2 * Math.sin(x * 1.7), ['#2a1230', '#5a1f3a'], 1.1); b.ridge((x) => 1.4 + 0.22 * Math.sin(x * 0.5), ['#4a4438', '#3a3a34'], 0.2, '#1c1420');
+    b.ridge((x) => 1.9 + 0.3 * Math.sin(x * 0.6 + 2), ['#1a0c1e', '#4a1830'], 1.1); b.glow(0, 1.2, 6, '#ff4a3a88');
   },
 });
 // 塔の中=石の壁と細窓と灯り、頂上=雲の海の上のあらし
@@ -192,7 +192,7 @@ const GROUND = {
   summer: { base: '#e0b04a', spots: ['#d4a23e', '#eac05c', '#f0cc70'], ring: '#ff7a2a', rim: '#a8401a' }, winter: { base: '#e6f1fc', spots: ['#d6e6f8', '#f4faff', '#dcebfa'], ring: '#5fb8f0', rim: '#3a6cb0' }, deep: { base: '#5c6078', spots: ['#535770', '#686c86', '#747890'], ring: '#ffc23a', rim: '#6a4212' }, clash: { base: '#b8a0b8', spots: ['#ac94b0', '#c4acc0', '#b8a0c4'], ring: '#ffd45a', rim: '#5a3a78' },
   field: { base: '#78d457', spots: ['#6cc94e', '#8ae062', '#9be86c'], ring: '#e2c58c', rim: '#c9a566' }, wood: { base: '#4fa04f', spots: ['#458f49', '#5cb058', '#6cb85c'], ring: '#a88a5c', rim: '#7f6640' },
   shore: { base: '#f4dfa4', spots: ['#ecd292', '#fae9ba', '#f0d89a'], ring: '#d8b070', rim: '#b98f52' }, hill: { base: '#b8c458', spots: ['#a8b44c', '#c8d068', '#d4cc70'], ring: '#d8a878', rim: '#b07f54' }, storm: { base: '#5b7f86', spots: ['#51737c', '#688d92', '#74989a'], ring: '#b8b4cc', rim: '#7f7c9c' },
-  sky: { base: '#8ed45c', spots: ['#80c850', '#a0e06c', '#aee67a'], ring: '#ffd45a', rim: '#a87a1e' }, sun: { base: '#b8b04a', spots: ['#a8a040', '#c8c05a', '#d0a848'], ring: '#ff9a3a', rim: '#9a3a1a' }, gear: { base: '#5a5a48', spots: ['#4e4e40', '#666650', '#565048'], ring: '#ff4a4a', rim: '#5a1020' },
+  sky: { base: '#fff0cc', spots: ['#ffe6b0', '#fffaf0', '#ffdf9c'], ring: '#ffd45a', rim: '#a87a1e' }, sun: { base: '#f0a050', spots: ['#e88a3e', '#ffc06a', '#ffb050'], ring: '#ff9a3a', rim: '#9a3a1a' }, gear: { base: '#2c2440', spots: ['#241c36', '#3a2f50', '#4a1e38'], ring: '#ff4a4a', rim: '#5a1020' },
 };
 function ground(theme) {
   const c = document.createElement('canvas'), p = 58, D = 26, g = (c.width = W * p, c.height = D * p, c.getContext('2d')), o = GROUND[theme], r = seed(31), X = (x) => (x + W / 2) * p, Z = (z) => (z - BACK) * p;
@@ -239,9 +239,9 @@ export class Arena {
       for (const [r0, r1, c, y] of [[1.52, 1.98, GROUND[theme].rim, 0.03], [1.6, 1.9, GROUND[theme].ring, 0.035]]) { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c })); m.position.set(0, y, 2.75); this.obj.add(m); }
     }
     if (ruin) {
-      floor.position.y = -STEP; back.position.y -= STEP; const g = parts['ruin_' + theme], w = parts['glow_' + theme];
-      if (g) { const q = near(g, theme), a = q.attributes.color, m = new THREE.Mesh(q, wmat); m.position.z = SHIFT; m.castShadow = m.receiveShadow = true; addOutline(m, 2, a && ((i) => a.getW(i))); this.obj.add(m); } else floor.position.y = 0;
-      if (w) { const m = new THREE.Mesh(w, new THREE.MeshBasicMaterial({ color: ruin.light })); m.position.z = SHIFT; this.obj.add(m); }
+      floor.position.y = -STEP; back.position.y -= STEP; const den = parts['den_' + theme], g = den || parts['ruin_' + theme], w = den ? parts['glowden_' + theme] : parts['glow_' + theme];
+      if (g) { const q = near(g, (den ? 'den' : '') + theme), a = q.attributes.color, m = new THREE.Mesh(q, wmat); m.position.z = SHIFT; m.castShadow = m.receiveShadow = true; addOutline(m, 2, a && ((i) => a.getW(i))); this.obj.add(m); } else floor.position.y = 0;
+      if (w) { const m = new THREE.Mesh(w, new THREE.MeshBasicMaterial(den ? { vertexColors: true, toneMapped: false } : { color: ruin.light })); m.position.z = SHIFT; this.obj.add(m); }
       for (const [r0, r1, c, y] of [[1.52, 1.98, GROUND[theme].rim, 0.045], [1.6, 1.9, GROUND[theme].ring, 0.05]]) { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c })); m.position.set(0, y, 2.75); this.obj.add(m); }
     }
     if (/cave/.test(theme)) for (const [name, list] of Object.entries(PROPS[theme])) { const e = parts[name.replace('dm_', 'dng_')]; if (e && e !== parts[name]) for (const [x, z, k] of list) { const m = new THREE.Mesh(e, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); m.position.set(x, 0, z); m.scale.setScalar(k); m.rotation.y = x; this.obj.add(m); } }

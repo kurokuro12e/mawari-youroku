@@ -52,10 +52,17 @@ const cavern = (o) => (b, r, g) => {
 };
 PAINT.cave = cavern({ sky: ['#2a1a26', '#5a3430', '#a8683c'], far: '#ffb45a99', lamp: '#ffc06a88', hole: '#2c1822', w1: ['#6c4238', '#8f5c42'], w2: ['#7c4c3a', '#a06a48'], line: '#4a2a2a', c1: ['#3c2430', '#6a4238'], c2: ['#2a1826', '#553430'], spark: '#ffc45acc' });
 PAINT.icecave = cavern({ sky: ['#16264e', '#2f5c98', '#86c4ea'], far: '#c8f0ffaa', lamp: '#a8e4ff88', hole: '#1a3468', w1: ['#4a7cb8', '#8cc4e8'], w2: ['#6aa0d4', '#b4def4'], line: '#30588c', c1: ['#3a6aa8', '#9ad4f4'], c2: ['#28508c', '#78b8e4'], spark: '#d8f6ffcc' });
-Object.assign(GROUNDS, { cave: { base: '#8a5c46', spots: ['#7a4e3c', '#9a6a50', '#6e4638'], ring: '#f0b050', rim: '#4a2a22' }, icecave: { base: '#a8d4ee', spots: ['#98c6e6', '#bce2f6', '#8cbce0'], ring: '#ffffff', rim: '#4a80b8' } });
-Object.assign(LIGHTS, { cave: [0xffdcb0, 2.1, 0xd8b8b0, 1.55], icecave: [0xf0f8ff, 2.1, 0xc0dcff, 1.75] });
-Object.assign(FLOORS, { cave: 'stone', icecave: 'stone' });
+PAINT.firecave = (b, r, g) => {
+  cavern({ sky: ['#12060c', '#34101a', '#8a2a1c'], far: '#ff5a1a88', lamp: '#ff6a2a66', hole: '#1c080e', w1: ['#341a26', '#642f36'], w2: ['#44222c', '#7c4040'], line: '#1e0c14', c1: ['#220e18', '#4c2630'], c2: ['#160810', '#381a26'], spark: '#ffb44acc' })(b, r, g);
+  // 岩かべを つたう 溶岩の滝と、柱のような岩
+  for (const [x, h, w] of [[-3.5, 4.7, 0.62], [3.9, 5.0, 0.72], [-9, 4.2, 0.6], [9.6, 4.4, 0.6]]) { b.glow(x, 2.4, 3.4, '#ff6a22bb'); for (const [k, c] of [[1.22, '#7a1c10'], [1, '#f0521a'], [0.62, '#ff9a34'], [0.26, '#ffe07a']]) { g.fillStyle = c; g.beginPath(); g.moveTo(b.X(x - w * k * 0.6), b.Y(h)); g.bezierCurveTo(b.X(x - w * k * 0.5), b.Y(h - 1.3), b.X(x - w * k * 1.1), b.Y(h - 2.2), b.X(x - w * k * 1.5), b.Y(0.9)); g.lineTo(b.X(x + w * k * 1.5), b.Y(0.9)); g.bezierCurveTo(b.X(x + w * k * 0.9), b.Y(h - 2.3), b.X(x + w * k * 0.7), b.Y(h - 1.2), b.X(x + w * k * 0.6), b.Y(h)); g.quadraticCurveTo(b.X(x), b.Y(h + 0.25 * k), b.X(x - w * k * 0.6), b.Y(h)); g.fill(); } }
+  for (let x = -12.6; x < 13; x += 0.62) { const h = 1.15 + 0.5 * Math.abs(Math.sin(x * 1.7)) + r() * 0.35, k = g.createLinearGradient(b.X(x - 0.34), 0, b.X(x + 0.34), 0); k.addColorStop(0, '#2c1620'); k.addColorStop(0.45, '#6a3c40'); k.addColorStop(1, '#24101a'); g.fillStyle = k; g.strokeStyle = '#1a0a12'; g.lineWidth = 3; g.beginPath(); g.moveTo(b.X(x - 0.34), b.Y(0)); g.lineTo(b.X(x - 0.34), b.Y(h - 0.1)); g.lineTo(b.X(x - 0.15), b.Y(h)); g.lineTo(b.X(x + 0.18), b.Y(h)); g.lineTo(b.X(x + 0.34), b.Y(h - 0.12)); g.lineTo(b.X(x + 0.34), b.Y(0)); g.fill(); g.stroke(); }
+};
+Object.assign(GROUNDS, { firecave: { base: '#6e4a4a', spots: ['#5e3c40', '#805a56', '#94442c'], ring: '#ffb04a', rim: '#3a1418' }, cave: { base: '#8a5c46', spots: ['#7a4e3c', '#9a6a50', '#6e4638'], ring: '#f0b050', rim: '#4a2a22' }, icecave: { base: '#a8d4ee', spots: ['#98c6e6', '#bce2f6', '#8cbce0'], ring: '#ffffff', rim: '#4a80b8' } });
+Object.assign(LIGHTS, { firecave: [0xffd8b0, 2.15, 0xe8b0a8, 1.6], cave: [0xffdcb0, 2.1, 0xd8b8b0, 1.55], icecave: [0xf0f8ff, 2.1, 0xc0dcff, 1.75] });
+Object.assign(FLOORS, { firecave: 'stone', cave: 'stone', icecave: 'stone' });
 Object.assign(PROP, {
+  firecave: { dm_yougan: [[-5.1, -4.6, 1.15], [5.6, -6.0, 1.4], [-8.2, -8.6, 1.6]], dm_hashira: [[5.0, -3.2, 0.9], [-6.9, -6.6, 1.3], [8.2, -9.4, 1.6]], dm_rubble: [[-4.0, -2.0, 0.9]] },
   cave: { dm_cart: [[-5.2, -4.8, 1.0]], dm_ore: [[4.6, -3.4, 1.1], [-7.4, -8.4, 1.5]], dm_barrel: [[6.3, -6.2, 1.1]], dm_crates: [[7.6, -9.0, 1.15]], dm_rubble: [[-4.2, -2.2, 1.0], [5.2, -7.8, 1.3]], dm_stalag: [[-6.6, -6.4, 1.1]], dm_frame: [[0, -11.6, 1.5]] },
   icecave: { dm_ice: [[-5.3, -4.8, 1.25], [5.6, -5.4, 1.4], [-7.6, -9.2, 1.9], [8.0, -9.6, 1.9]], dm_icicle: [[4.4, -2.6, 0.9], [-4.3, -2.2, 0.8]], dm_rubble: [[6.8, -7.4, 1.2]] },
 });

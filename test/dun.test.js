@@ -34,7 +34,7 @@ for (const d of D.duns) test(`${d.name}: どの階も、さいごまで 行け�
     assert.ok([...f.map[0], ...f.map.at(-1)].every((c) => c === '#') && f.map.every((r) => r[0] === '#' && r.at(-1) === '#'), `${f.name} の まわりは岩`);
     for (const row of f.map) for (const c of row) assert.ok('#.~+=%_'.includes(c) || f.at[c], `${f.name} の知らない字「${c}」`);
     const r = solve(f); assert.ok(!r.full, `${f.name} が大きすぎる`); assert.ok(r.out || i === d.floors.length - 1, `${f.name} の出口へ 行けない`);
-    for (const o of f.things) if (!['foe', 'mark', 'rock', 'plate'].includes(o.t)) assert.ok(r.got.has(o.c), `${f.name} の ${o.c}（${o.t}）へ 行けない`);
+    for (const o of f.things) if (!['foe', 'rock', 'plate'].includes(o.t)) assert.ok(r.got.has(o.c), `${f.name} の ${o.c}（${o.t}）へ 行けない`);
   });
   for (const c of D.allChests(d.id)) if (c.item) assert.ok(ITEMS[c.item], c.item);
   assert.equal(new Set(d.floors.flatMap((f) => f.things.map((o) => o.id))).size, d.floors.flatMap((f) => f.things).length);
@@ -56,4 +56,7 @@ test('ダンジョンの妖は、歩ける床の上に いる', () => { for (con
 test('おなじ仕掛けを、2つの階で くりかえさない。灯りをともす仕掛けは 塔だけ', () => {
   const where = {}; for (const d of D.duns) for (const f of d.floors) { const k = new Set(f.things.map((o) => o.t).filter((t) => !['up', 'down', 'chest', 'sign', 'spring', 'foe', 'mark', 'gate', 'lift', 'reset', 'plate'].includes(t))); if (f.cells.includes('_')) k.add('ice'); for (const t of k) (where[t] ??= []).push(f.name); }
   for (const [t, l] of Object.entries(where)) assert.equal(l.length, 1, `${t}: ${l}`); assert.ok(!where.lamp, '灯りは 六灯の塔だけ');
+});
+test('ふき出す湯は、かならず しずまる間があり、ふき出す前に ゴボゴボと 知らせる', () => {
+  const g = D.dunOf('hono').floors[0].things.filter((o) => o.t === 'geyser'); assert.ok(g.length >= 6); for (const o of g) { let was = D.geyserAt(o, 0).k, rest = 0; for (let t = 0; t < 20; t += 0.02) { const k = D.geyserAt(o, t).k; if (k === 'rest') rest += 0.02; if (k === 'blow' && was !== 'blow') assert.equal(was, 'warn'); was = k; } assert.ok(rest > 9); }
 });

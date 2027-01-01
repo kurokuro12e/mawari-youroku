@@ -749,6 +749,9 @@ import town  # noqa: E402
 
 town.setup(globals())
 gang.setup(globals())
+import den  # noqa: E402
+
+den.setup(globals())
 import bellhall  # noqa: E402
 
 bellhall.setup(globals())
@@ -762,7 +765,7 @@ def main(path, only=None):
     w = Writer()
     mat = w.material("toon", pbrMetallicRoughness={"metallicFactor": 0, "roughnessFactor": 1})
     for name, f in ASSETS.items():
-        if (f.__module__ if f.__module__ in ("ruins", "tower", "home", "deep", "yoi", "kuro", "dungeon", "town", "gang", *SEAS) else None) != only:
+        if (f.__module__ if f.__module__ in ("ruins", "tower", "home", "deep", "yoi", "kuro", "dungeon", "town", "gang", "den", *SEAS) else None) != only:
             continue
         a = Asm(name)
         f(a)

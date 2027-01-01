@@ -1,7 +1,7 @@
 // レジェンド3体との出会い・勝利・大将の解放を通しで確かめ、撮る。node tools/legend.mjs 出力先 [倍率] [組 1か2か3]（同時に走らせられる）
 import { begin, sleepy, woken } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out = 'docs/screenshots', sc = 1, part = 1] = process.argv.slice(2), port = 5960 + +part;
-const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, build: { outDir: process.env.DIST || 'dist' }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await br.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: +sc }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(40000);
 const G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/legend-${n}.png` }), idle = (ms) => p.waitForTimeout(ms), line = () => p.locator('#line').textContent();
 const tap = () => G(() => { document.getElementById('result')?.dispatchEvent(new Event('pointerdown', { bubbles: true })); if (!document.getElementById('talk').hidden) document.getElementById('talk').dispatchEvent(new Event('pointerdown', { bubbles: true })); });
@@ -25,7 +25,7 @@ if (+part !== 2) {                                              // 1: はじめ�
   if (last) {
   ok(await until(/三本の鍵/), '3体そろうと、三本の鍵が鳴る'); await woken(p, 'tenshou'); await idle(700); await shot('unlock-1'); ok(await G(() => { const r = document.getElementById('top').getBoundingClientRect(); return document.body.classList.contains('cine') && r.height >= innerHeight - 1; }), 'めざめは全画面');
   for (let i = 0; i < 300 && await G(() => game.mode !== 'walk'); i++) { await tap(); await idle(80); } ok(await G((k) => game.foes.waiting.includes(k) && !(k in game.s.party.hp), 'tenshou'), '遺跡で待っている');
-  await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.lord); f.calm = 0; game.go(f.p.x, f.p.z + 1.9); }, 'tenshou'); await p.waitForFunction(() => game.mode !== 'walk');
+  await G(async (k) => { await game.climb(game.dun.enter(game.dun.denOf(k).id, 0)); game.foes.calm(0); }, 'tenshou'); await G((k) => { const f = game.foes.list.find((q) => q.d.kind === k && q.d.lord); f.calm = 0; game.go(f.p.x, f.p.z + 1.9); }, 'tenshou'); await p.waitForFunction(() => game.mode !== 'walk');
   for (let j = 0; j < 80 && await p.locator('#burst').isHidden(); j++) { await tap(); await idle(90); } await idle(1700); await shot('unlock-2'); for (let i = 0; i < 300 && await G(() => game.mode !== 'battle'); i++) { await tap(); await idle(80); } await p.waitForFunction(() => game.view.time > 1); await G(() => { const b = game.view.b; b.hit(b.foes[0], 1e7, b.allies.find((a) => !a.empty), true); }); await until(/解放された/); await idle(1500); await shot('unlock-3');
   const u = await p.locator('#unit').textContent(); ok(u.includes('ゴクウテンセイ') && await p.locator('#unit [aria-label=ランクSS]').count() === 1, 'ゴクウテンセイの名前と、SSの印'); await walk();
   ok(await G(() => game.mode === 'walk' && game.s.party.hp.tenshou === 1 && game.s.party.order.every(Boolean)), '仲間に入って、野へもどる（輪が満員なら、ひかえに）'); await idle(600);
