@@ -1,6 +1,6 @@
 // 宵あかり島。船でわたる、遊び場だけの島。場所の決まりだけ（画面を持たず、テストからも使う）。遊びと景品は yoigame.js
 
-export const YX = -2000, onYoi = (x) => x < -1800, at = (x, z) => ({ x: YX + x, z });
+export const YX = -2000, onYoi = (x) => x < -1800 && x > -2300, at = (x, z) => ({ x: YX + x, z });
 export const PLAZA = 18.5, ROAD = 3.3, PIER = { x: 0, z0: 38, z1: 50 }, START = { x: 0, z: 45, rot: Math.PI };
 // 店。x,z=建物のまん中 r=当たり（円） dx,dz=立つ所
 const shop = (id, name, text, a, d, r, s = 3.0) => ({ id, name, text, x: Math.sin(a) * d, z: Math.cos(a) * d, rot: a + Math.PI, r, sx: Math.sin(a) * (d - r - s * 0.45), sz: Math.cos(a) * (d - r - s * 0.45) });

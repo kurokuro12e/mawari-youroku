@@ -156,6 +156,18 @@ Object.assign(paint, {
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const x = s * (5.6 + i * 1.35), y = 2.9 - 0.25 * Math.sin(i * 1.1); b.glow(x, y, 0.95, '#ffb04a99'); g.fillStyle = '#ffd98a'; g.beginPath(); g.ellipse(b.X(x), b.Y(y), 0.2 * PX, 0.27 * PX, 0, 0, 7); g.fill(); g.fillStyle = '#5a1c30'; g.fillRect(b.X(x - 0.12), b.Y(y + 0.32), 0.24 * PX, 0.07 * PX); g.fillRect(b.X(x - 0.12), b.Y(y - 0.25), 0.24 * PX, 0.07 * PX); }
     box(0, 0, 27, 1.05, '#2a1838'); for (let x = -13; x < 13; x += 0.62) { box(x, 0.4, 0.1, 0.95, '#b8323a'); } box(0, 1.28, 27, 0.1, '#e0483a');
   },
+  // くろがね村。さびの雲の下の、たたら場と 火の見やぐら
+  kuro(b, r, g) {
+    b.sky(['#3a1a1c', '#8a4226', '#e09a4e']); b.glow(3.9, 4.4, 5.5, '#ffb05a99'); b.disc(3.9, 4.4, 0.8, '#ffdc9a');
+    for (const [y, k, a, c] of [[5.6, 2.0, '#5e2a22', '#3a1618'], [4.9, 1.6, '#7e3a26', '#52221c']]) for (let x = -12.5; x < 13; x += k * 1.7) b.cloud(x + r() * 1.2, y + r() * 0.5, k, a, c, r);
+    const poly = (c, p) => { g.fillStyle = c; g.beginPath(); for (const [x, y] of p) g.lineTo(b.X(x), b.Y(y)); g.closePath(); g.fill(); }, box = (x, y, w, h, c) => poly(c, [[x - w / 2, y], [x + w / 2, y], [x + w / 2, y + h], [x - w / 2, y + h]]), rust = (x, y, w, h, n) => { for (let i = 0; i < n; i++) { g.fillStyle = ['#a84a1ecc', '#c8662acc', '#4a1a12bb'][i % 3]; g.beginPath(); g.ellipse(b.X(x - w / 2 + r() * w), b.Y(y + r() * h), (0.06 + r() * 0.2) * PX, (0.1 + r() * 0.34) * PX, 0, 0, 7); g.fill(); } };
+    const hill = (y, h, c, s) => { const p = [[-14, 0]]; for (let x = -14; x <= 14; x += 0.5) p.push([x, y + h * (Math.sin(x * 0.5 + s) * 0.5 + Math.sin(x * 1.13 + s * 2) * 0.28)]); p.push([14, 0]); poly(c, p); }; hill(2.5, 0.9, '#7a3a2a', 1); hill(1.9, 0.7, '#5e2a24', 4);
+    const roof = (x, y, w, h, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(b.X(x - w * 0.62), b.Y(y - 0.1)); g.quadraticCurveTo(b.X(x - w * 0.36), b.Y(y + 0.06), b.X(x - w * 0.30), b.Y(y + h)); g.lineTo(b.X(x + w * 0.30), b.Y(y + h)); g.quadraticCurveTo(b.X(x + w * 0.36), b.Y(y + 0.06), b.X(x + w * 0.62), b.Y(y - 0.1)); g.closePath(); g.fill(); g.strokeStyle = '#2a1016'; g.lineWidth = 5; g.stroke(); rust(x, y, w * 0.7, h * 0.9, 16); };
+    for (const s of [-1, 1]) { box(s * 1.9, 3.5, 0.62, 2.7, '#5a2c28'); box(s * 1.9, 6.1, 0.82, 0.2, '#3a1a1c'); rust(s * 1.9, 3.5, 0.5, 2.4, 9); } box(0, 0.6, 6.4, 2.3, '#8a5440'); rust(0, 0.7, 6, 2, 26); roof(0, 2.9, 7.2, 1.35, '#5c3034'); box(0, 4.2, 3.0, 0.6, '#744436'); roof(0, 4.75, 3.9, 0.8, '#5c3034'); g.fillStyle = '#1e0c10'; g.beginPath(); g.arc(b.X(0), b.Y(1.9), 0.62 * PX, 0, 7); g.fill(); box(0, 0.6, 0.8, 1.2, '#1e0c10'); b.glow(0, 1.5, 1.6, '#ff6a2a55');
+    for (const [x, w] of [[-5.6, 3.2], [-9.2, 3.6], [5.9, 3.0], [9.8, 3.8]]) { box(x, 0.5, w, 1.3, '#9a6450'); rust(x, 0.5, w, 1.2, 12); box(x - w * 0.2, 0.75, w * 0.22, 0.6, '#2a1218'); box(x + w * 0.2, 0.75, w * 0.22, 0.6, '#2a1218'); roof(x, 1.8, w * 1.05, 0.95, '#63343a'); }
+    for (const s of [-1, 1]) poly('#4a2226', [[7.6 + s * 0.75, 0.5], [7.6 + s * 0.95, 0.5], [7.6 + s * 0.42, 4.5], [7.6 + s * 0.28, 4.5]]); for (const y of [1.4, 2.4, 3.4]) box(7.6, y, 1.5 - y * 0.22, 0.1, '#4a2226'); box(7.6, 4.4, 1.3, 0.14, '#4a2226'); roof(7.6, 5.1, 1.7, 0.55, '#5c3034'); g.fillStyle = '#b8642a'; g.beginPath(); g.arc(b.X(7.6), b.Y(4.84), 0.17 * PX, 0, 7); g.fill();
+    box(0, 0, 27, 0.7, '#6a3424'); for (let i = 0; i < 90; i++) { g.fillStyle = ['#9a4a24', '#57271d', '#b8642c'][i % 3]; g.beginPath(); g.ellipse(b.X(-13 + r() * 26), b.Y(r() * 0.66), 12 + r() * 30, 4 + r() * 8, 0, 0, 7); g.fill(); }
+  },
   roof(b, r) {
     b.sky(['#2c3a86', '#6a7cc8', '#cfd8f6']); b.glow(0, 3.6, 7, '#eaf2ffcc');
     for (const [x, y, k] of [[-4.6, 4.7, 1.5], [5, 5.0, 1.6], [-9.4, 4.2, 1.7], [9.8, 3.35, 1.6]]) b.cloud(x, y, k, '#aab4e4', '#6c78b8', r);
@@ -173,6 +185,7 @@ function near(geo, name) {
 }
 // 地面。base=地の色 spots=まだら ring=味方の輪の色
 const GROUND = {
+  kuro: { base: '#9a5c3c', spots: ['#87482c', '#ac6a42', '#74402c'], ring: '#f0b050', rim: '#4a1e18' },
   tower: { base: '#a79dc8', spots: ['#9c92be', '#b2a8d2', '#aaa0cc'], ring: '#f2c85a', rim: '#6a5f96' }, roof: { base: '#8f9ad0', spots: ['#8691c8', '#9aa5da', '#8f9ad0'], ring: '#ffd45a', rim: '#4f5a9a' }, omen: { base: '#6a5a8a', spots: ['#5e4f7e', '#766696', '#6a5a8a'], ring: '#ffd45a', rim: '#3a2a55' }, doom: { base: '#7a3a4a', spots: ['#6a3040', '#8a4454', '#7a3a4a'], ring: '#ff5a4a', rim: '#2a0812' },
   yoi: { base: '#7a4638', spots: ['#7a4638', '#7a4638', '#7a4638'], ring: '#f0b93a', rim: '#a83a34' },
   summer: { base: '#e0b04a', spots: ['#d4a23e', '#eac05c', '#f0cc70'], ring: '#ff7a2a', rim: '#a8401a' }, winter: { base: '#e6f1fc', spots: ['#d6e6f8', '#f4faff', '#dcebfa'], ring: '#5fb8f0', rim: '#3a6cb0' }, deep: { base: '#5c6078', spots: ['#535770', '#686c86', '#747890'], ring: '#ffc23a', rim: '#6a4212' }, clash: { base: '#b8a0b8', spots: ['#ac94b0', '#c4acc0', '#b8a0c4'], ring: '#ffd45a', rim: '#5a3a78' },
@@ -195,6 +208,7 @@ function ground(theme) {
 }
 const flat = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 const PROPS = {
+  kuro: { kr_house_a: [[-7.8, -9.6, 0.62]], kr_anvil: [[-4.3, -4.0, 1.0]], kr_keys: [[4.9, -5.6, 0.9]], rock: [[4.4, -2.2, 0.9], [-6.2, -5.6, 1.0]], kr_lamp: [[-3.5, -6.2, 1.0], [6.6, -7.4, 1.0]] },
   yoi: { lantern: [[-3.9, -4.4, 1.15], [3.9, -4.4, 1.15], [-4.9, -0.8, 1.15], [4.9, -0.8, 1.15]] },
   tower: { tw_pillar: [[-4.6, -5.4, 1.15], [4.6, -5.4, 1.15]], tw_lamp: [[-3.4, -4.4, 0.95], [3.4, -4.4, 0.95]], tw_arch: [[0, -11.5, 1.05]], tw_stair: [[0, -11.6, 1.05]] },
   field: { windmill: [[-5.6, -12.4, 0.62]], sails: [], fence: [[4.4, -8.4, 1.1], [7.1, -8.6, 1.1]], tree: [[6.6, -10.4, 1.15], [-7.8, -8.4, 1.2]], flower_r: [[-3.35, -2.6, 1.5], [4.2, -3.4, 1.5], [-3.4, -5.4, 1.3]], flower_w: [[3.7, -1.4, 1.5], [-4.8, -4.2, 1.4], [2.7, -6.2, 1.3]], grass: [[-3.5, -0.4, 1.5], [3.6, 0.4, 1.5], [-2.2, -6.6, 1.4], [5, -5.6, 1.6]] },
@@ -204,11 +218,11 @@ const PROPS = {
   summer: { boulder: [[-6.2, -8.2, 1.0], [6.4, -9, 1.2]], rock: [[-4.6, -3.2, 1.1], [4.8, -4.4, 1.3]], tree: [[8.2, -11, 1.2], [-8.6, -11, 1.3]], grass: [[-3.6, -0.6, 1.6], [3.6, 0.2, 1.6], [-2.4, -6.6, 1.5], [5, -5.6, 1.6]] }, winter: { boulder: [[-6.2, -8.2, 1.1], [6.6, -9, 1.2]], rock: [[-4.6, -3.4, 1.1], [4.9, -4.2, 1.2]], tree2: [[8.2, -10.6, 1.5], [-8.4, -10.6, 1.6], [5.4, -12, 1.4]], grass: [[-3.6, -0.6, 1.3], [3.7, 0.2, 1.3]] }, deep: { dp_low: [[-5.6, -4.6, 0.9], [5.8, -5.2, 1.0], [-3.8, -10, 0.9], [4.4, -10.4, 0.9]], dp_cliff: [[-8.4, -10.5, 0.85], [8.6, -11, 0.9]] }, clash: { boulder: [[-6.2, -8.2, 1.1], [6.6, -8.8, 1.2]], rock: [[-4.6, -3.4, 1.1], [4.9, -4.2, 1.2]], tower: [[0, -14.2, 0.62]] },
   storm: { boulder: [[-6, -8.4, 1.0], [6.2, -8.8, 1.1]], lantern: [[-3.9, -4.4, 1.15], [3.9, -4.4, 1.15], [-4.9, -0.8, 1.15], [4.9, -0.8, 1.15]], rock: [[-5.2, -5.6, 1.1], [5.4, -5.8, 1.2]], tower: [[0, -14.2, 0.62]] },
 };
-export const LIGHT = { yoi: [0xffdcae, 2.05, 0xc8b4ec, 1.6], summer: [0xffe4b0, 2.35, 0xffe2c8, 1.7], winter: [0xe8f2ff, 2.05, 0xd4e4ff, 1.85], deep: [0xffe6b8, 2.05, 0xc4c0e4, 1.55], clash: [0xfff0e8, 2.1, 0xe0d4f8, 1.65], tower: [0xfff0d8, 2.0, 0xd8d0f8, 1.7], roof: [0xf4f6ff, 2.15, 0xd4dcff, 1.75], omen: [0xffdca0, 1.95, 0xb8a4e0, 1.35], doom: [0xffb0a0, 1.9, 0xb87898, 1.25], field: [0xfff3dc, 2.1, 0xdfe6ff, 1.75], wood: [0xf4ffd0, 1.95, 0xd0f0dc, 1.65], shore: [0xfffbe8, 2.2, 0xdff0ff, 1.8], hill: [0xffe0b0, 2.2, 0xf0dcf0, 1.65], storm: [0xe4e6ff, 1.95, 0xc4c8f4, 1.6], sky: [0xfff2c8, 2.2, 0xe6e8ff, 1.75], sun: [0xffd8a0, 2.25, 0xffd8c8, 1.6], gear: [0xffc8c0, 1.9, 0xb898c0, 1.35] };
+export const LIGHT = { kuro: [0xffd0a0, 2.05, 0xe8c0a8, 1.55], yoi: [0xffdcae, 2.05, 0xc8b4ec, 1.6], summer: [0xffe4b0, 2.35, 0xffe2c8, 1.7], winter: [0xe8f2ff, 2.05, 0xd4e4ff, 1.85], deep: [0xffe6b8, 2.05, 0xc4c0e4, 1.55], clash: [0xfff0e8, 2.1, 0xe0d4f8, 1.65], tower: [0xfff0d8, 2.0, 0xd8d0f8, 1.7], roof: [0xf4f6ff, 2.15, 0xd4dcff, 1.75], omen: [0xffdca0, 1.95, 0xb8a4e0, 1.35], doom: [0xffb0a0, 1.9, 0xb87898, 1.25], field: [0xfff3dc, 2.1, 0xdfe6ff, 1.75], wood: [0xf4ffd0, 1.95, 0xd0f0dc, 1.65], shore: [0xfffbe8, 2.2, 0xdff0ff, 1.8], hill: [0xffe0b0, 2.2, 0xf0dcf0, 1.65], storm: [0xe4e6ff, 1.95, 0xc4c8f4, 1.6], sky: [0xfff2c8, 2.2, 0xe6e8ff, 1.75], sun: [0xffd8a0, 2.25, 0xffd8c8, 1.6], gear: [0xffc8c0, 1.9, 0xb898c0, 1.35] };
 export const SEASONAL = { summer: [1, 0, 999, 0], winter: [0, 1, -999, 0], clash: [1, 1, 0, 0] };      // 季節の主の舞台では、草木も その季節の色になる
 export const HIGH = ['roof', 'omen', 'doom'];                          // 塔のてっぺんの空
 // 床の材質。書いていない所は、草や砂
-const FLOOR = { tower: 'stone', roof: 'stone', omen: 'stone', doom: 'stone', storm: 'stone', deep: 'stone', gear: 'stone', winter: 'snow', yoi: 'plank' };
+const FLOOR = { kuro: 'stone', tower: 'stone', roof: 'stone', omen: 'stone', doom: 'stone', storm: 'stone', deep: 'stone', gear: 'stone', winter: 'snow', yoi: 'plank' };
 let green = null; const leafy = () => (green ??= seasoned(plantDetail(toonMaterial({ vertexColors: true, gloss: 0.22 })), 'arena-leaf'));
 export class Arena {
   constructor(theme, parts, wmat) {
@@ -228,7 +242,7 @@ export class Arena {
       if (w) { const m = new THREE.Mesh(w, new THREE.MeshBasicMaterial({ color: ruin.light })); m.position.z = SHIFT; this.obj.add(m); }
       for (const [r0, r1, c, y] of [[1.52, 1.98, GROUND[theme].rim, 0.045], [1.6, 1.9, GROUND[theme].ring, 0.05]]) { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c })); m.position.set(0, y, 2.75); this.obj.add(m); }
     }
-    for (const [name, list] of Object.entries(PROPS[theme] || {})) { const geo = parts[name]; if (!geo) continue; for (const [x, z, k] of list) { const m = new THREE.Mesh(geo, /tree|grass|flower|bush/.test(name) ? leafy() : wmat), a = geo.attributes.color; m.position.set(x, 0, z); m.scale.setScalar(k); m.rotation.y = ['fence', 'tower', 'lighthouse', 'windmill'].includes(name) ? 0 : x; m.castShadow = true; addOutline(m, 1.8, a && ((i) => a.getW(i))); this.obj.add(m); } }
+    for (const [name, list] of Object.entries(PROPS[theme] || {})) { const geo = parts[name]; if (!geo) continue; for (const [x, z, k] of list) { const m = new THREE.Mesh(geo, /tree|grass|flower|bush/.test(name) ? leafy() : theme === 'kuro' && parts.rust ? parts.rust : wmat), a = geo.attributes.color; m.position.set(x, 0, z); m.scale.setScalar(k); m.rotation.y = ['fence', 'tower', 'lighthouse', 'windmill'].includes(name) ? 0 : x; m.castShadow = true; addOutline(m, 1.8, a && ((i) => a.getW(i))); this.obj.add(m); } }
   }
   dispose() { this.obj.removeFromParent(); for (const m of this.own) { m.material.map?.dispose(); m.material.dispose(); m.geometry.dispose(); } }
 }

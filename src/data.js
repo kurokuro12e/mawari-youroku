@@ -1,6 +1,7 @@
 import { at } from './tower.js';
 import { RUINS } from './ruins.js';
 import { LANDS } from './isle.js';
+import { WILDS } from './kuro.js';
 // 物語・人・品物のデータ。文章はすべてオリジナル
 export const ITEMS = {
   kizu: { name: 'きずぐすり', kind: 'use', price: 12, heal: 20, text: '仲間ひとりのHPを20かいふく。' },
@@ -252,6 +253,10 @@ export const FOES = {
   sabi2: { of: 'kakiguma', form: 1, rust: true, name: 'さびた 雪の妖', rank: 'A', boss: true, lv: 11, hp: 3700, atk: 27, def: 6, spd: 0.8, exp: 130, gold: 120, drop: ['kizu', 1], big: ['slam', 'fog', 'slam', 'lock'], curse: 0.08, call: [[0.68, 'kazekomori', 'karebaku'], [0.34, 'kakiguma', 'kakiguma']], big2: ['slam', 'still', 'fog', 'twin'], cry: 'サムイ……。ミンナ、サビロ……。' },
   sabi3: { of: 'denchi', form: 1, rust: true, name: 'さびた 鐘つき', rank: 'S', boss: true, lv: 17, hp: 5800, atk: 43, def: 9, spd: 0.95, exp: 220, gold: 220, drop: ['kizu', 1], big: ['lock', 'slam', 'fog', 'lock'], curse: 0.1, call: [[0.7, 'denchi', 'denchi'], [0.36, 'kazekomori2', 'denchi']], big2: ['charge', 'lock', 'still', 'twin'], cry: 'ビリリ……。アサハ、コナイ……。' },
   sabi4: { of: 'kazekomori', form: 1, rust: true, name: 'さびた つばさ', rank: 'S', boss: true, lv: 23, hp: 7800, atk: 60, def: 14, spd: 1.1, exp: 330, gold: 350, drop: ['kizu', 1], big: ['fog', 'lock', 'gale', 'slam'], curse: 0.15, call: [[0.72, 'kazekomori2', 'kazekomori2'], [0.38, 'kakiguma2', 'kazekomori2']], big2: ['twin', 'gale', 'still', 'lock'], cry: 'イトヲ……ダレカ……！' },
+  // くろがね村に うろつく、さびた小さな妖。勝つと さびが落ち、もとの妖として 仲間になることもある
+  sabik: { of: 'karebaku', form: 0, rust: true, name: 'さびた カレバク', rank: 'D', hp: 300, atk: 10.5, def: 3, spd: 0.6, exp: 9, gold: 18, drop: ['dango', 0.5], big: ['fog', 'slam'], curse: 0.2 },
+  sabig: { of: 'kakiguma', form: 0, rust: true, name: 'さびた カキグマ', rank: 'D', hp: 250, atk: 11.5, def: 3, spd: 0.62, exp: 10, gold: 17, drop: ['kizu', 0.35], big: ['slam', 'fog'], curse: 0.1 },
+  sabiw: { of: 'kazekomori', form: 0, rust: true, name: 'さびた カゼコウモリ', rank: 'D', hp: 210, atk: 10.5, def: 2, spd: 1.05, exp: 9, gold: 16, drop: ['kizu', 0.35], big: ['lock', 'fog'], curse: 0.2 },
   // 季節の主。sumer/huyu は本編で あらぶっている時、enten/touten は心を かわしたあとの手合わせ
   enten: { name: 'エンテンカブト', rank: 'SS', guard: true, season: true, lv: 36, hp: 13200, atk: 128, def: 24, spd: 0.95, exp: 420, gold: 420, drop: ['kizu', 1], big: ['slam', 'charge', 'lock', 'twin', 'still'], curse: 0 },
   kouten: { name: 'コウテンジシ', rank: 'SS', guard: true, season: true, lv: 38, hp: 15600, atk: 126, def: 28, spd: 0.85, exp: 480, gold: 480, drop: ['kizu', 1], big: ['slam', 'still', 'swap', 'twin', 'lock'], curse: 0 },
@@ -394,6 +399,7 @@ export const SPAWNS = [
   { id: 'v3', kind: 'kakiguma', x: 1012, z: -26, lv: 10, move: 'chase', foes: ['kakiguma', 'kakiguma', 'kakiguma'] },
   { id: 'v4', kind: 'kagitcho', x: 976, z: -24, lv: 11, move: 'flee', foes: ['kagitcho', 'kazekomori'] },
   { id: 'v5', kind: 'kozenigani', x: 986, z: 42, lv: 9, move: 'chase', foes: ['kozenigani', 'kozenigani'] },
+  ...WILDS,                                                          // くろがね村の、さびた妖。組の番号がずれないよう、いつも最後に足す
 ];
 
 // ねている妖の、起きかけぐあい（0〜1で目をさます）。走る足音は遠くまでひびき、ゆっくりなら気づかれない

@@ -32,12 +32,12 @@ export const ROCK = 4.7, bulk = (d, lv) => (d.titan ? 3.3 : d.boss ? 2.2 : d.sea
 export class Foes {
   constructor(scene, world) {
     this.world = world;
-    this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind, 0, false); const lv = wildLv(d) || FOES[d.kind].lv, size = bulk(d, lv); y.obj.scale.setScalar(size); scene.add(y.obj); if (d.boss) y.sky(); if (d.titan) { y.sky(true); y.air.lift = 0; y.air.tint.forEach((t) => (t.w = 0)); } return { d, y, lv, size, k: -1, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false, nap: !!d.nap, noise: 0, pals: this.pack(d, lv, scene) }; });
+    this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind, 0, false); if (FOES[d.kind].rust) y.rust(); const lv = wildLv(d) || FOES[d.kind].lv, size = bulk(d, lv); y.obj.scale.setScalar(size); scene.add(y.obj); if (d.boss) y.sky(); if (d.titan) { y.sky(true); y.air.lift = 0; y.air.tint.forEach((t) => (t.w = 0)); } return { d, y, lv, size, k: -1, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false, nap: !!d.nap, noise: 0, pals: this.pack(d, lv, scene) }; });
   }
   // いっしょに歩く連れ。戦いに出てくる相手が、そのまま見える
   pack(d, lv, scene) {
     if (d.boss || d.guard || d.keeper || d.titan) return [];
-    return d.foes.slice(1).map((kind, i) => { const y = new Youkai(kind, 0, false), size = bulk(d, lv) * 0.84; y.obj.scale.setScalar(size); y.obj.visible = false; scene.add(y.obj); return { y, size, side: i ? 1 : -1, p: { x: d.x + (i ? 1.5 : -1.5), z: d.z - 1.2 }, rot: 0 }; });
+    return d.foes.slice(1).map((kind, i) => { const y = new Youkai(kind, 0, false), size = bulk(d, lv) * 0.84; if (FOES[kind].rust) y.rust(); y.obj.scale.setScalar(size); y.obj.visible = false; scene.add(y.obj); return { y, size, side: i ? 1 : -1, p: { x: d.x + (i ? 1.5 : -1.5), z: d.z - 1.2 }, rot: 0 }; });
   }
   // 連れは、先頭のななめうしろへ、すこしおくれてついていく。ふれたら true
   follow(f, dt, hero, active, show) {
@@ -58,7 +58,7 @@ export class Foes {
     if (!f.mood) return; f.mood.visible = on; if (!on) return; if (f.moodK !== k) { f.moodK = k; f.mood.material.map = moodTex(k); f.mood.material.needsUpdate = true; }
     const pop = f.nap ? 1 + 0.1 * Math.sin(this.t * 1.8) : 1 + 0.6 * Math.max(0, f.say - 0.85) / 0.25, z = (f.nap ? 1.05 : 0.83) * pop / f.size; f.mood.scale.set(z, z, 1); f.mood.position.set((f.nap ? 0.85 : 0.75) / f.size, f.y.tall + (f.nap ? 0.62 : 0.34) / f.size + (f.nap ? 0.06 * Math.sin(this.t * 1.8) : 0), 0.1);
   }
-  open(f) { if (f.d.late && !this.late) return false; if (f.d.season && !this.season) return false; if (f.d.when && f.d.when !== this.when) return false; return f.d.lord ? !!this.lords?.includes(f.d.kind) : f.d.keeper ? !this.gate : !f.d.boss || !!this.boss; }   // 大将は組がそろうと、ヌシは引き受けてから現れる。名所の主もヌシも、何度でも戦える
+  open(f) { if (f.d.kuro !== undefined && f.d.kuro !== this.kuro) return false; if (f.d.late && !this.late) return false; if (f.d.season && !this.season) return false; if (f.d.when && f.d.when !== this.when) return false; return f.d.lord ? !!this.lords?.includes(f.d.kind) : f.d.keeper ? !this.gate : !f.d.boss || !!this.boss; }   // 大将は組がそろうと、ヌシは引き受けてから現れる。名所の主もヌシも、何度でも戦える
   beaten(f) { if (f.d.titan) { f.calm = 25; return; } f.dead = f.d.guard || f.d.boss ? 20 : 75; f.y.obj.visible = false; for (const q of f.pals || []) q.y.obj.visible = false; }   // かくれた妖など、野の一覧にいない相手には連れがない
   calm(sec) { for (const f of this.list) f.calm = Math.max(f.calm, sec); }
   // 隊の強さ（mine）とくらべて、気と札をつけかえる
