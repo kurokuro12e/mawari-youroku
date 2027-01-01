@@ -112,7 +112,7 @@ async function load(name, keep) {
 const glb = (name, keep) => { const box = document.getElementById(`glb-${name}`); return box ? unpack(box, keep).then((b) => loader.parseAsync(b, '')) : loader.loadAsync(`models/${name}.glb`); };
 setFetcher((name) => glb(name, true));                         // 妖は手放してまた読むことがあるので、1ファイル版でも元を残す
 // 顔の絵は小さな画像（tools/faces.mjs が3Dから撮ったもの）。画面に出たときに初めて読まれる
-for (const k of [...allKeys(), 'hero', 'heroine', ...SL.MASTERS.map((m) => m.model), ...Warp.LANDS.map((l) => `warp-${l.id}`), ...LEGENDS.flatMap((l) => [l.id, ...l.need]).concat(SEASON.need).map((k) => `shade-${k}`)]) ui.art.faces[k] = document.getElementById(`face-${k}`)?.textContent.trim() || `faces/${k}.webp`;
+for (const k of [...allKeys(), 'hero', 'heroine', ...SL.MASTERS.map((m) => m.model), ...Warp.LANDS.map((l) => `map-${l.id}`), ...LEGENDS.flatMap((l) => [l.id, ...l.need]).concat(SEASON.need).map((k) => `shade-${k}`)]) ui.art.faces[k] = document.getElementById(`face-${k}`)?.textContent.trim() || `faces/${k}.webp`;
 // 妖がそろうまで待つ。すぐ終わるなら画面は出さない。読めなければ、もう一度ためせる
 async function call(keys) {
   const list = [...new Set(keys)]; let n = 0, up = false;
@@ -644,7 +644,7 @@ async function fly(m) {
 // 島をこえて、行ったことのある場所へ
 async function warp() {
   if (mode !== 'walk' || $('menu').disabled) return; sfx('ok'); mode = 'menu'; input.enabled = false; input.reset(); hero.play('idle'); $('play').classList.remove('big', 'near');
-  const l = Warp.list(s, hero.p, s.partner && !St.forgot(s) ? St.stars(s).map((q) => ({ x: U.onDeep(q.x) ? U.HOLE.x : W.onTower(q.x) ? W.GATE.x : q.x, z: U.onDeep(q.x) ? U.HOLE.z : W.onTower(q.x) ? W.GATE.z : q.z })) : []), q = await warpSheet(l, '物語がすすむと、行ける場所がふえていくよ。');
+  const l = Warp.list(s, hero.p, s.partner && !St.forgot(s) ? St.stars(s).map((q) => ({ x: U.onDeep(q.x) ? U.HOLE.x : W.onTower(q.x) ? W.GATE.x : q.x, z: U.onDeep(q.x) ? U.HOLE.z : W.onTower(q.x) ? W.GATE.z : q.z })) : []), q = await warpSheet(l, { face: ui.art.faces[St.CAST[St.lookOf(s)].model], x: hero.p.x, z: hero.p.z, on: !W.onTower(hero.p.x) && !U.onDeep(hero.p.x) && !H.indoors(hero.p.x) });
   if (!q) { input.enabled = true; mode = 'walk'; return; } await ringOut(); areaNow = ''; const near = q.mark && MARKS.find((m) => m.id === q.id); if (near) await world.ruins.need(near); await climb({ x: q.x, z: q.z, rot: q.rot });
 }
 // 鍵の輪が ひろがって、景色がかわる

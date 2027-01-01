@@ -4,6 +4,7 @@ import { DECK, PIER, SEA, brook, coast, land, people, resolve, seaY } from './se
 import { MOVES } from './seamove.js';
 import { groundDetail } from './detail.js';
 import { addOutline, toonMaterial } from './toon.js';
+import { place, treeAt } from './mapart.js';
 
 export const rng = (q) => () => (q = (q * 1664525 + 1013904223) >>> 0) / 4294967296, lerp = (a, b, t) => a + (b - a) * t;
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -87,7 +88,8 @@ export class Sea {
     for (const s of l.brooks || []) for (const [w, col] of [[3.2, '#2a1626'], [2.2, c.flow || '#4fb4e4']]) { g.lineWidth = w * k; g.strokeStyle = col; g.beginPath(); for (const [x, z] of s) g.lineTo(X(x), X(z)); g.stroke(); } for (const [x, z, R] of l.pits || []) { g.fillStyle = c.pit || '#4fb4e4'; g.strokeStyle = '#2a1626'; g.lineWidth = 6; g.beginPath(); g.arc(X(x), X(z), R * k, 0, 7); g.fill(); g.stroke(); } g.restore();
     g.lineCap = g.lineJoin = 'round'; for (const e of [1.3, 0]) for (const [p, w] of l.ways) { g.lineWidth = (w + e) * k; g.strokeStyle = e ? c.way[0] : c.way[1]; g.beginPath(); for (const [x, z] of p) g.lineTo(X(x), X(z)); g.stroke(); } g.lineWidth = 3 * k; g.strokeStyle = '#8a5a34'; g.beginPath(); g.moveTo(X(0), X(44)); g.lineTo(X(0), X(57)); g.stroke();
     g.strokeStyle = '#2a1626'; g.lineWidth = 6; for (const [x, z, R] of l.plaza || []) { g.fillStyle = c.stone[0]; g.beginPath(); g.arc(X(x), X(z), R * 0.85 * k, 0, 7); g.fill(); g.stroke(); g.strokeStyle = c.ring[0]; g.beginPath(); g.arc(X(x), X(z), R * 0.55 * k, 0, 7); g.stroke(); g.strokeStyle = '#2a1626'; }
-    for (const [x, z, s] of l.trees) { g.fillStyle = c.leaf || '#3f9f58'; g.lineWidth = 5; g.beginPath(); g.arc(X(x), X(z), 11 * s, 0, 7); g.fill(); g.stroke(); } for (const [id, x, z, , s] of l.build) { const R = Math.max(...s.map(([u, v, m]) => Math.hypot(u, v) + m * 0.8)); g.fillStyle = c.roof?.[id] || '#e2573f'; g.lineWidth = 6; g.beginPath(); g.arc(X(x), X(z), R * k, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#ffffff40'; g.beginPath(); g.arc(X(x) - R * 2.4, X(z) - R * 2.4, R * k * 0.4, 0, 7); g.fill(); }
+    // 木と建物は、北から順に 小さな絵で置く
+    for (const [z, f] of [...l.trees.map(([x, z, s]) => [z, () => treeAt(g, c.mapTree || 'round', X(x), X(z) + 8, 1.25 * s)]), ...l.build.map(([id, x, z]) => [z, () => { const [n, s] = c.icons[id] || ['hut', 0.7]; place(g, n, X(x), X(z) + 14, s); }])].sort((a, b) => a[0] - b[0])) f();
     g.textAlign = 'center'; for (const [t, x, z] of l.names || []) { g.font = '900 27px Mawari, sans-serif'; g.lineWidth = 8; g.strokeStyle = '#2a1626'; g.strokeText(t, X(x), X(z)); g.fillStyle = '#fff6da'; g.fillText(t, X(x), X(z)); }
   }
   // p=見ている所（島の外にいる時は null で、とめる）

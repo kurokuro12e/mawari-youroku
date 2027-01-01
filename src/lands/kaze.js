@@ -42,6 +42,7 @@ export const kaze = {
     win: ['……あはは！ ぼくの風に、ちゃんと 合わせてきた。まいったな。', 'この「風のしるし」、もっていって。つぎの島にも、つぎの輪守が まってるよ。'], lose: ['風は、にげないよ。また おいで。'], again: ['また来たね。こんどは、もっと速い風だ！'],
   },
   look: {
+    icons: { mill: ['kaze:dan', 0.9], great: ['kaze:oka', 1.35], house: ['hut', 0.72], hut: ['hut', 0.58] }, mapTree: 'pine',
     grass: ['#8fdc62', '#7bcf52', '#a6ea7a', '#94dd64'], sand: [248, 234, 190], wet: [205, 190, 150], rock: [[178, 160, 138], [150, 132, 116], [202, 186, 162]], way: ['#a98a5c', '#ecd6a2', '#f6e6bd'], stone: ['#d9d4cc', '#c9c4bf', '#e6e2da', '#bdb8b6'], ring: ['#3fa7c4', '#f4f0e0'],
     sky: [0x2f8fe0, 0xbfeaf6, 0xffffff, 0xcfe6f6], sun: 0xfff2c0, cloud: 0.95, drift: 0.05, sea: [0x0c5f9a, 0x2fa4cc, 0x7fe0dc], mood: { sky: 0xaedff4, fog: 0xc6e8f2, near: 75, far: 270, key: 0xfff4dc, k: 2.25, hemi: 0xe2f0ff, low: 0xb4bc88, h: 1.75 }, air: 'wind',
   },
