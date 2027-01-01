@@ -12,14 +12,14 @@ import { decode, encode } from '../src/save.js';
 const at = (last, lv = 1) => { const s = R.newState(); St.fix(s); s.partner = 'chochiko'; s.party.order = ['chochiko', null, null, null, null, null]; s.party.hp = { chochiko: 1 }; s.quest.orbs.step = 2; s.quest.nushi.step = 2; s.story.last = last; s.seen = []; R.setLv(s, lv); return s; };
 const fine = (m, tag) => { assert.ok(m.goal && m.title && m.tag, tag); assert.ok(m.spots.length, `${tag} に 行く所がある`); for (const o of m.spots) assert.ok(Number.isFinite(o.x) && Number.isFinite(o.z), tag); assert.ok(m.place && !/undefined/.test(m.place + m.goal + m.title), `${tag} ${m.place}`); };
 
-test('ミッション: 本編の どの場面にも、行く所がある（レベル待ちの間も）', () => {
+test('ミッション: 本編の どの場面にも、行く所がある', () => {
   for (const look of ['boy', 'girl']) for (const [i, q] of St.STEPS.entries()) { const s = at(i ? St.STEPS[i - 1].id : null); s.look = look; if (!St.goal(s)) continue; fine(Pins.list(s)[0], q.id); }
   const over = at('e-end'); fine(Pins.list(over)[0], 'おわったあと');
 });
-test('ミッション: 第四章のレベル待ちは、かざおり島の ライバルの所を しめし、その子も そこにいる', () => {
-  const s = at('c4-p'), m = Pins.list(s)[0], r5 = St.STEPS.find((q) => q.id === 'r5'); assert.equal(St.current(s).id, 'c4-c'); assert.match(m.place, /^かざおり島・/); assert.deepEqual(m.spots, [{ x: r5.x, z: r5.z }]); assert.deepEqual(m.lv, [1, 24]);
-  const t = St.stand(s); assert.equal(t.x, r5.x); assert.equal(t.step, null); assert.equal(t.early.id, 'c4-c'); for (const [, l] of St.read(s, t.early.early)) assert.ok(l.length <= 64 && !/[{}]/.test(l));
-  assert.match(Pins.way(s, { x: 0, z: 9 }, m.spots[0]), /船で かざおり島/); assert.equal(Pins.way(s, { x: r5.x, z: 20 }, m.spots[0]), '');
+test('ミッション: 進むためのレベル待ちは なく、目的にレベルの数字も出ない。前の記録が レベル待ちの所でも すぐ進む', () => {
+  for (const [last, next] of [['c2-p', 'c2-d'], ['c3-p', 'c3-d'], ['c4-p', 'r5'], ['n-j', 'n-k'], ['c6-p', 'r7']]) { const s = at(last, 1); St.settle(s); const ids = St.STEPS.map((q) => q.id); assert.ok(ids.indexOf(St.current(s).id) <= ids.indexOf(next)); assert.notEqual(St.current(s).kind, 'when'); fine(Pins.list(s)[0], last); }
+  for (const q of St.STEPS) assert.ok(!/レベル/.test(typeof q.goal === 'string' ? q.goal : ''), q.id); for (const t of LEGENDS) for (let n = 0; n < 7; n++) { const s = at('e-end'); Side.fix(s); if (s.side[t.id]) { s.side[t.id].n = n; for (const o of Side.list(s)) assert.ok(!/レベル/.test(o.goal)); } }
+  const s = at('c4-p'), r5 = St.STEPS.find((q) => q.id === 'r5'); St.settle(s); const m = Pins.list(s)[0]; assert.match(m.place, /^かざおり島・/); assert.match(Pins.way(s, { x: 0, z: 9 }, m.spots[0]), /船で かざおり島/); assert.equal(Pins.way(s, { x: r5.x, z: 20 }, m.spots[0]), '');
 });
 test('ミッション: はじまりから第一章も、行く所がある', () => {
   const s = R.newState(); fine(Pins.list(s)[0], '相棒なし'); s.partner = 'chochiko'; s.party.hp = { chochiko: 1 }; s.party.order[0] = 'chochiko'; St.fix(s);

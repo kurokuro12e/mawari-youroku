@@ -24,9 +24,8 @@ const has = (s, k) => k in s.party.hp, orbs = (s) => s.quest.orbs, nushi = (s) =
 export const beat = (s, id) => has(s, id) || (s.party.met[id] || 0) > 0;
 const man = (id) => NPCS.filter((n) => n.id === id);
 
-// 大将が目をさます隊のレベルと、鍵をわたしてくれる隊のレベル。レジェンドは、寄り道の物語・組・強さ・勝負をへて、やっと仲間になる
-export const READY = { 2: 11, 3: 18, 4: 24, 5: 36, 7: 44 };         // 本編のヌシに いどむ、めやす。経験値は戦いでしか入らないので、野や島で育ててから進む
-export const WAKE = { tenshou: 13, houou: 19, quadra: 26 }, TRUST = { tenshou: 18, houou: 26, quadra: 34 };
+// 進むためのレベルの決まりは ない。レジェンドは、寄り道の物語・組・勝負をへて、力を PROVE 回しめすと、仲間になってくれる
+export const PROVE = 3, proved = (s, id) => s.party.met[id] || 0;
 
 /* 場面の種類
    when  … ok になったら、だまって次へ
@@ -69,7 +68,7 @@ export const STEPS = [
     lines: ['|浜の砂に、赤茶けた足あとが 点々と のこっている。……海から、上がってきた足あとだ。', '|ひとつ ふむたびに、腰の鍵が カタカタと ふるえた。', '船頭|くろがね村へ？ ……本気かい。あの島から もどった船は、みんな さびだらけさ。', '船頭|……でも、さびを止めに行くってんなら、出してやるよ。ほら、乗りな。'] },
   { id: 'c2-p', ch: 2, kind: 'go', ...kuro(0.8, 22.8), goal: '渡し舟で、さびの島「くろがね村」へ わたる', maki: [[6, 'meet']],
     lines: ['|家も、木も、つるされた鍵も……なにもかもが、赤茶けた さびの色だ。', '|人は、いる。けれど だれも動かない。ぼんやりと、自分の手を 見つめている。', 'スズ|……だれ？ わたし、スズ！ まいあさ 三回、自分の名前を いうの。わすれないように。', 'スズ|みんな、自分の名前を わすれちゃった。夜になると、大きな さびのおばけが ないてるの。', 'スズ|これ、井戸のそばで ひろったの。……わたし、字が 読めないから。読んでくれる？', '|「めぐり手の日記　はじめのページ」――ところどころ、さびで 読めない。', '|『きょう、風車の丘で、ちいさな まっ黒いやつに会った。石のかげで、ふるえていた』', '|『名前を聞いたら、「ない」と言う。だれにも よばれた事が ないんだって』', '|『だから、ぼくが つけることにした。青い花を さしてやったら、わらった。名前は――』', '|その先は、さびて 消えている。……黒い鍵が、輪の中で 小さくふるえた。', 'スズ|さいしょの鍵は、この村で 打ったんだって。……さびも、ここから はじまったの。'] },
-  { id: 'c2-c', ch: 2, kind: 'when', ok: (s) => teamLv(s) >= READY[2], goal: `仲間をレベル${READY[2]}くらいまで育てて、さびた妖に そなえる`, need: READY[2] },
+  { id: 'c2-c', ch: 2, kind: 'when', ok: () => true },       // むかしの版の レベル待ち。記録のために 名前だけ のこす
   { id: 'c2-d', ch: 2, kind: 'boss', ...kuro(LAIRS[0].x, LAIRS[0].z), boss: 'sabi2', goal: 'くろがね村の氷室で、さびた妖を しずめる', gold: 500, ask: 'の名前を、思いださせますか？',
     lines: ['|氷室の前に、大きな背中が うずくまっている。雪のように白かった毛が、赤いさびに おおわれている。', 'sabi2|……ダレ、ダッケ。……オレノ、ナマエ……。', '|その手には、とけない氷が ひとつ。……だれかに とどける、とちゅうだったんだ。', '|わすれられた約束が、この子を さびに変えた。名前を、思いださせよう！'],
     again: ['sabi2|……サムイ。……ダレカ、ヨンデ……。'],
@@ -89,7 +88,7 @@ export const STEPS = [
     lines: ['|草地のまん中に、さびた鐘が ころがっている。', '|たたいても、にぶい音しか しない。……名前が、けずれている。', '|草のこげた あとが、ぐるぐると 島の中を まわっている。赤い火花が、走りまわった あとだ。', '|……鐘を さがしているんだ。自分が おとした鐘を、どこで なくしたかも わすれて。'] },
   { id: 'c3-p', ch: 3, kind: 'go', x: 991, z: 4, goal: '鐘のあった所を、しらべてみる', maki: [[2, 'bell']],
     lines: ['|鐘つき堂の柱に、日記の切れはしが 釘でとめてある。', '|「二まいめのページ」。……字が、すこし 大人っぽくなっている。', '|『島に、鐘をつくった。いちばんに鳴らすのは、いつも あいつだ』', '|『ひとりで目をさますのが こわいんだと。だから、みんなが いっぺんに起きられる音を、考えたんだ』', '|『朝がきたら、かならず会える。――そう約束した。ぼくは、約束を やぶった事がない』', '|「朝の鐘」は、ひとりの友だちのために 作られた物だった。'] },
-  { id: 'c3-c', ch: 3, kind: 'when', ok: (s) => teamLv(s) >= READY[3], goal: `仲間をレベル${READY[3]}くらいまで育てて、鐘つきの妖に そなえる`, need: READY[3] },
+  { id: 'c3-c', ch: 3, kind: 'when', ok: () => true },       // むかしの版の レベル待ち。記録のために 名前だけ のこす
   { id: 'c3-d', ch: 3, kind: 'boss', x: 988.5, z: 11, boss: 'sabi3', goal: '五彩の島の鐘つき堂で、さびた鐘つきを しずめる', gold: 900, ask: 'に、朝を思いださせますか？',
     lines: ['|からっぽの鐘つき堂に、さびた妖が しがみついている。ない鐘を、ひっぱっても、ひっぱっても、音が出ない。', 'sabi3|ビリ……。アサ……。アサッテ、ナンダッケ……。', '|夜どおし、島じゅうを さがして もどって来たんだ。……朝を、とりもどすために。', '|朝をまつ気持ちまで、さびに のまれている。止めよう！'],
     again: ['sabi3|……ビリ。……マダ、ヨル……？'],
@@ -105,8 +104,7 @@ export const STEPS = [
     lines: ['|道ばたに、カギッチョの 好きな だんごが、ひとつ。', '|くしに、小さな字で 書いてある。「もう、さがさないで」。', '|……足あとは、桟橋の はしで とぎれている。', '船頭|{r}なら、夜明けに 西の「かざおり島」へ わたったよ。一年じゅう 砂あらしの、風車と たこの島さ。', '船頭|ちかごろは、カウボーイたちも やってくる。帽子を とばされんように、気をつけな。', '船頭|なにを言っても、だまって 海ばかり見てた。……追いかけるなら、いつでも 船を出すよ。'] },
   { id: 'c4-p', ch: 4, kind: 'go', ...sea('kaze', -0.6, 24.5), goal: '渡し舟で「かざおり島」へ わたり、{r}をさがす', maki: [[2, 'old']],
     lines: ['|ごう、と 砂まじりの風がふいた。カウボーイたちが、帽子を おさえて かけていく。', '|たこの糸に、紙が いちまい ひっかかっている。……{r}が、ずっと 持っていた物だ。', '|「三まいめのページ」。字が、ふるえている。', '|『せくらべを した。わたしは縮み、あいつは あの日のままだ。……ずいぶん、おじいさんに なってしまった』', '|『あいつは、わすれない。百年でも、千年でも。……わすれないで、待ってしまう』', '|『わたしが いなくなった、つぎの朝。あいつは、だれと 鐘を鳴らすのだろう』', '|紙のすみに、新しい字で、{r}の書きこみが あった。', '|「わすれられるのと、わすれられないの。どっちが つらいんだろう」'] },
-  { id: 'c4-c', ch: 4, kind: 'when', ok: (s) => teamLv(s) >= READY[4], goal: `仲間をレベル${READY[4]}くらいまで育てて、{r}を追いかける`, need: READY[4],
-    early: ['|{r}は、回る風車を 見あげたまま、ふりむかない。', 'r|……いまの きみの隊じゃ、{me}には とどかないよ。', `|仲間が レベル${READY[4]}くらいに なったら、もういちど ここへ来よう。`] },
+  { id: 'c4-c', ch: 4, kind: 'when', ok: () => true },       // むかしの版の レベル待ち。記録のために 名前だけ のこす
   { id: 'r5', ch: 4, kind: 'rival', ...sea('kaze', 0.6, -4.5), goal: '風車の段で、{r}を止める', foes: ['kazekomori2', 'kakiguma2', 'denchi', 'kozenigani', 'karebaku', 'dongurin'], style: 'rush', lv: 23, room: 2, tough: [0.72, 0.8], gold: 700, gift: ['dango', 8],
     lines: ['r|……来ないでって、書いたのに。', 'r|この島の てっぺんには、なんでも切る風が ふくんだって。さびも、わすれることも、きっと切れる。', 'r|カギッチョに、もういちど {me}の名前を 呼んでほしいんだ。それだけなんだ！', 'r|止めるなら、きみでも 本気でいく！'],
     again: ['r|……まだだ。まだ、あきらめない！'],
@@ -142,7 +140,7 @@ export const STEPS = [
     lines: ['taisho|ソコヲ ドケ！ ナツハ、オワラセヌ！', 'daikan|……オマエガ、イルカラ。……ユキガ、トケル……！', '|角と角が ぶつかり、空が さけた！ 炎と氷が、うずになって まざりあう！', '|ふたつの主の体が、光りはじめる。季節の、いちばん深いところ――「大暑」と「大寒」の姿だ！', '|ちがう。にくみあって いるんじゃない。……ふたりとも、つかれて、泣いているんだ！', '|熱風と吹雪の かべに はじかれて、近づけない！ ……その時。', '|ドクン。', '|足もとの、ずっと ずっと 下で、なにかが 鳴った。大きな、大きな、心ぞうの音だ。', '？？？|…………アワイヘ、来イ。', '|島の北へむかって、地面に ひとすじ、金色の ひびが 走っていく……！'] },
   { id: 'n-j', ch: 5, kind: 'talk', who: 'elder', goal: '地の底の声のことを、長老トウジに聞く', gold: 600, heal: true,
     lines: ['elder|金色の ひび、じゃと……？ まさか。……まだ、おられたのか。', 'elder|夏と冬の ほかに、もう一体。絵巻にも、名を書くことを ゆるされなかった者がおる。', 'elder|割れた物を、金で継ぐ者。夏と冬の あいだ――「あわい」に ねむる、「大地の主」じゃ。', 'elder|むかし、二つの主が はじめて ぶつかった時、島は まっぷたつに割れた。それを背おって、くっつけたのが その者よ。', 'elder|それからずっと、島の下で、島を かかえて ねむっておる。……わしらが立っておる、この地面を な。', 'elder|北の「立ち岩」へ行け。ひびの先に、地の底への 口がひらいておるはずじゃ。……四つの季節を、わすれるでないぞ。'] },
-  { id: 'n-r', ch: 5, kind: 'when', ok: (s) => teamLv(s) >= READY[5], goal: `大暑と大寒の力は、けたちがいだ。仲間をレベル${READY[5]}くらいまで育てる`, need: READY[5] },
+  { id: 'n-r', ch: 5, kind: 'when', ok: () => true },       // むかしの版の レベル待ち。記録のために 名前だけ のこす
   { id: 'n-k', ch: 5, kind: 'go', x: 54, z: -118, goal: '立ち岩で、金色のひびの先を さがす', heal: true,
     lines: ['|立ち岩の前の 地面が、花のように ひらいている。六角の石柱が、輪になって せり上がっていた。', '|底のほうから、あたたかい風。……ゆっくり、ふくらんで、しぼむ。', '|ちがう。風じゃない。……だれかの、寝息だ。', '|金色の光が、「おりておいで」と いうように、またたいた。'] },
   { id: 'n-l1', ch: 5, kind: 'go', ...under(10.4, 6.9), goal: 'あわいの大空洞へおり、春の柱に 灯りをともす（1／4）', lamp: true,
@@ -193,8 +191,7 @@ export const STEPS = [
     lines: ['|千年樹の みきに、せくらべの きずが ある。', '|王の しるしは、ある年で 止まっていた。……となりの 小さな しるしは、その先も ひとりで つづいている。', '|白い灯りが、輪にともった。三つの灯りが、ひとつの声に なっていく。'] },
   { id: 'c6-p', ch: 7, kind: 'talk', who: 'mio', goal: '里のミオが、なにかを さがしている', gift: ['kizu', 8], maki: [[4, 'page']],
     lines: ['mio|あ、旅のひと！ ……あのね、これ、わたしの たからばこに 入ってたの。', 'mio|「だいじな めぐり手さんに わたす」って、わたしの字で 書いてあるの。でも、だれのことか わからなくて。', 'mio|……あなたの顔を見たら、あなたに わたさなきゃって 思ったの。へんだよね？', '|それは、日記の さいごのページだった。', '|『これを読む、めぐり手へ。わたしは もう、いない』', '|『扉の中に、ともだちが いる。どうか、名前を よんでやってくれ。わすれてしまっていたら、こう言うんだ』', '|『――「はじめまして」って。なんどでも、はじめから 友だちに なれるから』', 'mio|……ねえ。はじめまして、わたし ミオ！ ……なんで、泣いてるの？'] },
-  { id: 'c6-r', ch: 7, kind: 'when', ok: (s) => teamLv(s) >= READY[7], goal: `仲間をレベル${READY[7]}くらいまで育てて、さいごの扉に そなえる`, need: READY[7],
-    early: ['r|まだ、だよ。さいごの扉は、いまの 隊には 重すぎる。', `|仲間が レベル${READY[7]}くらいに なったら、{r}と 合流しよう。`] },
+  { id: 'c6-r', ch: 7, kind: 'when', ok: () => true },       // むかしの版の レベル待ち。記録のために 名前だけ のこす
   { id: 'r7', ch: 7, kind: 'rival', x: 6.6, z: -76.6, goal: '六灯の塔のふもとで、{r}と合流する', foes: ['kazekomori2', 'kagitcho2', 'kakiguma2', 'denchi2', 'karebaku2', 'kozenigani2'], style: 'deep', lv: 43, room: 2, tough: [0.84, 0.68], gold: 1200, gift: ['kizu', 10],
     lines: ['r|待ってた。……ねえ、さいごの前に、ひとつだけ おねがい。', 'r|勝負して。カギッチョが、「やる」って言うんだ。{me}の名前は まだ思いだせないのに、きみとの勝負は おぼえてる。', 'r|かなしい勝負じゃなくて、いちばん はじめみたいな、たのしいやつ！'],
     again: ['r|あはは、もう一回！ まだまだ、いけるよ！'],
@@ -260,15 +257,14 @@ const COME = { tenshou: 'tenshou|よう、助っ人に来たぜ。桃を分け�
 export const intro = (s, q) => read(s, [...(q.seen ? q.again : s.story?.met === q.id ? q.again || q.lines : [...(q.first && !wins(s) ? q.first : []), ...q.lines]), ...(q.boss === 'wasure' ? Object.keys(COME).filter((k) => has(s, k)).map((k) => COME[k]) : [])]);
 // いまの目的と、地図の星。null なら、第一章のもとの決まりを使う
 export function goal(s) { const q = current(s); if (!q) return nushi(s) >= 2 ? `${rivalOf(s).name}と、また勝負する` : null; const g = typeof q.goal === 'function' ? q.goal(s) : q.goal; return g ? fill(s, g) : null; }
-// レベル待ちの場面は、つぎの場面の所を しめす（どこで待てばよいか、分からなくならないように）
+// だまって進む場面の間は、つぎの場面の所を しめす
 const aimOf = (s) => { let q = current(s); if (q?.kind === 'when') q = STEPS.slice(index(s) + 1).find((o) => o.who || o.stars || o.x !== undefined) || q; return q; };
-export const needs = (s) => { const q = current(s); return q?.need && !q.ok(s) ? [teamLv(s), q.need] : null; };
 export function stars(s) {
   if (!current(s)) return nushi(s) >= 2 ? [{ x: HOME.x, z: HOME.z }] : []; const q = aimOf(s); if (!q) return []; if (q.stars) return q.stars(s); if (q.who) return man(q.who); return q.x === undefined ? [] : [{ x: q.x, z: q.z }];
 }
 // いまライバルが立っている所。物語のあとは、里の広場にいる
 export const HOME = { x: 1.8, z: 7.2 };
-export function stand(s) { const q = current(s); if (!q) return { ...HOME, step: null }; if (q.early) { const n = aimOf(s); return { x: n.x, z: n.z, step: null, early: q }; } return q.kind === 'rival' || q.kind === 'meet' ? { x: q.x, z: q.z, step: q } : cleared(s) ? { ...HOME, step: null } : null; }
+export function stand(s) { const q = current(s); if (!q) return { ...HOME, step: null }; return q.kind === 'rival' || q.kind === 'meet' ? { x: q.x, z: q.z, step: q } : cleared(s) ? { ...HOME, step: null } : null; }
 export const levelOf = (s, q) => Math.max(q.lv, Math.min(teamLv(s) - 1, q.lv + q.room));
 // 物語のあとの、いつでもできる勝負。隊に合わせて強くなる
 export const again = (s) => ({ id: 'free', foes: ['denchi2', 'kagitcho2', 'kakiguma2', 'kazekomori2', 'karebaku2', 'dongurin2'], style: 'deep', lv: Math.max(30, teamLv(s)), room: 0, tough: [0.82, 0.66] });
@@ -293,8 +289,8 @@ export const opens = (s, id) => (legendOf(id)?.id === 'season' ? cleared(s) : ch
 const sideAt = (s, id) => s.side?.[id]?.n ?? 0;                                  // 寄り道の物語（side.js）の段
 export const wakes = (s, id) => legendOf(id).need.every((k) => has(s, k)) && (beat(s, id) || !!s.fought?.[id] || sideAt(s, id) >= 3);
 export const woke = (s, id) => { const i = group(id); return chapter(s) > i + 2 || index(s) > IDX[['c2-c', 'c3-c', 'c4-d'][i]]; };   // 前の版で、もう めざめていたか
-// レジェンドが鍵をわたすのは、物語で力をしめしたあと、隊がじゅうぶん育ってから
-export const trusts = (s, id) => sideAt(s, id) >= 5 && teamLv(s) >= TRUST[id];
+// レジェンドが鍵をわたすのは、寄り道の物語で心が近づき、勝負で なんども力をしめしてから
+export const trusts = (s, id) => sideAt(s, id) >= 5 && proved(s, id) >= PROVE;
 // くろがね村。渡れるか・さびが落ちた一帯 [西の氷室, 東の火の見やぐら, 北の たたら場]
 // 章ごとの島。渡れるか・その島の物語が おわったか
 const SEAOPEN = { kaze: ['c4-b', 'c4-e'], hono: ['n-c', 'n-e'], yuki: ['n-e', 'n-g'], hoshi: ['c5-a', 'c5-p'] };
@@ -303,7 +299,7 @@ export const canKuro = (s) => index(s) > IDX['c2-b'], rustOff = (s) => ['c2-d', 
 export const canSail = (s) => chapter(s) >= 3 || LEGENDS[1].need.some((k) => has(s, k));
 export function why(s, id) {                                     // まだ仲間にならない わけ
   const l = legendOf(id); if (l.id === 'season') return cleared(s) ? null : '季節の主は、まだ ひと仕事のこっているようだ。物語がおわったころ、また来よう。'; if (l.id !== id) return opens(s, id) ? null : 'まだ、鍵をかわす時ではないようだ。物語が進めば、心をひらいてくれるだろう。';
-  return trusts(s, id) ? null : teamLv(s) >= TRUST[id] ? '力は、みとめてくれた。……寄り道の物語を進めて、もういちど会いに来よう。' : `力は、みとめてくれた。だが、レジェンドの鍵は重い。隊がレベル${TRUST[id]}になったら、また来よう。`;
+  return trusts(s, id) ? null : sideAt(s, id) < 5 ? '力は、みとめてくれた。……寄り道の物語を進めて、もういちど会いに来よう。' : `力は、みとめてくれた。あと${Math.max(1, PROVE - proved(s, id) - 1)}回 力をしめせば、鍵を わたしてくれそうだ。`;
 }
 
 // ---- 里の人の、章ごとのひとこと

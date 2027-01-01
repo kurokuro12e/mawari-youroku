@@ -30,8 +30,9 @@ export function area(name) { const a = $('area'); a.textContent = name; a.classN
 
 export function hud(s, m, way) {                                  // m=ピンどめ中のミッション、way=行き方
   set('gold', String(s.gold)); const rb = $('rankb'), rk = rankOf(s); if (rb.dataset.n !== String(rk.n)) { rb.dataset.n = rk.n; rb.innerHTML = crest(rk); rb.append(el('span', '', rk.name)); }
-  if (!m) return; const g = $('goal'); if (way !== undefined) g.dataset.w = way; const w = g.dataset.w || '', t = [m.key, m.goal, m.place, w, m.lv?.[0] || m.team].join('|');
-  if (g.dataset.t !== t) { g.dataset.t = t; const q = el('small'); if (w) q.append(el('i', '', w)); else if (m.place) { q.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7.500 7.500 0 0 1 7.500 7.500C19.500 15 12 22 12 22S4.500 15 4.500 9.500A7.500 7.500 0 0 1 12 2z"/></svg>'; q.append(m.place); } if (m.lv || m.team) q.append(el('u', '', `いま レベル${m.lv?.[0] || m.team}`)); const d = el('span', '', m.goal); d.append(q); g.replaceChildren(el('b', `t-${m.key.split(':')[0]}`, m.key === 'main' ? 'もくてき' : m.tag), d); g.setAttribute('aria-label', `${m.goal}。${m.place}。ふれると地図`); }
+  // 景色を広く見せるため、いつも1行だけ。くわしい場所は、ふれて開く地図に出る
+  if (!m) return; const g = $('goal'); if (way !== undefined) g.dataset.w = way; const w = g.dataset.w || '', t = [m.key, m.goal, m.place, w].join('|'); if (g.dataset.t === t) return; const fresh = g.dataset.g !== m.goal; g.dataset.t = t; g.dataset.g = m.goal;
+  const b = el('b', `t-${m.key.split(':')[0]}`), d = el('span', '', w || m.goal); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l2.900 6.200 6.800.8-5 4.600 1.300 6.700L12 17.500l-6 3.300 1.300-6.700-5-4.600 6.800-.8z"/></svg>'; g.replaceChildren(b, d); g.setAttribute('aria-label', `${m.key === 'main' ? 'もくてき' : m.tag}。${m.goal}。${m.place}。ふれると地図`); if (fresh) { g.classList.remove('new'); void g.offsetWidth; g.classList.add('new'); }
 }
 
 // ---- 会話
@@ -183,7 +184,7 @@ export function shopSheet(s, onBuy, close) {
 const PAGES = { かぎ: keyPage, もちもの: itemPage, やくそく: talePage, ちず: mapPage, せってい: setPage };
 export function menuSheet(s, act, close, first = 'へんせい', part) {
   let tab = first; const team = { ghost: null, sel: s.party.order.includes(s.partner) ? s.partner : s.party.order.find(Boolean) || null, pick: false }, st = part ? { part } : {};
-  const go = (n) => { sfx('ok'); tab = n; team.pick = false; team.ghost = null; draw(true); }, tell = (a, ...x) => (a === 'tab' ? go(x[0]) : act(a, ...x));
+  const go = (n) => { sfx('ok'); tab = n; team.pick = false; team.ghost = null; st.heal = null; draw(true); }, tell = (a, ...x) => (a === 'tab' ? go(x[0]) : act(a, ...x));
   // fresh: ページをひらいた時だけ、札が順に とび出す
   const draw = (fresh) => {
     const many = tab === 'いちらん', two = many || tab === 'へんせい';

@@ -57,15 +57,15 @@ function askSpots(s, r, from, who) {
 }
 const askHow = (s, r) => (progress(s, r) >= r.n ? 'できた！ 頼んだ人に 知らせよう' : r.kind === 'bring' ? `${r.goal}（道具屋で 買える）` : r.goal);
 
-// ---- 一覧。key=ピンの名前、spots=行く所（近い順）、lv=[いま, めやす]
+// ---- 一覧。key=ピンの名前、spots=行く所（近い順）
 const mission = (o) => ({ ...o, place: o.spots[0] ? placeName(o.spots[0]) : '', land: o.spots[0] ? landName(o.spots[0].x) : '' });
 export function list(s, from, who) {
-  const out = [mission({ key: 'main', tag: '本編', title: s.partner ? St.CHAPTERS[St.chapter(s) - 1].title : 'はじまりの里', goal: mainGoal(s), spots: mainSpots(s, who), lv: s.partner ? St.needs(s) : null })]; if (!s.partner) return out;
+  const out = [mission({ key: 'main', tag: '本編', title: s.partner ? St.CHAPTERS[St.chapter(s) - 1].title : 'はじまりの里', goal: mainGoal(s), spots: mainSpots(s, who) })]; if (!s.partner) return out;
   if (!St.forgot(s)) {
     for (const r of active(s)) out.push(mission({ key: `ask:${r.id}`, tag: 'たのみ', title: r.name, goal: askHow(s, r), ready: progress(s, r) >= r.n, count: [progress(s, r), r.n], spots: askSpots(s, r, from, who) }));
-    if (St.chapter(s) >= 2) for (const t of Side.list(s)) if (t.open && !t.done) { const at = t.at.length ? t.at : [ruinOf(t.id)]; out.push(mission({ key: `side:${t.id}`, tag: '寄り道', title: t.title, goal: t.goal, spots: t.n === 0 ? person(at[0].id, who) : near(at, from, 3), lv: t.n === 2 ? [teamLv(s), St.WAKE[t.id]] : null })); }
+    if (St.chapter(s) >= 2) for (const t of Side.list(s)) if (t.open && !t.done) { const at = t.at.length ? t.at : [ruinOf(t.id)]; out.push(mission({ key: `side:${t.id}`, tag: '寄り道', title: t.title, goal: t.goal, spots: t.n === 0 ? person(at[0].id, who) : near(at, from, 3) })); }
   }
-  const g = ground(s, from), lv = teamLv(s); if (g) out.push(mission({ key: 'train', tag: '育てる', title: '仲間を そだてる', goal: `${FOES[g.kind].name}（レベル${wildLv(g)}）たちと 戦う`, team: lv, spots: [spot(g)] }));
+  const g = ground(s, from), lv = teamLv(s); if (g) out.push(mission({ key: 'train', tag: '育てる', title: '仲間を そだてる', goal: `${FOES[g.kind].name}（レベル${wildLv(g)}）たちと 戦う`, spots: [spot(g)] }));
   return out;
 }
 export const keyOf = (s) => (typeof s.pin === 'string' ? s.pin : 'main');

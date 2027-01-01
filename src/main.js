@@ -153,7 +153,7 @@ class Person {
 const turn = (a, b, k) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
 
 async function boot() {
-  resize(); loading.open(true);
+  resize(); new ResizeObserver(() => resize()).observe($('top')); loading.open(true);
   const models = [...new Set(ALL.map((n) => (n.dye ? n.model + ' ' : n.model)))];              // 色ちがいの人は、同じモデルをもう一度読む
   const [w, h, h2, ...rest] = await Promise.all([load('world'), load('hero'), load('heroine'), ...models.map((n) => load(n.trim(), true))]);
   const parts = {};
@@ -264,10 +264,9 @@ async function tell(q, lines, n) {
 const duel = (m, lv, name) => fight({ d: { kind: m.foes[0], foes: m.foes, lv, rival: name, gain: 0.6, tough: m.tough, ring: { name, style: m.style }, look: { face: ui.art.faces[St.rivalOf(s).model], color: 0xff8a3c }, song: 'rival' }, p: { ...hero.p }, y: { obj: {} } }, false);
 async function rivalTalk() {
   const at = St.stand(s), q = at?.step, free = !q; if (!at || mode !== 'walk') return; if (q?.kind === 'meet') { await tell(q, q.lines, rival); return; }
-  if (at.early) { lead(); rival.busy = true; rival.play('talk'); focus = rival; badge(); await readOut(St.read(s, at.early.early)); rival.play('idle'); rival.busy = false; unlead(); badge(); return; }      // レベル待ちの間。まだ勝負にはならない
   const m = free ? St.again(s) : q, lv = St.levelOf(s, m), name = rival.d.name; lead(); rival.busy = true; rival.play('talk'); focus = rival; badge(); if (!free) sfx('meet'); readySong('rival');
   await readOut(free ? [[name, 'また、勝負する？ こんどこそ、負けないからね！']] : St.intro(s, q)); if (!free) s.story.met = q.id; ui.sheet();
-  const go = R.teamSize(s) && await ui.choose(`${name}との勝負（めやす レベル${lv}）`, [['勝負する！', true, true], ['したくしてくる', false]]); ui.closeSheet(); rival.play('idle');
+  const go = R.teamSize(s) && await ui.choose(`${name}との勝負（相手は レベル${lv}）`, [['勝負する！', true, true], ['したくしてくる', false]]); ui.closeSheet(); rival.play('idle');
   if (!go) { await ui.say(name, 'じゃあ、待ってる。にげたら、ゆるさないよ！'); rival.busy = false; unlead(); save(); dropSong('rival'); return; }
   rival.busy = false; unlead(); save(true); const r = await duel(m, lv, name);
   if (r === 'lose') s.story.lost++; if (r !== 'win') return;
@@ -309,7 +308,7 @@ const THEME = { natsu: 'summer', enten: 'summer', fuyu: 'winter', touten: 'winte
 // 物語のヌシとの戦い
 async function finale(q) {
   lead(); readySong('boss'); await call([modelKey(q.boss)]); if (q.boss === 'taisho') { giants.form = 1; await call(['enten2', 'touten2', 'kouten']); } if (['sabi3', 'sabi4'].includes(q.boss)) await openKuro(); sfx('warn'); await readOut(St.intro(s, q)); s.story.met = q.id; ui.sheet();
-  const go = await ui.choose(`「${FOES[q.boss].name}」${q.ask || 'に、声をとどけますか？'}（めやす レベル${FOES[q.boss].lv}）`, [['行く！', true, true], ['ひきかえす', false]]); ui.closeSheet(); unlead(); if (!go) { const a = Math.atan2(hero.p.x - q.x, hero.p.z - q.z); place(q.boss === 'wasure' ? { ...W.at(4, 0, 8), rot: 0 } : { x: q.x + Math.sin(a) * 7, z: q.z + Math.cos(a) * 7, rot: a }); return; }
+  const go = await ui.choose(`「${FOES[q.boss].name}」${q.ask || 'に、声をとどけますか？'}（相手は レベル${FOES[q.boss].lv}）`, [['行く！', true, true], ['ひきかえす', false]]); ui.closeSheet(); unlead(); if (!go) { const a = Math.atan2(hero.p.x - q.x, hero.p.z - q.z); place(q.boss === 'wasure' ? { ...W.at(4, 0, 8), rot: 0 } : { x: q.x + Math.sin(a) * 7, z: q.z + Math.cos(a) * 7, rot: a }); return; }
   R.healParty(s); save(true); const r = await fight({ d: { kind: q.boss, foes: [q.boss], last: true, boss: undefined, song: 'boss' }, theme: THEME[q.boss], p: { ...hero.p }, y: { obj: {} } }, false); if (r === 'win') { if (FOES[q.boss].rust) { freed = q.boss; reunite(q); } await tell(q, q.win); }
 }
 // ---- 寄り道の物語。仲間が思い出を語る・遺跡がめざめる・なかなおり・むすび
@@ -479,7 +478,7 @@ async function fight(f, first, wild = false, help = null) {                    /
   if (leg && !wild && !help) { readySong(songOf(f));                                                     // 名所の主。いどむかどうか、先に聞く
     if (have) await ui.say('', `「${UNITS[leg].name}」の まぼろしが、ゆらりと あらわれた。もういちど、力をためせる。`); else await ui.say(UNITS[leg].name, legendOf(leg).meet[leg]); ui.sheet();
     if (again) grade = await howHard(have ? `「${UNITS[leg].name}」の まぼろし` : `${f.d.lord && !f.d.rage ? 'レジェンド' : f.d.rage ? '暴走する' : `ランク${FOES[leg].rank}`}「${UNITS[leg].name}」`, leg);
-    const go = again ? !!grade : await ui.choose(have ? `「${UNITS[leg].name}」の まぼろしにいどみますか？（めやす レベル${FOES[leg].lv}）` : f.d.rage ? `暴走する「${UNITS[leg].name}」を、とめますか？（めやす レベル${FOES[leg].lv}）` : `${f.d.lord ? 'レジェンド' : `ランク${FOES[leg].rank}`}「${UNITS[leg].name}」にいどみますか？（めやす レベル${FOES[leg].lv}）`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd();
+    const go = again ? !!grade : await ui.choose(have ? `「${UNITS[leg].name}」の まぼろしにいどみますか？（相手は レベル${FOES[leg].lv}）` : f.d.rage ? `暴走する「${UNITS[leg].name}」を、とめますか？（相手は レベル${FOES[leg].lv}）` : `${f.d.lord ? 'レジェンド' : `ランク${FOES[leg].rank}`}「${UNITS[leg].name}」にいどみますか？（相手は レベル${FOES[leg].lv}）`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd();
     if (!go) { const a = Math.atan2(hero.p.x - f.p.x, hero.p.z - f.p.z); foes.calm(1); place({ x: f.p.x + Math.sin(a) * 4.5, z: f.p.z + Math.cos(a) * 4.5, rot: a }); $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
     save(true);
   }
@@ -491,7 +490,7 @@ async function fight(f, first, wild = false, help = null) {                    /
     { $('fade').className = 'on quick'; await wait(260); const sx = Math.sin(f.rot), cz = Math.cos(f.rot), at = (d, q = 0) => [f.p.x + sx * d + cz * q, f.p.z + cz * d - sx * q], [x, z] = at(11.5, 0.9), y = heightAt(f.p.x, f.p.z); place({ x, z, rot: f.rot + Math.PI }); f.woke = true;      // 顔の前へ まわりこみ、見上げる
       shotOf = { t: 0, view: (l, e, t) => { const u = Math.min(1, t / 3), g = u * u * (3 - 2 * u), [ex, ez] = at(21 + 2.5 * g, 2.6); l.set(f.p.x + sx * 3, y + 1.0 + 1.3 * g, f.p.z + cz * 3); e.set(ex, Math.max(y + 2.6, heightAt(ex, ez) + 1.5), ez); } }; snap = true; $('fade').className = 'quick'; }
     if (!old) { sfx('omen'); quake = 0.3; } for (const t of s.titans?.[f.d.kind] ? titan.again : titan.wake) await ui.say('', t); ui.sheet();
-    if (old) grade = await howHard(`巨大ヌシ「${titan.name}」`, f.d.kind); const go = old ? !!grade : await ui.choose(`${titan.ask}（めやす レベル${FOES[f.d.kind].lv}）`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd(); if (!go) return back();
+    if (old) grade = await howHard(`巨大ヌシ「${titan.name}」`, f.d.kind); const go = old ? !!grade : await ui.choose(`${titan.ask}（相手は レベル${FOES[f.d.kind].lv}）`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd(); if (!go) return back();
     sfx('smash'); quake = 0.5; save(true);
   }
   if (boss && !help) {
@@ -693,11 +692,11 @@ $('goal').onclick = () => { if (mode === 'walk' && !$('menu').disabled) openMenu
 const wayV = new THREE.Vector3(); let wayT = 9, wayO = null, wayS = '';
 function wayMark(dt) {
   const e = $('way'), on = mode === 'walk' && !$('play').classList.contains('big') && !seek; if (!on) { e.hidden = true; wayT = 9; return; }
-  if ((wayT += dt) > 0.15) { wayT = 0; const l = goals().filter((o) => !o.side); wayO = l.sort((a, b) => Math.hypot(a.x - hero.p.x, a.z - hero.p.z) - Math.hypot(b.x - hero.p.x, b.z - hero.p.z))[0] || null; const m = mission(), d = m.spots[0] && Math.hypot(m.spots[0].x - hero.p.x, m.spots[0].z - hero.p.z); ui.hud(s, m, m.lv && d < 7 ? `ここだよ。レベル${m.lv[1]}くらいに なると はじまる` : Pins.way(s, hero.p, m.spots[0])); }
+  if ((wayT += dt) > 0.15) { wayT = 0; const l = goals().filter((o) => !o.side); wayO = l.sort((a, b) => Math.hypot(a.x - hero.p.x, a.z - hero.p.z) - Math.hypot(b.x - hero.p.x, b.z - hero.p.z))[0] || null; const m = mission(); ui.hud(s, m, Pins.way(s, hero.p, m.spots[0])); }
   const d = wayO ? Math.hypot(wayO.x - hero.p.x, wayO.z - hero.p.z) : 0; if (!wayO || d < 3.2) { e.hidden = true; return; } e.hidden = false; const b = $('top').getBoundingClientRect(), W_ = b.width, H_ = b.height;
-  wayV.set(wayO.x, heightAt(wayO.x, wayO.z) + 2.7, wayO.z); const ahead = wayV.clone().applyMatrix4(cam.matrixWorldInverse).z < -0.5; wayV.project(cam); let x = (wayV.x / 2 + 0.5) * W_, y = (0.5 - wayV.y / 2) * H_; const L = 34, T = 150, B = H_ - 128, inside_ = ahead && x > L && x < W_ - L && y > 96 && y < B;
+  wayV.set(wayO.x, heightAt(wayO.x, wayO.z) + 2.7, wayO.z); const ahead = wayV.clone().applyMatrix4(cam.matrixWorldInverse).z < -0.5; wayV.project(cam); let x = (wayV.x / 2 + 0.5) * W_, y = (0.5 - wayV.y / 2) * H_; const L = 34, T = 150, B = H_ - 90, inside_ = ahead && x > L && x < W_ - L && y > 96 && y < B;
   if (!inside_) { const dx = wayO.x - hero.p.x, dz = wayO.z - hero.p.z, c = Math.cos(camState.yaw), n = Math.sin(camState.yaw), rx = dx * c - dz * n, up = -dx * n - dz * c, a = Math.atan2(rx, up), cx = W_ / 2, cy = (T + B) / 2, k = Math.min((cx - L) / Math.max(1e-3, Math.abs(Math.sin(a))), (B - T) / 2 / Math.max(1e-3, Math.abs(Math.cos(a)))); x = cx + Math.sin(a) * k; y = cy - Math.cos(a) * k; e.style.setProperty('--a', `${a}rad`); }
-  if (x > W_ - 150) y = Math.max(y, T - 14); else if (x < 160) y = Math.max(y, 84);      // 上のボタンの下に かくれない
+  if (x > W_ - 84) y = Math.max(y, T - 14); else if (x < 84) y = Math.max(y, 84);      // 上のボタンの下に かくれない
   e.classList.toggle('off', !inside_); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const q = `${Math.round(d)}m`; if (q !== wayS) { wayS = q; e.lastElementChild.textContent = q; }
 }
 // 鍵の輪が ひろがって、景色がかわる
@@ -820,7 +819,7 @@ async function openSea(id) {
 async function masterTalk(n) {
   const m = SL.masterOf(n.d.id), old = SL.beaten(s, m.id), lv = SL.rematch(s, m, R.teamLv(s)), say = async (l) => { for (const t of St.read(s, l.map((x) => '|' + x))) await ui.say(m.name, t[1]); };
   lead(); n.busy = true; n.play('talk'); focus = n; badge(); if (St.forgot(s)) { await say([LOSTSEA[1], 'でも、きみの輪の音は いい。……それだけは、わかるよ。']); n.busy = false; n.play('idle'); unlead(); return; } if (!old) sfx('meet'); await say(old ? m.again : m.lines); ui.sheet();
-  const go = R.teamSize(s) && await ui.choose(`${m.name}と、6体どうしの勝負（めやす レベル${lv}）`, [['勝負する！', true, true], ['したくしてくる', false]]); ui.closeSheet(); n.play('idle'); if (!go) { n.busy = false; unlead(); return; }
+  const go = R.teamSize(s) && await ui.choose(`${m.name}と、6体どうしの勝負（相手は レベル${lv}）`, [['勝負する！', true, true], ['したくしてくる', false]]); ui.closeSheet(); n.play('idle'); if (!go) { n.busy = false; unlead(); return; }
   n.busy = false; unlead(); save(true); readySong('master'); await call(m.foes.map((k) => modelKey(k)));
   const r = await fight({ d: { kind: m.foes[0], foes: m.foes, lv, rival: m.name, gain: 0.6, tough: old ? [0.8, 0.8] : m.tough, ring: { name: m.name, style: m.style }, look: { face: ui.art.faces[m.model], color: m.color }, song: 'master' }, p: { ...hero.p }, y: { obj: {} } }, false);
   if (r === 'lose') { return; } if (r !== 'win') return;

@@ -22,8 +22,8 @@ export function spread(p, W, H, n = 260) {
 // ミッションの札。ふれると、その目的地に ピンをとめる
 export function missionCard(m, on, tap) {
   const b = btn('', () => tap(m), `wcard t-${m.key.split(':')[0]}${on ? ' on' : ''}`), t = el('span', 'wct'); t.append(el('b', '', m.title), el('span', '', m.goal));
-  const p = el('small'); p.innerHTML = PIN; p.append(m.place || '場所は まだ わからない'); t.append(p); b.append(el('i', '', m.tag), t, el('em', '', on ? 'ピン中' : 'ピン')); if (m.lv) b.querySelector('.wct').insertBefore(el('u', '', `いま レベル${m.lv[0]} → めやす ${m.lv[1]}`), p); if (m.count && !m.ready) b.querySelector('.wct').insertBefore(el('u', '', `${m.count[0]}／${m.count[1]}`), p);
-  if (m.team) b.querySelector('.wct').insertBefore(el('u', '', `いま レベル${m.team}`), p); b.dataset.key = m.key; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${m.tag} ${m.title}。${m.goal}。${m.place}${on ? '（ピン中）' : ''}`); return b;
+  const p = el('small'); p.innerHTML = PIN; p.append(m.place || '場所は まだ わからない'); t.append(p); b.append(el('i', '', m.tag), t, el('em', '', on ? 'ピン中' : 'ピン')); if (m.count && !m.ready) b.querySelector('.wct').insertBefore(el('u', '', `${m.count[0]}／${m.count[1]}`), p);
+  b.dataset.key = m.key; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${m.tag} ${m.title}。${m.goal}。${m.place}${on ? '（ピン中）' : ''}`); return b;
 }
 // w の中に地図を作る。o={data():{lands,missions,pin}, pin(key), me, title, go(行き先), close?(とじる。メニューの中では なし)}
 function board(w, o) {

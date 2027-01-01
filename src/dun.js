@@ -1,0 +1,131 @@
+// 島ごとのダンジョン。図面（マス目）から、歩ける所・高さ・仕掛けの決まりを作る（画面を持たず、テストからも使う）。見た目は dunview.js
+// 一つの島に、一つのダンジョン。図面は dunmaps.js。ほかの土地と同じ座標の、ずっと西（x=-7000 から）に、階ごとに離して置いてある
+import { DUNS } from './dunmaps.js';
+export { DUNS };
+export const CELL = 3, FAR = 150, DX = -7000, DGAP = 300;
+export const onDun = (x) => x < -6800 && x > -9800;
+const LIST = Object.entries(DUNS).map(([id, d], k) => Object.assign(d, { id, k, x: DX - k * DGAP }));
+// ---- 図面を読む。階 f = { d, i, w, h, x0, z0, cells, things }
+//  #=岩 .=床 ~=深いあな +=床の線路 ==あなの上の線路 %=板の橋 _=氷 文字=things の物（床の上）
+for (const d of LIST) d.floors.forEach((f, i) => {
+  f.d = d; f.i = i; f.h = f.map.length; f.w = f.map[0].length; f.x0 = d.x - f.w * CELL / 2; f.z0 = -i * FAR - f.h * CELL / 2; f.cells = []; f.things = [];
+  f.map.forEach((row, r) => [...row].forEach((c, q) => { const t = f.at?.[c]; f.cells.push(t ? t.on || '.' : c); if (t) f.things.push({ ...t, c, id: `${d.id}${i}${c}${f.map.slice(0, r + 1).join('').slice(0, r * f.w + q).split(c).length}`, q, r, x: f.x0 + (q + 0.5) * CELL, z: f.z0 + (r + 0.5) * CELL }); }));
+});
+export const duns = LIST, dunOf = (id) => DUNS[id];
+export const floorOf = (x, z) => { if (!onDun(x)) return null; const d = LIST[Math.round((DX - x) / DGAP)]; return d ? d.floors[Math.max(0, Math.min(d.floors.length - 1, Math.round(-z / FAR)))] : null; };
+export const cellAt = (f, q, r) => (q < 0 || r < 0 || q >= f.w || r >= f.h ? '#' : f.cells[r * f.w + q]);
+export const posOf = (f, q, r) => ({ x: f.x0 + (q + 0.5) * CELL, z: f.z0 + (r + 0.5) * CELL });
+export const cellOf = (f, x, z) => [Math.floor((x - f.x0) / CELL), Math.floor((z - f.z0) / CELL)];
+const WALK = new Set(['.', '+', '%', '_']), HOLE = new Set(['~', '=']);
+// まわりのマスを ぼかして、なめらかな値にする（1=ひらけている 0=ふさがっている）
+const S = 0.36, erf = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x < 0 ? -y : y; };
+const part = (a) => 0.5 * (erf((a + 0.5) / (S * 1.41421)) - erf((a - 0.5) / (S * 1.41421)));
+function blur(f, x, z, yes) {
+  const u = (x - f.x0) / CELL - 0.5, v = (z - f.z0) / CELL - 0.5, q0 = Math.round(u), r0 = Math.round(v); let n = 0;
+  const wx = [-1, 0, 1].map((k) => part(q0 + k - u)), wz = [-1, 0, 1].map((k) => part(r0 + k - v));
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (yes(cellAt(f, q0 + i - 1, r0 + j - 1))) n += wx[i] * wz[j];
+  return n;
+}
+const isOpen = (c) => c !== '#', isWalk = (c) => WALK.has(c), isHole = (c) => HOLE.has(c);
+export const openAt = (f, x, z) => blur(f, x, z, isOpen), walkAt = (f, x, z) => blur(f, x, z, isWalk), holeAt = (f, x, z) => blur(f, x, z, (c) => isHole(c) || c === '%');
+const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const WALLH = 4.3;
+// 床の高さ。岩かべは なめらかに立ちあがり、上はでこぼこ。あなは深く落ちる。deck: 板の橋の上も床とみる（人が歩く高さ）
+export function groundY(f, x, z, deck = true) {
+  const o = openAt(f, x, z), a = x - f.d.x, b = z + f.i * FAR, roll = 0.05 * Math.sin(a * 0.9) * Math.cos(b * 0.8); let y = roll;
+  if (o < 0.5) { const k = sm(0.5, 0.10, o + 0.05 * Math.sin(a * 1.7 + b * 0.6) + 0.035 * Math.sin(b * 2.3 - a * 0.9)); y += WALLH * k * (1 + 0.16 * Math.sin(a * 0.55 + 1) * Math.cos(b * 0.47)) + 0.35 * k * Math.sin(a * 1.9) * Math.sin(b * 1.6); }
+  const h = holeAt(f, x, z); if (h > 0.42 && !(deck && '%='.includes(cellAt(f, ...cellOf(f, x, z))))) y -= 7 * sm(0.42, 0.72, h); return y;
+}
+export const dunY = (x, z) => { const f = floorOf(x, z); return f ? groundY(f, x, z) : 0; };
+
+// かざり。壁ぎわと 細い通路に、決まった並びで置く（遊ぶたびに同じ）。k=部品 m=当たりの半径
+const rng = (q) => () => (q = (q * 1664525 + 1013904223) >>> 0) / 4294967296;
+for (const d of LIST) d.floors.forEach((f) => {
+  const r = rng(f.w * 31 + f.i * 977 + d.k * 131 + 5), rock = (q, e) => cellAt(f, q, e) === '#', plain = (q, e) => cellAt(f, q, e) === '.' && !f.things.some((o) => Math.abs(o.q - q) + Math.abs(o.r - e) < 2), L = f.look || d.looks; f.deco = []; f.lights = [];
+  for (let e = 1; e < f.h - 1; e++) for (let q = 1; q < f.w - 1; q++) {
+    if (!isWalk(cellAt(f, q, e))) continue; const c = posOf(f, q, e), side = rock(q - 1, e) && rock(q + 1, e), deep = rock(q, e - 1) && rock(q, e + 1), far = (m) => f.lights.every((l) => Math.hypot(l.x - c.x, l.z - c.z) > m);
+    if (L.frame && (side !== deep) && cellAt(f, q, e) === '.' && !f.things.some((o) => o.q === q && o.r === e) && far(7)) { f.deco.push({ k: L.frame, x: c.x, z: c.z, rot: side ? 0 : Math.PI / 2, tall: true }); f.lights.push({ x: c.x, z: c.z, y: 2.5, c: L.light }); continue; }
+    if (!plain(q, e)) continue; const s = [[0, -1, 0], [-1, 0, Math.PI / 2], [1, 0, -Math.PI / 2], [0, 1, Math.PI]].find(([a, b]) => rock(q + a, e + b) && isWalk(cellAt(f, q - a, e - b)) && isWalk(cellAt(f, q - b, e + a)) && isWalk(cellAt(f, q + b, e - a))); if (!s) continue;
+    const at = (n) => ({ x: c.x + s[0] * n, z: c.z + s[1] * n }); if (L.lamp && far(9) && !s[1] !== (r() < 0.3)) { const p = at(1.15); f.deco.push({ k: L.lamp, ...p, rot: s[2] - Math.PI / 2, m: 0.3, tall: true }); f.lights.push({ x: p.x - s[0] * 0.66, z: p.z - s[1] * 0.66, y: 1.7, c: L.light }); continue; }
+    if (r() < (L.much ?? 0.42)) { const k = L.list[Math.floor(r() * L.list.length)], p = at(1.25 + r() * 0.15), u = (r() - 0.5) * 0.9; f.deco.push({ k, x: p.x + s[1] * u, z: p.z + s[0] * u, rot: s[2] + (r() - 0.5) * 0.7, s: 0.85 + r() * 0.35, m: 0.62, glow: L.glow?.[k] }); if (L.glow?.[k]) f.lights.push({ x: p.x, z: p.z, y: 0.9, c: L.glow[k], small: true }); }
+  }
+});
+
+// ---- 記録。s.dun[id] = { got: 開けた箱・取った鍵など, flag: 動かした仕掛け, deep: いちばん深く行った階, boss }
+export function fix(s, id) { const a = ((s.dun && typeof s.dun === 'object' ? s.dun : (s.dun = {}))[id] ??= {}); if (!Array.isArray(a.got)) a.got = []; if (!a.flag || typeof a.flag !== 'object') a.flag = {}; a.deep = Number.isInteger(a.deep) ? a.deep : 0; a.keys = Number.isInteger(a.keys) ? a.keys : 0; return a; }
+const named = (f, t) => f.things.filter((o) => o.t === t);
+export const flagOn = (st, f, name) => { const k = `${f.i}${name}`; return !!st.flag[k]; };
+// とびら・こうし戸が ひらいているか
+export const isOpenGate = (st, f, o) => (o.t === 'lock' ? st.got.includes(o.id) : o.inv ? !flagOn(st, f, o.flag) : flagOn(st, f, o.flag));
+// 岩の いまの場所。とけた仕掛けの岩は、床板の上に のったまま
+export function rocksOf(st, f) { const r = named(f, 'rock').map((o) => ({ q: o.q, r: o.r, o })); for (const name of new Set(named(f, 'plate').map((p) => p.flag))) if (flagOn(st, f, name)) { const ps = named(f, 'plate').filter((p) => p.flag === name); r.filter((k) => k.o.flag === name).forEach((k, i) => { if (ps[i]) { k.q = ps[i].q; k.r = ps[i].r; } }); } return r; }
+const SOLID = new Set(['chest', 'lever', 'lamp', 'spring', 'sign', 'reset', 'post']);
+// そのマスに、物があって通れないか
+export function blocked(st, f, rocks, q, r) { if (!isWalk(cellAt(f, q, r))) return true; if (rocks.some((k) => k.q === q && k.r === r)) return true; return f.things.some((o) => o.q === q && o.r === r && (SOLID.has(o.t) || ((o.t === 'gate' || o.t === 'lock') && !isOpenGate(st, f, o)))); }
+// 岩をおす。すすめたら true。床板が ぜんぶ ふまれたら、そのしるしを のこす
+export function push(st, f, rocks, k, dq, dr) {
+  const q = k.q + dq, r = k.r + dr; if (blocked(st, f, rocks, q, r) || cellAt(f, q, r) !== '.' || f.things.some((o) => o.q === q && o.r === r && o.t !== 'plate')) return null;
+  if (named(f, 'plate').some((p) => p.q === k.q && p.r === k.r && flagOn(st, f, p.flag))) return null;                  // はまった岩は、もう動かない
+  k.q = q; k.r = r; const p = named(f, 'plate').find((o) => o.q === q && o.r === r); if (!p) return { moved: true };
+  const all = named(f, 'plate').filter((o) => o.flag === p.flag).every((o) => rocks.some((w) => w.q === o.q && w.r === o.r)); if (all) st.flag[`${f.i}${p.flag}`] = true; return { moved: true, plate: true, done: all };
+}
+// 氷の上を すべる。止まるマスを返す
+export function slide(st, f, rocks, q, r, dq, dr) { let n = 0; for (;;) { const a = q + dq, b = r + dr; if (blocked(st, f, rocks, a, b)) return { q, r, n }; q = a; r = b; n++; if (cellAt(f, q, r) !== '_' || n > 60) return { q, r, n }; } }
+// トロッコの行き先（切りかえレバーで かわる）と、線路の道すじ
+export function ride(st, f, o) {
+  const name = typeof o.to === 'string' ? o.to : o.to[flagOn(st, f, o.flag) ? 1 : 0], e = f.things.find((t) => t.c === name), from = { [o.r * f.w + o.q]: -1 }, list = [[o.q, o.r]], rail = (q, r) => '+='.includes(cellAt(f, q, r)) || (q === e.q && r === e.r);
+  for (const [q, r] of list) { if (q === e.q && r === e.r) break; for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { const k = (r + b) * f.w + q + a; if (from[k] === undefined && rail(q + a, r + b)) { from[k] = r * f.w + q; list.push([q + a, r + b]); } } }
+  const path = []; for (let k = e.r * f.w + e.q; k !== -1 && k !== undefined; k = from[k]) path.unshift([k % f.w, Math.floor(k / f.w)]); return { to: e, path };
+}
+// 手をふれて うごかす物（レバー・灯り・箱・鍵つきの とびら）。返り値は、何がおきたか
+export function use(s, f, o, add) {
+  const st = fix(s, f.d.id);
+  if (o.t === 'chest') { if (st.got.includes(o.id)) return null; st.got.push(o.id); if (o.gold) s.gold += o.gold; else if (o.item) add(s, o.item, o.n || 1); if (o.key) st.keys++; return { kind: 'chest', o }; }
+  if (o.t === 'lever') { const k = `${f.i}${o.flag}`; if (o.once && st.flag[k]) return null; st.flag[k] = !st.flag[k]; return { kind: 'lever', on: st.flag[k], o }; }
+  if (o.t === 'lamp') { if (st.got.includes(o.id)) return null; st.got.push(o.id); const l = named(f, 'lamp').filter((q) => q.flag === o.flag), n = l.filter((q) => st.got.includes(q.id)).length; if (n === l.length) st.flag[`${f.i}${o.flag}`] = true; return { kind: 'lamp', n, all: l.length, o }; }
+  if (o.t === 'lock') { if (st.got.includes(o.id)) return null; if (!st.keys) return { kind: 'locked', o }; st.keys--; st.got.push(o.id); return { kind: 'unlock', o }; }
+  return null;
+}
+// 番人をたおした
+export const beatWarden = (s, d) => { const f = duns.find((q) => q.id === d.dun).floors[d.floor]; fix(s, d.dun).flag[`${f.i}${d.warden}`] = true; };
+export const guarded = (s, d) => !fix(s, d.dun).flag[`${d.floor}${d.warden}`];
+
+// ---- 歩く
+export function resolve(p, r = 0.36, s, rocks) {
+  const f = floorOf(p.x, p.z); if (!f) return p; const st = s ? fix(s, f.d.id) : { got: [], flag: {} }, rs = rocks || rocksOf(st, f), thr = Math.min(0.72, 0.5 + 0.37 * r);
+  const box = (q, e, m) => { const c = posOf(f, q, e), dx = p.x - c.x, dz = p.z - c.z, h = m + r; if (Math.abs(dx) < h && Math.abs(dz) < h) { if (h - Math.abs(dx) < h - Math.abs(dz)) p.x = c.x + Math.sign(dx || 1) * h; else p.z = c.z + Math.sign(dz || 1) * h; } };
+  const ball = (o, m) => { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), w = m + r; if (d < w) { p.x = o.x + (d > 1e-4 ? dx / d : 1) * w; p.z = o.z + (d > 1e-4 ? dz / d : 0) * w; } };
+  for (let k = 0; k < 2; k++) {
+    for (const q of rs) box(q.q, q.r, 1.16);
+    for (const o of f.things) { if ((o.t === 'gate' || o.t === 'lock') && !isOpenGate(st, f, o)) box(o.q, o.r, CELL / 2); else if (SOLID.has(o.t)) ball(o, o.t === 'spring' ? 1.2 : 0.6); }
+    for (const o of f.deco) if (o.m) ball(o, o.m);
+    for (let i = 0; i < 10; i++) { const w = walkAt(f, p.x, p.z); if (w >= thr) break; const gx = walkAt(f, p.x + 0.3, p.z) - walkAt(f, p.x - 0.3, p.z), gz = walkAt(f, p.x, p.z + 0.3) - walkAt(f, p.x, p.z - 0.3), g = Math.hypot(gx, gz); if (g < 1e-5) { const c = near(f, p.x, p.z); p.x += (c.x - p.x) * 0.5; p.z += (c.z - p.z) * 0.5; continue; } const m = Math.min(0.6, Math.max(0.02, (thr - w) / (g / 0.6))); p.x += gx / g * m; p.z += gz / g * m; }
+  }
+  return p;
+}
+function near(f, x, z) { let b = null, m = 1e9; for (let r = 0; r < f.h; r++) for (let q = 0; q < f.w; q++) if (isWalk(cellAt(f, q, r))) { const c = posOf(f, q, r), d = Math.hypot(c.x - x, c.z - z); if (d < m) { m = d; b = c; } } return b || { x, z }; }
+const TEXT = { chest: 'あける', lever: 'うごかす', lamp: 'ともす', lock: 'あける', sign: 'しらべる', reset: '岩を もどす', spring: 'のむ', cart: 'トロッコにのる', down: 'すすむ', up: 'もどる', lift: '昇降機にのる', find: 'しらべる' };
+// 手のとどく仕掛け
+export function reach(s, p) {
+  const f = floorOf(p.x, p.z); if (!f) return null; const st = fix(s, f.d.id); let b = null;
+  for (const o of f.things) {
+    if (!TEXT[o.t]) continue; const d = Math.hypot(o.x - p.x, o.z - p.z), m = o.t === 'lock' ? 2.7 : o.t === 'spring' ? 2.9 : 2.0; if (d > m || (b && b.d < d)) continue;
+    if ((o.t === 'chest' || o.t === 'lamp' || o.t === 'lock') && st.got.includes(o.id)) continue; if (o.t === 'lever' && o.once && flagOn(st, f, o.flag)) continue; if (o.t === 'reset' && flagOn(st, f, o.flag)) continue; if (o.t === 'lift' && !st.boss && !o.free) continue;
+    b = { kind: 'dun', f, o, d: Math.min(d, 1), text: o.text || TEXT[o.t] };
+  }
+  return b;
+}
+// 階の入り口（下りてきた所）・おくの階段の前
+const beside = (f, o) => { for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (isWalk(cellAt(f, o.q + a, o.r + b)) && !f.things.some((t) => t.q === o.q + a && t.r === o.r + b)) return [a, b]; return [0, 0]; };
+export function spot(f, t) { const o = f.things.find((q) => q.t === t) || f.things.find((q) => q.t === 'up') || f.things[0], [a, b] = beside(f, o); return { x: o.x + a * 2.2, z: o.z + b * 2.2, rot: Math.atan2(a, b) }; }
+export const enter = (id, i = 0) => spot(DUNS[id].floors[i], 'up');
+export const leave = (id) => ({ ...DUNS[id].out });
+export const areaOf = (x, z) => { const f = floorOf(x, z); return f ? `${f.d.name}・${f.name}` : ''; };
+// 地図の星: 物語のボスが待つ階へ。鍵・灯り・番人など、いま道をふさぐ物が わかれば それを指す
+export function aim(s, p, goal) {
+  const f = floorOf(p.x, p.z), st = fix(s, f.d.id); if (goal) { const g = floorOf(goal.x, goal.z); if (g === f) return { x: goal.x, z: goal.z }; if (!g || g.d !== f.d || g.i < f.i) { const u = f.things.find((o) => o.t === 'up'); return { x: u.x, z: u.z }; } } else { const u = f.things.find((o) => o.t === 'up'); return { x: u.x, z: u.z }; }
+  const shut = f.things.filter((o) => o.main && (o.t === 'gate' || o.t === 'lock') && !isOpenGate(st, f, o));
+  if (shut.length) { const g = shut[0]; if (g.t === 'lock' && !st.keys) { const k = f.things.find((o) => o.key && !st.got.includes(o.id)); if (k) return { x: k.x, z: k.z }; } const l = f.things.find((o) => o.flag === g.flag && (o.t === 'lamp' || o.t === 'lever' || o.t === 'plate') && !st.got.includes(o.id)); if (l) return { x: l.x, z: l.z }; return { x: g.x, z: g.z }; }
+  const e = f.things.find((o) => o.t === 'down'); return e ? { x: e.x, z: e.z } : { x: f.d.x, z: p.z };
+}
+export const allChests = (id) => DUNS[id].floors.flatMap((f) => f.things.filter((o) => o.t === 'chest'));

@@ -1,9 +1,9 @@
 // 寄り道の物語。レジェンド3組に1本ずつ。本編（story.js）とは別に進み、やらなくても本編は終わる（画面には触らない）
 // s.side[id] = { n: いまの段, told: [もう話を聞いた仲間] }。段: 0 話を聞く 1 仲間をあつめる 2 めざめを待つ 3 大将と会う 4 勝ったあと 5 心が通うまで 6 むすび 7 おしまい
 import { LEGENDS, NPCS, UNITS, SPAWNS, legendOf } from './data.js';
-import { teamLv, add } from './rules.js';
+import { add } from './rules.js';
 import { ruinOf } from './ruins.js';
-import { WAKE, TRUST, beat, chapter, forgot, read } from './story.js';
+import { PROVE, proved, beat, chapter, forgot, read } from './story.js';
 
 export const TALES = [
   { id: 'tenshou', ch: 2, who: 'farmer', title: '雲の上の なかなおり', why: '大地の三獣と天の大将は、五百年前に けんか別れした。三本の鍵を いっしょに鳴らして、なかなおりさせよう。', gold: 600, gift: ['dango', 5],
@@ -60,7 +60,7 @@ export function due(s) {
   for (const t of TALES) {
     const q = o[t.id]; if (!open(s, t) || !q.n || q.n > 6) continue;
     if (q.n === 1) { const k = need(t).find((k) => has(s, k) && !q.told.includes(k)); if (k) return { t, kind: 'each', who: k, lines: t.each[k], n: q.told.length + 1, all: need(t).length }; if (q.told.length === need(t).length) q.n = 2; }
-    if (q.n === 2 && (beat(s, t.id) || teamLv(s) >= WAKE[t.id])) { q.n = 3; if (!beat(s, t.id) && !s.fought?.[t.id]) return { t, kind: 'wake' }; }
+    if (q.n === 2) { q.n = 3; if (!beat(s, t.id) && !s.fought?.[t.id]) return { t, kind: 'wake' }; }
     if (q.n === 3 && beat(s, t.id)) q.n = 4; if (q.n === 4) return { t, kind: 'after', who: t.id, lines: t.after };
     if (q.n === 5 && has(s, t.id)) q.n = 6; if (q.n === 6) return { t, kind: 'end', who: t.id, lines: t.end };
   }
@@ -81,9 +81,9 @@ export function list(s) {
     if (!r.open) return { ...r, goal: `第${'一二三四'[t.ch - 1]}章から はじまる` };
     if (q.n === 0) return { ...r, goal: `${npc(t.who).name}の話を聞く`, at: [npc(t.who)] };
     if (q.n === 1) return { ...r, goal: `${l.group}と、鍵をかわす ${got}／${need(t).length}`, at: SPAWNS.filter((d) => d.guard && !d.lord && need(t).includes(d.kind) && !has(s, d.kind)) };
-    if (q.n === 2) return { ...r, goal: `隊をレベル${WAKE[t.id]}くらいまで育てて、${ruin.name}の めざめを待つ` };
+    if (q.n === 2) return { ...r, goal: `${ruin.name}の めざめを待つ` };
     if (q.n === 3) return { ...r, goal: `${ruin.name}で、大将に会う`, at: [ruin] };
-    if (q.n < 7) return { ...r, goal: teamLv(s) < TRUST[t.id] ? `隊をレベル${TRUST[t.id]}まで育てて、もういちど ${name(t.id)}に会う` : `${name(t.id)}と、もういちど戦い、心を通わせる`, at: [ruin] };
+    if (q.n < 7) return { ...r, goal: proved(s, t.id) < PROVE ? `${name(t.id)}に、力をしめす ${proved(s, t.id)}／${PROVE}` : `${name(t.id)}と、もういちど戦い、心を通わせる`, at: [ruin] };
     return { ...r, goal: 'おしまい', sum: read(s, ['|' + t.sum])[0][1] };
   });
 }

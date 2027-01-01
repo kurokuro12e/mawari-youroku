@@ -17,6 +17,7 @@ import { twin } from './team.js';
 import { sfx, music } from './audio.js';
 import { run as act, pick, HINTS, limitOf, WAZA_ACTS, SEAL_ACTS } from './acts.js';
 import { $ } from './ui.js';
+import { whom } from './whom.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const ang = (slot) => (-150 + slot * 60) * Math.PI / 180;
@@ -377,13 +378,12 @@ export class BattleView {
       long: a.down ? 'この戦いでは もう戦えない' : a.curse ? 'かいふうすると使える' : !b.isFront(a) ? '前に回すと使える' : `わざの光が、あと${Math.ceil(100 - a.gauge)}%`, go: () => this.quiz(a),
     }), true);
   }
+  // 回復の道具を、だれに使うか。6体ぜんぶから えらべる（選んでいる間は、戦いが止まる）
   pickItem(id) {
-    const b = this.b, v = ITEMS[id].heal, can = (a) => b.isFront(a) && !a.down && a.hp < a.max;
-    this.ask('だれに\n使う？', b.front.some(can) ? `${ITEMS[id].name}：光っている仲間にふれよう` : '前の3体には、いま使えない', () => this.bag(), (a) => ({
-      on: can(a), name: `HP ${Math.ceil(a.hp)}/${Math.round(a.max)}`, tag: a.down ? 'ダウン' : !b.isFront(a) ? 'うしろ' : can(a) ? `+${Math.round(Math.min(v, a.max - a.hp)) || 1}` : 'まんたん',
-      long: a.down ? 'この戦いでは もう戦えない' : !b.isFront(a) ? '前にいる仲間にだけ使える' : 'HPはまんたん',
-      go: () => { if (b.item(a.i, v, ITEMS[id].wait)) { this.api.spend(id); this.say(`${a.u.name}に${ITEMS[id].name}を使った！`); this.act(a.i, 'cheer'); } },
-    }), false);
+    const b = this.b, v = ITEMS[id].heal, g = $('bag'), all = b.allies.filter((a) => !a.empty).sort((p, q) => b.isFront(q) - b.isFront(p)); sfx('ok');
+    g.replaceChildren(whom(all.map((a) => ({ key: a.i, face: this.faces[faceKey(a.id, a.form)], name: a.u.name, hp: a.hp, max: a.max, gain: Math.min(v, a.max - a.hp), tag: a.down ? 'ダウン' : a.hp >= a.max ? 'まんたん' : '' })), {
+      art: ITEM_ART[id] || FOOD_ART[id], title: `${ITEMS[id].name} ×${this.s.items[id]}`, sub: all.some((a) => !a.down && a.hp < a.max) ? 'だれに 使う？' : 'みんな元気', back: () => this.bag(),
+      tap: (i) => { const a = b.allies[i]; if (!b.item(i, v, ITEMS[id].wait)) return; g.hidden = true; this.api.spend(id); this.say(`${a.u.name}に${ITEMS[id].name}を使った！`); this.act(i, 'cheer'); } }));
   }
 
   // 必殺技の短い遊び。操作は毎回かわる（acts.js）

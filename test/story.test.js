@@ -9,8 +9,7 @@ test('物語: はじめから さいごまで、行き止まりなく進む。�
     const q = St.current(s); if (seen.at(-1) !== q.ch) seen.push(q.ch); assert.ok(St.goal(s) || q.ch === 1 || ['auto', 'wake'].includes(q.kind), q.id);
     if (q.kind === 'when') { const was = q.id;
       if (q.id === 'c1-a') { s.quest.orbs.step = 1; s.quest.orbs.got.push('hana'); } else if (q.id === 'c1-b') { s.quest.orbs.step = 2; s.quest.nushi.step = 1; } else if (q.id === 'c1-c') s.quest.nushi.step = 2;
-      else { assert.ok(!q.ok(s)); R.setLv(s, St.READY[q.ch]); }
-      assert.ok(St.settle(s) && St.current(s).id !== was, was); continue; }
+      assert.ok(['c1-a', 'c1-b', 'c1-c'].includes(was), '進むための レベル待ちは ない'); assert.ok(St.settle(s) && St.current(s).id !== was, was); continue; }
     if (q.kind === 'boss') { assert.ok(FOES[q.boss].boss); const n = Object.keys(s.party.hp).length; assert.equal(win(s, q.boss), null); assert.equal(Object.keys(s.party.hp).length, n, 'さびた妖は 仲間にならない'); }
     if (q.kind === 'rival') { assert.ok(St.stand(s).step === q); rivals.push(q); }
     if (q.who) assert.ok(NPCS.some((n) => n.id === q.who)); assert.ok(St.finish(s, q.id).ok); assert.ok(!St.finish(s, q.id).ok);
@@ -30,7 +29,7 @@ test('レジェンドも ランクAも、段階を踏んで やっと仲間に�
   const a = after('c2-a', 50); assert.equal(win(a, 'gouga'), 'gouga'); assert.equal(win(a, 'shamo'), null, '島の鳥は、第三章から'); win(a, 'suiryu'); win(a, 'rengesou'); assert.deepEqual(R.risen(a), [], '組がそろっても、物語が進むまで ねむっている');
   const b = after('c2-c', 14); Side.fix(b); for (const k of LEGENDS[0].need) R.join(b, k, 14); assert.equal(Side.due(b), null); assert.deepEqual(R.risen(b), [], '話を聞くまでは ねむっている');
   Side.start(b, 'tenshou'); for (let i = 0; i < 3; i++) { const d = Side.due(b); assert.equal(d.kind, 'each'); assert.ok(Side.finish(b, d).ok); assert.ok(!Side.finish(b, d).ok); } assert.equal(Side.due(b).kind, 'wake'); assert.deepEqual(R.risen(b), ['tenshou']);
-  assert.equal(win(b, 'tenshou'), null, '一度めは、力をしめすだけ'); const d = Side.due(b); assert.equal(d.kind, 'after'); Side.finish(b, d); assert.equal(win(b, 'tenshou'), null, '隊が育つまでは 仲間にならない'); assert.match(St.why(b, 'tenshou'), /18/); R.setLv(b, 18); assert.equal(win(b, 'tenshou'), 'tenshou'); assert.equal(R.lvOf(b, 'tenshou'), 1);
+  assert.equal(win(b, 'tenshou'), null, '一度めは、力をしめすだけ'); const d = Side.due(b); assert.equal(d.kind, 'after'); Side.finish(b, d); assert.equal(win(b, 'tenshou'), null, '力を しめしきるまでは 仲間にならない'); assert.match(St.why(b, 'tenshou'), /あと1回/); assert.equal(win(b, 'tenshou'), 'tenshou'); assert.equal(R.lvOf(b, 'tenshou'), 1);
   const e = Side.due(b), g = b.gold; assert.equal(e.kind, 'end'); assert.ok(Side.finish(b, e).ok); assert.ok(!Side.finish(b, e).ok, 'ごほうびは一度だけ'); assert.equal(b.gold, g + e.t.gold); assert.equal(Side.due(b), null); assert.ok(Side.list(b)[0].done);
 });
 test('前からの記録: 進んだ分は そのまま。仲間のレジェンドも、いた場所も なくならない', () => {
@@ -42,8 +41,8 @@ test('前からの記録: 進んだ分は そのまま。仲間のレジェン�
 test('寄り道: 3組とも、話→思い出→めざめ→勝負→心が通う→むすび。せりふに しるしが残らない', () => {
   for (const [i, tale] of Side.TALES.entries()) {
     const s = after(['c2-a', 'c3-a', 'c4-a'][i], 5), L = LEGENDS[i]; s.story.last = ['c2-a', 'c3-a', 'c4-a'][i]; Side.fix(s); assert.equal(Side.talker(s, tale.who), tale); assert.ok(Side.start(s, tale.id)); assert.ok(!Side.start(s, tale.id));
-    for (const k of L.need) { assert.equal(win(s, k), k); const d = Side.due(s); assert.equal(d.who, k); Side.finish(s, d); } if (St.WAKE[tale.id] > R.teamLv(s)) assert.equal(Side.due(s), null);
-    R.setLv(s, 40); assert.equal(Side.due(s).kind, 'wake'); assert.equal(win(s, tale.id), null); Side.finish(s, Side.due(s)); const c = decode(encode(s)); Side.fix(c); assert.deepEqual(c.side, s.side); assert.equal(win(c, tale.id), tale.id); assert.equal(Side.due(c).kind, 'end'); Side.finish(c, Side.due(c));
+    for (const k of L.need) { assert.equal(win(s, k), k); const d = Side.due(s); assert.equal(d.who, k); Side.finish(s, d); }
+    assert.equal(Side.due(s).kind, 'wake'); assert.equal(win(s, tale.id), null); Side.finish(s, Side.due(s)); const c = decode(encode(s)); Side.fix(c); assert.deepEqual(c.side, s.side); assert.equal(win(c, tale.id), null); assert.equal(win(c, tale.id), tale.id); assert.equal(Side.due(c).kind, 'end'); Side.finish(c, Side.due(c));
     for (const l of [tale.start, tale.gather, tale.after, tale.end, ...Object.values(tale.each), ['|' + tale.sum], ['|' + tale.why]]) for (const [w, x] of St.read(s, l)) assert.ok(!/[{}|]/.test(w + x) && (x.length <= 64 || l[0].slice(1) === tale.sum || l[0].slice(1) === tale.why) && !/^[a-z]/.test(w), w + x);
     assert.deepEqual(Object.keys(tale.each), L.need);
   }

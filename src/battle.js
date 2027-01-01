@@ -351,7 +351,7 @@ export class Battle {
   get love() { const o = {}; for (const f of this.foes) if (f.love) o[f.id] = Math.max(o[f.id] || 0, f.love); return o; }
   item(i, heal, rest = 6) {
     const a = this.allies[i];
-    if (this.result || this.cool.item > 0 || !a || a.down || a.hp >= a.max || !this.isFront(a)) return false;   // 道具がとどくのも前衛だけ
+    if (this.result || this.cool.item > 0 || !a || a.empty || a.down || a.hp >= a.max) return false;   // 道具は、うしろの仲間にもとどく
     this.heal(a, heal); this.cool.item = rest; return true;
   }
 }

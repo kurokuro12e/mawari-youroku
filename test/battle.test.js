@@ -1,3 +1,4 @@
+import * as St from '../src/story.js';
 import { MARKS, areaName, ground, heightAt } from '../src/land.js';
 import { RUINS, STEP, solids } from '../src/ruins.js';
 import test from 'node:test';
@@ -11,7 +12,7 @@ import { Saver, encode, decode } from '../src/save.js';
 
 const rng = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 // 物語をおえて、よく育った隊（レジェンドが鍵をかわしてくれる所から）
-const late = (s, lv = 40) => { s.quest.nushi.step = 2; s.story = { last: 'c6-end', won: 7, lost: 0 }; s.side = Object.fromEntries(LEGENDS.map((l) => [l.id, { n: 5, told: [...l.need] }])); R.setLv(s, lv); return s; };
+const late = (s, lv = 40) => { s.quest.nushi.step = 2; s.story = { last: 'c6-end', won: 7, lost: 0 }; s.side = Object.fromEntries(LEGENDS.map((l) => [l.id, { n: 5, told: [...l.need] }])); R.setLv(s, lv); for (const l of LEGENDS) s.party.met[l.id] = St.PROVE - 1; return s; };       // もう なんども力をしめした隊
 const all = (s, pal = 'chochiko') => { R.chooseStarter(s, pal); s.party.order = ['kakiguma', pal, 'karebaku', 'kazekomori', 'dongurin', 'denchi']; s.party.hp = Object.fromEntries(s.party.order.map((k) => [k, 1])); return s; };
 const make = (foes = ['karebaku'], seed = 1, lv = 1, pal) => { const s = all(R.newState(), pal); if (!pal) { s.party.order = ['chochiko', 'haniusa', 'kasakura', 'kazekomori', 'dongurin', 'denchi']; s.party.hp = Object.fromEntries(s.party.order.map((k) => [k, 1])); } if (lv > 1) R.gainExp(s, R.needExp(lv - 1)); return new Battle({ allies: R.battleParty(s), foes, rnd: rng(seed) }); };
 // 隊をしたくして、通しで戦う
@@ -70,7 +71,7 @@ test('勝敗のあと: 報酬は一度だけ、負けても進行は残る', () 
 
 test('わざと道具は、前衛3体から選んだ相手だけ', () => {
   const b = make(); b.allies.forEach((a) => { a.gauge = 100; a.hp = 5; }); const [f, k] = [b.front[2], b.allies.find((a) => !b.isFront(a))];
-  assert.ok(!b.waza(k.i, 1) && k.gauge === 100, '後ろの仲間は使えない'); assert.ok(!b.item(k.i, 8) && k.hp === 5);
+  assert.ok(!b.waza(k.i, 1) && k.gauge === 100, '後ろの仲間は使えない'); assert.ok(b.item(k.i, 8) && k.hp === 13, '回復の道具は、うしろの仲間にも使える'); b.cool.item = 0;
   assert.ok(b.item(f.i, 8)); assert.equal(f.hp, 13); assert.ok(b.front.filter((a) => a !== f).every((a) => a.hp === 5), '選んだ相手だけかいふく');
   b.ev.length = 0; b.heal(Object.assign(b.front[1], { hp: b.front[1].max - 3.4 }), 9); assert.equal(b.ev[0].v, 3, '見せる数は整数');
   assert.ok(b.waza(f.i, 1)); assert.equal(f.gauge, 0); assert.equal(b.ev.findLast((e) => e.type === 'waza').a, f.i, '選んだ仲間のわざが出る');
@@ -296,7 +297,7 @@ test('レジェンドは、よび出される大将だけ。よび出すため�
   for (const l of LEGENDS) { assert.ok(FOES[l.id].lord); for (const k of l.need) assert.ok(!UNITS[k].legend && !FOES[k].lord && FOES[k].guard, k); }
 });
 test('仲間になりやすさ: ランクAもレジェンドも、数回から10回ほどの勝ちで仲間になる', () => {
-  const r = rng(9), row = {}; for (const id of ['gouga', 'tenshou', 'quadra']) { const n = []; for (let i = 0; i < 600; i++) { const s = R.newState(); R.chooseStarter(s, 'chochiko'); late(s); let k = 0; do k++; while (!R.finishBattle(s, { result: 'win', allies: [], foes: [id], token: {} }, r).friend); n.push(k); } row[id] = [n.reduce((a, b) => a + b) / n.length, Math.max(...n)]; }
+  const r = rng(9), row = {}; for (const id of ['gouga', 'tenshou', 'quadra']) { const n = []; for (let i = 0; i < 600; i++) { const s = R.newState(); R.chooseStarter(s, 'chochiko'); late(s); s.party.met = {}; let k = 0; do k++; while (!R.finishBattle(s, { result: 'win', allies: [], foes: [id], token: {} }, r).friend); n.push(k); } row[id] = [n.reduce((a, b) => a + b) / n.length, Math.max(...n)]; }
   console.log('仲間になるまでの勝ち数（平均・最長）', JSON.stringify(row)); assert.ok(row.gouga[0] > 2.5 && row.gouga[0] < 6 && row.tenshou[0] > row.gouga[0] && row.tenshou[0] < 8); assert.ok(Object.values(row).every((q) => q[1] <= R.SURE));
 });
 test('ねている妖: ゆっくりなら起きず、走ると目をさます。ねこみの先手は、ふつうの先手より長い', () => {

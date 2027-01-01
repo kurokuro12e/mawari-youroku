@@ -1,6 +1,7 @@
 // メニューの各ページ（もちもの・かぎ・やくそく・ちず・せってい）。隊編成と仲間の一覧は team.js。ゲームの状態は変えず、押されたことを act で伝える
 import { RANKS, crest, nextOf, rankOf, tasks } from './rank.js';
-import { ITEM_ART } from './foods.js';
+import { FOOD_ART, ITEM_ART } from './foods.js';
+import { whom } from './whom.js';
 import * as St from './story.js';
 import * as Side from './side.js';
 import { active, finished, progress } from './requests.js';
@@ -42,6 +43,10 @@ const keep = (q, f) => { const y = document.querySelector(q)?.scrollTop || 0; f(
 const KINDS = { ぜんぶ: () => true, くすり: (i) => i.kind === 'use', ごはん: (i, id) => isFood(id), かざり: (i) => i.kind in SLOTS, だいじ: (i) => i.kind === 'awake' || i.kind === 'piece' };
 const num = (a, b) => { const r = el('span', 'mnum'); r.append(el('b', '', `+${a}`)); if (b !== undefined && b !== a) r.append('→', el('b', b > a ? 'up' : 'down', `+${b}`)); return r; };
 export function itemPage(s, st, act, draw) {
+  if (st.heal && s.items[st.heal] > 0) {                                // だれに使うか。隊の子が先。使ったあとも、つづけて ほかの子をえらべる
+    const id = st.heal, it = ITEMS[id], all = keysOf(s), mine = s.party.order.filter(Boolean), list = [...mine, ...all.filter((k) => !mine.includes(k)).sort((a, b) => s.party.hp[a] - s.party.hp[b])].map((k) => { const { max } = unitStats(s, k), hp = s.party.hp[k] * max; return { key: k, face: art.faces[faceKey(k, formOf(s, k))], name: unitOf(s, k).name, hp, max, gain: Math.min(it.heal, max - hp), tag: s.party.hp[k] >= 1 ? 'まんたん' : '' }; });
+    return [whom(list, { art: ITEM_ART[id] || FOOD_ART[id], title: `${it.name} ×${s.items[id]}`, sub: list.some((q) => !q.tag) ? 'だれに つかう？' : 'みんな元気', back: () => { st.heal = null; draw(); }, tap: (k) => { act('use', id, k); keep('.wgrid', draw); } })];
+  } st.heal = null;
   const ids = Object.keys(ITEMS).filter((i) => s.items[i] > 0), of = (k) => ids.filter((i) => KINDS[k](ITEMS[i], i));
   st.kind ??= 'ぜんぶ'; const now = of(st.kind); if (!now.includes(st.item)) st.item = now[0] || null;
   const sum = stats(s), g = el('div', 'mgrid'), out = [top('もちもの', 'もちもの', pill('', `${s.gold}G`)), seg(Object.keys(KINDS).map((k) => [k, k === 'ぜんぶ' ? 0 : of(k).length]), st.kind, (k) => { st.kind = k; st.item = null; draw(true); })];
@@ -56,13 +61,8 @@ export function itemPage(s, st, act, draw) {
   if (!now.length) g.append(el('p', 'mnone', { ぜんぶ: '何も持っていない。道具屋へ行ってみよう。', くすり: '薬は持っていない。道具屋のゴンゾが売っている。', ごはん: 'ごはんは持っていない。戦いであげると、妖と仲よくなりやすい。', かざり: '輪のかざりは、まだない。', だいじ: 'だいじな物は、まだない。' }[st.kind]));
   out.push(g); if (!st.item) return out;
   const id = st.item, it = ITEMS[id], d = el('div', 'mcard mitemcard'), p = el('span', 'mart'), t = el('div', 'mtext'); p.innerHTML = ITEM_ART[id] || ''; t.append(el('h3', '', it.name), el('p', '', it.text)); d.append(p, t);
-  if (it.kind === 'use') {                                           // だれに効くか。いちばん弱っている子が光る
-    const r = el('div', 'mhurt'), hp = s.party.hp, team = (k) => s.party.order.includes(k) && hp[k] < 1, own = keysOf(s).sort((a, b) => team(b) - team(a) || hp[a] - hp[b]), five = own.slice(0, 5); if (!five.includes(st.who) || hp[st.who] >= 1) st.who = null; const weak = st.who || (own[0] && hp[own[0]] < 1 ? own[0] : null);   // 隊の子が先。顔にふれると、使う相手をえらべる
-    for (const k of five) {
-      const c = btn('', () => { sfx('turn', 1); st.who = k; keep('.mgrid', draw); }, k === weak ? 'on' : ''), b = el('i'), u = el('u'); c.disabled = hp[k] >= 1; c.setAttribute('aria-pressed', k === weak); u.style.width = `${hp[k] * 100}%`; if (hp[k] < 0.35) u.className = 'low'; b.append(u);
-      if (k === weak) { const m = el('s'); m.style.width = `${Math.min(1 - hp[k], it.heal / unitStats(s, k).max) * 100}%`; b.append(m); } c.append(face(s, k), b); r.append(c);   // うすい所が、なおる分
-    } d.append(r);
-    const go = btn(weak ? `${unitOf(s, weak).name}に つかう` : 'みんな元気', () => { act('use', id, weak); keep('.mgrid', draw); }, 'mgo'); go.disabled = !weak; go.setAttribute('aria-label', 'つかう'); d.append(go);
+  if (it.kind === 'use') {                                           // だれに使うかは、つぎの画面で 仲間の顔から えらぶ
+    const hurt = keysOf(s).filter((k) => s.party.hp[k] < 1).length, go = btn(hurt ? 'だれに つかう？' : 'みんな元気', () => { sfx('ok'); st.heal = id; draw(); }, 'mgo'); go.disabled = !hurt; d.append(go);
   }
   if (isFood(id)) { const like = Object.keys(LIKES).filter((k) => LIKES[k] === id), r = el('div', 'mlike'); r.append(el('small', '', 'だいこうぶつ')); for (const k of like) if (k in s.party.hp) r.append(face(s, k)); else r.append(el('span', 'mface none', '？')); d.append(r); }
   if (it.kind in SLOTS) { const on = s.equip[it.kind] === id, was = ITEMS[s.equip[it.kind]] || {}, r = el('div', 'mdiff'); for (const [k, n] of [['atk', 'こうげき'], ['def', 'しゅび']]) r.append(el('small', '', n), num(sum[k], on ? sum[k] : sum[k] - (was[k] || 0) + (it[k] || 0))); d.append(r, btn(on ? 'はずす' : 'つける', () => { act('equip', id); keep('.mgrid', draw); }, `mgo${on ? ' sub' : ''}`)); }

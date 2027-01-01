@@ -48,7 +48,7 @@ const AKIN = { 5: ['chochiko', 'gouga', 'suiryu', 'rengesou', 'fubuki', 'raizuku
 const rate = (q, lv, n = 8) => { let w = 0; for (let i = 0; i < n; i++) w += play(new Battle({ allies: R.battleParty(team(lv, AKIN[q.ch] || OWN)), foes: q.foes || [q.boss], lv: q.foes ? q.lv : null, rnd: rng(i * 7 + 3), team: lv, ring: q.style ? { name: 'x', style: q.style } : null, tough: q.tough }), i * 7 + 3, 0.65).result === 'win'; return w / n; };
 const lvOf = (q) => q.lv || FOES[q.boss].lv, of = (id) => St.STEPS.find((q) => q.id === id);
 test('難しさ: めやすのレベルは下がらず、大暑・大寒の前で 大きく上がる', () => {
-  const l = St.STEPS.filter((q) => ['rival', 'boss'].includes(q.kind) && q.ch > 1).map(lvOf); l.reduce((a, v) => { assert.ok(v >= a - 1, l.join()); return Math.max(a, v); }, 0); assert.ok(lvOf(of('n-i')) - lvOf(of('n-e')) >= 9); assert.ok(St.READY[5] - lvOf(of('n-g')) >= 4);
+  const l = St.STEPS.filter((q) => ['rival', 'boss'].includes(q.kind) && q.ch > 1).map(lvOf); l.reduce((a, v) => { assert.ok(v >= a - 1, l.join()); return Math.max(a, v); }, 0); assert.ok(lvOf(of('n-i')) - lvOf(of('n-e')) >= 9);
   const pw = (id) => FOES[id].atk * FOES[id].hp; assert.ok(pw('taisho') + pw('daikan') > pw('fuyu') * 2.5);
   for (let lv = 8; lv < 44; lv += 4) { const e = 2 * grown('kakiguma', Math.min(lv, 32)).exp, n = (R.needExp(lv) - R.needExp(lv - 1)) / e; assert.ok(n > 1.2 && n < 7, `レベル${lv}で 1つ上げるのに ${n.toFixed(1)}戦`); }
 });

@@ -39,9 +39,8 @@ if (part === 'gate') {
 }
 if (part === 'chapter') {
   await begin(p, 'chochiko', null); await at('c1-c', 14, -3, 9); ok(await until(ended), '第一章のおわりの幕'); await idle(900); await shot('chapter-end'); await p.locator('#chapend').click(); await until(walking); await idle(900); await shot('chapter-card');
-  ok(/第二章/.test(await p.locator('#chapcard').innerText()), '第二章のはじまり'); ok(/黒い鍵/.test(await p.locator('#goal').innerText()), '目的がかわる'); await G(() => game.go(-6, 6.4)); await idle(500); await p.locator('#act').click(); await until(walking); ok(await G(() => game.s.story.last) === 'c2-a', '長老と話すと進む');
-  await G(() => { game.s.story.last = 'c2-p'; game.setLv(5); game.go(3, 12); }); await idle(700); ok(await G(() => game.story.current(game.s).id === 'c2-c' && /レベル11くらいまで/.test(game.story.goal(game.s))), '育つまでは、さびた妖の前で足ぶみ');
-  await G(() => game.setLv(12)); ok(await p.waitForFunction(() => game.story.current(game.s).id === 'c2-d', null, { timeout: 9000 }).then(() => true, () => false), '育つと、レジェンドがいなくても進む'); await p.locator('#menu').click(); await btn('やくそく').click(); await idle(400); await shot('menu');
+  ok(/第二章/.test(await p.locator('#chapcard').innerText()), '第二章のはじまり'); ok(/黒い鍵/.test(await p.locator('#goal').getAttribute('aria-label')), '目的がかわる'); await G(() => game.go(-6, 6.4)); await idle(500); await p.locator('#act').click(); await until(walking); ok(await G(() => game.s.story.last) === 'c2-a', '長老と話すと進む');
+  await G(() => { game.s.story.last = 'c2-p'; game.setLv(5); game.go(3, 12); }); await idle(700); ok(await G(() => game.story.current(game.s).id === 'c2-c' || !/レベル/.test(game.story.goal(game.s))), 'レベルの数字は 目的に出ない'); ok(await p.waitForFunction(() => game.story.current(game.s).id !== 'c2-c', null, { timeout: 9000 }).then(() => true, () => false), 'レベル5でも、止められずに進む'); await p.locator('#menu').click(); await btn('やくそく').click(); await idle(400); await shot('menu');
 }
 // 絵巻の場面。4つに分けて、並べて動かせる
 if (/^maki[1-4]$/.test(part)) {
@@ -69,7 +68,7 @@ if (/^after[12]$/.test(part)) {
   const meet = async (id) => { await G((id) => { const n = game.npcs.find((n) => n.d.id === id).obj.position; game.go(n.x + 0.5, n.z + 1.4, Math.PI); }, id); await idle(500); await p.locator('#act').click(); };
   for (let n = 0; n < 12; n++) {
     const q = await G(() => { const q = game.story.current(game.s); return q && { id: q.id, kind: q.kind, who: q.who, x: q.x, z: q.z, goal: game.story.goal(game.s) }; }); if (!q) break;
-    if (first && q.kind === 'rival') break; if (q.goal && q.id !== 'e-a') ok((await p.locator('#goal').innerText()).includes(q.goal), `${q.id} 目的が読める`); await shot(q.id + '-goal');
+    if (first && q.kind === 'rival') break; if (q.goal && q.id !== 'e-a') ok((await p.locator('#goal').getAttribute('aria-label')).includes(q.goal), `${q.id} 目的が読める`); await shot(q.id + '-goal');
     if (q.kind === 'talk') await meet(q.who); if (q.kind === 'go') await G(([x, z]) => game.go(x, z + 1, 0), [q.x, q.z]);
     if (q.kind === 'rival') { await G(([x, z]) => game.go(x, z + 2.4, Math.PI), [q.x, q.z]); ok(await until(chosen), `${q.id} 勝負の前にたしかめる`); await btn('勝負する！').click(); await fightWin(); await past(); }
     await idle(700); await shot(q.id); ok(await until((id) => game.s.story.last === id, q.id), `${q.id} 進んだ`); if (q.id === 'e-end') { ok(await until(ended), 'おしまいの幕'); await idle(900); await shot('after-end'); await p.locator('#chapend').click(); } await until(walking);
