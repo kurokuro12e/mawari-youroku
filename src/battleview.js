@@ -5,7 +5,7 @@ import { toonLights, toonMaterial, addOutline } from './toon.js';
 import { modelKey, Youkai, extent, faceAt, faceKey } from './youkai.js';
 import { BELLY, FRONT, HEAD, kitOf } from './battle.js';
 import { Fx } from './fx.js';
-import { CircleView } from './circleview.js';
+import { CircleView, keyOf } from './circleview.js';
 import { BANG, HIT } from './motions.js';
 import { byKind, isFood, kind, BIGS, FOES, ITEMS, UNITS, KEYS } from './data.js';
 import { FOOD_ART, ITEM_ART } from './foods.js';
@@ -140,18 +140,18 @@ export class BattleView {
   }
   start(b, s, api) {
     this.st.setArena(api.theme || 'field'); this.letGo();
-    this.b = b; this.s = s; this.api = api; this.vis = b.rot; this.off = this.spin = 0; this.held = false; this.lock = null; this.pause = 0; this.over = false; this.time = 0; this.hop = -9; this.stop = null; this.bang = null; this.later = []; this.zoom = 0; this.st.fx.clear(); $('cutin').className = ''; this.unask(); $('bag').hidden = $('quiz').hidden = true;
-    $('play').hidden = true; this.root.hidden = this.hud.hidden = false; document.body.classList.add('fight'); this.speed();
+    this.b = b; this.s = s; this.api = api; this.vis = b.rot; this.off = this.spin = 0; this.held = false; this.lock = null; this.pause = 0; this.over = false; this.time = 0; this.sure = 0; this.hop = -9; this.stop = null; this.bang = null; this.later = []; this.zoom = 0; this.st.fx.clear(); $('cutin').className = ''; this.unask(); $('bag').hidden = $('quiz').hidden = true;
+    $('play').hidden = true; this.root.hidden = this.hud.hidden = false; document.body.classList.add('fight'); document.body.classList.toggle('pvp', !!b.vs); $('flee').firstElementChild.textContent = b.vs ? 'こうさん' : 'にげる'; this.speed();
     this.slots.replaceChildren(); this.cards = b.allies.map((a) => {
       if (a.empty) { const e = el('div', 'slot none'); this.slots.append(e); return { e }; }
       const e = el('div', 'slot ' + a.u.role), im = el('img'); im.src = this.faces[faceKey(a.id, a.form)]; im.alt = a.u.name; im.draggable = false;
-      const kv = el('div', 'kv'); kv.innerHTML = keySvg(a.id, 'ring'); e.style.setProperty('--key', KEYS[a.id].color); e.append(kv); const g = el('i', 'gauge'), h = el('i', 'mini'), u = el('u'); h.append(u); const tag = el('b', 'tag'); const lv = el('span', 'lvb', 'Lv'); lv.append(el('b', '', String(lvOf(s, a.id)))); e.append(g, im, h, lv, tag, twin(s, a.id)); this.slots.append(e); return { e, g, u, tag, kv };
+      const kv = el('div', 'kv'); kv.innerHTML = keySvg(a.id, 'ring'); e.style.setProperty('--key', KEYS[a.id].color); e.append(kv); const g = el('i', 'gauge'), h = el('i', 'mini'), u = el('u'); h.append(u); const tag = el('b', 'tag'); const lv = el('span', 'lvb', 'Lv'); lv.append(el('b', '', String(a.lv ?? lvOf(s, a.id)))); e.append(g, im, h, lv, tag, twin(s, a.id)); this.slots.append(e); return { e, g, u, tag, kv };
     });
     $('fronts').replaceChildren(...FRONT.map(() => { const d = el('div', 'fcard'); d.append(el('b'), el('i')); d.lastChild.append(el('u')); d.append(el('small'), el('span', 'lvb'), el('span', 'rk')); return d; }));
     for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); }
     const first = b.foes.filter((f) => f.lord === undefined && f.form === undefined), n = first.length; this.gates = []; this.show = null; this.awe = null; $('form').className = $('peak').className = ''; $('bPeak').hidden = true;
-    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; if (f.f.rust) y.rust(); y.wake(); y.home = new THREE.Vector3(n > 1 && f.i < n ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); if (f.form !== undefined) y.home.set(0, 0, -2.9); if (f.lord !== undefined) { const w = b.foes[f.lord].waves.find((q) => q.who.includes(i)).who, k = w.indexOf(i), hand = f.id === 'wasurete'; y.home.set(w.length > 1 ? (k ? 1 : -1) * (hand ? 1.72 : 1.62) : 1.32, 0, hand ? -1.1 : f.gate ? -1.2 : -1.0); }
-      y.size = f.lord !== undefined ? (f.id === 'wasurete' ? 1.15 : (!f.gate ? 1.32 : b.foes[f.lord].waves.find((q) => q.who.includes(i)).who.length > 1 ? 1.5 : 2.15) / (extent(modelKey(f.id))?.h || 1.4)) : f.id.startsWith('wasure') ? 1.75 : f.f.season ? (f.f.peak ? 3.15 : 2.95) / (extent(modelKey(f.id))?.h || 2.5) : f.f.rust && f.f.boss ? 2.9 / (extent(modelKey(f.id))?.h || 1.5) : f.f.titan ? TITAN.size[0] : f.f.boss ? 4.15 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(modelKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(modelKey(f.id))?.h || 1.5)) : b.ring ? 1.95 / Math.max(0.9, (extent(modelKey(f.id))?.h || 1.3) / 1.35) : n > 1 || UNITS[f.id.slice(0, -1)]?.evo ? Math.max(1.5, Math.min(n > 1 ? 2.0 : 2.4, 2.02 / (faceAt(modelKey(f.id)) || 0.5))) : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; y.obj.visible = !f.away; y.up = f.away ? 0 : 1; this.st.scene.add(y.obj); if (f.parts) { y.sky(!!f.f.titan); y.home.z = f.f.titan ? TITAN.z[0] : -5; y.obj.position.copy(y.home); } return y; });
+    this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.look?.id ?? f.id, f.look?.form || 0, false); y.plain = true; if (f.f.rust) y.rust(); y.wake(); y.home = new THREE.Vector3(n > 1 && f.i < n ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); if (f.form !== undefined) y.home.set(0, 0, -2.9); if (f.lord !== undefined) { const w = b.foes[f.lord].waves.find((q) => q.who.includes(i)).who, k = w.indexOf(i), hand = f.id === 'wasurete'; y.home.set(w.length > 1 ? (k ? 1 : -1) * (hand ? 1.72 : 1.62) : 1.32, 0, hand ? -1.1 : f.gate ? -1.2 : -1.0); }
+      y.size = f.lord !== undefined ? (f.id === 'wasurete' ? 1.15 : (!f.gate ? 1.32 : b.foes[f.lord].waves.find((q) => q.who.includes(i)).who.length > 1 ? 1.5 : 2.15) / (extent(keyOf(f))?.h || 1.4)) : f.id.startsWith('wasure') ? 1.75 : f.f.season ? (f.f.peak ? 3.15 : 2.95) / (extent(keyOf(f))?.h || 2.5) : f.f.rust && f.f.boss ? 2.9 / (extent(keyOf(f))?.h || 1.5) : f.f.titan ? TITAN.size[0] : f.f.boss ? 4.15 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(keyOf(f))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(keyOf(f))?.h || 1.5)) : b.ring ? 1.95 / Math.max(0.9, (extent(keyOf(f))?.h || 1.3) / 1.35) : n > 1 || UNITS[f.id.slice(0, -1)]?.evo ? Math.max(1.5, Math.min(n > 1 ? 2.0 : 2.4, 2.02 / (faceAt(keyOf(f)) || 0.5))) : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; y.obj.visible = !f.away; y.up = f.away ? 0 : 1; this.st.scene.add(y.obj); if (f.parts) { y.sky(!!f.f.titan); y.home.z = f.f.titan ? TITAN.z[0] : -5; y.obj.position.copy(y.home); } return y; });
     this.partTags(); this.ringView?.close(); this.ringView = b.ring ? new CircleView(this, api.rival || {}) : null;
     this.aimOff();
     this.hud.classList.toggle('big', b.foes.some((f) => f.f.boss || f.f.lord)); $('pals').hidden = true; this.palKey = '';
@@ -170,9 +170,11 @@ export class BattleView {
     this.R = disc * 0.675; this.cx = r.width / 2; this.cy = r.height / 2;
     this.root.style.setProperty('--slot', size + 'px'); this.root.style.setProperty('--rr', disc * 2 + 'px'); this.root.style.setProperty('--hub', this.R * 2 - size - 8 + 'px');
   }
+  // 対戦: 相手が わざを かまえている間の お知らせ
+  foeCast(wn, f) { const z = f.f.waza, n = `${f.name}の「${z.name}」`; if (wn.className !== 'on k-lock') wn.className = 'on k-lock'; if (wn.dataset.n !== n) { wn.dataset.n = n; wn.children[0].textContent = n; } wn.children[1].textContent = ['one', 'all'].includes(z.kind) ? 'きずついた子は、うしろへ！' : '力を あつめている……'; wn.children[2].firstChild.style.width = '100%'; }
   // 戦いの時間を止めるのは、アイテムの画面だけ。わざは、選ぶ間も打つ間も止めない
   halted() { return !this.b || this.b.result || this.pause || !$('bag').hidden || (this.sel && !this.sel.live); }
-  busy() { return !this.b || this.b.result || this.pause || !$('quiz').hidden || !$('bag').hidden; }
+  busy() { return !this.b || this.b.result || this.b.hold || this.b.done || this.pause || !$('quiz').hidden || !$('bag').hidden; }
   // 指でなぞった分だけ回す。半分をこえたら次の枠へ。前衛が からっぽになる所は通りすぎるだけで、止まらない
   drag(n) {
     this.off += n; const k = Math.sign(this.off) * Math.floor(Math.abs(this.off) + 0.45);
@@ -213,14 +215,14 @@ export class BattleView {
     $('bWaza').onclick = () => { if (this.busy() || this.sel) return; this.pickWaza(); };
     $('bAim').onclick = () => { if (this.busy() || this.sel) return; if (this.aiming) { sfx('back'); return this.aimOff(); } this.aimOn(); };
     $('bSeal').onclick = () => { if (this.busy() || this.sel) return; const b = this.b, a = b.allies.find((x) => b.sealed(x.i)); if (a) return this.unseal(a); const f = b.allies.find((x) => x.curse); this.no(f ? (b.alone ? 'ひとりの時は、しばらくすると とける' : `${f.u.name}を、うしろへ回してから！`) : 'ふういんされた仲間はいない'); };
-    $('bItem').onclick = () => { if (!this.busy() && !this.sel) this.bag(); };
+    $('bItem').onclick = () => { if (this.busy() || this.sel) return; if (this.b.vs) return this.no('対戦では、道具は使えない'); this.bag(); };
     $('bFast').onclick = () => { if (!this.b) return; this.s.fast = !this.s.fast; sfx('ok'); this.speed(); this.say(`はやさ×${this.s.fast ? 2 : 1}`); };
     // 上の画面の敵に、じかにふれてもねらえる
     $('top').addEventListener('click', (e) => {
       if (this.giving && !$('bag').hidden) { const d = e.target.closest('.foe'), r = this.hud.getBoundingClientRect(); let k = d ? [...$('foecards').children].indexOf(d) : -1, best = 100; if (k < 0) for (const { i } of this.mouths()) { const v = this.fspot(i, 0.5).project(this.st.cam), n = Math.hypot(e.clientX - r.left - (v.x + 1) / 2 * r.width, e.clientY - r.top - (1 - v.y) / 2 * r.height); if (n < best) { best = n; k = i; } } if (k >= 0) this.feed(this.giving, k); return; }
       if (this.busy() || this.sel || (this.b.foes.length < 2 && !this.nushi()) || e.target.closest('button')) return; this.touch(e);
     });
-    $('flee').onclick = () => { if (this.busy() || this.sel) return; if (this.b.time < (this.fleeAt || 0)) return this.no('まだ逃げられない'); if (Math.random() < 0.7) this.b.end('flee'); else { this.fleeAt = this.b.time + 5; this.no('まわりこまれた！'); } };
+    $('flee').onclick = () => { if (this.busy() || this.sel) return; if (this.b.vs) { if (this.time < this.sure) { sfx('back'); this.b.end('flee'); } else { this.sure = this.time + 3; this.no('もう一度おすと、こうさんする'); } return; } if (this.b.time < (this.fleeAt || 0)) return this.no('まだ逃げられない'); if (Math.random() < 0.7) this.b.end('flee'); else { this.fleeAt = this.b.time + 5; this.no('まわりこまれた！'); } };
   }
   speed() { const e = $('bFast'); e.lastChild.textContent = this.s.fast ? '×2' : '×1'; cls(e, 'on', !!this.s.fast); e.setAttribute('aria-label', `はやさ ${this.s.fast ? 2 : 1}倍`); }
   tapUnit(i) {
@@ -307,7 +309,7 @@ export class BattleView {
     const choose = (k) => {
       this.giving = k; for (const e of foods) { const on = e.dataset.food === k; cls(e, 'on', on); e.setAttribute('aria-checked', String(on)); }
       l.replaceChildren(...who.map(({ f, i }) => {
-        const fav = b.likes(f), can = b.eats(f), hit = can && fav === k, d = el('button', `mouth${hit ? ' love' : ''}`), im = el('img'), t = el('div', 'mt'), s = el('small'); im.src = this.faces[modelKey(f.id)]; im.alt = ''; d.dataset.foe = i; t.append(el('b', '', this.place(i) + f.name));
+        const fav = b.likes(f), can = b.eats(f), hit = can && fav === k, d = el('button', `mouth${hit ? ' love' : ''}`), im = el('img'), t = el('div', 'mt'), s = el('small'); im.src = this.faces[keyOf(f)]; im.alt = ''; d.dataset.foe = i; t.append(el('b', '', this.place(i) + f.name));
         if (can && fav) { const q = el('span', 'likes'); q.innerHTML = `${HEART}<u>好物</u>${FOOD_ART[fav]}`; q.append(NICK[fav]); q.setAttribute('aria-label', `だいこうぶつは ${ITEMS[fav].name}`); t.append(q); } else { s.textContent = f.love ? 'もう おなかいっぱい' : '食べものには 見むきもしない'; t.append(s); }
         d.append(im, t); if (can) d.append(el('em', '', hit ? 'あげる！' : 'あげる'));
         d.disabled = !can; d.onclick = () => this.feed(this.giving, i); return d;
@@ -487,6 +489,9 @@ export class BattleView {
       else if (e.type === 'down') { this.say(`${b.allies[e.a].u.name}がたおれた！`, true); sfx('no'); }
       else if (e.type === 'beat') this.soon(() => { if (st.foes[e.f]) st.foes[e.f].down = true; sfx('beat'); });
       else if (e.type === 'feed') { this.toss(e.f, e.food); sfx('ok'); setTimeout(() => { if (!this.b) return; st.foes[e.f]?.cheer(); sfx(e.like ? 'heal' : 'turn'); this.say(e.like ? `${b.foes[e.f].name}の大好物だ！ 夢中で食べている！` : `${b.foes[e.f].name}は、もぐもぐ食べた`); if (e.like) this.float(this.fspot(e.f, 0.9), '♪', 'green'); }, 520); }
+      else if (e.type === 'fcast') { this.say(`${b.foes[e.f].name}が、わざの かまえ！`, true); sfx('warn'); st.foes[e.f].cheer(); }
+      else if (e.type === 'fwaza') { const f = b.foes[e.f]; this.say(`${f.name}の「${e.name}」！`, e.hard); if (this.caster === undefined || !b.casting(this.caster)) this.cutin(f.look, e.name); this.foeAim(e.f, b.at(1).empty ? b.front.find((q) => !q.empty)?.i ?? 0 : b.at(1).i); st.foes[e.f].waza(BANG - 0.05); sfx('smash'); st.kick = e.hard ? 1.4 : 0.5; if (e.hard) this.big = e.f; else st.fx.ring(new THREE.Vector3(st.foes[e.f].home.x, 0.06, st.foes[e.f].home.z), 0xffe04a, 1.6, true, 0.6); }
+      else if (e.type === 'waitend') { this.aimOff(); this.unask(); this.say('決着を たしかめています…'); }
       else if (e.type === 'end') this.finish(e.result);
     }
   }
@@ -527,13 +532,13 @@ export class BattleView {
     this.over = true; this.off = 0; this.show = null; $('form').className = ''; music(null); $('warn').className = '';
     if (r === 'win') { sfx('win'); this.b.allies.forEach((a) => a.down || this.act(a.i, 'cheer')); }
     else sfx(r === 'lose' ? 'lose' : 'back');
-    this.say(r === 'win' ? 'しょうり！' : r === 'lose' ? 'みんな、たおれてしまった…' : 'うまく逃げきった！', r === 'lose'); await wait(r === 'win' ? 900 : 1200); this.done(r);
+    if (this.api.words) this.say(this.api.words[r], r === 'lose'); else this.say(r === 'win' ? 'しょうり！' : r === 'lose' ? 'みんな、たおれてしまった…' : 'うまく逃げきった！', r === 'lose'); await wait(r === 'win' ? 900 : 1200); this.done(r);
   }
   close() {
     this.ringView?.close(); this.ringView = null; for (const g of this.gates) this.gateEnd(g); this.gates = []; this.letGo(); this.held = false;
     this.st.setArena(null); this.st.fx.clear(); this.later = []; $('cutin').className = '';
     for (const y of Object.values(this.st.allies)) { y.mo = null; y.sleep(); } for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); } this.st.foes = [];
-    this.root.hidden = this.hud.hidden = true; document.body.classList.remove('fight'); $('play').hidden = false; this.unask(); for (const e of this.hud.querySelectorAll('.num')) e.remove(); this.b = null; this.fleeAt = 0;
+    this.root.hidden = this.hud.hidden = true; document.body.classList.remove('fight', 'pvp'); $('play').hidden = false; this.unask(); for (const e of this.hud.querySelectorAll('.num')) e.remove(); this.b = null; this.fleeAt = 0;
   }
 
   // ともだちの前衛。顔と体力だけを、左に小さく出す
@@ -546,7 +551,7 @@ export class BattleView {
 
   tick(dt) {
     const b = this.b, st = this.st; if (!b) return; this.time += dt; this.pals();
-    if (!this.halted() && this.time > 1.7) { b.tick(dt); if (this.s.fast && !b.result && !b.foes.some((f) => f.wind)) b.tick(dt); }   // はやさ×2。大技の予告中は、よける間がいるので元の速さ
+    if (!this.halted() && this.time > 1.7) { b.tick(dt); if (this.s.fast && !b.vs && !b.result && !b.foes.some((f) => f.wind)) b.tick(dt); }   // はやさ×2。大技の予告中は、よける間がいるので元の速さ
     if (this.giving && ($('bag').hidden || b.result)) this.giving = null; if (this.sel && b.result) this.unask(); this.aimTick();
     if (this.stop && !b.casting(this.caster)) this.stop();       // 打つ前にたおれた・戦いが終わった
     this.events(); if (!this.b) return; this.reformTick(dt); this.peakTick(dt); this.gateTick(dt);
@@ -583,16 +588,16 @@ export class BattleView {
       this.body(i).down = a.down; this.body(i).update(dt);
     });
     this.ringView?.tick(dt);
-    st.foes.forEach((y, i) => { const f = b.foes[i]; if (f.away || !y.obj.visible) return; if (y.up < 1 && !this.gates.some((g) => g.i === i)) y.up = Math.min(1, y.up + dt * 2.2); if (f.wind && f.wind.t < BANG && !y.mo && !this.halted()) { this.foeAim(i, b.at(1).i ?? 0); y.waza(BANG - f.wind.t, this.own(f, f.wind.kind)); } if (f.wind && f.wind.t < 1.6 && f.hp > 0) st.fx.charge(f.id, this.fspot(i, 0.5), dt * 0.7, 1.6); if (y.air) this.partTick(f, y, dt); y.update(dt); if (f.wind) y.body.position.x += Math.sin(this.time * 40) * 0.025; y.puff = (y.puff || 0) + ((f.wind?.kind === 'gale' ? 1 - f.wind.spun / f.wind.need * 0.7 : f.stun > 0 && f.f.boss ? -0.7 : 0) - (y.puff || 0)) * Math.min(1, dt * 5); y.obj.scale.setScalar(y.size * (1 - (1 - y.up) ** 3) * (f.hp > 0 || !y.down ? 1 : Math.max(0.001, 1 - (y.gone = this.show?.a === y ? 0 : (y.gone || 0) + dt * 1.3)))); });
+    st.foes.forEach((y, i) => { const f = b.foes[i]; if (f.away || !y.obj.visible) return; if (f.cast && f.hp > 0) st.fx.charge(f.id, this.fspot(i, 0.5), dt, 1.6); if (y.up < 1 && !this.gates.some((g) => g.i === i)) y.up = Math.min(1, y.up + dt * 2.2); if (f.wind && f.wind.t < BANG && !y.mo && !this.halted()) { this.foeAim(i, b.at(1).i ?? 0); y.waza(BANG - f.wind.t, this.own(f, f.wind.kind)); } if (f.wind && f.wind.t < 1.6 && f.hp > 0) st.fx.charge(f.id, this.fspot(i, 0.5), dt * 0.7, 1.6); if (y.air) this.partTick(f, y, dt); y.update(dt); if (f.wind) y.body.position.x += Math.sin(this.time * 40) * 0.025; y.puff = (y.puff || 0) + ((f.wind?.kind === 'gale' ? 1 - f.wind.spun / f.wind.need * 0.7 : f.stun > 0 && f.f.boss ? -0.7 : 0) - (y.puff || 0)) * Math.min(1, dt * 5); y.obj.scale.setScalar(y.size * (1 - (1 - y.up) ** 3) * (f.hp > 0 || !y.down ? 1 : Math.max(0.001, 1 - (y.gone = this.show?.a === y ? 0 : (y.gone || 0) + dt * 1.3)))); });
     st.mark.visible = w?.slot !== undefined; if (st.mark.visible) { const t = ang(w.slot); st.mark.position.set(Math.cos(t) * 1.6, 0.03, lane(Math.sin(t))); st.mark.scale.setScalar(1.1 + 0.15 * Math.sin(this.time * 10)); }
     // 文字
-    const wn = $('warn'); if (w) { { const c = `on k-${w.kind}`; if (wn.className !== c) wn.className = c; } const n = `${wind.name}の${BIGS[w.kind].name}`; if (wn.dataset.n !== n) { wn.dataset.n = n; wn.children[0].textContent = n; } wn.children[1].textContent = w.kind === 'fog' ? `輪をまわして、はらえ！ あと${3 - w.spun}回` : w.kind === 'order' ? `輪を ${w.need > 0 ? '右' : '左'}へ、あと${Math.max(0, Math.abs(w.need) - w.spun * Math.sign(w.need))}つ まわせ！` : w.kind === 'doom' ? `わざで、鐘を止めろ！ あと${Math.max(0, w.need - w.spun)}回` : w.kind === 'sweep' ? (w.leapt ? 'とびこえろ！' : w.t <= w.leap ? 'いまだ！ 輪をまわせ！' : w.early ? 'まだ はやい…… 手を よく見ろ！' : BIGS.sweep.hint) : w.kind === 'inhale' ? `${BIGS.inhale.hint}（あと${Math.max(0, w.need - w.spun)}）` : w.kind === 'gale' ? `${BIGS.gale.hint}（あと${Math.max(0, w.need - w.spun)}）` : w.kind === 'charge' ? `${BIGS.charge.hint}（あと${Math.max(0, w.need - w.spun)}）` : w.kind === 'twin' ? (w.left ? BIGS.twin.hint : 'もう1回！ たて役を回せ！') : w.kind === 'lock' && w.slot !== undefined ? '印の場所から、にげろ！' : BIGS[w.kind].hint; wn.children[2].firstChild.style.width = w.t / w.max * 100 + '%'; } else wn.className = '';
+    const wn = $('warn'); if (w) { { const c = `on k-${w.kind}`; if (wn.className !== c) wn.className = c; } const n = `${wind.name}の${BIGS[w.kind].name}`; if (wn.dataset.n !== n) { wn.dataset.n = n; wn.children[0].textContent = n; } wn.children[1].textContent = w.kind === 'fog' ? `輪をまわして、はらえ！ あと${3 - w.spun}回` : w.kind === 'order' ? `輪を ${w.need > 0 ? '右' : '左'}へ、あと${Math.max(0, Math.abs(w.need) - w.spun * Math.sign(w.need))}つ まわせ！` : w.kind === 'doom' ? `わざで、鐘を止めろ！ あと${Math.max(0, w.need - w.spun)}回` : w.kind === 'sweep' ? (w.leapt ? 'とびこえろ！' : w.t <= w.leap ? 'いまだ！ 輪をまわせ！' : w.early ? 'まだ はやい…… 手を よく見ろ！' : BIGS.sweep.hint) : w.kind === 'inhale' ? `${BIGS.inhale.hint}（あと${Math.max(0, w.need - w.spun)}）` : w.kind === 'gale' ? `${BIGS.gale.hint}（あと${Math.max(0, w.need - w.spun)}）` : w.kind === 'charge' ? `${BIGS.charge.hint}（あと${Math.max(0, w.need - w.spun)}）` : w.kind === 'twin' ? (w.left ? BIGS.twin.hint : 'もう1回！ たて役を回せ！') : w.kind === 'lock' && w.slot !== undefined ? '印の場所から、にげろ！' : BIGS[w.kind].hint; wn.children[2].firstChild.style.width = w.t / w.max * 100 + '%'; } else if (b.vs && b.foes.some((f) => f.cast && !f.rear)) this.foeCast(wn, b.foes.find((f) => f.cast && !f.rear)); else wn.className = '';
     const od = $('order'), oc = w?.kind === 'order' ? (w.need > 0 ? 'r' : 'l') : ''; if (od.dataset.w !== oc) { od.dataset.w = oc; od.setAttribute('class', oc); }
     { const sh = st.shade, on = w?.kind === 'press'; sh.visible = on; if (on) { const c = w.slots.map(ang), k = Math.min(1, (w.max - w.t) / w.max * 1.25); sh.position.set((Math.cos(c[0]) + Math.cos(c[1])) * 0.8, 0.035, (lane(Math.sin(c[0])) + lane(Math.sin(c[1]))) / 2 - 0.55); sh.scale.set(0.9 + 0.75 * k, 1, 0.7 + 0.6 * k); sh.material.opacity = 0.25 + 0.45 * k + 0.08 * Math.sin(this.time * 12); } const nw = w?.kind === 'sweep' && !w.leapt && w.t <= w.leap; cls(wn, 'now', !!nw); cls(this.root, 'leap', !!nw); if (w?.slots) w.slots.forEach((q, i) => { const d = this.pts[i], t = ang(q); d.hidden = false; d.style.transform = `translate(${this.cx + Math.cos(t) * this.R}px,${this.cy + Math.sin(t) * this.R}px)`; }); else for (const d of this.pts) d.hidden = true; }
     const pt = $('point'); pt.hidden = w?.slot === undefined; if (w?.slot !== undefined) { const t = ang(w.slot); pt.style.transform = `translate(${this.cx + Math.cos(t) * this.R}px,${this.cy + Math.sin(t) * this.R}px)`; }
-    [...$('fronts').children].forEach((d, k) => { const a = b.at(k); cls(d, 'none', !!a.empty); if (a.empty) return; const q = this.sel?.info(a).name || ''; if (d.children[2].textContent !== q) d.children[2].textContent = q; if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.peak > 0 ? a.u.name.split('・')[0] : a.u.name; cls(d, 'peak', a.peak > 0); d.children[3].replaceChildren('Lv', el('b', '', String(lvOf(this.s, a.id)))); cls(d.children[0], 'long', a.u.name.length > 7); d.lastChild.innerHTML = rankSvg(a.u.rank); d.style.setProperty('--key', KEYS[a.id].color); } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
+    [...$('fronts').children].forEach((d, k) => { const a = b.at(k); cls(d, 'none', !!a.empty); if (a.empty) return; const q = this.sel?.info(a).name || ''; if (d.children[2].textContent !== q) d.children[2].textContent = q; if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.peak > 0 ? a.u.name.split('・')[0] : a.u.name; cls(d, 'peak', a.peak > 0); d.children[3].replaceChildren('Lv', el('b', '', String(a.lv ?? lvOf(this.s, a.id)))); cls(d.children[0], 'long', a.u.name.length > 7); d.lastChild.innerHTML = rankSvg(a.u.rank); d.style.setProperty('--key', KEYS[a.id].color); } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
     const r = this.hud.getBoundingClientRect(), v = new THREE.Vector3();
-    const plates = []; $('foecards').classList.toggle('three', b.foes.length > 2 && !b.foes.some((f) => f.f.boss || f.f.lord)); [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0 || !!f.rear; if (d.hidden) return; cls(d, 'ate', !!f.love); cls(d, 'yum', !!this.giving && !f.love && b.likes(f) === this.giving); v.copy(this.fspot(i, Math.max(1.16, (st.foes[i].high ??= extent(modelKey(f.id))?.h || 1) + 0.10))).project(st.cam); if (!f.f.boss && !f.f.lord) plates.push({ d, h: d.halfW ||= d.offsetWidth / 2, x: (v.x + 1) / 2 * r.width, y: b.ring ? (1 - v.copy(this.fspot(i, 0)).project(st.cam).y) / 2 * r.height + 36 : Math.max(122, (1 - v.y) / 2 * r.height) }); d.children[1].firstChild.style[f.f.boss || f.f.lord ? 'height' : 'width'] = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
+    const plates = []; $('foecards').classList.toggle('three', b.foes.length > 2 && !b.foes.some((f) => f.f.boss || f.f.lord)); [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0 || !!f.rear; if (d.hidden) return; cls(d, 'ate', !!f.love); cls(d, 'yum', !!this.giving && !f.love && b.likes(f) === this.giving); v.copy(this.fspot(i, Math.max(1.16, (st.foes[i].high ??= extent(keyOf(f))?.h || 1) + 0.10))).project(st.cam); if (!f.f.boss && !f.f.lord) plates.push({ d, h: d.halfW ||= d.offsetWidth / 2, x: (v.x + 1) / 2 * r.width, y: b.ring ? (1 - v.copy(this.fspot(i, 0)).project(st.cam).y) / 2 * r.height + 36 : Math.max(122, (1 - v.y) / 2 * r.height) }); d.children[1].firstChild.style[f.f.boss || f.f.lord ? 'height' : 'width'] = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
     apart(plates, r.width); for (const q of plates) q.d.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,-100%)`;
     
     $('bWaza').classList.toggle('glow', b.allies.some((a) => b.can(a.i))); $('bSeal').classList.toggle('glow', b.allies.some((a) => b.sealed(a.i)));

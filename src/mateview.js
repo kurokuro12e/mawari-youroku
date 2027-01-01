@@ -48,5 +48,6 @@ export const room = (code) => new Promise((r) => {
 });
 export const together = (name, { fight, away }) => new Promise((r) => {
   const g = el('div', 'calls'); CALLS.forEach((t, n) => { const b = btn(t, () => { sfx('ok'); r(['call', n]); }); b.disabled = away; g.append(b); }); const go = btn(fight ? `${name}に かせいする` : `${name}の所へ とぶ`, () => { sfx('ok'); r([fight ? 'help' : 'go']); }, 'main'); go.disabled = away;
-  page(away ? `${name}と、つなぎなおしています…` : `${name}と いっしょ`, g, go, two(btn('部屋を出る', () => { sfx('back'); r(['leave']); }), btn('とじる', () => { sfx('back'); r(null); })));
+  const vs = btn('対戦する', () => { sfx('ok'); r(['vs']); }, 'vsb'); vs.disabled = away || fight;
+  page(away ? `${name}と、つなぎなおしています…` : `${name}と いっしょ`, g, go, vs, two(btn('部屋を出る', () => { sfx('back'); r(['leave']); }), btn('とじる', () => { sfx('back'); r(null); })));
 });

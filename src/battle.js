@@ -283,7 +283,7 @@ export class Battle {
         if (!a.curse) a.hp = Math.min(a.max, a.hp + a.max * 0.022 * dt);
       }
     }
-    this.ring?.tick(dt);
+    this.ring?.tick(dt); if (this.vs) return;                   // 対戦（versus.js）の相手は、つながっている人が動かす
     for (const f of this.foes) {
       if (f.hp <= 0 || f.rear) continue;
       if (f.open > 0) { f.open -= dt; if (f.open <= 0 && f.f.habit === 'wall') this.push('text', { text: `${f.name}が、守りをかためた！` }); }

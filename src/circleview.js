@@ -1,7 +1,7 @@
 // ライバルの輪の見せ方。上の画面には、前の3体だけが立つ。うしろに何がいるかは、出てくるまで わからない。
 // 右上の小さな輪で読めるのは、あと何体か・わざの光がたまった子が どこにいるか・どちらへ回るか
 import * as THREE from 'three';
-import { modelKey } from './youkai.js';
+import { faceKey, modelKey } from './youkai.js';
 import { el } from './ui.js';
 import { sfx } from './audio.js';
 
@@ -9,13 +9,14 @@ const ANG = (k) => (k - 1) * Math.PI / 3 - Math.PI / 2, XS = 2.16, ZF = -2.65;
 const cls = (e, c, on) => { if (e.classList.contains(c) !== !!on) e.classList.toggle(c, !!on); };
 const HOLE = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 9a7 7 0 0 1 3.600 13l2.400 9h-12l2.400-9A7 7 0 0 1 20 9z"/></svg>';
 
+export const keyOf = (f) => (f.look ? faceKey(f.look.id, f.look.form) : modelKey(f.id));      // 顔とモデルの名前。対戦の相手（look）は、姿の段階をじかに持つ
 export class CircleView {
   constructor(view, { face, color = 0xff9a4a }) {
     Object.assign(this, { view, b: view.b, c: view.b.ring, vis: view.b.ring.rot, spin: 0, glow: 0 });
     this.base = new THREE.Color(color); this.mix = new THREE.Vector3(); this.born = 0; this.dust = 0;
     const box = this.box = document.getElementById('rring'); box.hidden = false; box.style.setProperty('--rk', `#${this.base.getHexString()}`); document.body.classList.add('vsring');
     const hub = el('div', 'rhub'); if (face) { const im = el('img'); im.src = face; im.alt = ''; hub.append(im); } const arr = el('div', 'rarr'); arr.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 74A37 37 0 0 1 22 26"/><path class="h" d="M12 30 32 12l2 26z"/><path d="M78 26A37 37 0 0 1 78 74"/><path class="h" d="M88 70 68 88l-2-26z"/></svg>'; this.arr = arr;
-    this.dots = this.b.foes.map((f) => { const e = el('button', 'rdot'), im = el('img'), hole = el('span'); im.src = view.faces[modelKey(f.id)]; im.alt = ''; hole.innerHTML = HOLE; e.append(el('i'), im, hole, el('u')); e.setAttribute('aria-label', '相手の妖'); e.onclick = () => this.ask(f); return e; }); box.replaceChildren(el('div', 'rrail'), hub, arr, ...this.dots);
+    this.dots = this.b.foes.map((f) => { const e = el('button', 'rdot'), im = el('img'), hole = el('span'); im.src = view.faces[keyOf(f)]; im.alt = ''; hole.innerHTML = HOLE; e.append(el('i'), im, hole, el('u')); e.setAttribute('aria-label', '相手の妖'); e.onclick = () => this.ask(f); return e; }); box.replaceChildren(el('div', 'rrail'), hub, arr, ...this.dots);
     this.place(0);
   }
   // 小さな輪の顔にふれると、前の子は ねらい、うしろの子は様子がわかる
@@ -41,7 +42,8 @@ export class CircleView {
   }
   event(e) {
     const v = this.view, st = v.st, n = this.c.name;
-    if (e.type === 'turning') { sfx('warn'); v.say(`${n}が、輪をまわすぞ！`); }
+    if (e.type === 'spin' && this.b.vs) { sfx('turn', e.n); v.say(`${n}が、輪をまわした！`); }
+    else if (e.type === 'turning') { sfx('warn'); v.say(`${n}が、輪をまわすぞ！`); }
     else if (e.type === 'spin') { sfx('turn', e.n); const who = this.c.front.filter((f) => f.fresh > 0); if (who.length) v.say(who.length > 1 ? 'つぎの妖たちが、とび出してきた！' : `${who[0].name}が、とび出してきた！`); v.soon(() => { st.kick = Math.max(st.kick, 0.8); for (const f of this.c.front) if (f.fresh > 0) st.fx.ring(new THREE.Vector3(st.foes[f.i].home.x, 0.06, st.foes[f.i].home.z), this.base.getHex(), 1.5, true, 0.5); }, 0.42); }
     else if (e.type === 'stuckring') { sfx('dodge'); v.say(e.text); }
     else if (e.type === 'caught') { const p = v.fspot(e.f, 1.1); v.float(p, 'すき！', 'big'); }

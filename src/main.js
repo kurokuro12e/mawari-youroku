@@ -61,6 +61,8 @@ import { requestOf, stateOf, take, tally, deliver, progress } from './requests.j
 import { Saver } from './save.js';
 import { Link } from './link.js';
 import { Coop } from './coop.js';
+import { Duel, teamOf } from './versus.js';
+import * as VS from './vsview.js';
 import * as MV from './mateview.js';
 import { dec7 } from './b7.js';
 import { startAudio, setVolume, sfx, music, musicState, pauseAudio, wake, readySong, dropSong, fieldMusic, preload } from './audio.js';
@@ -179,7 +181,7 @@ async function boot() {
   renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000), jump = snap; last = t; tick(dt); const calm = mode === 'walk' || (mode === 'battle' && !won); renderer.shadowMap.autoUpdate = !calm; if (calm) renderer.shadowMap.needsUpdate = jump || had !== mode || !(half = !half); had = calm ? mode : '';      // 歩いている間と戦いの影は、1枚おきに作りなおす（その分を、地面の細かさに使う）
     if (document.body.classList.contains('flat') || $('play').classList.contains('big')) return;   // 大きい地図は全画面なので、うしろの景色は描かない
      covered() ? 0 : won ? renderer.render(won.scene, won.cam) : mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
-  Object.assign(window, { game: { refresh, duel: (id) => { const q = id === 'free' ? St.again(s) : St.STEPS.find((x) => x.id === id); return duel(q, St.levelOf(s, q), rival.d.name); }, get hero() { return hero; }, get deep() { return world.deep; }, openDeep, openIsle, openYoi, yoi: Y, kuro: K, openKuro, sea: SL, openSea, get world() { return world; }, book: () => Y.book(s), foxComes, cam: camState, weather, giants, npcs, homes: H, get pals() { return pals; }, assist, get coop() { return coop; }, get link() { return link; }, get mate() { return mate; }, spot: (x, z) => spotOf($('map'), x, z), day: D, tower: W, climb, openTower, touch, omens, omen: O, sign(k) { signT = 1e9; const q = O.sign(s, O.lords.indexOf(k), onIsle(hero.p.x)); omens.fire(q.kind, hero.p, camState.yaw); ui.toast(q.text, 'omen'); }, quiet() { signT = 1e9; }, get signs() { return signs; }, hurry() { signT = 0; }, marks: MARKS, legends: LEGENDS, units: UNITS, spots: SPOTS, stateOf: (id) => stateOf(s, id), get seek() { return seek; }, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, music, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, get hero() { return hero; }, get rival() { return rival; }, story: St, side: Side, world, npcs, camState, renderer, openIsle, sail, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, cast.boy, cast.girl); }, ready: true } });
+  Object.assign(window, { game: { refresh, duel: (id) => { const q = id === 'free' ? St.again(s) : St.STEPS.find((x) => x.id === id); return duel(q, St.levelOf(s, q), rival.d.name); }, get hero() { return hero; }, get deep() { return world.deep; }, openDeep, openIsle, openYoi, yoi: Y, kuro: K, openKuro, sea: SL, openSea, get world() { return world; }, book: () => Y.book(s), foxComes, cam: camState, weather, giants, npcs, homes: H, get pals() { return pals; }, assist, get coop() { return coop; }, get bout() { return bout; }, get link() { return link; }, get mate() { return mate; }, spot: (x, z) => spotOf($('map'), x, z), day: D, tower: W, climb, openTower, touch, omens, omen: O, sign(k) { signT = 1e9; const q = O.sign(s, O.lords.indexOf(k), onIsle(hero.p.x)); omens.fire(q.kind, hero.p, camState.yaw); ui.toast(q.text, 'omen'); }, quiet() { signT = 1e9; }, get signs() { return signs; }, hurry() { signT = 0; }, marks: MARKS, legends: LEGENDS, units: UNITS, spots: SPOTS, stateOf: (id) => stateOf(s, id), get seek() { return seek; }, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, music, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, get hero() { return hero; }, get rival() { return rival; }, story: St, side: Side, world, npcs, camState, renderer, openIsle, sail, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, cast.boy, cast.girl); }, ready: true } });
 }
 
 function place(p) {
@@ -548,7 +550,7 @@ async function fight(f, first, wild = false, help = null) {                    /
   snap = true; hero.play('idle'); $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh(); save(true); if (r.friend && nth(r.friend) < 2 && f.d.lord) { await calmed(r.friend); return result; } const st = r.friend && nth(r.friend) < 2 && Side.fix(s)[legendOf(r.friend)?.id]?.n !== 1 && O.stir(s, r.friend); if (st) { await stirred(st); return result; } $('fade').className = 'quick'; note(moved); return result;
 }
 // ---- ふたりで あそぶ（部屋コードでつなぐ。決まりは coop.js、通信は link.js）
-let link = null, coop = null, mate = null, guest = null, linkGo = null, came = null;
+let link = null, coop = null, mate = null, guest = null, linkGo = null, came = null, bout = null, pop = null, vsWake = null, vsEnd = null;
 const hold = (on) => { mode = on ? 'talk' : 'walk'; input.enabled = !on; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = on; if (!on) { ui.closeSheet(); $('menu').disabled = false; } };
 function chip() { if (!link) MV.chip('ふたりで'); else if (link.state === 'on') MV.chip(coop?.F ? `${coop.name} たたかい中` : coop.name, coop?.F ? 'on hot' : 'on'); else if (link.state === 'wait') MV.chip('つなぎなおし中', 'wait'); else MV.chip(link.host ? `まっています ${link.code}` : 'つないでいます', 'wait'); }
 async function makeMate() { if (mate) return; const k = link?.mate?.look === 'girl' ? 'girl' : 'boy', g = await glb(St.CAST[k].model, true).catch(() => null); if (mate) return; if (g && k === St.lookOf(s)) MV.dye(g.scene); mate = new MV.Mate(new Person(g, g?.animations || [], 0xf08a3c)); if (coop) mate.name(coop.name); }
@@ -558,13 +560,13 @@ function connect() {
     message: (m) => coop?.message(m),
     state(st, why) {
       if (link !== L) return; linkGo?.(st);
-      if (st === 'on') { if (coop) { coop.back(); ui.toast(`${coop.name}と、つながりなおしました`); return; }
+      if (st === 'on') { if (coop) { coop.back(); bout?.link(true); ui.toast(`${coop.name}と、つながりなおしました`); return; }
         coop = new Coop({ name: L.mate.name, host: L.host, send: (m) => { if (!(m.k === 'p' || m.k === 'w') || !L.busy) L.send(m); }, clock: () => s.clock, setClock: (t) => { s.clock = t % D.LEN; }, arm: () => W.fix(s).arm, setArm: (v) => { W.fix(s).arm = v; }, foes,
           onFight: (F) => { if (mode !== 'walk') return; sfx('meet'); ui.toast(`${coop.name}が「${F.kind === 'kazenushi' ? NUSHI.name : FOES[F.kind].name}」と 戦いはじめた！`); }, onOver() {}, onCall: (n) => { mate?.call(n); sfx('dodge'); if (mode === 'battle') view.say(`${coop.name}「${MV.calls[n]}」`); else if (!mate?.p || Math.hypot(mate.p.x - hero.p.x, mate.p.z - hero.p.z) > 12) ui.toast(`${coop.name}「${MV.calls[n]}」`); },
           onJoined: () => { sfx('quest'); view.say(`${coop.name}が、かけつけた！`); }, onLeft: () => { view.say(`${coop.name}が、戦いから はなれた`, true); }, onWaza: (m) => view.mateWaza(m, coop.name) });
-        sfx('clear'); makeMate().then(() => mate.name(L.mate.name)); ui.toast(`${L.mate.name}と つながった！ いっしょに あそぼう`);
-      } else if (st === 'wait') { coop?.drop(); ui.toast(`${L.mate.name}と、つなぎなおしています…`, true); }
-      else if (st === 'off') { coop?.drop(); coop = link = guest = null; if (why) ui.toast(why, true); }
+        coop.api.duel = bout = newDuel(L.mate.name, L.host, (m) => L.send(m)); sfx('clear'); makeMate().then(() => mate.name(L.mate.name)); ui.toast(`${L.mate.name}と つながった！ いっしょに あそぼう`);
+      } else if (st === 'wait') { coop?.drop(); bout?.link(false); if (bout?.st !== 'fight' && bout?.st !== 'end') ui.toast(`${L.mate.name}と、つなぎなおしています…`, true); }
+      else if (st === 'off') { coop?.drop(); bout?.off(); bout = coop = link = guest = null; if (why) ui.toast(why, true); }
     },
   }, s.name, St.lookOf(s)); return L;
 }
@@ -575,7 +577,7 @@ async function duoSheet() {
 const lobby = (code) => Promise.race([MV.room(code), new Promise((r) => { came = () => r('came'); })]).finally(() => { came = null; });      // だれか来たら、コードの画面はすぐ閉じる
 async function duoTalk() {
   if (link?.state === 'on' || link?.state === 'wait') {
-    const q = await MV.together(link.mate.name, { fight: coop.F, away: link.state !== 'on' }); if (!q || !link) return;
+    const q = await popped(MV.together(link.mate.name, { fight: coop.F, away: link.state !== 'on' })); if (!q || !link) return; if (q[0] === 'vs') return challenge();
     if (q[0] === 'call') { coop.api.send({ k: 'e', n: q[1] }); ui.toast(MV.calls[q[1]]); } else if (q[0] === 'leave') { link?.bye(); ui.toast('部屋を出ました'); } else if (q[0] === 'help') { hold(false); await assist(); } else { hold(false); await visit(); } return;
   }
   if (link) { if (link.host && await lobby(link.code) === 'close') { link?.bye(); } else if (!link?.host) link?.end(); return; }
@@ -597,12 +599,42 @@ async function assist() {
   const f = foes.list[F.i], own = f && foes.open(f) && f.dead <= 0;      // 自分の物語でも会える相手なら、ふつうの勝ち。まだなら、てつだい
   await fight(own ? f : { d: { kind: F.kind, foes: F.foes, aid: true }, p: { x: F.x, z: F.z }, y: { obj: {} } }, false, false, F);
 }
+// ---- 対戦。もうしこみから、もう一回まで（決まりは versus.js、画面は vsview.js）。お金・けいけん・体力・物語には さわらない
+const popped = (p) => Promise.race([p, new Promise((r) => { pop = () => r(null); })]).finally(() => { pop = null; });      // ひらいている間に もうしこまれたら、とじて知らせる
+const woke = () => { vsWake?.(); vsWake = null; }, vsWait = () => new Promise((r) => { vsWake = r; });
+const newDuel = (name, host, send) => { const d = new Duel({ name, host, send, free: () => (mode === 'walk' && !guest) || !!pop, onAsk() { sfx('meet'); pop?.(); }, onMatch: woke, onTeam: woke, onBegin: woke, onRematch: woke, onOver: woke,
+  onCancel(why, st) { if (st === 'asked' && pop) pop(); ui.toast(VS.WHY(name)[why] || VS.WHY(name).stop, why !== 'stop'); woke(); }, onAgain(y) { vsEnd?.other(y); } }); return d; };
+async function challenge() {
+  const d = bout; if (!d) return; if (!R.teamSize(s)) { sfx('no'); ui.toast('まだ仲間がいないので、対戦できない'); return; }
+  const even = await popped(VS.ask(coop.name)); if (even === null || bout !== d || d.st !== 'idle') return; d.ask((e) => teamOf(s, e), even); MV.busy(`${coop.name}の返事を まっています…`, () => { d.stop(); woke(); });
+  while (d.st === 'ask') await vsWait(); if (d.st === 'setup') await versus(d);
+}
+async function challenged() {
+  const d = bout; hold(true); try {
+    if (!R.teamSize(s)) { d.answer(false, null, 'team'); ui.toast(`${coop.name}が、対戦を もうしこんできた。仲間ができたら、うけて立とう`); return; }
+    const yes = await popped(VS.asked(coop.name, d.even)); if (d.st !== 'asked') return; if (d.answer(yes, (e) => teamOf(s, e))) await versus(d);
+  } finally { if (mode === 'talk') hold(false); }
+}
+async function versus(d) {
+  const L = link, face = (k) => ui.art.faces[St.CAST[k].model], me = { name: s.name, face: face(St.lookOf(s)) }, you = { name: d.api.name, face: face(L.mate.look === 'girl' ? 'girl' : 'boy') };
+  mode = 'versus'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; $('mate').hidden = true;
+  const live = () => ['setup', 'go'].includes(d.st); let fought = false;
+  while (live()) {
+    MV.busy('対戦の したくをしています…', () => { d.stop(); woke(); }); while (d.st === 'setup' && !d.theirs) await vsWait(); if (!live()) break;
+    await call([...d.mine.filter(Boolean).map((a) => modelKey(a.id, a.form)), ...d.theirs.filter(Boolean).map((q) => modelKey(q[0], q[1]))]); readySong('rival'); d.set(); while (d.st === 'setup') await vsWait(); if (d.st !== 'go') break;
+    $('fade').className = 'on quick'; await wait(260); if (d.st !== 'go') { $('fade').className = 'quick'; break; } ui.closeSheet(); fought = true; const b = d.fight(); music('rival'); mode = 'battle';
+    const done = view.start(b, s, { spend() {}, theme: d.theme(), rival: { face: you.face, color: 0xff8a3c }, words: { win: 'しょうり！', lose: 'みんな、たおれてしまった…', draw: 'ふたりとも、たおれた！', void: '対戦は、ここまで' } }); $('fade').className = 'quick'; VS.intro(me, you); view.say('いざ、勝負！');
+    const r = await done; VS.hold(0); $('fade').className = 'on quick'; await wait(260); mode = 'versus'; const again = new Promise((go) => { vsEnd = VS.end(r, { me, you, b, score: d.score, up: d.st === 'end' && d.up && link === L }, { again: () => d.more(true), close: () => go(d.more(false)), up: () => d.up }); if (d.again) vsEnd.other(true); });
+    view.close(); music(null); $('fade').className = 'quick'; let shut = false; again.then(() => { shut = true; woke(); }); while (!shut && !live()) await vsWait(); vsEnd.remove(); vsEnd = null; if (shut) break;
+  }
+  if (d.st !== 'idle') d.reset(); dropSong('rival'); tidy(); if (fought) foes.calm(4); ui.closeSheet(); snap = true; $('act').disabled = $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh();
+}
 $('mate').onclick = duoSheet;
 let duoAt = 0;
 function duoTick() {
   const now = performance.now(), dt = Math.min(1, (now - duoAt) / 1000); duoAt = now;      // 重い端末でも知らせがおくれないよう、本当の時間で数える
   if (coop && link?.state === 'on') { const run = hero.speed > 4.6; coop.tick(dt, { x: hero.p.x, z: hero.p.z, r: hero.rot, a: mode !== 'walk' || !hero.speed ? 0 : run ? 2 : 1, m: mode === 'walk' ? 0 : mode === 'battle' ? 2 : 1 }, link.busy); }
-  if (mode === 'walk' && guest) welcomeMate(); chip(); $('rankb').hidden = $('warpb').hidden = !s.partner || mode !== 'walk' || $('play').classList.contains('big'); if (!$('warpb').hidden && hero.p && !H.onHome(hero.p.x)) Warp.visit(s, hero.p); $('mate').hidden = mode !== 'walk' || $('play').classList.contains('big');
+  if (bout) { bout.tick(dt); VS.hold(mode === 'battle' ? bout.left : 0, bout.api.name, () => bout?.quit()); } if (mode === 'walk' && guest) welcomeMate(); else if (mode === 'walk' && bout?.st === 'asked') challenged(); chip(); $('rankb').hidden = $('warpb').hidden = !s.partner || mode !== 'walk' || $('play').classList.contains('big'); if (!$('warpb').hidden && hero.p && !H.onHome(hero.p.x)) Warp.visit(s, hero.p); $('mate').hidden = mode !== 'walk' || $('play').classList.contains('big');
 }
 $('top').addEventListener('pointerdown', () => { if (document.body.classList.contains('cine')) ui.talkNext(); });
 $('top').addEventListener('click', () => { if (mode !== 'menu' || !show) return; const k = show.act(); if (k) { sfx(k === 'waza' ? 'smash' : 'hit'); if (k === 'waza') ui.toast(`必殺技「${R.unitOf(s, show.id).waza.name}」`); } });
