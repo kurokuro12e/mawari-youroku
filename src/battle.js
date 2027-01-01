@@ -13,13 +13,13 @@ const EMPTY = { empty: true, id: null, u: { name: '', role: 'none', roleName: ''
 
 // 部位のある相手（大風のヌシ）。左右は、画面で見た向き
 export const PARTS = [{ key: 'left', name: '左の羽' }, { key: 'head', name: '頭' }, { key: 'right', name: '右の羽' }, { key: 'belly', name: 'お腹' }], HEAD = 1, BELLY = 3;
-// 部位の名前・体力（全体に対する割合）・せりふ。wind=大風のヌシ、giant=巨影（画面いっぱいの巨人。手・ひたいの錠前・口）
+// 部位の名前・体力（全体に対する割合）・せりふ。wind=大風のヌシ、giant=巨大ヌシ（画面いっぱいの よろいクジラ。両のひれ・ひたいの古傷前・口）
 const PART_HP = [0.15, 0.17, 0.15, 0.08];
 export const KITS = {
   wind: { parts: PARTS, hp: PART_HP, puff: 'gale', hide: '頭を、羽でかくした！ 羽をねらえ！', belly: 'ふくろがやぶれた！ 大風が止まった！', daze: '目をまわした！ 攻撃が弱まった！', fall: 'おちてきた！ いまだ、頭をねらえ！', limb: (n) => `${n}が傷ついた！ 風が弱まった！`, mend: ['羽の傷が、なおってしまった！', 'ふくろの傷が、なおってしまった！'],
     veiled: '頭は、羽でかくれている。羽をねらえ！', aim: { head: '頭をねらえ！ 大ダメージだが、はずれやすい', hot: 'お腹をねらえ！ いまなら大ダメージ！', cold: 'お腹は、ふくらんだ時に ねらうといい', limb: (n) => `${n}をねらえ！ 風のわざが弱くなる` }, tag: { head: '大ダメージ', belly: 'ふくらむ時', limb: '風を弱める', dazed: 'めまい', torn: 'やぶれた', hurt: '傷ついた' }, hint: '羽・頭・お腹を、ねらい分けよう！' },
-  giant: { parts: [{ key: 'left', name: '左の手' }, { key: 'head', name: 'ひたいの錠' }, { key: 'right', name: '右の手' }, { key: 'belly', name: '口' }], hp: [0.13, 0.17, 0.13, 0.08], puff: 'inhale', hide: '腕で、顔をまもった！ 手をねらえ！', belly: '口の門が、がたんと とじた！', daze: '錠前が、ガチンと ゆれた！ 攻撃が弱まった！', fall: '巨体が、ひざをついた！ いまだ、ひたいの錠をねらえ！', limb: (n) => `${n}が しびれた！ その手の大技は、もう出せない！`, mend: ['手のしびれが、とれてしまった！', '口の門が、またひらいた！'],
-    veiled: 'ひたいの錠は、腕でかくれている。手をねらえ！', aim: { head: 'ひたいの錠をねらえ！ 大ダメージだが、はずれやすい', hot: '口をねらえ！ いまなら大ダメージ！', cold: '口は、あいた時に ねらうといい', limb: (n) => `${n}をねらえ！ しびれさせると、手の大技が止まる` }, tag: { head: '大ダメージ', belly: 'あいた時', limb: '大技を止める', dazed: 'ゆらゆら', torn: 'とじた', hurt: 'しびれた', stuck: 'めりこみ！' }, hint: 'でかい……！ 手・ひたい・口を、ねらい分けよう！' },
+  giant: { parts: [{ key: 'left', name: '左のひれ' }, { key: 'head', name: 'ひたいの古傷' }, { key: 'right', name: '右のひれ' }, { key: 'belly', name: '口' }], hp: [0.13, 0.17, 0.13, 0.08], puff: 'inhale', hide: 'ひれで、顔をまもった！ ひれをねらえ！', belly: '口が、ばくんと とじた！', daze: '古傷に、ガツンと ひびいた！ 攻撃が弱まった！', fall: '巨体が、ずしんと しずんだ！ いまだ、ひたいの古傷をねらえ！', limb: (n) => `${n}が しびれた！ そのひれの大技は、もう出せない！`, mend: ['ひれのしびれが、とれてしまった！', '口が、またひらいた！'],
+    veiled: 'ひたいの古傷は、ひれでかくれている。ひれをねらえ！', aim: { head: 'ひたいの古傷をねらえ！ 大ダメージだが、はずれやすい', hot: '口をねらえ！ いまなら大ダメージ！', cold: '口は、あいた時に ねらうといい', limb: (n) => `${n}をねらえ！ しびれさせると、ひれの大技が止まる` }, tag: { head: '大ダメージ', belly: 'あいた時', limb: '大技を止める', dazed: 'ゆらゆら', torn: 'とじた', hurt: 'しびれた', stuck: 'めりこみ！' }, hint: 'でかい……！ ひれ・ひたい・口を、ねらい分けよう！' },
 };
 export const kitOf = (f) => KITS[f.f.parts === true ? 'wind' : f.f.parts] || KITS.wind, puffs = (k) => k === 'gale' || k === 'inhale', HAND = { 0: [0, 1], 2: [1, 2] }, LEAP = 1.25;   // HAND=その手が おおう前の枠、LEAP=なぎはらいを とびこえられる、さいごの秒
 const WING = 26, DAZE = 16, TORN = 24;          // 部位の体力（全体に対する割合）と、傷がなおるまでの秒
@@ -88,7 +88,7 @@ export class Battle {
     if (this.result || !n || !(n = this.reach(n))) return;
     this.rot += n;
     for (const f of this.foes) if (f.wind?.kind === 'still' && f.wind.max - f.wind.t > 0.9) { f.wind.moved = true; f.wind.t = Math.min(f.wind.t, 0.35); }   // 構えの出だしは、回している途中かもしれないので見のがす
-    for (const f of this.foes) if (f.wind?.kind === 'sweep' && !f.wind.leapt) { if (f.wind.t <= f.wind.leap) { f.wind.leapt = true; this.push('leap', { f: f.i }); } else if (!f.wind.early) { f.wind.early = true; this.push('text', { text: 'まだ はやい！ 手が来る瞬間に まわせ！' }); } }
+    for (const f of this.foes) if (f.wind?.kind === 'sweep' && !f.wind.leapt) { if (f.wind.t <= f.wind.leap) { f.wind.leapt = true; this.push('leap', { f: f.i }); } else if (!f.wind.early) { f.wind.early = true; this.push('text', { text: 'まだ はやい！ ひれが来る瞬間に まわせ！' }); } }
     for (const f of this.foes) if (f.wind?.kind === 'order') { f.wind.spun += n; if (f.wind.spun * Math.sign(f.wind.need) >= Math.abs(f.wind.need)) { this.push('dodge', { text: '神託を、ときあかした！' }); this.cancel(f, true); } }
     for (const f of this.foes) if (f.wind?.kind === 'fog') { f.wind.spun += Math.abs(n); if (f.wind.spun >= 3) { this.push('dodge', { text: '霧を吹きはらった！' }); this.cancel(f, true); } }
     this.push('rotate', { n });
@@ -114,7 +114,7 @@ export class Battle {
     else {
       p.broken = WING; this.unveil(f);
       if (this.wings(f) === 2) { for (const q of [0, 2]) f.parts[q].broken = 17; if (f.wind) this.cancel(f, true); f.stun = Math.max(f.stun, 8); this.push('part', { f: f.i, k: HEAD, state: 'fall' }); this.push('text', { text: kitOf(f).fall }); if (f.part !== HEAD) { f.part = HEAD; this.push('aim', { i: f.i, k: HEAD }); } return; }
-      this.push('text', { text: kitOf(f).limb(kitOf(f).parts[k].name) }); if (f.wind?.kind === 'gale') f.wind.need = Math.round(f.wind.need * 0.7); if (f.wind?.hand === k) { this.push('dodge', { text: 'ふり上げた手が、とまった！' }); this.cancel(f, true); }
+      this.push('text', { text: kitOf(f).limb(kitOf(f).parts[k].name) }); if (f.wind?.kind === 'gale') f.wind.need = Math.round(f.wind.need * 0.7); if (f.wind?.hand === k) { this.push('dodge', { text: 'ふり上げた ひれが、とまった！' }); this.cancel(f, true); }
     }
     if (f.part === k) this.retarget(f);
   }
@@ -159,7 +159,7 @@ export class Battle {
     if (f.hp && f.wind?.kind === 'charge' && (f.wind.spun += dmg) >= f.wind.need) { this.push('dodge', { text: '構えがくずれた！ いまだ！' }); this.cancel(f, true); f.chain = 0; f.stun = 4; }
     else if (f.hp && puffs(f.wind?.kind) && (f.wind.spun += dmg) >= f.wind.need) { this.push('dodge', { text: f.wind.kind === 'inhale' ? 'すいこみが とまった！ いまだ！' : 'ふくろがしぼんだ！ いまだ！' }); this.cancel(f, true); f.stun = 6; }
   }
-  // 巨影が身をのりだす。手のしびれもとけて、大技がかわる
+  // 巨大ヌシが身をのりだす。手のしびれもとけて、大技がかわる
   rear(f) {
     f.risen = true; f.wind = f.stuck = null; f.stun = 0; f.veil = 0; f.parts?.forEach((p) => { p.broken = 0; p.hp = p.max; }); if (f.f.big2) { f.f = { ...f.f, big: f.f.big2 }; f.bigs = 0; }
     f.big = 4; f.act = 1.6; this.rest = Math.max(this.rest, 3.2); this.push('rear', { f: f.i, text: f.f.roar });
@@ -221,10 +221,10 @@ export class Battle {
       if (tank) { w.left--; w.slot = this.drop(tank); w.t = w.max = 2.7; this.push('text', { text: 'もう一回くるぞ！' }); return; }
     } else if (w.kind === 'press') {                           // 大きな手が、2つの枠をいちどに おしつぶす。影の中に たて役がいれば、みんなの分を受けとめる
       const under = w.slots.map((q) => this.at(q)).filter((a) => !a.down), g = under.find((a) => a.u.role === 'guard');
-      if (g || !under.length) { ok = true; this.push('dodge', { text: g ? `${g.u.name}が受けとめた！ 手が めりこんだ！ いまだ！` : '手が、からぶりして めりこんだ！' }); if (g) this.hurt(g, this.dmg(pw, g.def, 0.8)); if (this.result) return; this.cancel(f, true); f.stuck = { k: w.hand, t: 6 }; f.act = 6; f.big = Math.max(f.big, 7); if (!this.co || f.part !== HEAD) { f.part = w.hand; this.push('aim', { i: f.i, k: w.hand }); } this.push('part', { f: f.i, k: w.hand, state: 'stuck' }); return; }
+      if (g || !under.length) { ok = true; this.push('dodge', { text: g ? `${g.u.name}が受けとめた！ ひれが めりこんだ！ いまだ！` : 'ひれが、からぶりして めりこんだ！' }); if (g) this.hurt(g, this.dmg(pw, g.def, 0.8)); if (this.result) return; this.cancel(f, true); f.stuck = { k: w.hand, t: 6 }; f.act = 6; f.big = Math.max(f.big, 7); if (!this.co || f.part !== HEAD) { f.part = w.hand; this.push('aim', { i: f.i, k: w.hand }); } this.push('part', { f: f.i, k: w.hand, state: 'stuck' }); return; }
       for (const a of under) this.hurt(a, this.dmg(pw, a.def, 2.3), true);
     } else if (w.kind === 'sweep') {
-      if (w.leapt) { ok = true; this.push('dodge', { text: '大きな手を、とびこえた！' }); } else for (const a of this.front) this.hurt(a, this.dmg(pw, a.def, 1.7), true);
+      if (w.leapt) { ok = true; this.push('dodge', { text: '大きな ひれを、とびこえた！' }); } else for (const a of this.front) this.hurt(a, this.dmg(pw, a.def, 1.7), true);
     } else if (w.kind === 'inhale') {                          // すいこまれると、傷つくうえに、わざの光まで のまれる
       for (const a of this.front) { this.hurt(a, this.dmg(pw, a.def, 1.5), true); a.gauge = Math.round(a.gauge * 0.4); } this.push('text', { text: 'わざの光まで、のみこまれた！' });
     } else if (w.kind === 'still') {                           // 動いた時だけ、前衛みんなに きびしく入る

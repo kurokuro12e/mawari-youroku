@@ -106,12 +106,12 @@ function legend(g, m, A, W, H, u) {
   if (!A.tower) for (const [c, n] of DOTS) { g.fillStyle = c; g.strokeStyle = '#fff'; g.lineWidth = 1.6 * u; g.beginPath(); g.arc(x, y, 5 * u, 0, 7); g.fill(); g.stroke(); text(n, x + 10 * u, y + 5 * u, 12, '#fff'); x += (24 + n.length * 12) * u; }
   text(A.tower ? '' : look.k > 1 ? 'ゆびで うごかせる。名所にふれると、とべる' : '行ったことのある名所にふれると、とべる', 16 * u, y0 + 46 * u, 12, '#cfcaf0');
 }
-// 巨影の ねむる岩山。地図でも、ただの山に見える
+// 巨大ヌシの ねむる所。青い山のような背中と、尾
 const PEAKS = SPAWNS.filter((d) => d.titan);
 function peak(g, x, y, r) {
   const path = (q) => { g.beginPath(); q.forEach(([a, b], i) => (i ? g.lineTo(x + a * r, y + b * r) : g.moveTo(x + a * r, y + b * r))); g.closePath(); }; g.lineJoin = 'round'; g.lineWidth = r * 0.13; g.strokeStyle = INK;
-  path([[-1, 0.55], [-0.72, -0.25], [-0.34, -0.72], [0.1, -0.9], [0.5, -0.5], [0.82, -0.05], [1, 0.55]]); g.fillStyle = '#8f97b4'; g.fill(); g.stroke(); path([[-0.66, -0.25], [-0.34, -0.66], [0.1, -0.84], [0.46, -0.46], [0.2, -0.24], [0, -0.4], [-0.3, -0.1]]); g.fillStyle = '#7cc24a'; g.fill();
-  g.beginPath(); g.moveTo(x - r * 0.45, y + r * 0.2); g.lineTo(x - r * 0.15, y + r * 0.32); g.moveTo(x + r * 0.2, y + r * 0.12); g.lineTo(x + r * 0.5, y + r * 0.26); g.stroke();
+  path([[0.52, 0.2], [0.62, -0.4], [0.24, -0.9], [0.56, -0.86], [0.76, -0.62], [1.0, -0.9], [1.3, -0.84], [0.92, -0.36], [0.9, 0.3]]); g.fillStyle = '#2f55a8'; g.fill(); g.stroke();
+  path([[-1, 0.55], [-0.98, 0.1], [-0.74, -0.34], [-0.3, -0.58], [0.2, -0.5], [0.66, -0.2], [0.92, 0.2], [0.96, 0.55]]); g.fill(); g.stroke(); path([[-0.8, 0.02], [-0.6, -0.26], [-0.26, -0.42], [0.1, -0.38], [-0.3, -0.2], [-0.6, 0.04]]); g.fillStyle = '#86aef0'; g.fill();
 }
 export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
   const b = c.getBoundingClientRect(), u = Math.min(devicePixelRatio || 1, 2), W = Math.round(b.width * u), H = Math.round(b.height * u); if (!W || !H) return;

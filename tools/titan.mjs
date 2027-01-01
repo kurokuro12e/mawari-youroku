@@ -1,4 +1,4 @@
-// 巨影との戦いを、場面ごとに確かめて撮る。node tools/titan.mjs 出力の頭 [幅 高さ 倍率] [場面,場面…]
+// 巨大ヌシとの戦いを、場面ごとに確かめて撮る。node tools/titan.mjs 出力の頭 [幅 高さ 倍率] [場面,場面…]
 import { begin } from './begin.mjs';
 import { createRequire } from 'node:module';
 import { preview } from 'vite';
@@ -13,9 +13,9 @@ if (!pick || pick.includes('field')) await field(); if (pick?.join() === 'field'
 async function field() {
   const T = { x: -51, z: -11 }, snap = (n) => p.screenshot({ path: `${out}-${n}.png` }), bump = async () => { await G((t) => { game.foes.calm(0); const f = game.foes.list.find((q) => q.d.titan); f.calm = 0; for (const q of game.foes.list) if (q !== f) q.calm = 1e9; game.go(t.x + 3.0, t.z + 3.0, -2.3); }, T); await till(() => game.mode !== 'walk'); };
   await G((t) => { game.foes.calm(1e9); game.quiet(); game.go(t.x + 15, t.z + 15, -2.3); game.cam.yaw = 0.8; }, T); await till(() => !!game.foes.list.find((q) => q.d.titan).y.body); await p.waitForTimeout(1500); await snap('far'); await G((t) => { game.go(t.x + 6.5, t.z + 6.5, -2.3); game.cam.yaw = 0.8; }, T); await p.waitForTimeout(1200); await snap('foot');
-  await bump(); let l = await talk((q) => q.m === 'walk'); ok(l.length >= 2 && await G(() => game.mode === 'walk'), `ヌシの前は、ねむったまま: ${l.join('／')}`); ok(await G((t) => Math.hypot(game.hero.p.x - t.x, game.hero.p.z - t.z) > 4.6, T), '岩山の中には入れない');
+  await bump(); let l = await talk((q) => q.m === 'walk'); await p.waitForTimeout(1500); ok(l.length >= 2 && await G(() => game.mode === 'walk'), `ヌシの前は、ねむったまま: ${l.join('／')}`); ok(await G((t) => Math.hypot(game.hero.p.x - t.x, game.hero.p.z - t.z) > 4.6, T), '体の中には入れない');
   await G(() => { const q = game.s.quest; q.orbs.step = 2; q.nushi.step = 2; q.nushi.claimed = true; game.refresh(); }); await bump(); l = await talk((q) => q.c); ok(l.length >= 2, `目ざめる: ${l.join('／')}`); await snap('ask'); await p.getByRole('button', { name: 'いどむ', exact: true }).click(); await till(() => game.mode === 'battle' && game.view.time > 1); const was = await G(() => [game.s.gold, Object.keys(game.s.party.hp).length]);
-  await G(() => game.view.b.won()); l = await talk((q) => q.m === 'walk'); ok(l.some((t) => /岩戸の小錠/.test(t)), `ごほうび: ${l.slice(-3).join('／')}`); ok(await G((q) => game.s.gold > q[0] && game.s.items.iwajo === 1 && Object.keys(game.s.party.hp).length === q[1] && !('iwato' in game.s.party.hp), was), 'ごほうびは入り、仲間にはならない');
+  await G(() => game.view.b.won()); l = await talk((q) => q.m === 'walk'); ok(l.some((t) => /ヌシのかけら/.test(t)), `ごほうび: ${l.slice(-3).join('／')}`); ok(await G((q) => game.s.gold > q[0] && game.s.items.iwajo === 1 && Object.keys(game.s.party.hp).length === q[1] && !('iwato' in game.s.party.hp), was), 'ごほうびは入り、仲間にはならない');
   await bump(); await talk((q) => q.c); await p.waitForTimeout(300); await snap('again'); ok(await p.locator('.grades .grade').count() === 3, '2回めからは、強さをえらべる'); await p.locator('.g-honki').click(); await talk((q) => q.m === 'battle'); await till(() => game.view.time > 1); await G(() => game.view.b.won()); await talk((q) => q.m === 'walk'); ok(await G(() => game.s.items.iwajo === 1 && game.s.honki.iwato === 1), 'ごほうびは、1度だけ');
 }
 await G(() => { game.foes.calm(1e9); const s = game.s; for (const [id, form] of [['haniusa', 2], ['kasakura', 2], ['koga', 0], ['suiryu', 0], ['kakiguma', 1]]) { s.party.hp[id] = 999; s.party.xp ??= {}; (s.party.form ??= {})[id] = form; } s.party.order = ['koga', 'haniusa', 'suiryu', 'kasakura', 'chochiko', 'kakiguma']; game.go(0.4, -30); game.fight({ d: { kind: 'iwato', foes: ['iwato'] }, theme: 'hill', p: {}, y: { obj: {} } }, false); });

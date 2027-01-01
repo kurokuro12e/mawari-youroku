@@ -14,7 +14,7 @@ export const ITEMS = {
   hotaru: { name: 'ほたる根付', text: 'ほたるの光が入った根付。輪につけると、みんなが少し強くなる', kind: 'charm', atk: 3, def: 2 },
   udewa: { name: 'めぐりの腕輪', kind: 'charm', price: 0, atk: 1, def: 2, text: '隊みんなのこうげき+1 しゅび+2。六つ輪の光がやどる。' },
   soyokaze: { name: 'そよかぜの羽根', kind: 'charm', price: 0, atk: 5, def: 3, text: '隊みんなのこうげき+5 しゅび+3。ヌシが残した、やさしい風。' },
-  iwajo: { name: '岩戸の小錠', kind: 'charm', price: 0, atk: 7, def: 6, text: '隊みんなのこうげき+7 しゅび+6。巨影のひたいから おちた、小さな錠前。ほんのり あたたかい。' },
+  iwajo: { name: 'ヌシのかけら', kind: 'charm', price: 0, atk: 7, def: 6, text: '隊みんなのこうげき+7 しゅび+6。ヤマクジラの よろいから はがれた、青い かけら。ほんのり あたたかい。' },
   // 季節の主と心をかわすための品。戦いの間だけ、季節のいちばん深い姿に目ざめさせる。使っても、なくならない
   furin: { name: '夏越しの風鈴', kind: 'awake', for: 'enten', text: '冬の主が、夏の主へおくった風鈴。戦いで鳴らすと、エンテンカブトが「大暑の姿」になる。' },
   dorei: { name: '四季の土鈴', kind: 'awake', for: 'kouten', text: '四つの季節の土をまぜて焼いた、素焼きの鈴。戦いで鳴らすと、コウテンジシが「大地の姿」になる。' },
@@ -45,12 +45,12 @@ export const QUEST = {
 };
 
 // 第一章のしめくくり。報酬は一度きり
-// 巨影: 山のような大きさの敵。とびらの番をする者で、鍵を持たないので、仲間にはならない
+// 巨大ヌシ: 山のような大きさの敵。大地そのものを なわばりにする者で、約束の鍵を持たないので、仲間にはならない
 export const TITANS = {
-  iwato: { name: 'イワトザシ', item: 'iwajo', gold: 800, exp: 60,
-    sleep: ['大きな岩山だ。……手をあてると、ほんのり あたたかい。', 'ずっと おくのほうで、ドクン、と音がした気がする。'],
-    wake: ['岩山が、ゆっくりと 息をしている……！', 'ゴゴゴゴ……。「……カギノ、ニオイ。」'], ask: '巨影に いどみますか？', again: ['ゴゴ……。「……マタ、キタカ。ヒラケテ、ミセヨ。」'],
-    done: ['ゴゴゴ……。「……ヒライタ。……ヒサシブリノ、風ダ。」', '「ワレハ、トビラ。カギハ、モタヌ。ダカラ、トモニハ、ユケヌ。……ダガ、ココニ、イル。」'], bye: ['ゴゴゴ……。「……ヨイ、風ダッタ。」'] },
+  iwato: { name: 'ヤマクジラ', item: 'iwajo', gold: 800, exp: 60,
+    sleep: ['青く光る、つるりとした山だ。……手をあてると、ほんのり あたたかい。', 'ずっと おくのほうで、ドクン、と音がした気がする。'],
+    wake: ['山が、ゆっくりと 息をしている……！', '……ちがう。山じゃない。クジラだ！', 'ゴゴゴゴ……。「……チイサイ、ノニ、オオキナ、ニオイ。」'], ask: '巨大ヌシに いどみますか？', again: ['ゴゴ……。「……マタ、キタカ。ドント、ブツカッテ、コイ。」'],
+    done: ['ゴゴゴ……。「……ハハ。ヒサシブリニ、ヨク、ユレタ。」', '「ワレノ、ナワバリハ、大地ゼンブ。ヤクソクノ、カギハ、モタヌ。トモニハ、ユケヌ。……ダガ、ココニ、イル。」'], bye: ['ゴゴゴ……。「……ヨイ、風ダッタ。」'] },
 };
 export const NUSHI = { id: 'nushi', name: '大風のヌシ', reward: { gold: 300, exp: 40, item: 'soyokaze' }, ...at(4, 0, -3.4) };
 
@@ -271,16 +271,16 @@ export const FOES = {
   // 第2形態。手が本体を守り、大技も「むき・まつ・わざ」で切りぬける物に変わる
   wasure2: { name: 'ワスレ・開眼', rank: 'SS', boss: true, lv: 33, hp: 14000, atk: 128, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['order', 'still', 'doom', 'order', 'swap', 'still'], curse: 0.2, call: [[1, 'wasurete', 'wasurete'], [0.74, 'houou'], [0.48, 'wasurete', 'wasurete'], [0.22, 'quadra']], keys: true, strong: 1.45, cry: 'スベテ、ワスレヨ' },
   wasurete: { name: '忘却の手', rank: 'S', guard: true, hand: true, hp: 600, atk: 40, def: 12, spd: 0.8, exp: 0, gold: 0, drop: ['kizu', 0], big: ['lock'], curse: 0.2 },
-  // 巨影。山になって ねむっていた、岩の巨人。とびらの番をする者で、鍵を持たないので仲間にはならない（boss なので、心の通う判定もない）
-  iwato: { name: 'イワトザシ', rank: 'SS', boss: true, titan: true, lv: 22, hp: 11500, parts: 'giant', atk: 84, def: 14, spd: 0.7, exp: 420, gold: 700, drop: ['kizu', 2], big: ['press', 'sweep', 'inhale', 'press', 'sweep', 'still'], curse: 0, rise: 0.5, big2: ['sweep', 'press', 'still', 'inhale', 'press', 'twin'], roar: 'オキテ……シマッタ……！' },
+  // 巨大ヌシ。大地を およぐ、山のような よろいクジラ。鍵を持たないので仲間にはならない（boss なので、心の通う判定もない）
+  iwato: { name: 'ヤマクジラ', rank: 'SS', boss: true, titan: true, lv: 22, hp: 11500, parts: 'giant', atk: 84, def: 14, spd: 0.7, exp: 420, gold: 700, drop: ['kizu', 2], big: ['press', 'sweep', 'inhale', 'press', 'sweep', 'still'], curse: 0, rise: 0.5, big2: ['sweep', 'press', 'still', 'inhale', 'press', 'twin'], roar: 'モット……ユラスゾ……！' },
   kazenushi: { name: '大風のヌシ', rank: 'A', boss: true, lv: 10, hp: 2800, parts: true, atk: 13, def: 4, spd: 0.85, exp: 60, gold: 60, drop: ['kizu', 0], big: ['lock', 'gale', 'slam', 'gale', 'fog'], curse: 0.15, call: [[0.68, 'kazekomori', 'kazekomori'], [0.34, 'kazekomori2']], big2: ['gale', 'twin', 'lock', 'gale', 'still'], cry: '風の子たち、手をかしてくれ！' },
 };
 // 予告つきの大技。避け方がそれぞれ違う
 export const BIGS = {
   lock: { name: 'ねらいうち', time: 4.2, hint: '印の仲間を、うしろへ回せ！' },
   slam: { name: 'ずどんおとし', time: 4.4, hint: '印の場所へ、たて役を回せ！' },
-  // 巨影だけが使う、大きな体の技
-  press: { name: 'ふみつぶし', time: 5, hint: '大きな影の中へ、たて役を回せ！' }, sweep: { name: 'なぎはらい', time: 4.6, hint: '手が来る瞬間に、輪をまわせ！' }, inhale: { name: '大すいこみ', time: 9, hint: 'あいた口をねらえ！' },
+  // 巨大ヌシだけが使う、大きな体の技
+  press: { name: 'ふみつぶし', time: 5, hint: '大きな影の中へ、たて役を回せ！' }, sweep: { name: 'なぎはらい', time: 4.6, hint: 'ひれが来る瞬間に、輪をまわせ！' }, inhale: { name: '大すいこみ', time: 9, hint: 'あいた口をねらえ！' },
   gale: { name: '大ぶくろ', time: 9, hint: 'ふくらんだ お腹をねらえ！' },
   fog: { name: 'ふういんの霧', time: 4.6, hint: '輪を3回まわして、吹きはらえ！' },
   // ここから下は、本気の相手だけが使う
@@ -373,7 +373,7 @@ export const SPAWNS = [
   { id: 'q2', kind: 'koga', x: -80, z: 0, move: 'stay', foes: ['koga'], guard: true },
   { id: 'q3', kind: 'itoguri', x: -57, z: -53, move: 'stay', foes: ['itoguri'], guard: true },
   { id: 'q4', kind: 'hizan', x: 74, z: -78, move: 'stay', foes: ['hizan'], guard: true },
-  // 巨影。野のまん中で、山になって ねむっている。大風のヌシをしずめるまでは、ただの岩山に見える
+  // 巨大ヌシ。野のまん中で、山のように ねむっている。大風のヌシをしずめるまでは、ただの岩山に見える
   { id: 'titan1', kind: 'iwato', x: -51, z: -11, move: 'stay', foes: ['iwato'], titan: true },
   { id: 'nushi', kind: 'kazenushi', x: NUSHI.x, z: NUSHI.z, move: 'stay', foes: ['kazenushi'], boss: true },
   // 夜だけ出てくる妖

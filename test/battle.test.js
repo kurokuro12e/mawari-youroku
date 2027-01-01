@@ -350,29 +350,29 @@ test('ワスレの第2形態: たおれずに姿がかわり、神託は向き�
   w = wind('doom'); for (let i = 0; i < w.need; i++) { const a = b.front[0]; a.gauge = 100; b.waza(a.i, 1); } assert.ok(!g.wind && g.stun > 0, 'わざで、鐘が止まる'); g.stun = 0; b.hit(g, 1e7, b.allies[0], true); assert.equal(b.result, 'win');
 });
 
-// ---- 巨影（画面いっぱいの巨大な敵）
+// ---- 巨大ヌシ（画面いっぱいの巨大な敵）
 const giant = (x) => { const b = six(24, ['iwato'], x), f = b.foes[0]; f.act = 1e9; b.rnd = () => 0.5; return [b, f]; };
 const cast = (b, f, k) => { f.wind = null; f.stuck = null; f.f.big = [k]; f.bigs = 0; b.windUp(f); return f.wind; };
 const tankTo = (b, want) => { for (let i = 0; i < 6; i++) { if (b.allies.some((a) => a.u.role === 'guard' && !a.down && want(b.slotOf(a.i)))) return; b.rot++; } assert.fail('たて役が とどかない'); };
-test('巨影: ふみつぶしは、影の中にたて役がいれば受けとめ、手がめりこむ', () => {
+test('巨大ヌシ: ふみつぶしは、影の中にたて役がいれば受けとめ、手がめりこむ', () => {
   const [b, f] = giant(), w = cast(b, f, 'press'); assert.equal(w.slots.length, 2); tankTo(b, (k) => w.slots.includes(k)); const hp = b.allies.map((a) => a.hp); b.strike(f);
   assert.equal(b.allies.filter((a, i) => a.hp < hp[i]).length, 1, '受けるのは、たて役だけ'); assert.ok(f.stuck && f.part === f.stuck.k); const h = f.hp; b.hit(f, 100, b.allies[0], true); assert.equal(h - f.hp, 160, 'めりこんだ手には、よく効く');
   f.big = 1e9; for (let t = 0; t < 7; t += 0.1) b.tick(0.1); assert.equal(f.stuck, null);
   const w2 = cast(b, f, 'press'); assert.notEqual(w2.hand, w.hand, '左右の手を、かわるがわる'); const gs = b.allies.filter((a) => a.u.role === 'guard'); for (let i = 0; i < 6 && gs.some((a) => w2.slots.includes(b.slotOf(a.i))); i++) b.rot++; if (gs.every((a) => !w2.slots.includes(b.slotOf(a.i)))) { const was = b.allies.map((a) => a.hp); b.strike(f); assert.equal(b.allies.filter((a, i) => a.hp < was[i]).length, 2); assert.equal(f.stuck, null); }
 });
-test('巨影: なぎはらいは、さいごの瞬間に回した時だけ とびこえられる', () => {
+test('巨大ヌシ: なぎはらいは、さいごの瞬間に回した時だけ とびこえられる', () => {
   let [b, f] = giant(), w = cast(b, f, 'sweep'), hp = b.allies.map((a) => a.hp); b.rotate(1); assert.ok(!w.leapt && w.early); b.strike(f); assert.equal(b.allies.filter((a, i) => a.hp < hp[i]).length, 3);
   [b, f] = giant(); w = cast(b, f, 'sweep'); w.t = w.leap - 0.05; hp = b.allies.map((a) => a.hp); b.rotate(1); assert.ok(w.leapt); b.strike(f); assert.deepEqual(b.allies.map((a) => a.hp), hp); assert.equal(f.wind, null);
 });
-test('巨影: しびれた手の大技は出せず、ふり上げた手をしびれさせると止まる。両手なら ひざをつく', () => {
+test('巨大ヌシ: しびれた手の大技は出せず、ふり上げた手をしびれさせると止まる。両手なら ひざをつく', () => {
   const [b, f] = giant(); b.wound(f, 0, 1e9); for (let i = 0; i < 4; i++) { assert.equal(cast(b, f, 'press').hand, 2); assert.equal(cast(b, f, 'sweep').hand, 2); }
   b.wound(f, 2, 1e9); assert.equal(f.wind, null); assert.ok(f.stun >= 8 && f.part === 1); f.stun = 0; assert.equal(cast(b, f, 'press').kind, 'still');
 });
-test('巨影: 大すいこみは、口をねらって止める。止めないと、わざの光をのまれる', () => {
+test('巨大ヌシ: 大すいこみは、口をねらって止める。止めないと、わざの光をのまれる', () => {
   let [b, f] = giant(), w = cast(b, f, 'inhale'); assert.ok(b.swollen(f) && b.aimPart(3)); b.hit(f, w.need, b.allies[0], true); assert.equal(f.wind, null); assert.ok(f.stun > 0);
   [b, f] = giant(); cast(b, f, 'inhale'); for (const a of b.allies) a.gauge = 80; b.strike(f); assert.ok(b.front.every((a) => a.gauge < 50) && b.allies.filter((a) => !b.isFront(a)).every((a) => a.gauge === 80));
 });
-test('巨影: 体力が半分になると身をのりだす。勝っても仲間にならず、ごほうびは1度だけ', () => {
+test('巨大ヌシ: 体力が半分になると身をのりだす。勝っても仲間にならず、ごほうびは1度だけ', () => {
   const [b, f] = giant(); f.part = 0; b.wound(f, 2, 1e9); b.hit(f, f.hp - Math.floor(f.max * 0.5) + 5, b.allies[0], true); assert.ok(f.risen && b.rest > 0 && !f.parts[2].broken); assert.deepEqual(f.f.big, FOES.iwato.big2);
   const s = R.newState(); R.chooseStarter(s, 'chochiko'); const n = Object.keys(s.party.hp).length; for (let i = 0; i < 40; i++) { const r = R.finishBattle(s, { result: 'win', allies: b.allies.filter((a) => a.id === 'chochiko'), foes: ['iwato'], token: { used: false }, love: { iwato: 1 } }, () => 0); assert.ok(!r.friend); } assert.equal(Object.keys(s.party.hp).length, n);
   const g = s.gold; assert.ok(R.claimTitan(s, 'iwato').ok); assert.ok(s.gold > g && s.items.iwajo === 1); const g2 = s.gold; assert.ok(!R.claimTitan(s, 'iwato').ok); assert.equal(s.gold, g2); assert.equal(s.items.iwajo, 1);

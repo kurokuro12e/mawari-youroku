@@ -28,7 +28,7 @@ function moodTex(k) {
   })();
 }
 // 強いほど体が大きい。レベル1で小さめ、つわもので2倍ほど
-export const ROCK = 4.7, bulk = (d, lv) => (d.titan ? 3.3 : d.boss ? 2.2 : d.season ? 1.75 : d.guard ? 1.5 : d.keeper ? 1.9 : 1.08 + 0.036 * lv);
+export const ROCK = 5.2, bulk = (d, lv) => (d.titan ? 3.3 : d.boss ? 2.2 : d.season ? 1.75 : d.guard ? 1.5 : d.keeper ? 1.9 : 1.08 + 0.036 * lv);
 export class Foes {
   constructor(scene, world) {
     this.world = world;
@@ -89,8 +89,10 @@ export class Foes {
       else if (net && !(f.d.boss || f.d.guard || f.d.keeper)) {
         const nx = net.x - f.p.x, nz = net.z - f.p.z, k = Math.hypot(nx, nz) > 8 ? 1 : Math.min(1, dt * 6); f.p.x += nx * k; f.p.z += nz * k; f.rot += ang(net.rot - f.rot) * Math.min(1, dt * 8); if (f.alert !== net.alert && net.alert) f.say = 1.1; f.alert = net.alert; f.nap = net.nap; sp = net.sp;
         if (active && d < 0.35 + 0.55 * f.size && !f.calm && !hit) hit = { foe: f, first: slept ? 'nap' : !f.alert && !front };
-      } else if (f.d.titan) {                                                // 眠る山。ぶつかると止まり、ふれると気づく
-        f.nap = true; f.rot = f.d.rot ?? 0.9; if (d < ROCK && d > 0.01) { if (active && !f.calm && !hit) hit = { foe: f, first: false }; hero.x = f.p.x + dx / d * ROCK; hero.z = f.p.z + dz / d * ROCK; }
+      } else if (f.d.titan) {                                                // 眠る ヌシ。ぶつかると止まり、ふれると気づく
+        f.nap = !f.woke; f.rot = f.d.rot ?? 0.9; f.y.air.lift += ((f.woke ? 1 : 0) - f.y.air.lift) * Math.min(1, dt * 2.5);
+        const s = Math.sin(f.rot), c = Math.cos(f.rot), u = Math.max(-6.5, Math.min(2.2, dx * s + dz * c)), ex = dx - u * s, ez = dz - u * c, e = Math.hypot(ex, ez);      // 長い体にそって、ぐるりと歩ける
+        if (e < ROCK && e > 0.01) { if (active && !f.calm && !hit) hit = { foe: f, first: false }; hero.x = f.p.x + u * s + ex / e * ROCK; hero.z = f.p.z + u * c + ez / e * ROCK; }
       } else if (f.d.boss || f.d.guard || f.d.keeper) { if (d < 14) f.rot += ang(Math.atan2(dx, dz) - f.rot) * Math.min(1, dt * 3); if (active && d < 2.3 && !f.calm && !hit) hit = { foe: f, first: false }; } else if (f.nap) { if (active && d < 0.35 + 0.55 * f.size && !f.calm && !hit) hit = { foe: f, first: 'nap' }; } else if (active) {
         if (f.d.move !== 'roam' && !f.calm && d < (f.alert ? 9 : 6.2) && home < 11 && (f.alert || front || d < 2.2)) f.alert = true; else f.alert = false;
         if (f.alert && !was) { f.y.cheer(); f.say = 1.1; }

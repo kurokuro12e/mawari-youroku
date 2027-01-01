@@ -187,7 +187,7 @@ export const legendGot = (s, l = LEGENDS[0]) => l.need.filter((id) => id in s.pa
 export const rematch = (s, id) => !!(s.fought?.[id] || s.party.met[id] || id in s.party.hp || (id === 'kazenushi' && s.quest.nushi.claimed));
 export const honkiWins = (s, id) => s.honki?.[id] || 0;
 
-// 巨影をしずめたごほうび。1体につき、1度だけ
+// 巨大ヌシをしずめたごほうび。1体につき、1度だけ
 export function claimTitan(s, id) {
   const q = TITANS[id]; s.titans ??= {}; if (!q || s.titans[id]) return { ok: false };
   s.titans[id] = true; s.gold += q.gold; add(s, q.item); return { ok: true, up: gainExp(s, q.exp), msg: `${q.gold}ゴールドと「${ITEMS[q.item].name}」を手に入れた！` };

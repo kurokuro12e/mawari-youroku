@@ -38,14 +38,13 @@ function stone(m, span) {
   m.onBeforeCompile = (s) => {
     f(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRock;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvRock = position * ${span.toFixed(3)};`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${ROCK}`).replace('#include <color_fragment>', `#include <color_fragment>
-      { float on = smoothstep(0.0, 0.02, diffuseColor.b - diffuseColor.r), a = kn(vRock * vec3(2.2, 3.4, 2.2) + 4.0), g = kn(vRock * 26.0), e = kn(vRock * 61.0 + 7.0);
-        float line = abs(kn(vRock * 2.6 + vec3(a * 0.7, 9.0, 2.0)) - 0.5), lip = abs(kn(vRock * 2.6 + vec3(a * 0.7, 9.03, 2.0)) - 0.5), where = smoothstep(0.55, 0.66, kn(vRock * 1.3 + 20.0));
-        float crack = (1.0 - smoothstep(0.004, 0.013, line)) * where, edge = (1.0 - smoothstep(0.008, 0.020, lip)) * where * (1.0 - crack);
-        vec3 c = diffuseColor.rgb * (0.72 + 0.56 * a) * (0.86 + 0.28 * g) + vec3(0.10, 0.12, 0.16) * smoothstep(0.80, 0.92, e); c = mix(c * (1.0 + 0.45 * edge), c * 0.16, crack);
+      { float on = smoothstep(0.0, 0.02, diffuseColor.b - diffuseColor.r), a = kn(vRock * 1.1 + 4.0), g = kn(vRock * vec3(5.0, 19.0, 5.0) + 2.0), w = kn(vRock * 2.3 + 20.0);
+        float line = abs(kn(vRock * vec3(1.5, 3.4, 1.9) + 11.0) - 0.5), cut = (1.0 - smoothstep(0.0025, 0.007, line)) * smoothstep(0.62, 0.72, w);
+        vec3 c = diffuseColor.rgb * (0.80 + 0.40 * a) * (0.90 + 0.20 * g); c = mix(c, c * 1.5 + vec3(0.10, 0.13, 0.18), cut * 0.7);
         diffuseColor.rgb = mix(diffuseColor.rgb, c, on); }`);
   };
 }
-export function stoneMaterial(span) { const m = toonMaterial({ vertexColors: true, gloss: 0.30, lacquer: 0.34 }); stone(m, span); m.customProgramCacheKey = () => 'stone' + span; return m; }
+export function stoneMaterial(span) { const m = toonMaterial({ vertexColors: true, gloss: 0.55, lacquer: 0.55 }); stone(m, span); m.customProgramCacheKey = () => 'stone' + span; return m; }
 
 // 部位ごとに色をかえられる素材。part[骨の番号]=部位（0〜2、なければ-1）、tint[部位]=色と こさ
 export function partMaterial(part, tint, rock = 0) {

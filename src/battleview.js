@@ -80,7 +80,7 @@ export class Stage {
     put('tree', ring.filter((_, i) => i % 3)); put('tree2', ring.filter((_, i) => !(i % 3))); put('bush', [[-5.4, -5, 1], [5.8, -5.6, 1.2]]); put('rock', [[4.9, -3.2, 0.9]]);
     put('flower_r', [[-4.6, -2, 1.4], [3.9, -1.2, 1.3], [-3.6, -4.8, 1.3]]); put('grass', [[-3.2, 0.2, 1.4], [3.2, 0.9, 1.4], [-1.9, -5, 1.4], [2.2, -4.6, 1.4], [0.3, 0.1, 1.2]]);
     this.mark = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.62, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe2573f, transparent: true, opacity: 0.9 })); this.mark.position.y = 0.03; this.mark.visible = false; s.add(this.mark);
-    this.shade = new THREE.Mesh(new THREE.CircleGeometry(1.25, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a0a24, transparent: true, depthWrite: false })); this.shade.visible = false; s.add(this.shade);   // 巨影の手の影
+    this.shade = new THREE.Mesh(new THREE.CircleGeometry(1.25, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a0a24, transparent: true, depthWrite: false })); this.shade.visible = false; s.add(this.shade);   // 巨大ヌシの手の影
     this.allies = {}; for (const id of Object.keys(UNITS)) { const y = new Youkai(id, 0, false); y.plain = true; y.obj.scale.setScalar(0.95); y.obj.visible = false; s.add(y.obj); this.allies[id] = y; }
     this.doors = {}; for (const id of Object.keys(UNITS)) { this.doors[id] = new Door(id); s.add(this.doors[id].obj); }
     this.foes = []; this.kick = 0; this.fx = new Fx(s); this.fall = new Fall(s, 200, [17, 10, 15]); this.mood = null; this.moodK = 0;
@@ -130,7 +130,7 @@ export class Stage {
 
 const lane = (y) => 2.4 + y * 0.45;                        // 前衛3体は、ほぼ横一列に並ぶ
 
-const UP = new THREE.Vector3(0, 1, 0), TITAN = { size: [2.8, 3.3], z: [-5.2, -4.6], tag: [[0.125, 0.52], [0.84, 0.27], [0.875, 0.52], [0.5, 0.555]] };   // 巨影の大きさと場所。[ふだん, 身をのりだした時]
+const UP = new THREE.Vector3(0, 1, 0), TITAN = { size: [2.8, 3.3], z: [-5.2, -4.6], tag: [[0.125, 0.52], [0.84, 0.27], [0.875, 0.52], [0.5, 0.555]] };   // 巨大ヌシの大きさと場所。[ふだん, 身をのりだした時]
 export class BattleView {
   constructor(stage, faces) {
     this.st = stage; this.root = $('battle'); this.hud = $('bhud'); this.slots = $('slots'); this.ring = $('ring'); this.faces = faces;
@@ -282,7 +282,7 @@ export class BattleView {
     $('parts').lastChild.hidden = b.foe !== f; cls($('parts'), 'kin', b.kin(f).length > 0); $('parts').hidden = f.hp <= 0;
   }
 
-  // 巨影のかまえを、戦いの進みに合わせる。大技の前は手をふり上げ、受けとめられた手は地面にめりこむ
+  // 巨大ヌシのかまえを、戦いの進みに合わせる。大技の前は手をふり上げ、受けとめられた手は地面にめりこむ
   loom(f, y, dt, go) {
     const q = y.air, w = f.wind, to = [0, 0, 0]; if (w && w.t > BANG) { const k = Math.min(1, (w.max - w.t) / 0.9); if (w.kind === 'press') to[w.hand] = k; else if (w.kind === 'sweep') to[w.hand] = -k; }
     for (const k of [0, 2]) { q.raise[k] = go(q.raise[k], to[k], 5); q.sunk[k] = go(q.sunk[k], f.stuck?.k === k && !y.mo ? 1 : 0, 7); } q.open = go(q.open, w?.kind === 'inhale' ? 1 : w?.kind === 'still' ? 0.5 : 0, 5);
@@ -438,7 +438,7 @@ export class BattleView {
   hitAt(e, h) { const y = this.st.foes[e.f]; return y.air && e.k !== undefined ? y.part(e.k) : this.fspot(e.f, h); }   // 当たる所。部位があれば、そこ
   fspot(i, h = 1.0) { const y = this.st.foes[i]; return new THREE.Vector3(y.home.x, h * y.size + (y.air ? y.obj.position.y : 0), y.home.z); }
   act(i, k) { this.body(i)[k](); }
-  own(f, kind) { return f.f.titan ? (kind === 'inhale' ? kind : `${kind}${f.hand ?? 0}`) : undefined; }       // 巨影の、手ごとの動き
+  own(f, kind) { return f.f.titan ? (kind === 'inhale' ? kind : `${kind}${f.hand ?? 0}`) : undefined; }       // 巨大ヌシの、手ごとの動き
   // 大きな手が とどいた所に、土けむりと ひびき
   stomp(e) { const st = this.st, f = this.b.foes[e.f], s = f.hand === 0 ? -1 : 1; if (e.kind === 'press') { const at = new THREE.Vector3(s * 0.7, 0.08, 2.1); st.fx.ring(at, 0xffe2b0, 2.6, true, 0.55); for (const x of [0, 0.9]) st.fx.impact(f.id, new THREE.Vector3(s * (0.3 + x), 0.3, 2.0), true); } else if (e.kind === 'sweep') [-1.3, 0, 1.3].forEach((x, i) => this.soon(() => st.fx.impact(f.id, new THREE.Vector3(-s * x * -1, 0.5, 1.7), true), 0.05 * i)); }
   foeAim(i, a) { const y = this.st.foes[i], o = this.body(a).obj.position; this.bit = i; this.point(y, y.home.x + (o.x - y.home.x) * 0.55, y.home.z + (o.z - y.home.z) * 0.62); }

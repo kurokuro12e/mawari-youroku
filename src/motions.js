@@ -108,7 +108,7 @@ const SLASH = new Set(['kakegane', 'hizan', 'koga', 'quadra', 'fubuki', 'tenshou
 // その姿の動き。姿ごとのものがなければ、前の姿のものを使う
 const pick = (t, id, form) => { for (let f = form; f >= 0; f--) { const m = t[f ? id + (f + 1) : id]; if (m) return m; } return t.kakiguma; };
 export const motionOf = (kind, id, form = 0) => pick(kind === 'waza' ? WAZA : ATTACK, id, form);
-// 巨影の大技。0=画面の左の手（体の右手）、2=右の手。まず右手の動きを書き、左手はうら返して作る
+// 巨大ヌシの大技。0=画面の左の手（体の右手）、2=右の手。まず右手の動きを書き、左手はうら返して作る
 const G0 = {
   press: [k(0.24, { aR: 1.15, oR: -0.28, rx: -0.12, hd: -0.1, tw: 0.25 }), k(0.55, { aR: 1.5, oR: -0.28, rx: -0.20, hd: -0.2, tw: 0.3, ja: 0.7 }), k(BANG, { aR: 0.40, oR: -0.42, wR: 0.75, rx: 0.20, hd: 0.1, tw: -0.12, s: -0.05 }), k(1.5, { aR: 0.38, oR: -0.42, wR: 0.75, rx: 0.16, hd: -0.1, tw: -0.08 }), k(2.1, {})],
   sweep: [k(0.28, { oR: 0.95, aR: 0.85, tw: 0.42, rx: -0.05 }), k(0.52, { oR: 1.1, aR: 0.9, tw: 0.5, rx: -0.06, ja: 0.6 }), k(BANG, { oR: 0.1, aR: 1.05, go: 0.14, tw: -0.45, rx: 0.14, hd: 0.2 }), k(1.05, { oR: -0.5, aR: 1.0, go: 0.12, tw: -0.55, rx: 0.1 }), k(1.7, {})],

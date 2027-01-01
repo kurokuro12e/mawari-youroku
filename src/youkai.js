@@ -77,7 +77,7 @@ export class Youkai {
   // 部位のある相手（ヌシ）。空を飛ぶ姿・頭をかくす羽・傷んだ羽を、戦いの画面から動かす。tint は 左の羽・頭・右の羽（画面で見た向き）、belly は大ぶくろの色
   sky(giant = false) { this.air = { giant, raise: [0, 0, 0], sunk: [0, 0, 0], open: 0, fold: 0, hurt: [0, 0, 0, 0], lift: 1, t: 0, belly: new THREE.Color(1, 1, 1), tint: [0, 1, 2].map(() => new THREE.Vector4(1, 0, 0, 0)) }; if (live.has(this)) { this.id = null; this.dress(); } return this; }
   // 部位の場所（世界の座標）
-  part(k, out = new THREE.Vector3()) { if (this.air?.giant) { const g = this.rig?.bone(['armR2', 'head0', 'armL2', 'jaw0'][k]); if (!g || k < 0) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return g.localToWorld(out.set([0.22, 0, -0.22, 0][k], [-0.46, 0.46, -0.46, -0.22][k], [0.72, 0.95, 0.72, 0.80][k])); } const b = this.rig?.bone(['armR1', 'head0', 'armL1', 'sp1'][k]); if (!b) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return b.localToWorld(out.set([-0.12, 0, 0.12, 0][k], k === 1 ? 0.12 : 0.05, [0.05, 0.25, 0.05, 0.40][k])); }
+  part(k, out = new THREE.Vector3()) { if (this.air?.giant) { const g = this.rig?.bone(['armR2', 'head0', 'armL2', 'jaw0'][k]); if (!g || k < 0) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return g.localToWorld(out.set([0.14, 0, -0.14, 0][k], [-0.20, 0.76, -0.20, 0.10][k], [0.40, 0.98, 0.40, 1.20][k])); } const b = this.rig?.bone(['armR1', 'head0', 'armL1', 'sp1'][k]); if (!b) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return b.localToWorld(out.set([-0.12, 0, 0.12, 0][k], k === 1 ? 0.12 : 0.05, [0.05, 0.25, 0.05, 0.40][k])); }
   // 画面で ふれた所が、体のどこか。左の羽・頭・右の羽・お腹 = 0〜3、ほかの所は -1、体に当たっていなければ null
   touch(ray) {
     if (!this.body) return null; const ms = []; this.obj.updateWorldMatrix(true, true);
@@ -122,7 +122,7 @@ export class Youkai {
   waza(from, own) { this.play('waza', from, own); }
   length() { return this.mo ? spanOf(this.mo.m, this.mo.kind) : 0; }
   get struck() { return !this.mo || this.mo.t >= (this.mo.kind === 'waza' ? BANG : HIT); }
-  hurt() { this.shake = this.air?.giant ? 0.28 : 1; }   // 巨影は重いので、ほとんど ゆれない
+  hurt() { this.shake = this.air?.giant ? 0.28 : 1; }   // 巨大ヌシは重いので、ほとんど ゆれない
   cheer() { this.pop = 1; }
   update(dt) {
     this.t += dt * (this.move > 0.1 ? (this.rig?.giant ? 5.2 : 11) : 3.2);
@@ -156,12 +156,12 @@ export class Youkai {
     if (mo) this.leap(z);
     this.rig?.pose(z, { t: this.t, dt, move: this.move > 0.1, fall: this.fall, air: this.float ? 0 : (z.y || 0) / 0.35 + p * 0.6 + (this.move > 0.1 ? 0 : up), hurt: this.shake * Math.sin(this.shake * Math.PI), beat: this.beat || 0, flap, body: b });
   }
-  // 巨影のかまえ。raise=ふり上げている手（左右）と なぎはらいの引き、open=口の開き、fold=腕で顔をまもる、lift=0 で ひざをつく、hurt=しびれて だらりとする手
+  // 巨大ヌシのかまえ。raise=ふり上げている手（左右）と なぎはらいの引き、open=口の開き、fold=腕で顔をまもる、lift=0 で ひざをつく、hurt=しびれて だらりとする手
   loom(z, dt) {
     const q = this.air, c = this.mo ? 0 : 1, low = (1 - q.lift) * a0(this.fall); q.t += dt;
     for (const [d, k] of [['R', 0], ['L', 2]]) { const up = Math.max(0, q.raise[k]) * c, out = Math.max(0, -q.raise[k]) * c; z['a' + d] = (z['a' + d] || 0) + 1.12 * up + 0.85 * out + 0.36 * q.sunk[k] + 1.22 * q.fold - 0.28 * q.hurt[k] + 0.10 * low; z['o' + d] = (z['o' + d] || 0) + -0.30 * up + 0.95 * out - 0.42 * q.sunk[k] - 0.98 * q.fold - 0.16 * q.hurt[k] + 0.12 * low; z.tw += (d === 'R' ? 1 : -1) * (0.3 * up + 0.6 * out); z['w' + d] = (z['w' + d] || 0) + 0.75 * q.sunk[k] + 0.25 * q.fold; z.rx += 0.16 * q.sunk[k] - 0.12 * up; z.hd -= 0.25 * q.sunk[k]; }
-    { const n = q.near || 0; z.hd += 0.42 * n * c; z.rx += 0.20 * n * c; }
-    z.ja += 1.6 * q.open * c; z.hd += -0.25 * q.open * c + 0.75 * low + 0.35 * q.fold; z.rx += 0.20 * low; z.s += -0.06 * low + 0.05 * q.open * c; z.y -= 0.16 * low;
+    { const n = q.near || 0; z.hd += (0.40 + 0.08 * n) * c; z.rx += (0.05 + 0.13 * n) * c; }
+    z.ja += 1.6 * q.open * c; z.hd += -0.25 * q.open * c + 0.10 * low + 0.35 * q.fold; z.rx += 0.06 * low; z.s += -0.06 * low + 0.05 * q.open * c; z.y -= 0.16 * low;
   }
   leap(z) {
     const b = this.body; b.position.x += this.goal.x * z.go + z.x; b.position.z += this.goal.z * z.go; b.rotation.x += z.rx; if (this.rig?.giant && z.rx) b.position.y += Math.abs(Math.sin(z.rx)) * (z.rx < 0 ? 0.52 : 0.30); b.rotation.y += z.ry; b.rotation.z += z.rz;

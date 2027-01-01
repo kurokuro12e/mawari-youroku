@@ -540,7 +540,7 @@ body.memory #view{filter:sepia(.32) saturate(1.12) brightness(1.04)}
 /* 敵が3体の時の名札。幅をそろえ、レベルは角にのせる */
 #foecards.three .foe{width:min(122px,calc((100vw - 22px)/3));padding:3px 7px 6px 29px}#foecards.three .foe>b{font-size:11.5px;letter-spacing:-.03em;overflow:visible}#foecards.three .foe>i{min-width:0}#foecards.three .foe .lvb{position:absolute;right:5px;top:-11px;margin:0;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}#foecards.three .foe .lvb b{display:inline;font-size:15px}#foecards.three .foe .rank{left:-4px;top:4px;width:31px;height:34px}
 
-/* 巨影の大技 */
+/* 巨大ヌシの大技 */
 #warn.k-press{background:#4a3a8c}#warn.k-sweep{background:#1f6f9c}#warn.k-inhale{background:#c4551a}
 #warn.now{background:#ffd23a;color:var(--ink);animation:nowpop .22s infinite alternate}#warn.now span{font-size:clamp(17px,5.4vw,22px)}@keyframes nowpop{to{transform:scale(1.045)}}
 .leap #hub{animation:nowpop .2s infinite alternate}
