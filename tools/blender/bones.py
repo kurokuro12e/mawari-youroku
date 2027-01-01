@@ -172,3 +172,4 @@ COARSE = {"iwato": 1.7, "kouten": 1.7, "kouten2": 1.7}
 # 手と足が近い体: 1つの部品は、この中の1本だけで動かす
 # 2つめは、まん中の場所から 決めうちする時の番号（1から。決めない所は None）
 APART = {"iwato": (("armL", "armR", "legL", "legR"), lambda c: (1 if c[0] > 0 else 2) if (abs(c[0]) > .80 and c[2] > .42 or c[2] > .82 and abs(c[0]) > .5) and c[1] < .55 or abs(c[0]) > (.76 if c[1] > .62 else .98) else None)}
+STAY = {"iwato": [("head0", (-.42, 1.90, .62), (.42, 2.30, 1.40))]}   # 口を大きくあけても、目のまわりの肌は動かさない

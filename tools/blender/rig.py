@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from bones import APART, COARSE, FAN, HARD, PART, PROP, RIG  # noqa: E402
+from bones import APART, COARSE, FAN, HARD, PART, PROP, RIG, STAY  # noqa: E402
 from glb import SPAN, Glb, Writer, to_z  # noqa: E402
 
 H = .025                                                         # 体をうめる升目の大きさ
@@ -215,6 +215,11 @@ def rig(path, show=None):
         b = b.replace(".", "")
         W[q] = np.eye(len(J))[at[b]]
         print("  小道具", b, "部品", len(np.unique(L[q])), "頂点", int(q.sum()))
+    for b, a, c in STAY.get(k, []):                                 # 目のまわりなど、頂点の場所で、ひとつの骨だけに まかせる（まわりへ なだらかに）
+        a, c = np.array(a), np.array(c)
+        u = np.clip(1 - np.linalg.norm(np.maximum(np.maximum(a - P, P - c), 0), axis=1) / .12, 0, 1)[:, None]
+        u[np.array([J[i][0].startswith('jaw') for i in np.array([W[L == q].mean(0).argmax() for q in range(n)])])[L]] = 0      # あごの部品（きば）は、あごと動く
+        W[:] = W * (1 - u) + np.eye(len(J))[at[b]] * u
     if k in FAN:                                                    # 重なりあう尾: 部品ごとに、いちばん近い1本の骨だけで曲げる
         pre, reach, box = FAN[k]
         ds = np.full((len(P), len(J)), 9.)

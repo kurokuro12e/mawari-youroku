@@ -174,8 +174,8 @@ def iwato():
     NK = [(np.sin(a) * .66, -.20 - np.cos(a) * .50, 1.50 + .26 * (1 - np.cos(a)) / 2 + .16 * abs(np.sin(a))) for a in np.linspace(-2.3, 2.3, 13)]
     main += rope(NK, .105, n=84, twist=17)
     for i, a in enumerate((-.86, -.36, .36, .86)):
-        x, y = np.sin(a) * .66, -.20 - np.cos(a) * .50
-        main += shide((x, y - .09, 1.44 + .10 * abs(np.sin(a))), .25 if i in (1, 2) else .21)
+        x, y = np.sin(a) * .76, -.20 - np.cos(a) * .60
+        main += shide((x, y - .15, 1.44 + .10 * abs(np.sin(a))), .25 if i in (1, 2) else .21)
     for a in (-.62, 0, .62):                                          # 縄のふさ
         o = A([np.sin(a) * .66, -.24 - np.cos(a) * .50, 1.42])
         main.append(grade(gem(out(*tube([o + [0, 0, .06], o + [0, -.01, -.04], o + [0, -.01, -.20]], [.030, .056, .074], n=12, m=14, exact=True)), c["ROPE"], .8, .3), lambda p: (c["ROPE2"], .7 * sm(o[2] + .02, o[2] - .2, p[:, 2]))))
