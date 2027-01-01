@@ -701,3 +701,8 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.
 - 確認: 単体テスト252件、`land-bgm.mjs`（kaze・kuro）、`bgm-check.mjs`、試聴ページ13曲、4章の通し（`kuro.mjs` tale4・tale4b）、途中のセーブからの続き、`single-check`。実機での音・重さ、つなぎ目の人の耳での聞こえ方は未確認。
 - 1ファイル版を87MBから78MBに（GitHubの1ファイルの上限は100MB）。画質・音質は変えず、中身の詰め方だけを base64 から1文字7ビットに変えた（`src/b7.js`）。98MBをこえたら `tools/single.mjs` が止まる。
 - 次の一手: わすれな野（鏡の湖と青い花の野、輪守イツカ、ワスレリスとカガミジカと それぞれの進化形）。1段階目の2体の形は `tools/blender/mirror_build.py` にあり、ゲームには まだ入れていない。
+
+## 宵あかり島のフィールドBGM（2027-01-01）
+
+- 作者がGeminiで作った曲を `public/bgm/yoi.mp3` に。同じ演奏が96秒（テンポ120の48小節）後にもう一度出てくるので、そこでくり返す（似ている度合い0.86、音量差0.0dB）。これまで この島では里の曲が鳴っていた。
+- 島にいる間だけ鳴り、はなれると手放す。確認: 単体テスト253件、`land-bgm.mjs`（yoi）、`bgm-check.mjs`、試聴ページ14曲、`yoi.mjs`（船・島・遊び）、`single-check`。実機での音は未確認。
