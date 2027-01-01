@@ -28,19 +28,10 @@ export function toast(msg, bad = false) {
 let areaT;
 export function area(name) { const a = $('area'); a.textContent = name; a.className = 'on'; clearTimeout(areaT); areaT = setTimeout(() => (a.className = ''), 2600); }
 
-export function goalText(s) {
-  const tale = s.partner && St.goal(s); if (tale) return tale;
-  const q = s.quest.orbs;
-  if (q.step === 0) return '長老トウジに会う（紫の丸屋根）';
-  if (q.step === 1 && q.got.length < 3) return `赤い玉をさがす ${q.got.length}／3`;
-  if (q.step === 1) return '長老トウジのもとへもどる';
-  const b = s.quest.nushi.step;
-  return b === 0 ? '長老トウジと話す' : b === 1 ? '六灯の塔をのぼり、大風のヌシをしずめる' : 'つぎの道をさがす';
-}
-export function hud(s) {
+export function hud(s, m, way) {                                  // m=ピンどめ中のミッション、way=行き方
   set('gold', String(s.gold)); const rb = $('rankb'), rk = rankOf(s); if (rb.dataset.n !== String(rk.n)) { rb.dataset.n = rk.n; rb.innerHTML = crest(rk); rb.append(el('span', '', rk.name)); }
-  const g = $('goal'), t = goalText(s);
-  if (g.dataset.t !== t) { g.dataset.t = t; g.replaceChildren(el('b', '', 'もくてき'), el('span', '', t)); }
+  if (!m) return; const g = $('goal'); if (way !== undefined) g.dataset.w = way; const w = g.dataset.w || '', t = [m.key, m.goal, m.place, w, m.lv?.[0] || m.team].join('|');
+  if (g.dataset.t !== t) { g.dataset.t = t; const q = el('small'); if (w) q.append(el('i', '', w)); else if (m.place) { q.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7.500 7.500 0 0 1 7.500 7.500C19.500 15 12 22 12 22S4.500 15 4.500 9.500A7.500 7.500 0 0 1 12 2z"/></svg>'; q.append(m.place); } if (m.lv || m.team) q.append(el('u', '', `いま レベル${m.lv?.[0] || m.team}`)); const d = el('span', '', m.goal); d.append(q); g.replaceChildren(el('b', `t-${m.key.split(':')[0]}`, m.key === 'main' ? 'もくてき' : m.tag), d); g.setAttribute('aria-label', `${m.goal}。${m.place}。ふれると地図`); }
 }
 
 // ---- 会話

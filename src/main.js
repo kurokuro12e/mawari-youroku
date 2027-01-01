@@ -27,7 +27,6 @@ import * as R from './rules.js';
 import * as St from './story.js';
 import * as Side from './side.js';
 import { HONKI_SAY, honkiLv } from './honki.js';
-import { landmark } from './mapart.js';
 import { dragLook, drawMap, markAt, openLook, spotOf, zoomLook } from './minimap.js';
 import { GLINTS, lit, pickGlint } from './glints.js';
 import { MARKS, PIERS } from './land.js';
@@ -49,7 +48,8 @@ import { Tower } from './towerview.js';
 import { Omens } from './omenview.js';
 import { themeOf } from './arena.js';
 import * as Warp from './warp.js';
-import { warpSheet } from './warpui.js';
+import { mapSheet, warpSheet } from './warpui.js';
+import * as Pins from './pins.js';
 import { SPOTS, REACH, FEEL, hides, whoAt, leave, SeekView } from './seek.js';
 import * as H from './homes.js';
 import * as U from './deep.js';
@@ -264,6 +264,7 @@ async function tell(q, lines, n) {
 const duel = (m, lv, name) => fight({ d: { kind: m.foes[0], foes: m.foes, lv, rival: name, gain: 0.6, tough: m.tough, ring: { name, style: m.style }, look: { face: ui.art.faces[St.rivalOf(s).model], color: 0xff8a3c }, song: 'rival' }, p: { ...hero.p }, y: { obj: {} } }, false);
 async function rivalTalk() {
   const at = St.stand(s), q = at?.step, free = !q; if (!at || mode !== 'walk') return; if (q?.kind === 'meet') { await tell(q, q.lines, rival); return; }
+  if (at.early) { lead(); rival.busy = true; rival.play('talk'); focus = rival; badge(); await readOut(St.read(s, at.early.early)); rival.play('idle'); rival.busy = false; unlead(); badge(); return; }      // レベル待ちの間。まだ勝負にはならない
   const m = free ? St.again(s) : q, lv = St.levelOf(s, m), name = rival.d.name; lead(); rival.busy = true; rival.play('talk'); focus = rival; badge(); if (!free) sfx('meet'); readySong('rival');
   await readOut(free ? [[name, 'また、勝負する？ こんどこそ、負けないからね！']] : St.intro(s, q)); if (!free) s.story.met = q.id; ui.sheet();
   const go = R.teamSize(s) && await ui.choose(`${name}との勝負（めやす レベル${lv}）`, [['勝負する！', true, true], ['したくしてくる', false]]); ui.closeSheet(); rival.play('idle');
@@ -362,7 +363,7 @@ async function starter() {
   ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); pick.close(); pick = null; mode = 'talk'; snap = true; ui.closeSheet(); $('area').hidden = false; $('fade').className = 'quick'; return id;
 }
 
-const refresh = () => { St.settle(s); seat(); ui.hud(s); world.isle?.light(s.party.hp); world.isle?.hang(St.belled(s)); world.tower?.set(s); foes.boss = s.quest.nushi.step >= 1 && !St.roof(s); foes.season = St.calmed(s); foes.late = s.quest.nushi.step >= 2; foes.gate = !!s.tower?.gate; foes.told = !!s.napTip; foes.lords = R.risen(s); foes.waiting = R.waiting(s); lightRuins(); omens.set(s); raiseKnots(); };
+const refresh = () => { St.settle(s); seat(); ui.hud(s, mission()); world.isle?.light(s.party.hp); world.isle?.hang(St.belled(s)); world.tower?.set(s); foes.boss = s.quest.nushi.step >= 1 && !St.roof(s); foes.season = St.calmed(s); foes.late = s.quest.nushi.step >= 2; foes.gate = !!s.tower?.gate; foes.told = !!s.napTip; foes.lords = R.risen(s); foes.waiting = R.waiting(s); lightRuins(); omens.set(s); raiseKnots(); };
 let rankT = 0;
 // カギマスターランクの昇格。先に記録してから見せるので、とちゅうで とじても ごほうびは なくならない
 async function ceremony() {
@@ -677,8 +678,27 @@ async function fly(m) {
 // 島をこえて、行ったことのある場所へ
 async function warp() {
   if (mode !== 'walk' || $('menu').disabled) return; sfx('ok'); mode = 'menu'; input.enabled = false; input.reset(); hero.play('idle'); $('play').classList.remove('big', 'near');
-  const l = Warp.list(s, hero.p, s.partner && !St.forgot(s) ? St.stars(s).map((q) => ({ x: U.onDeep(q.x) ? U.HOLE.x : W.onTower(q.x) ? W.GATE.x : q.x, z: U.onDeep(q.x) ? U.HOLE.z : W.onTower(q.x) ? W.GATE.z : q.z })) : []), q = await warpSheet(l, { face: ui.art.faces[St.CAST[St.lookOf(s)].model], x: hero.p.x, z: hero.p.z, on: !W.onTower(hero.p.x) && !U.onDeep(hero.p.x) && !H.indoors(hero.p.x) });
-  if (!q) { input.enabled = true; mode = 'walk'; return; } await ringOut(); areaNow = ''; const near = q.mark && MARKS.find((m) => m.id === q.id); if (near) await world.ruins.need(near); await climb({ x: q.x, z: q.z, rot: q.rot });
+  const q = await warpSheet(mapInfo()); input.enabled = true; mode = 'walk'; if (q) await leap(q); else save();
+}
+async function leap(q) { mode = 'talk'; input.enabled = false; await ringOut(); areaNow = ''; const near = q.mark && MARKS.find((m) => m.id === q.id); if (near) await world.ruins.need(near); await climb({ x: q.x, z: q.z, rot: q.rot }); }
+// ---- ピンどめした目的地（pins.js）。地図・小さい地図・画面の矢印が、みな これを見る
+const whereIs = (id) => { const n = npcs.find((q) => q.d.id === id && !q.away); return n && n.d.x > -2000 ? n.d : null; };
+let aimM = null, aimT = 0, aimK = '';
+function mission() { const k = `${s.pin}/${s.story?.last}/${mode}`, now = performance.now(); if (!aimM || k !== aimK || now - aimT > 400) { aimM = Pins.pinned(s, hero.p, whereIs); aimT = now; aimK = k; } return aimM; }
+const pinTo = (key) => { if (Pins.pin(s, key)) { aimM = null; ui.hud(s, mission(), ''); save(); } };
+const mapInfo = () => ({ me: { face: ui.art.faces[St.CAST[St.lookOf(s)].model], x: hero.p.x, z: hero.p.z, on: !W.onTower(hero.p.x) && !U.onDeep(hero.p.x) && !H.onHome(hero.p.x) }, pin: pinTo,
+  data: () => { const missions = Pins.list(s, hero.p, whereIs).map((m) => ({ ...m, way: Pins.way(s, hero.p, m.spots[0]) })), m = missions.find((q) => q.key === Pins.keyOf(s)) || missions[0]; return { missions, pin: m.key, lands: Warp.list(s, hero.p, m.spots.slice(0, 1).map(Pins.outside)) }; } });
+$('goal').onclick = () => { if (mode === 'walk' && !$('menu').disabled) openMenu('ちず'); };
+// 行き先の しるし。見えている時は その上に、見えない時は 画面のはしに、向きと きょりを出す
+const wayV = new THREE.Vector3(); let wayT = 9, wayO = null, wayS = '';
+function wayMark(dt) {
+  const e = $('way'), on = mode === 'walk' && !$('play').classList.contains('big') && !seek; if (!on) { e.hidden = true; wayT = 9; return; }
+  if ((wayT += dt) > 0.15) { wayT = 0; const l = goals().filter((o) => !o.side); wayO = l.sort((a, b) => Math.hypot(a.x - hero.p.x, a.z - hero.p.z) - Math.hypot(b.x - hero.p.x, b.z - hero.p.z))[0] || null; const m = mission(), d = m.spots[0] && Math.hypot(m.spots[0].x - hero.p.x, m.spots[0].z - hero.p.z); ui.hud(s, m, m.lv && d < 7 ? `ここだよ。レベル${m.lv[1]}くらいに なると はじまる` : Pins.way(s, hero.p, m.spots[0])); }
+  const d = wayO ? Math.hypot(wayO.x - hero.p.x, wayO.z - hero.p.z) : 0; if (!wayO || d < 3.2) { e.hidden = true; return; } e.hidden = false; const b = $('top').getBoundingClientRect(), W_ = b.width, H_ = b.height;
+  wayV.set(wayO.x, heightAt(wayO.x, wayO.z) + 2.7, wayO.z); const ahead = wayV.clone().applyMatrix4(cam.matrixWorldInverse).z < -0.5; wayV.project(cam); let x = (wayV.x / 2 + 0.5) * W_, y = (0.5 - wayV.y / 2) * H_; const L = 34, T = 150, B = H_ - 128, inside_ = ahead && x > L && x < W_ - L && y > 96 && y < B;
+  if (!inside_) { const dx = wayO.x - hero.p.x, dz = wayO.z - hero.p.z, c = Math.cos(camState.yaw), n = Math.sin(camState.yaw), rx = dx * c - dz * n, up = -dx * n - dz * c, a = Math.atan2(rx, up), cx = W_ / 2, cy = (T + B) / 2, k = Math.min((cx - L) / Math.max(1e-3, Math.abs(Math.sin(a))), (B - T) / 2 / Math.max(1e-3, Math.abs(Math.cos(a)))); x = cx + Math.sin(a) * k; y = cy - Math.cos(a) * k; e.style.setProperty('--a', `${a}rad`); }
+  if (x > W_ - 150) y = Math.max(y, T - 14); else if (x < 160) y = Math.max(y, 84);      // 上のボタンの下に かくれない
+  e.classList.toggle('off', !inside_); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const q = `${Math.round(d)}m`; if (q !== wayS) { wayS = q; e.lastElementChild.textContent = q; }
 }
 // 鍵の輪が ひろがって、景色がかわる
 const ringOut = () => new Promise((r) => { const w = ui.el('div'); w.id = 'warpfx'; w.innerHTML = `<i></i><i></i><i></i><div>${Array.from({ length: 6 }, (_, i) => `<span style="--i:${i}">${keySvg(s.party.order[i] || s.partner || 'chochiko')}</span>`).join('')}</div>`; ($('app') || document.body).append(w); sfx('quest'); setTimeout(r, 620); setTimeout(() => w.remove(), 1500); });
@@ -929,14 +949,11 @@ async function openMenu(first, part) {
   if (mode !== 'walk') return;
   sfx('ok'); mode = 'menu'; input.enabled = false; input.reset(); document.body.classList.add('menu'); $('play').classList.remove('big');
   let out = false, flight = null, done; await new Promise((r) => { done = r; ui.menuSheet(s, (a, x, y, z) => {
-    if (a === 'tower') return W.onTower(hero.p.x); if (a === 'landmark') return landmarkUrl(x.id, x.seen); if (a === 'places') return placesNow();
-    if (a === 'show') present(x, y, z); else if (a === 'use') result(R.use(s, x, y)); else if (a === 'place') result(R.placeKey(s, x, y), 'door'); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else if (a === 'name') { s.name = x; save(); } else if (a === 'leave') { out = true; } else if (a === 'sort') { s.sort = x; } else if (a === 'paint') paintMap(x, 'page'); else if (a === 'fly') { flight = MARKS.find((m) => m.id === x); done(); } else { s.sound = x; setVolume(x); sfx('ok'); }
+    if (a === 'tower') return W.onTower(hero.p.x); if (a === 'map') return mapSheet({ ...mapInfo(), go: (q) => { flight = q; done(); } }); if (a === 'missions') return Pins.list(s, hero.p, whereIs); if (a === 'pin') { pinTo(x); return; }
+    if (a === 'show') present(x, y, z); else if (a === 'use') result(R.use(s, x, y)); else if (a === 'place') result(R.placeKey(s, x, y), 'door'); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else if (a === 'name') { s.name = x; save(); } else if (a === 'leave') { out = true; } else if (a === 'sort') { s.sort = x; } else { s.sound = x; setVolume(x); sfx('ok'); }
   }, r, first, part); });
-  document.body.classList.remove('menu', 'flat'); $('mtabs').hidden = true; present(null); ui.closeSheet(); input.enabled = true; mode = 'walk'; save(); if (out) await climb({ ...W.GATE, rot: 0 }); if (flight) await fly(flight);
+  document.body.classList.remove('menu', 'flat'); $('mtabs').hidden = true; present(null); ui.closeSheet(); input.enabled = true; mode = 'walk'; save(); if (out) await climb({ ...W.GATE, rot: 0 }); if (flight) await leap(flight);
 }
-// メニューの「ちず」に出す、いまいる島の名所
-const placesNow = () => { const isle = onIsle(hero.p.x), veil = (id) => !s.seen.includes(id) && O.lords.some((k) => ruinOf(k).id === id && O.stage(s, k) < 3), near = areaName(hero.p.x, hero.p.z); return { name: isle ? '五彩の島' : 'めぐり島', fly: !H.indoors(hero.p.x), list: MARKS.filter((m) => !!m.isle === isle && !veil(m.id)).map((m) => ({ id: m.id, name: m.name, seen: m.id === 'town' || s.seen.includes(m.id), here: near.startsWith(m.name) })).sort((a, b) => b.seen - a.seen) }; };
-const drawn = {}, landmarkUrl = (id, been) => (drawn[id + been] ??= landmark(id, been).toDataURL());
 addEventListener('keydown', (e) => { if (['Enter', 'Space'].includes(e.code) && !e.repeat && document.activeElement?.tagName !== 'BUTTON') { if (!ui.talkNext()) $('act').click(); } });
 addEventListener('visibilitychange', () => pauseAudio(document.hidden)); addEventListener('pageshow', () => pauseAudio(false)); for (const t of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(t, () => wake(true), true);
 for (const t of ['visibilitychange', 'pagehide']) addEventListener(t, () => { if (mode === 'walk' && (document.hidden || t === 'pagehide')) save(); });
@@ -991,17 +1008,15 @@ const paintMap = (c, big) => drawMap(c, seaNow() ? seaNow().map : K.onKuro(hero.
 const TWIN = { attack: '前の子に、負けないからな！', guard: 'ふたりなら、もっと しっかり まもれるね。', heal: 'なかまが ふえると、あったかいね。', cheer: 'わーい！ いっしょに おうえんするよ！' };
 const sideGoals = () => (!s.partner || St.forgot(s) || H.indoors(hero.p.x) ? [] : Side.list(s).flatMap((q) => q.at).map((p) => ({ ...portTo(p), side: true })));   // 寄り道の星は、色ちがい
 function goals() {                                              // 地図の星: めざめた遺跡と、いまの頼まれごと
-  const tale = s.partner && St.goal(s) ? St.stars(s) : [], home = H.homeAt(hero.p.x, hero.p.z);
+  const pin = mission(), tale = pin.spots, home = H.homeAt(hero.p.x, hero.p.z);
   if (home) { const o = tale.find((p) => H.homeAt(p.x, p.z) === home); return o ? [o] : tale.length ? [H.spot(home, 0, 2.95)] : []; }
   { const l = SL.landAt(hero.p.x); if (l) { const o = tale.find((p) => SL.landAt(p.x) === l); return o ? [o] : tale.length ? [SL.at(l.id, 0, 54.5)] : []; } }
   if (K.onKuro(hero.p.x)) { const o = tale.find((p) => K.onKuro(p.x)); return o ? [o] : tale.length ? [K.at(0, 52.5)] : []; }
   if (Y.onYoi(hero.p.x)) return tale.length ? [Y.at(0, 47.5)] : [];
   if (U.onDeep(hero.p.x)) { const o = tale.find((p) => U.onDeep(p.x)); return [o || U.at(U.EXIT.x, U.EXIT.z)]; }
-  if (W.onTower(hero.p.x)) { const o = tale.find((p) => W.onTower(p.x)); return [o && W.floorAt(hero.p.x, hero.p.z).i === 4 ? o : W.aim(s, hero.p)]; }
-  if (tale.length) return tale.map(portTo).concat(sideGoals());
-  const q = s.quest.orbs, ruin = sideGoals();
-  if (q.step === 1 && q.got.length < 3) return ruin.concat(QUEST.orbs.filter((o) => !q.got.includes(o.id)));
-  return ruin.concat(q.step < 2 || s.quest.nushi.step === 0 ? [NPCS[0]] : s.quest.nushi.step === 1 ? [W.GATE] : []);
+  if (W.onTower(hero.p.x)) { const o = tale.find((p) => W.onTower(p.x)); const i = W.floorAt(hero.p.x, hero.p.z).i; return [o && i === 4 ? o : !o && pin.key !== 'main' ? W.at(i, ...(i ? [W.DOWN.x, W.DOWN.z] : [W.EXIT.x, W.EXIT.z])) : W.aim(s, hero.p)]; }
+  const first = tale.map(portTo), more = (pin.key === 'main' ? [] : Pins.mainSpots(s, whereIs).map((p) => ({ ...portTo(p), side: true }))).concat(sideGoals()).filter((o) => !first.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < 1));
+  return first.concat(more);
 }
 
 function tick(dt) {
@@ -1031,7 +1046,7 @@ function tick(dt) {
       const run = hero.speed > 4.6; hero.play(run ? 'run' : 'walk', 0.14); hero.acts?.[run ? 'run' : 'walk']?.setEffectiveTimeScale(run ? hero.speed / 7.2 : 0.6 + hero.speed * 0.2);
       stepT += dt; if (stepT > (run ? 0.25 : 0.36)) { stepT = 0; sfx('step'); }
     } else { hero.speed = 0; hero.play('idle'); }
-    if (R.readyToEvolve(s)) { evolve(); return; } if (!H.onHome(hero.p.x) && story(dt)) return; if ((rankT += dt) > 0.7) { rankT = 0; ui.hud(s); if (Rank.ready(s)) { ceremony(); return; } }
+    if (R.readyToEvolve(s)) { evolve(); return; } if (!H.onHome(hero.p.x) && story(dt)) return; if ((rankT += dt) > 0.7) { rankT = 0; ui.hud(s, mission()); if (Rank.ready(s)) { ceremony(); return; } }
     if (!s.partner) foes.calm(1);                                // 仲間がいない間は、妖もそっとしておいてくれる
     foes.mine = R.teamLv(s); foes.owns = coop && link?.state === 'on' ? (f) => coop.mine(f, hero.p) : null; const hit = foes.update(dt, hero.p, true); if (hit) { fight(hit.foe, hit.first); return; }
     near = null; let best = 1.9;
@@ -1060,7 +1075,7 @@ function tick(dt) {
     p.rot = turn(p.rot, p.busy ? Math.atan2(hero.p.x - p.d.x, hero.p.z - p.d.z) : p.look ?? p.d.rot, Math.min(1, dt * 7)); p.obj.rotation.y = p.rot; p.update(dt);
   }
   mate?.update(dt, coop?.p, hero.p, !coop || mode === 'title' || link?.state !== 'on');
-  camera(dt);
+  camera(dt); wayMark(dt);
   if ((mapT += dt) > ($('play').classList.contains('big') ? 0.03 : 0.1) && !$('play').hidden) { mapT = 0; paintMap($('map'), $('play').classList.contains('big')); }
 }
 boot().catch((e) => { $('loading')?.replaceChildren(Object.assign(document.createElement('p'), { textContent: `はじめられませんでした（${e.message}）。読み込み直してください` })); console.error(e); });

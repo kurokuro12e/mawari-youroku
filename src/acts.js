@@ -35,7 +35,7 @@ const EASY = [
 ];
 export function easy(rnd = Math.random) { const p = EASY[Math.min(EASY.length - 1, Math.floor(rnd() * EASY.length))](); return rnd() < 0.5 ? p.map(([x, y]) => [-x, y]) : p; }
 // かいふう用の、やさしい判定。太い指でもよいよう幅を広く取り、いちばん近い所の前後をぬる。向きも順番も問わず、とぎれても続きから
-export const GLIDE = { wide: 38, near: 4, enough: 0.85 };
+export const GLIDE = { wide: 38, near: 4, enough: 0.75 };
 export function glide(path, seen, a, b) {
   const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5));
   for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; let best = -1, d = GLIDE.wide; path.forEach((p, j) => { const q = Math.hypot(p[0] - x, p[1] - y); if (q <= d) { d = q; best = j; } }); if (best >= 0) for (let j = Math.max(0, best - GLIDE.near); j <= Math.min(path.length - 1, best + GLIDE.near); j++) seen.add(j); }

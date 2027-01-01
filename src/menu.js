@@ -9,7 +9,9 @@ import { keySvg } from './keys.js';
 import { bodies, formOf, keysOf, kindsOf, lvOf, stats, unitOf, unitStats } from './rules.js';
 import { faceKey } from './youkai.js';
 import { sfx } from './audio.js';
-import { art, btn, el, goalText, nameSheet, playTime } from './ui.js';
+import { art, btn, el, nameSheet, playTime } from './ui.js';
+import { keyOf, mainGoal } from './pins.js';
+import { missionCard } from './warpui.js';
 
 const O = 'stroke="#2a1626" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"', svg = (s) => `<svg viewBox="0 0 24 24" aria-hidden="true">${s}</svg>`;
 // ページの絵。どれも24×24に、ふちどりと1〜2色で
@@ -81,17 +83,17 @@ export function keyPage(s, st, act, draw) {
 
 // ---- やくそく。いま・あらすじ・寄り道・たのみ
 export function talePage(s, st, act, draw) {
-  const side = s.partner && St.chapter(s) >= 2 ? Side.list(s) : [], ask = active(s), past = finished(s), ready = ask.filter((r) => progress(s, r) >= r.n).length, l = el('div', 'list mlist'), n = St.chapter(s); st.part ??= 'いま';
+  const side = s.partner && St.chapter(s) >= 2 ? Side.list(s) : [], ask = active(s), past = finished(s), l = el('div', 'list mlist'), n = St.chapter(s); st.part ??= 'いま';
   const out = [top('やくそく', 'やくそく'), seg([['いま'], ['ランク'], ['あらすじ'], ['寄り道', side.filter((t) => t.open && !t.done).length], ['たのみ', ask.length]], st.part, (k) => { st.part = k; draw(true); }), l];
-  const favor = (r) => { const k = progress(s, r), d = el('div', `card favor${k >= r.n ? ' full' : ''}`, r.name), b = el('i'), u = el('u'); u.style.width = `${k / r.n * 100}%`; b.append(u); d.append(el('p', '', k >= r.n ? 'できた！ 頼んだ人に、知らせに行こう' : r.goal), b, el('b', '', `${k}／${r.n}`)); return d; };
+  const pinb = (key) => { const on = keyOf(s) === key; return btn(on ? 'ピンを とめている' : '目的地に ピンを とめる', () => { sfx(on ? 'back' : 'orb'); act('pin', on ? 'main' : key); keep('.mlist', draw); }, `mpin${on ? ' on' : ''}`); }, favor = (r) => { const k = progress(s, r), d = el('div', `card favor${k >= r.n ? ' full' : ''}`, r.name), b = el('i'), u = el('u'); u.style.width = `${k / r.n * 100}%`; b.append(u); d.append(el('p', '', k >= r.n ? 'できた！ 頼んだ人に、知らせに行こう' : r.goal), b, el('b', '', `${k}／${r.n}`), pinb(`ask:${r.id}`)); return d; };
   const tale = (t) => { const d = el('div', `card side${t.open ? '' : ' shut'}${t.done ? ' end' : ''}`); d.append(el('small', '', t.group), el('b', '', t.open ? t.title : '？？？')); if (t.done) d.append(el('em', 'mstamp', 'おしまい'));
-    if (t.open && t.n) { const m = el('div', 'mem'); for (const k of t.need) { const on = t.told.includes(k); m.append(on ? face(s, k) : el('span', 'mface none', '？')); } d.append(m, el('p', 'why', t.done ? t.sum : t.why)); } if (!t.done) { const g = el('p', 'mnext'); g.append(el('i', '', t.open ? 'つぎ' : 'まだ'), t.goal); d.append(g); } return d; };
+    if (t.open && t.n) { const m = el('div', 'mem'); for (const k of t.need) { const on = t.told.includes(k); m.append(on ? face(s, k) : el('span', 'mface none', '？')); } d.append(m, el('p', 'why', t.done ? t.sum : t.why)); } if (!t.done) { const g = el('p', 'mnext'); g.append(el('i', '', t.open ? 'つぎ' : 'まだ'), t.goal); d.append(g); if (t.open) d.append(pinb(`side:${t.id}`)); } return d; };
   if (st.part === 'いま') {
     const k = el('div', 'card tale'), p = el('div', 'mroad'); if (s.partner) { k.append(el('small', '', St.chapterName(n)), el('b', '', St.CHAPTERS[n - 1].title)); for (let i = 1; i <= 8; i++) { const on = i < n || St.over(s); p.append(el('i', on ? 'done' : i === n ? 'now' : '', on ? '' : i === 8 ? '★' : String(i))); } k.append(p); }
-    const g = el('p', 'mnext'); g.append(el('i', '', 'もくてき'), goalText(s)); k.append(g, btn('地図で見る', () => act('tab', 'ちず'), 'mgo')); l.append(k);
+    const g = el('p', 'mnext'); g.append(el('i', '', 'もくてき'), mainGoal(s)); k.append(g, btn('地図で見る', () => act('tab', 'ちず'), 'mgo')); l.append(k);
+    const all = act('missions'), mine = all.find((m) => m.key === keyOf(s)) || all[0]; if (all.length > 1) { l.append(el('div', 'sidehead', 'ミッション（ふれると ピンを とめる）')); for (const m of all) l.append(missionCard(m, m === mine, (q) => { sfx('orb'); act('pin', q.key); keep('.mlist', draw); })); }
     const q = s.quest.orbs, b = s.quest.nushi.step; if (q.step === 1) { const c = el('div', 'card', QUEST.name); c.append(el('p', '', '大風で飛ばされた赤い玉を三つ集めて、長老にとどける。')); const r = el('div', 'morbs'); for (const o of QUEST.orbs) r.append(el('span', q.got.includes(o.id) ? 'on' : '', o.where)); c.append(r); l.append(c); }
     if (b === 1) { const d = el('div', 'card', '大風のヌシをしずめる'); d.append(el('p', '', '北の「六灯の塔」の頂上にいる。灯りを六つともして、とびらをひらく。風を吸いこんだら、わざでしぼませる。')); l.append(d); }
-    if (ready) l.append(el('div', 'sidehead', '知らせに行こう')); for (const r of ask.filter((r) => progress(s, r) >= r.n)) l.append(favor(r)); const go = side.filter((t) => t.open && !t.done && t.n); if (go.length) l.append(el('div', 'sidehead', 'すすめている寄り道'), tale(go[0]));
   } else if (st.part === 'ランク') {
     const r = rankOf(s), x = nextOf(s), d = el('div', 'card rkcard'), p = el('span', 'rkart'), t = el('div'); d.style.setProperty('--rc', r.col[1]); p.innerHTML = crest(r, true); const road = el('div', 'rkroad'); for (const q of RANKS) road.append(el('i', q.n < r.n ? 'done' : q.n === r.n ? 'now' : '')); t.append(el('small', '', 'カギマスターランク'), el('b', '', r.name), road); d.append(p, t); l.append(d);
     if (x) { const c = el('div', 'card rknext'); c.append(el('small', '', `つぎのランク「${x.name}」の課題`)); for (const q of tasks(s)) { const e = el('div', q.ok ? 'ok' : ''), b = el('i'), u = el('u'); u.style.width = `${q.v / q.n * 100}%`; b.append(u); e.append(el('span', '', q.text), b, el('b', '', q.ok ? 'できた！' : `${q.v}／${q.n}`)); c.append(e); } const g = el('p', 'rkperk'); g.append(el('i', '', 'ごほうび'), x.perk.t); c.append(g); l.append(c); } else l.append(el('p', 'mnone', '王とおなじ、いちばん上のランクだ。'));
@@ -104,13 +106,8 @@ export function talePage(s, st, act, draw) {
   return out;
 }
 
-// ---- ちず。いまいる島と、名所の一覧。行ったことのある所へは、とべる
-export function mapPage(s, st, act, draw) {
-  const m = act('places'), c = el('div', 'mmap'), v = el('canvas'), g = el('div', 'list mplaces'), got = m.list.filter((p) => p.seen).length; c.append(v); requestAnimationFrame(() => act('paint', v));
-  const go = el('div', 'mgoal'); go.append(el('i', '', 'もくてき'), el('span', '', goalText(s)));
-  for (const p of m.list) { const r = el('div', `mplace${p.seen ? '' : ' none'}${p.here ? ' here' : ''}`), im = el('img'); im.src = act('landmark', p); im.alt = ''; r.append(im, el('b', '', p.name)); if (p.here) r.append(el('small', '', 'いまここ')); else if (p.seen && m.fly) r.append(btn('とぶ', () => { sfx('ok'); act('fly', p.id); }, 'mfly')); else r.append(el('small', '', p.seen ? '' : 'まだ行っていない')); g.append(r); }
-  if (!m.fly) g.prepend(el('p', 'mnone', '建物や塔の中からは、とべない。外へ出てから えらぼう。')); return [top('ちず', m.name, pill('名所', `${got}／${m.list.length}`)), c, go, g];
-}
+// ---- ちず。ワープの画面と同じ形。ミッションをえらんで、目的地に ピンをとめられる
+export const mapPage = (s, st, act) => [act('map')];
 
 // ---- せってい。上は めぐり手の手帳
 export function setPage(s, st, act, draw, close) {

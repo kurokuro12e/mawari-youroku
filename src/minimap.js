@@ -57,7 +57,6 @@ export function dragLook(c, px, dx, dy) { const f = frame(c.getBoundingClientRec
 // 画面のどこに、どの大きさで島をのせるか
 function frame(b, p, big, u) {
   const A = area(p.x, p.z), W = b.width * u, H = b.height * u; if (!big) return { A, sc: W / (A.home ? 13 : A.deep ? 46 : A.tower ? 26 : 62), ox: A.home ? A.cx : p.x, oz: A.home ? A.cz + 0.1 : p.z, cx: W / 2, cy: H / 2 };   // 小さい地図は横62m分
-  if (big === 'page') { const sc = Math.max(W / A.size, H / A.size) * 1.02, hz = Math.max(0, A.size / 2 - H / 2 / sc), hx = Math.max(0, A.size / 2 - W / 2 / sc); return { A, sc, ox: Math.min(A.cx + hx, Math.max(A.cx - hx, p.x)), oz: Math.min(A.cz + hz, Math.max(A.cz - hz, p.z)), cx: W / 2, cy: H / 2 }; }   // メニューの地図: 見出しなしで、いる所をまん中に
   const head = HEAD + look.top, room = H - (head + FOOT + look.bot) * u, fit = Math.min(W / A.size, room / A.size), sc = fit * look.k, cy = head * u + room / 2; if (look.k === 1) return { A, sc, ox: A.cx, oz: A.cz, cx: W / 2, cy };
   const hx = Math.max(0, A.size / 2 - W / 2 / sc), hz = Math.max(0, A.size / 2 - room / 2 / sc); look.x = Math.min(A.cx + hx, Math.max(A.cx - hx, look.x)); look.z = Math.min(A.cz + hz, Math.max(A.cz - hz, look.z)); return { A, sc, ox: look.x, oz: look.z, cx: W / 2, cy };
 }
@@ -158,7 +157,7 @@ export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
   aims.forEach((o, i) => { const [x, z, off] = big ? [X(o.x), Z(o.z), false] : edge(o.x, o.z, 36 * u); if (!off) for (const k of [(t * 0.7) % 1]) { g.globalAlpha = 1 - k; g.strokeStyle = o.side ? '#19b8c9' : '#ff3b30'; g.lineWidth = 3 * u; g.beginPath(); g.arc(x, z, (9 + 15 * k) * u, 0, 7); g.stroke(); g.globalAlpha = 1; } star(g, x, z, (o.side ? 0.8 : 1) * (big ? 11 : off ? 10 : 12) * u, t, o.side);
     if (!big && i === 0 && off) { g.font = `900 ${12 * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineWidth = 4 * u; g.strokeStyle = INK; const s = `${Math.round(Math.hypot(o.x - p.x, o.z - p.z))}m`, y = z + (z > H / 2 ? -17 : 26) * u; g.strokeText(s, x, y); g.fillStyle = '#fff'; g.fillText(s, x, y); } });
   if (!big) you(g, ...me, rot, yaw, u * 1.15);
-  if (big && big !== 'page') { legend(g, marks, A, W, H, u); compass(g, W - 28 * u, (HEAD + 40 + look.top) * u, 15 * u, u); }
-  if (marks.clock && big !== 'page') { g.save(); if (big) g.translate(6 * u, (6 + look.top) * u); clock(g, marks.clock, u); g.restore(); }
+  if (big) { legend(g, marks, A, W, H, u); compass(g, W - 28 * u, (HEAD + 40 + look.top) * u, 15 * u, u); }
+  if (marks.clock) { g.save(); if (big) g.translate(6 * u, (6 + look.top) * u); clock(g, marks.clock, u); g.restore(); }
   if (!big) { g.font = `900 ${11 * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.fillStyle = INK; g.beginPath(); g.arc(W - 14 * u, 14 * u, 10 * u, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText('北', W - 14 * u, 18 * u); }
 }
