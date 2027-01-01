@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { begin } from './begin.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [out = 'shots', part = 'tale', w = 390, h = 844, sc = 1, id = part === 'tale' ? 'tenshou' : '2'] = process.argv.slice(2); mkdirSync(out, { recursive: true });
-const port = 6200 + (process.pid % 800), server = await preview({ preview: { port }, build: { outDir: process.env.DIST || 'dist' } });
+const port = 7900 + (process.pid % 800), server = await preview({ preview: { port }, build: { outDir: process.env.DIST || 'dist' } });
 const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await br.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc, hasTouch: true, isMobile: true })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(30000);
 const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/side-${id}-${n}.png` }), idle = (ms) => p.waitForTimeout(ms), btn = (n) => p.getByRole('button', { name: n });
@@ -26,7 +26,7 @@ if (part === 'sabi') {
   if (id === 'houou') await G(() => game.openIsle()); await at(`c${T.ch}-a`, wake, T.x, T.z + 1.6); wants = [['start', /旅を|五羽で|からくり師/]]; await idle(700); await p.locator('#act').click();
   ok(await stage(1), '里の人から話を聞くと、はじまる'); await idle(700); await shot('card');
   await G((k) => { game.s.party.hp[k] = 1; game.s.party.xp[k] = 1e4; }, T.need[0]); wants = [['memory', /：|ごめん|ひとくち|のぼれ|この子を|桃を食った/]]; ok(await until((k) => game.s.side && Object.values(game.s.side).some((q) => q.told.includes(k)) && game.mode === 'walk', T.need[0]), '仲間が、思い出を語る');
-  await p.locator('#menu').click(); await btn('やくそく').click(); await idle(500); await G(() => document.querySelector('.card.side')?.scrollIntoView()); await idle(200); await shot('menu'); await btn('とじる').first().click().catch(() => p.keyboard.press('Escape')); await until(walking);
+  await p.locator('#menu').click(); await btn('やくそく').click(); await p.locator('.mseg button', { hasText: '寄り道' }).click(); await idle(500); await G(() => document.querySelector('.card.side')?.scrollIntoView()); await idle(200); await shot('menu'); await btn('とじる').first().click().catch(() => p.keyboard.press('Escape')); await until(walking);
   await G((l) => { for (const k of l) { game.s.party.hp[k] = 1; game.s.party.xp[k] = 1e4; } }, T.need.slice(1)); wants = [['past', /のぼっていく|長い夜の|帰れん/], ['wake', /めざめた/]]; ok(await stage(3), 'ぜんぶ聞くと、遺跡がめざめる');
   wants = [['meet', /勝負だ|とめるんだ/]]; await G((id) => { const f = game.foes.list.find((f) => f.d.kind === id); game.foes.calm(0); game.go(f.p.x, f.p.z + 4.5, Math.PI); game.fight(f); }, id); await fightWin(); wants = [['after', /わすれてた|きこえました|つながった/]]; ok(await stage(5), '勝つと、なかなおりの場面');
   wants = [['end', /桃|きこえる|ひとりに しないで/]]; await G((id) => { game.s.party.hp[id] = 1; game.s.party.xp[id] = 1; }, id); ok(await until(ended), '仲間になると、むすびの幕'); await idle(900); await shot('fin'); await p.locator('#chapend').click(); ok(await stage(7), 'おしまい');

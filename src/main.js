@@ -1,3 +1,4 @@
+import './mochi.js';
 import { ruinNear, ruinOf } from './ruins.js';
 import { Ruins } from './ruinview.js';
 import { openingHtml } from './opening.js';
@@ -24,6 +25,7 @@ import * as R from './rules.js';
 import * as St from './story.js';
 import * as Side from './side.js';
 import { HONKI_SAY, honkiLv } from './honki.js';
+import { landmark } from './mapart.js';
 import { dragLook, drawMap, markAt, openLook, spotOf, zoomLook } from './minimap.js';
 import { GLINTS, lit, pickGlint } from './glints.js';
 import { MARKS, PIERS } from './land.js';
@@ -767,12 +769,15 @@ function present(id, list, ghost) {               // ghost: まだ会ってい�
 $('menu').onclick = async () => {
   if (mode !== 'walk') return;
   sfx('ok'); mode = 'menu'; input.enabled = false; input.reset(); document.body.classList.add('menu'); $('play').classList.remove('big');
-  let out = false; await new Promise((r) => ui.menuSheet(s, (a, x, y, z) => {
-    if (a === 'tower') return W.onTower(hero.p.x);
-    if (a === 'show') present(x, y, z); else if (a === 'use') result(R.use(s, x)); else if (a === 'place') result(R.placeKey(s, x, y), 'door'); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else if (a === 'name') { s.name = x; save(); } else if (a === 'leave') { out = true; } else if (a === 'sort') { s.sort = x; } else { s.sound = x; setVolume(x); sfx('ok'); }
-  }, r));
-  document.body.classList.remove('menu', 'flat'); $('mtabs').hidden = true; present(null); ui.closeSheet(); input.enabled = true; mode = 'walk'; save(); if (out) await climb({ ...W.GATE, rot: 0 });
+  let out = false, flight = null, done; await new Promise((r) => { done = r; ui.menuSheet(s, (a, x, y, z) => {
+    if (a === 'tower') return W.onTower(hero.p.x); if (a === 'landmark') return landmarkUrl(x.id, x.seen); if (a === 'places') return placesNow();
+    if (a === 'show') present(x, y, z); else if (a === 'use') result(R.use(s, x)); else if (a === 'place') result(R.placeKey(s, x, y), 'door'); else if (a === 'equip') result(R.equip(s, x)); else if (a === 'save') { sfx('ok'); save(true, true); } else if (a === 'name') { s.name = x; save(); } else if (a === 'leave') { out = true; } else if (a === 'sort') { s.sort = x; } else if (a === 'paint') paintMap(x, 'page'); else if (a === 'fly') { flight = MARKS.find((m) => m.id === x); done(); } else { s.sound = x; setVolume(x); sfx('ok'); }
+  }, r); });
+  document.body.classList.remove('menu', 'flat'); $('mtabs').hidden = true; present(null); ui.closeSheet(); input.enabled = true; mode = 'walk'; save(); if (out) await climb({ ...W.GATE, rot: 0 }); if (flight) await fly(flight);
 };
+// メニューの「ちず」に出す、いまいる島の名所
+const placesNow = () => { const isle = onIsle(hero.p.x), veil = (id) => !s.seen.includes(id) && O.lords.some((k) => ruinOf(k).id === id && O.stage(s, k) < 3), near = areaName(hero.p.x, hero.p.z); return { name: isle ? '五彩の島' : 'めぐり島', fly: !H.indoors(hero.p.x), list: MARKS.filter((m) => !!m.isle === isle && !veil(m.id)).map((m) => ({ id: m.id, name: m.name, seen: m.id === 'town' || s.seen.includes(m.id), here: near.startsWith(m.name) })).sort((a, b) => b.seen - a.seen) }; };
+const drawn = {}, landmarkUrl = (id, been) => (drawn[id + been] ??= landmark(id, been).toDataURL());
 addEventListener('keydown', (e) => { if (['Enter', 'Space'].includes(e.code) && !e.repeat && document.activeElement?.tagName !== 'BUTTON') { if (!ui.talkNext()) $('act').click(); } });
 addEventListener('visibilitychange', () => pauseAudio(document.hidden)); addEventListener('pageshow', () => pauseAudio(false)); for (const t of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(t, () => wake(true), true);
 for (const t of ['visibilitychange', 'pagehide']) addEventListener(t, () => { if (mode === 'walk' && (document.hidden || t === 'pagehide')) save(); });
@@ -820,6 +825,7 @@ let mapT = 0, stepT = 0, shine = [], shineT = 0;
 function glow() { const l = GLINTS.filter((g) => lit(s, g)); if (l.length !== shine.length || l.some((g, i) => g !== shine[i])) { shine = l; world.setGlints(l); } }
 const BLOCKS = [{ x: -10.5, z: -6.6, w: 5.6, d: 4.4, c: '#e2573f' }, { x: 10.8, z: -6, w: 4.8, d: 4, c: '#4b7fc4' }, { x: -11.5, z: 9, r: 2.7, c: '#7d62b8' }, { x: 12, z: 7, w: 3.8, d: 3.4, c: '#35a29a' }, { x: -6, z: -13.6, w: 3.4, d: 3.8, c: '#7d62b8' }, { x: 7.2, z: -13.6, w: 3.8, d: 3.4, c: '#35a29a' }, { x: 14.2, z: -13.2, w: 4, d: 3.6, c: '#e08a2e' }, { x: -14.2, z: -13.2, w: 3.4, d: 3.8, c: '#7d62b8' }, { x: 5.4, z: -8.7, w: 1.6, d: 0.7, c: '#e2573f' }, { x: -6.1, z: -8.8, w: 1.5, d: 0.7, c: '#f39ab4' }, { x: 0, z: 0, r: 1.6, c: '#f2b638' }];
 const portTo = (p) => (Y.onYoi(p.x) ? { x: PIERS[0].x, z: PIERS[0].z1 - 3 } : U.onDeep(p.x) ? U.HOLE : W.onTower(p.x) ? W.GATE : H.onHome(p.x) ? H.leave(H.homeAt(p.x, p.z)) : onIsle(p.x) === onIsle(hero.p.x) ? p : { x: PIERS[onIsle(hero.p.x) ? 1 : 0].x, z: PIERS[onIsle(hero.p.x) ? 1 : 0].z1 - 3 });
+const paintMap = (c, big) => drawMap(c, Y.onYoi(hero.p.x) && world.yoi ? world.yoi.map : U.onDeep(hero.p.x) && world.deep ? world.deep.map : H.onHome(hero.p.x) && world.homes ? world.homes.maps[H.homeAt(hero.p.x, hero.p.z).i] : W.onTower(hero.p.x) && world.tower ? world.tower.maps[W.floorAt(hero.p.x, hero.p.z).i] : onIsle(hero.p.x) && world.isle ? world.isle.map : world.map, hero.p, hero.rot, camState.yaw, { season: weather.now, area: areaName(hero.p.x, hero.p.z), face: ui.art.faces[St.CAST[St.lookOf(s)].model], clock: { part: D.partOf(s.clock), at: s.clock / D.LEN }, mate: coop && link?.state === 'on' && coop.p, things: W.onTower(hero.p.x) ? towerThings() : null, spans: W.onTower(hero.p.x) && W.floorAt(hero.p.x, hero.p.z).i === 2 && !world.tower.turning ? W.spans(s).map(([x, z]) => [W.at(2, x * 0.27, z * 0.27), W.at(2, x * 0.71, z * 0.71)]) : [], blocks: BLOCKS, people: npcs.filter((n) => n !== rival && !n.away).map((n) => n.d).concat(pals.list.map((n) => n.d)), foes: foes.list.filter((f) => f.dead <= 0 && foes.open(f)).map((f) => ({ ...f.p, k: f.k })), goals: goals(), seen: s.seen, glints: shine, haze, asks: (id) => stateOf(s, id), doubts: s.partner ? O.doubts(s, SPAWNS) : [], veiled: (id) => !s.seen.includes(id) && O.lords.some((k) => ruinOf(k).id === id && O.stage(s, k) < 3) }, big, world.t);
 const sideGoals = () => (!s.partner || St.forgot(s) || H.indoors(hero.p.x) ? [] : Side.list(s).flatMap((q) => q.at).map((p) => ({ ...portTo(p), side: true })));   // 寄り道の星は、色ちがい
 function goals() {                                              // 地図の星: めざめた遺跡と、いまの頼まれごと
   const tale = s.partner && St.goal(s) ? St.stars(s) : [], home = H.homeAt(hero.p.x, hero.p.z);
@@ -888,6 +894,6 @@ function tick(dt) {
   }
   mate?.update(dt, coop?.p, hero.p, !coop || mode === 'title' || link?.state !== 'on');
   camera(dt);
-  if ((mapT += dt) > ($('play').classList.contains('big') ? 0.03 : 0.1) && !$('play').hidden) { mapT = 0; drawMap($('map'), Y.onYoi(hero.p.x) && world.yoi ? world.yoi.map : U.onDeep(hero.p.x) && world.deep ? world.deep.map : H.onHome(hero.p.x) && world.homes ? world.homes.maps[H.homeAt(hero.p.x, hero.p.z).i] : W.onTower(hero.p.x) && world.tower ? world.tower.maps[W.floorAt(hero.p.x, hero.p.z).i] : onIsle(hero.p.x) && world.isle ? world.isle.map : world.map, hero.p, hero.rot, camState.yaw, { season: weather.now, area: areaName(hero.p.x, hero.p.z), face: ui.art.faces[St.CAST[St.lookOf(s)].model], clock: { part: D.partOf(s.clock), at: s.clock / D.LEN }, mate: coop && link?.state === 'on' && coop.p, things: W.onTower(hero.p.x) ? towerThings() : null, spans: W.onTower(hero.p.x) && W.floorAt(hero.p.x, hero.p.z).i === 2 && !world.tower.turning ? W.spans(s).map(([x, z]) => [W.at(2, x * 0.27, z * 0.27), W.at(2, x * 0.71, z * 0.71)]) : [], blocks: BLOCKS, people: npcs.filter((n) => n !== rival && !n.away).map((n) => n.d).concat(pals.list.map((n) => n.d)), foes: foes.list.filter((f) => f.dead <= 0 && foes.open(f)).map((f) => ({ ...f.p, k: f.k })), goals: goals(), seen: s.seen, glints: shine, haze, asks: (id) => stateOf(s, id), doubts: s.partner ? O.doubts(s, SPAWNS) : [], veiled: (id) => !s.seen.includes(id) && O.lords.some((k) => ruinOf(k).id === id && O.stage(s, k) < 3) }, $('play').classList.contains('big'), world.t); }
+  if ((mapT += dt) > ($('play').classList.contains('big') ? 0.03 : 0.1) && !$('play').hidden) { mapT = 0; paintMap($('map'), $('play').classList.contains('big')); }
 }
 boot().catch((e) => { $('loading')?.replaceChildren(Object.assign(document.createElement('p'), { textContent: `はじめられませんでした（${e.message}）。読み込み直してください` })); console.error(e); });

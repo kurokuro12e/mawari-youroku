@@ -1,0 +1,26 @@
+/* モチッとした艶。色の上に、下からの照り返し・上の明るさ・下の厚みをかさね、いちばん上に まるい光の窓をのせる */
+:root{--gel:radial-gradient(60% 34% at 50% 97%,#ffffff9c,#fff0 78%),linear-gradient(#ffffff4d,#fff0 40%),radial-gradient(150% 92% at 50% -4%,#fff 92%,#b9b4bd 95%),linear-gradient(#fff 44%,#d6d2d8);
+--mochi:inset 0 0 0 1.5px #ffffff8c,inset 0 2px 3px #ffffffb0;--drop:0 5px 0 var(--ink),0 9px 11px #0007;--spec:linear-gradient(#fff,#ffffffb8 38%,#ffffff2e)}
+button{border-radius:19px}
+button:where(:not(#mapbox,.pick,.free,:disabled)),#act#act:not(:disabled){background-image:var(--gel)!important;background-blend-mode:screen,normal,color-burn,color-burn}
+button:where(:not(#mapbox,#tapstart,:disabled)),.tabs.tabs.wide button,#hub button,.row.row button:not(:disabled){box-shadow:var(--mochi),var(--drop)}
+button:where(:not(#mapbox,#tapstart,:disabled)):active{box-shadow:inset 0 0 0 1.5px #ffffff50,inset 0 5px 9px #2a162668,inset 0 -3px 5px #ffffff70,0 2px 0 var(--ink),0 3px 5px #0006}
+button:active:not(:disabled){transform:none}.tring .tslot:active:not(:disabled){transform:translate(-50%,-50%)}
+button:where(:not(#mapbox,#tapstart)){position:relative;isolation:isolate}
+button:where(:not(#mapbox,#tapstart,.tslot,.tres,.zcard,.dbook,.grade,.pick,.corner,.free,:disabled))::before{content:"";position:absolute;z-index:-1;left:9px;right:9px;top:3px;height:min(36%,17px);border-radius:14px 14px 40% 40%/12px 12px 70% 70%;background:var(--spec);pointer-events:none}
+button:where(:not(#mapbox,#tapstart,.tslot,.tres,.corner,:disabled)):active::before{opacity:.45}
+/* 大きい札のボタン（仲間・日記・強さ・主人公えらび）は、左上から細い光 */
+:where(.zcard:not(.none),.dbook:not(.none),.grade,.pick)::before{content:"";position:absolute;z-index:-1;inset:3px 6px auto;height:34%;border-radius:12px 12px 50% 50%/10px 10px 60% 60%;background:linear-gradient(#ffffffd8,#ffffff24);pointer-events:none}
+/* まるい顔のボタン。絵の上に、つやの三日月 */
+.tslot:not(.free)::after,.tres:not(.none)::after{content:"";position:absolute;inset:5px;border-radius:50%;pointer-events:none;background:radial-gradient(62% 34% at 50% 10%,#ffffffc4,#ffffff3a 74%,#fff0 78%),radial-gradient(circle at 50% 118%,#ffffff80,#fff0 44%)}
+.tring .tslot:not(.free),.tres.tres:not(.none){box-shadow:inset 0 -3px 0 #2a162640,0 4px 0 var(--ink),0 6px 8px #0007}
+/* 戦いの四すみと、わきの小さいボタン */
+.corner.corner:not(:disabled),#flee#flee,#bFast#bFast{box-shadow:inset 0 0 0 2px #ffffff70,inset 0 4px 7px #ffffffa0;border-radius:14px}
+#bWaza#bWaza{border-top-left-radius:26px}#bAim#bAim{border-top-right-radius:26px}#bSeal#bSeal{border-bottom-left-radius:26px}#bItem#bItem{border-bottom-right-radius:26px}
+.corner.corner:active:not(:disabled),#flee#flee:active,#bFast#bFast:active{filter:none;box-shadow:inset 0 0 0 2px #ffffff40,inset 0 7px 12px #2a162680,inset 0 -4px 6px #ffffff60}
+.corner:not(:disabled)::before{content:"";position:absolute;z-index:-1;left:9px;right:9px;top:4px;height:17px;border-radius:14px 14px 40% 40%/12px 12px 70% 70%;background:linear-gradient(#ffffffd0,#ffffff20);pointer-events:none}
+#hub button{background-image:var(--gel)!important;background-blend-mode:screen,normal,color-burn,color-burn}
+.stick-knob{background-image:radial-gradient(58% 34% at 50% 17%,#ffffffe6,#ffffff50 76%,#fff0 80%),radial-gradient(70% 40% at 50% 104%,#ffd0b8b0,#fff0 78%)!important;box-shadow:inset 0 0 0 1.5px #ffffff60,inset 0 -8px 0 -1px #2a162640,0 6px 0 -1px var(--ink),0 9px 10px #0007}
+button:disabled{background-image:linear-gradient(#ffffff26,#fff0 60%)!important;box-shadow:inset 0 -4px 0 #2a162626,0 3px 0 var(--ink)}
+/* 白いボタンにも、ほんのり餅の厚み */
+button:where(:not(#mapbox,#tapstart,.corner,:disabled)){--mochi:inset 0 0 0 1.5px #ffffff8c,inset 0 2px 3px #ffffffb0,inset 0 -6px 0 -1px #b0602a26}

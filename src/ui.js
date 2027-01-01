@@ -1,14 +1,13 @@
 // 文字と操作盤。ゲームの状態は変えず、押されたことだけ main.js へ伝える
 import { ITEM_ART } from './foods.js';
 import * as St from './story.js';
-import * as Side from './side.js';
 import { GRADES, HABITS, HONKI } from './honki.js';
-import { active, finished, progress } from './requests.js';
-import { ITEMS, SHOP, SLOTS, INN_PRICE, QUEST, UNITS, KEYS, STARTERS } from './data.js';
+import { ITEMS, SHOP, INN_PRICE, UNITS, KEYS, STARTERS } from './data.js';
 import { keySvg, rankSvg } from './keys.js';
-import { count, expRate, formOf, levelAt, lvOf, stats, unitOf, xpOf } from './rules.js';
+import { count, expRate, formOf, levelAt, lvOf, unitOf, xpOf } from './rules.js';
 import { faceKey } from './youkai.js';
 import { listPane, teamPane } from './team.js';
+import { itemPage, keyPage, mapPage, setPage, tabBar, talePage } from './menu.js';
 import { sfx } from './audio.js';
 
 export const art = { faces: {} };
@@ -61,7 +60,7 @@ export function talkNext() {
 export function talkEnd() { $('talk').hidden = true; }
 
 // ---- 下画面の切り替え
-export function sheet(...nodes) { const s = $('sheet'); s.replaceChildren(...nodes); s.hidden = false; $('play').hidden = true; }
+export function sheet(...nodes) { const s = $('sheet'); s.classList.remove('fresh'); delete s.dataset.page; s.replaceChildren(...nodes); s.hidden = false; $('play').hidden = true; }
 export function closeSheet() { $('sheet').hidden = true; $('sheet').replaceChildren(); $('play').hidden = false; }
 
 // はじまりの画面: どこかにふれるまで待つ
@@ -184,44 +183,18 @@ export function shopSheet(s, onBuy, close) {
   draw();
 }
 
+const PAGES = { かぎ: keyPage, もちもの: itemPage, やくそく: talePage, ちず: mapPage, せってい: setPage };
 export function menuSheet(s, act, close, first = 'へんせい') {
-  let tab = first; const team = { ghost: null, sel: s.party.order.includes(s.partner) ? s.partner : s.party.order.find(Boolean) || null, pick: false };
-  const draw = () => {
-    const tabs = el('div', 'tabs wide'), l = el('div', 'list'), one = tab === 'へんせい', many = tab === 'いちらん';
-    for (const t of ['へんせい', 'いちらん', 'もちもの', 'やくそく', 'せってい']) tabs.append(btn(t, () => { sfx('ok'); tab = t; team.pick = false; team.ghost = null; draw(); }, t === tab ? 'on' : ''));
-    tabs.append(btn('とじる', () => { sfx('back'); close(); }, 'x'));
-    $('mtabs').replaceChildren(tabs); $('mtabs').hidden = false; const st = stats(s); act('show', (one || many) && (team.ghost || team.sel), many, !!team.ghost);
-    if (one || many) {                                          // 隊編成と一覧は、上下の画面をぜんぶ使う
-      if (!team.sel) l.append(el('div', 'card', 'まだ仲間がいない。紫の丸屋根の家の前にいる、長老トウジに会いに行こう。'));
-      sheet(team.sel ? (many ? listPane : teamPane)(s, team, act, draw) : l); return;
-    } else if (tab === 'もちもの') {
-      const ids = Object.keys(s.items).filter((i) => ITEMS[i] && !(ITEMS[i].kind in SLOTS));
-      for (const id of ids) { const it = ITEMS[id]; l.append(pic(row(`${it.name} ×${s.items[id]}`, it.text, it.kind === 'use' ? btn('つかう', () => { act('use', id); draw(); }) : null), id)); }
-      if (!ids.length) l.append(el('div', 'card', '何も持っていない。道具屋へ行ってみよう。'));
-      const c = el('div', 'card', `輪のかざり（隊みんなに効く）　こうげき+${st.atk}　しゅび+${st.def}`); l.append(c);
-      let n = 0;
-      for (const [slot, label] of Object.entries(SLOTS)) for (const id of Object.keys(s.items)) if (ITEMS[id]?.kind === slot) { n++; const on = s.equip[slot] === id; l.append(pic(row(ITEMS[id].name, `${label}　${bonus(ITEMS[id])}`, btn(on ? 'はずす' : 'つける', () => { act('equip', id); draw(); }), on), id)); }
-      if (!n) l.append(el('div', 'card', '輪につけるかざりを持っていない。'));
-    } else if (tab === 'やくそく') {
-      if (s.partner) { const n = St.chapter(s), k = el('div', 'card tale'); k.append(el('small', '', St.chapterName(n)), el('b', '', St.CHAPTERS[n - 1].title), el('p', '', goalText(s))); l.append(k); for (const c of St.recap(s).reverse()) { const d = el('div', 'card', c.name); d.append(el('p', '', c.text)); l.append(d); } }
-      if (s.partner && St.chapter(s) >= 2) { l.append(el('div', 'sidehead', '寄り道の物語')); for (const t of Side.list(s)) { const d = el('div', `card side${t.open ? '' : ' shut'}${t.done ? ' end' : ''}`); d.append(el('small', '', `${t.group}${t.done ? '　おしまい' : ''}`), el('b', '', t.open ? t.title : '？？？')); if (t.open && t.n) d.append(el('p', 'why', t.done ? t.sum : t.why)); if (!t.done) d.append(el('p', '', t.goal)); if (t.n === 1) { const m = el('div', 'mem'); for (const k of t.need) m.append(el('i', t.told.includes(k) ? 'on' : '', t.told.includes(k) ? UNITS[k].name : '？')); d.append(m); } l.append(d); } l.append(el('div', 'sidehead', '本編と、里のたのみ')); }
-      const q = s.quest.orbs, c = el('div', 'card', q.step === 0 ? 'まだ、やくそくはない。' : `${QUEST.name}${q.step === 2 ? '　たっせい！' : ''}`);
-      if (q.step) c.append(el('p', '', q.step === 2 ? '六つ輪がまわりはじめた。' : `大風で飛ばされた赤い玉を三つ集めて、長老にとどける。${QUEST.orbs.map((o) => `${q.got.includes(o.id) ? '●' : '○'}${o.where}`).join('　')}`));
-      if (q.step || !(active(s).length + finished(s).length)) l.append(c); const b = s.quest.nushi.step;
-      if (b) { const d = el('div', 'card', `大風のヌシをしずめる${b === 2 ? '　たっせい！' : ''}`); d.append(el('p', '', b === 2 ? 'ヌシは風を返し、里にそよ風がもどった。' : '北の「六灯の塔」の頂上にいる。灯りを六つともして、とびらをひらく。風を吸いこんだら、わざでしぼませる。')); l.append(d); }
-      for (const r of active(s)) { const n = progress(s, r), d = el('div', `card favor${n >= r.n ? ' full' : ''}`, r.name), b = el('i'), u = el('u'); u.style.width = `${n / r.n * 100}%`; b.append(u); d.append(el('p', '', n >= r.n ? 'できた！ 頼んだ人に、知らせに行こう' : r.goal), b, el('b', '', `${n}／${r.n}`)); l.append(d); }
-      const past = finished(s); if (past.length) { const d = el('div', 'card', `はたした頼みごと　${past.length}`); d.append(el('p', '', past.map((r) => r.name).join('　'))); l.append(d); }
-    } else {
-      if (act('tower')) l.append(row('塔の外へ出る', '入り口の前にもどる。ともした灯りは、そのまま残る', btn('出る', () => { act('leave'); close(); })));
-      const c = el('div', 'card', '音の大きさ'), v = el('div', 'vol');
-      for (const [t, x] of [['なし', 0], ['小', 0.35], ['中', 0.8], ['大', 1.3]]) v.append(btn(t, () => { act('sound', x); draw(); }, s.sound === x ? 'on' : ''));
-      c.append(v, el('p', '', '曲と効果音の大きさ。')); l.append(c);
-      l.append(row(s.name || 'なまえなし', '日記にのる名前', btn('かえる', async () => { const n = await nameSheet(s.name); if (n) act('name', n); draw(); })));
-      l.append(row('ここまでを記録', `日記${art.slot || 1}に残す。宿屋や、やくそくの節目でも自動で残る`, btn('記録', () => act('save'))));
-    }
-    sheet(l);
+  let tab = first; const team = { ghost: null, sel: s.party.order.includes(s.partner) ? s.partner : s.party.order.find(Boolean) || null, pick: false }, st = {};
+  const go = (n) => { sfx('ok'); tab = n; team.pick = false; team.ghost = null; draw(true); }, tell = (a, ...x) => (a === 'tab' ? go(x[0]) : act(a, ...x));
+  // fresh: ページをひらいた時だけ、札が順に とび出す
+  const draw = (fresh) => {
+    const many = tab === 'いちらん', two = many || tab === 'へんせい';
+    $('mtabs').replaceChildren(tabBar(tab, go, () => { sfx('back'); close(); })); $('mtabs').hidden = false; act('show', two && (team.ghost || team.sel), many, !!team.ghost);
+    if (two) sheet(team.sel ? (many ? listPane : teamPane)(s, team, act, () => draw()) : el('div', 'card', 'まだ仲間がいない。紫の丸屋根の家の前にいる、長老トウジに会いに行こう。'));      // 隊編成と一覧は、上下の画面をぜんぶ使う
+    else sheet(...PAGES[tab](s, st, tell, draw, close)); $('sheet').classList.toggle('fresh', fresh === true); $('sheet').dataset.page = tab;
   };
-  draw();
+  draw(true);
 }
 // ---- 主人公えらび。onSel で上の画面の2人が動く
 export function lookSheet(CAST, onSel) {

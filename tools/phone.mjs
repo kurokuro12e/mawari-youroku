@@ -13,7 +13,7 @@ const bad = () => p.evaluate(() => {
   parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => { if (!a.contains(b) && !b.contains(a) && !(a.matches('.tslot') && b.matches('.tslot')) && hit(a, b)) out.push(`${a.className}×${b.className}`); }));
   const long = document.querySelector('.team'), scrolls = long && getComputedStyle(long).overflowY === 'auto'; const u = q('.uname, #unit > .tinfo, #unit > .uword'); if (u.length > 1 && hit(u[0], u[1])) out.push('名札×札'); const sh = document.getElementById('sheet'), end = R(sh).bottom + 1;
   for (const e of q('#sheet .tring, #sheet .tinfo, #sheet .twait, #sheet .tres, #sheet .zlist')) if (!scrolls && R(e).bottom > end) out.push('下にはみ出し ' + e.className);
-  for (const e of q('#sheet .tinfo, #sheet .tinfo *, #unit .tinfo, #unit .tinfo *, #sheet .thub button, .tabs button')) if (!e.closest('i') && (e.scrollWidth > e.clientWidth + 1 && e.clientWidth || e.matches('.tinfo') && e.scrollHeight > e.clientHeight + 1)) out.push('文字切れ ' + e.className + e.textContent.slice(0, 8));
+  for (const e of q('#sheet .tinfo, #sheet .tinfo *, #unit .tinfo, #unit .tinfo *, #sheet .thub button, .mtab button')) if (!e.closest('i') && (e.scrollWidth > e.clientWidth + 1 && e.clientWidth || e.matches('.tinfo') && e.scrollHeight > e.clientHeight + 1)) out.push('文字切れ ' + e.className + e.textContent.slice(0, 8));
   return [...new Set(out)];
 });
 for (const wh of sizes.length ? sizes : ['390x743', '390x664', '375x553', '360x640', '390x844', '393x852', '430x932']) {

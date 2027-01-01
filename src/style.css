@@ -257,8 +257,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @keyframes bang{0%{opacity:0}12%{opacity:.94}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#burst i{animation:none}#burst.bang u{animation:none}body.rage::after{animation:none}}
 /* 全画面のメニュー: 上に妖の姿、その下に札のページ、見出しの札は親指のとどくいちばん下。姿のいらない札（.flat）は、ページだけで縦いっぱい */
-.menu{--mb:calc(max(8px,env(safe-area-inset-bottom)) + 52px)}
-.menu #app{grid-template-rows:minmax(0,1fr) calc(41% + 46px)}.menu #top{margin-bottom:-22px}.menu #unit{top:max(4px,env(safe-area-inset-top));bottom:22px}.menu #sheet{bottom:calc(var(--mb) + 4px)}.menu #area,.menu #goal{display:none}
+.menu{--mb:calc(max(8px,env(safe-area-inset-bottom)) + 75px)}
+.menu #app{grid-template-rows:minmax(0,1fr) calc(41% + 69px)}.menu #top{margin-bottom:-22px}.menu #unit{top:max(4px,env(safe-area-inset-top));bottom:22px}.menu #sheet{bottom:calc(var(--mb) + 4px)}.menu #area,.menu #goal{display:none}
 .menu #bottom{z-index:4;border:var(--line);border-width:4px 0 0;border-radius:22px 22px 0 0;box-shadow:0 -5px 0 #2a162644;overflow:hidden}
 #mtabs{position:absolute;z-index:6;left:0;right:0;bottom:0;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:var(--night);border-top:4px solid var(--ink)}#mtabs .tabs.wide button{min-height:40px}
 .menu.flat #app{grid-template-rows:minmax(0,1fr)}.menu.flat #top{display:none}.menu.flat #bottom{border:0;border-radius:0}.menu.flat #sheet{top:max(14px,env(safe-area-inset-top) + 6px)}.menu #toast{top:calc(max(4px,env(safe-area-inset-top)) + 90px)}.menu.flat #toast{top:auto;bottom:calc(var(--mb) + 16px)}

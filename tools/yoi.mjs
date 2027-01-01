@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { begin } from './begin.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [out = 'shots', sc = 1, part = 'island', w = 390, h = 844] = process.argv.slice(2); mkdirSync(out, { recursive: true });
-const port = 6300 + (process.pid % 700), server = await preview({ preview: { port }, build: { outDir: process.env.DIST || 'dist' } });
+const port = 7000 + (process.pid % 700), server = await preview({ preview: { port }, build: { outDir: process.env.DIST || 'dist' } });
 const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await br.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc, hasTouch: true, isMobile: true })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.stack.slice(0, 400))); p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300))); p.setDefaultTimeout(40000);
 const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, G = (f, a) => p.evaluate(f, a), idle = (ms) => p.waitForTimeout(ms), shot = (n) => p.screenshot({ path: `${out}/${n}.png` });
