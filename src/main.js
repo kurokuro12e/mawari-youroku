@@ -410,7 +410,7 @@ async function speak(n) {
   ui.talkEnd();
   if (t.open === 'inn') {
     const stay = await ui.choose(ui.innText, [['とまる', 'morning', true], ['夜まで休む', 'night'], ['やめる', false]]); if (stay) {
-      const r = R.rest(s); if (r.ok) { s.clock = stay === 'night' ? D.EVENING : D.MORNING; part = null; if (stay !== 'night') { s.gift = false; pals.next(); } } if (!r.ok) result(r); else { sfx('inn'); $('fade').className = 'on'; await wait(1700); refresh(); const d = O.dream(s); if (d) { save(true); await dreamOf(d); mode = 'talk'; input.enabled = false; $('menu').disabled = true; } else { save(true); $('fade').className = ''; } ui.toast(r.msg); await wait(500); }
+      const r = R.rest(s); if (r.ok) { s.clock = stay === 'night' ? D.EVENING : D.MORNING; part = null; if (stay !== 'night') { s.gift = false; Y.dawn(s); pals.next(); } } if (!r.ok) result(r); else { sfx('inn'); $('fade').className = 'on'; await wait(1700); refresh(); const d = O.dream(s); if (d) { save(true); await dreamOf(d); mode = 'talk'; input.enabled = false; $('menu').disabled = true; } else { save(true); $('fade').className = ''; } ui.toast(r.msg); await wait(500); }
     }
     ui.closeSheet();
   }
@@ -609,7 +609,7 @@ async function sail(i) {
   if (i === 0 && !St.canSail(s)) { lead(); sfx('no'); await ui.say('船頭', '五彩の島へ行くのかい？ いまは、海に へんな霧が出ていてね。'); await ui.say('船頭', '船を出せるようになったら、門番のダイゴさんに 知らせるよ。'); unlead(); return; }
   mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); $('play').hidden = true; const out = i === 0;
   const go = await ui.choose(out ? '渡し舟で、どこへ行きますか？' : '渡し舟で、めぐり島へもどりますか？', out ? [['五彩の島（五色の鳥がすむ島）', true, true], ['宵あかり島（遊び場の島）', 'yoi', true], ['やめる', false]] : [['船にのる', true, true], ['やめる', false]]); ui.closeSheet(); $('play').hidden = false;
-  if (i === 2 || go === 'yoi') { if (go) { const d = PIERS[0]; await climb(i === 2 ? { x: d.x, z: d.z1 - 3.5, rot: Math.PI } : { ...Y.at(Y.START.x, Y.START.z), rot: Y.START.rot }); if (i !== 2 && !Y.book(s).seen) { Y.book(s).seen = true; await touch({ kind: 'tell', lines: ['夜の海に、あかりの島が うかんでいる。', '「宵ふだ屋」で ふだを買って、三つの遊びを たのしもう。ふだは、奥の「景品やぐら」で こうかんできる。'] }); save(); } } else { input.enabled = true; mode = 'walk'; } return; }
+  if (i === 2 || go === 'yoi') { if (go) { const d = PIERS[0]; await climb(i === 2 ? { x: d.x, z: d.z1 - 3.5, rot: Math.PI } : { ...Y.at(Y.START.x, Y.START.z), rot: Y.START.rot }); if (i !== 2 && !Y.book(s).seen) { Y.book(s).seen = true; await touch({ kind: 'tell', lines: ['夜の海に、あかりの島が うかんでいる。', '「宵ふだ屋」で ふだを買って、五つの遊びを たのしもう。ふだは、奥の「景品やぐら」で こうかんできる。'] }); } if (i !== 2) { world.yoi.tint(Y.book(s).lamp); world.yoi.light(!!Y.book(s).lit, true); const w = Y.welcome(s); if (w) { sfx('quest'); await touch({ kind: 'tell', lines: [`桟橋の船頭から、ようこそのしるしに 宵ふだを ${w}枚 もらった！`] }); } save(); } } else { input.enabled = true; mode = 'walk'; } return; }
   if (go) { sfx('door'); $('fade').className = 'on quick'; await wait(260); const d = PIERS[1 - i], p = { x: d.x, z: d.z1 - 3.5, rot: Math.PI }; if (out) await openIsle(); await Promise.all([call(keysAt(p)), world.ruins.need(p)]); place(p); foes.calm(3); camState.yaw = camState.tilt = 0; snap = true; areaNow = ''; $('fade').className = 'quick'; }
   input.enabled = true; mode = 'walk'; if (go) save();
 }
@@ -640,7 +640,7 @@ async function burst(id, form) {
 }
 // ---- 組がそろうと、大将の遺跡がめざめる。鍵が鳴り、遠くの遺跡に光の柱が立つ
 const rack = (L, on) => { const g = $('keyget'); if (on) g.innerHTML = L.need.map((k) => keySvg(k)).join(''); g.classList.toggle('three', on); g.classList.toggle('many', on && L.need.length > 3); g.hidden = !on; };
-let shotOf = null;                                             // いま写している遺跡
+const guestT = {}; let shotOf = null;                                             // いま写している遺跡
 async function awaken(id) {
   const L = legendOf(id), u = ruinOf(id); await cineOn(); lightRuins(R.waiting(s).filter((k) => k !== id));
   foes.lords = foes.lords.filter((k) => k !== id); await world.ruins.need(u, 1); shotOf = { u, t: 0 }; snap = true; ui.sheet(); $('fade').className = 'quick'; sfx('quest'); rack(L, true);
@@ -687,12 +687,18 @@ async function openYoi() {
   await call(Y.GUESTS.map(([id]) => modelKey(id)));
   if (world.yoi) return; loading.open(); loading.paint(0.3); const a = {};
   try { const g = await glb('yoi'); g.scene.traverse((q) => { if (q.isMesh) a[q.name] = q.geometry; }); } catch { ui.toast('宵あかり島の絵を読み込めませんでした。かんたんな形で表示しています', true); }
-  loading.paint(0.8); await wait(40); world.yoi = new Yoi(world, a); loading.paint(1); await wait(120); loading.close();
+  loading.paint(0.8); await wait(40); world.yoi = new Yoi(world, a); world.yoi.boom = (big) => sfx('boom', big ? 0 : 1); world.yoi.tint(Y.book(s).lamp); world.yoi.light(!!Y.book(s).lit, true); loading.paint(1); await wait(120); loading.close();
 }
 // 遊びの店。全画面でひらき、とじたら広場へもどる
 async function yoiPlay(id) {
   mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); sfx('ok'); const q = Y.SHOPS.find((o) => o.id === id); hero.rot = Math.atan2(Y.YX + q.x - hero.p.x, q.z - hero.p.z);
-  const r = await playYoi(id, { s, save, sfx, toast: ui.toast }); if (r === 'meet') { await foxComes(); return; } refresh(); input.enabled = true; mode = 'walk';
+  const r = await playYoi(id, { s, save, sfx, toast: ui.toast, lamp: () => world.yoi?.tint(Y.book(s).lamp) }); if (r === 'meet') { await foxComes(); return; } refresh(); if (r === 'lit' || r === 'fire') await fireworks(r === 'lit'); input.enabled = true; mode = 'walk';
+}
+// 花火を見上げる。lit=すべての印が そろい、大提灯に灯がともった時
+async function fireworks(lit) {
+  $('fade').className = 'on quick'; await wait(260); $('play').hidden = true; document.body.classList.add('cine', 'scene'); resize(); $('fade').className = 'quick'; shotOf = { t: 0, view: (l, e, k) => { const u = Math.min(1, k / 2.5), q = u * u * (3 - 2 * u); l.set(Y.YX, 8 + q * 7, -16); e.set(Y.YX, 5 - q * 2, 15 + q * 6); } }; snap = true; await wait(900);
+  if (lit) { world.yoi.light(true); sfx('quest'); ui.toast('島の大提灯に、灯が ともった！'); await wait(1500); } world.yoi.fete(lit ? 15 : 7); for (let i = 0; i < 300 && world.yoi.busy; i++) await wait(100);
+  $('fade').className = 'on quick'; await wait(260); shotOf = null; snap = true; document.body.classList.remove('cine', 'scene'); resize(); $('fade').className = 'quick'; if (lit) { await ui.say('景品やぐらの ぬし', '五つの遊びを、ぜんぶ きわめたね。この灯りは、きみのために ともそう。'); await ui.say('', `「${ITEMS.yoiaruji.name}」を うけとった！`); ui.talkEnd(); } $('play').hidden = false; save();
 }
 // 面のかけらが つながって、カケガネがあらわれる
 async function foxComes() {
@@ -709,7 +715,7 @@ async function climb(p, up) {
 // 塔の仕掛けにふれる
 async function touch(q) {
   const say = async (...l) => { mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; for (const t of l) await ui.say('', t); ui.talkEnd(); $('menu').disabled = false; input.enabled = true; mode = 'walk'; };
-  if (q.kind === 'boat') { await sail(2); return; } if (q.kind === 'yoi') { await yoiPlay(q.id); return; } if (q.kind === 'fall') { await climb(U.enter()); return; } if (q.kind === 'rise') { await climb(U.leave()); return; }
+  if (q.kind === 'boat') { await sail(2); return; } if (q.kind === 'yoi') { await yoiPlay(q.id); return; } if (q.kind === 'guest') { const l = Y.TALKS[q.id], n = (guestT[q.id] = (guestT[q.id] ?? -1) + 1); const g = world.yoi.pals.find((o, i) => Y.GUESTS[i][0] === q.id).y; g.cheer(); focus = { obj: g.obj, d: { x: g.obj.position.x + Y.YX, z: g.obj.position.z } }; hero.rot = Math.atan2(g.obj.position.x + Y.YX - hero.p.x, g.obj.position.z - hero.p.z); mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); await ui.say(UNITS[q.id].name, l[n % l.length]); ui.talkEnd(); focus = null; input.enabled = true; mode = 'walk'; return; } if (q.kind === 'fall') { await climb(U.enter()); return; } if (q.kind === 'rise') { await climb(U.leave()); return; }
   if (q.kind === 'home') { await climb(H.enter(q.h)); return; } if (q.kind === 'leave') { await climb(H.leave(q.h)); return; }
   if (q.kind === 'kane') {
     hero.rot = Math.atan2(BELL.x - hero.p.x, BELL.z - hero.p.z); if (!St.belled(s)) { sfx('no'); await say('鐘をつるす 金具だけが、風に ゆれている。', '……しずかだ。'); return; }
@@ -736,7 +742,7 @@ const NOON = D.airAt(100); let part = null;
 function sky() {
   const inside = mode !== 'title' && (W.onTower(hero.p.x) ? world.tower?.mood(hero.p) : H.onHome(hero.p.x) && world.homes?.mood(hero.p) || (U.onDeep(hero.p.x) && world.deep?.mood()) || (Y.onYoi(hero.p.x) && world.yoi?.mood())), o = mode === 'title' ? NOON : inside ? { ...NOON, ...inside } : weather.tint(D.airAt(s.clock), shotOf?.view ? look : hero.p);
   scene.background.set(o.sky); scene.fog.color.set(o.fog); scene.fog.near = o.near; scene.fog.far = o.far; key.color.set(o.key); key.intensity = o.k; hemi.color.set(o.hemi); hemi.groundColor.set(o.low); hemi.intensity = o.h; world.air(o, cam.position); stage.air = o;
-  if (mode === 'title') return; const was = part; part = D.partOf(s.clock); foes.when = part === 'night' ? 'night' : 'day'; if (was && was !== part && part === 'day') { s.gift = false; pals.next(); if (mode === 'walk' && !inside && s.partner && St.belled(s)) { const near = onIsle(hero.p.x), go = () => { sfx('kane', near ? Math.max(0.4, 1 - Math.hypot(hero.p.x - BELL.x, hero.p.z - BELL.z) / 90) : 0.16); ui.toast(near ? 'ゴーン……。島の、朝の鐘だ。' : '海のむこうから、朝の鐘が きこえる。'); }; if (!near || !world.isle?.ring(go)) go(); } } if (was && was !== part && mode === 'walk' && !inside && D.NEWS[part]) ui.toast(D.NEWS[part]);
+  if (mode === 'title') return; const was = part; part = D.partOf(s.clock); foes.when = part === 'night' ? 'night' : 'day'; if (was && was !== part && part === 'day') { s.gift = false; Y.dawn(s); pals.next(); if (mode === 'walk' && !inside && s.partner && St.belled(s)) { const near = onIsle(hero.p.x), go = () => { sfx('kane', near ? Math.max(0.4, 1 - Math.hypot(hero.p.x - BELL.x, hero.p.z - BELL.z) / 90) : 0.16); ui.toast(near ? 'ゴーン……。島の、朝の鐘だ。' : '海のむこうから、朝の鐘が きこえる。'); }; if (!near || !world.isle?.ring(go)) go(); } } if (was && was !== part && mode === 'walk' && !inside && D.NEWS[part]) ui.toast(D.NEWS[part]);
 }
 // 遺跡で大将に会う。力をためすため、その場で ひと勝負になる
 async function greet(id) {
@@ -819,14 +825,15 @@ function camera(dt) {
     let up = 1.0 + (0.31 - Math.min(0.31, pitch + rise * 0.55)) * 6 + rise * 1.7;
     if (focus) { up = 1.0; dist = 5.4; pitch = 0.27; }
     const at = (p) => [h.x + Math.sin(camState.yaw) * Math.cos(p) * dist, h.y + 1.0 + Math.sin(p) * dist, h.z + Math.cos(camState.yaw) * Math.cos(p) * dist];
+    if (yoi && !focus) for (let i = 0; i < 9 && Y.hides(h.x, h.z, at(pitch)[0], at(pitch)[2]); i++) { dist -= 0.62; pitch += 0.035; }
     for (let i = 0; i < 6 && pitch < 1.3 && world.blocked(h.x, h.y + 1.2, h.z, ...at(pitch)); i++) pitch += 0.16;
     wantE.set(...at(pitch)); wantE.y = Math.max(wantE.y, heightAt(wantE.x, wantE.z) + 0.8);
     const f = pitch > 0.6 ? 0.4 : 2.3;
     wantL.set(h.x - Math.sin(camState.yaw) * f, h.y + up, h.z - Math.cos(camState.yaw) * f);
     if (focus) {                                               // 二人が並んで見える横から。手前がふさがっていない側を選ぶ
-      const o = focus.obj.position, mx = (h.x + o.x) / 2, mz = (h.z + o.z) / 2, a = Math.atan2(h.x - o.x, h.z - o.z);
+      const o = yoi ? { x: focus.obj.position.x + Y.YX, z: focus.obj.position.z } : focus.obj.position, mx = (h.x + o.x) / 2, mz = (h.z + o.z) / 2, a = Math.atan2(h.x - o.x, h.z - o.z);
       const spots = [0.95, -0.95, 0.5, -0.5].map((k) => [mx + Math.sin(a + k) * 5.3, h.y + 2.0, mz + Math.cos(a + k) * 5.3]);
-      const e = spots.find((q) => !world.blocked(mx, h.y + 1.2, mz, ...q)) || spots[0];
+      const e = spots.find((q) => !world.blocked(mx, h.y + 1.2, mz, ...q) && !(yoi && Y.hides(mx, mz, q[0], q[2]))) || spots[0];
       wantL.set(mx, h.y + 0.40, mz); wantE.set(...(H.onHome(h.x) ? [mx + (h.x < o.x ? -1.6 : 1.6), h.y + 2.1, mz + 5.2] : e));
     }
   }

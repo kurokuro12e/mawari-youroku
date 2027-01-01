@@ -98,6 +98,16 @@ export function sfx(name, x = 0) {
     else if (name === 'no') seq(v.ui, ['D#4', 'D4'], 0.09, 0.08);
     else if (name === 'buy') seq(v.bell, ['A5', 'E6'], 0.07, 0.1);
     else if (name === 'orb') seq(v.bell, ['D5', 'A5', 'C6', 'G6'], 0.08, 0.3);
+    // 宵あかり島の遊び
+    else if (name === 'lever') { v.thud.triggerAttackRelease('C3', 0.05, t); v.ui.triggerAttackRelease(190, 0.05, t + 0.05); v.step.triggerAttackRelease(0.10, t + 0.10); }
+    else if (name === 'reel') { v.thud.triggerAttackRelease('E3', 0.05, t); v.ui.triggerAttackRelease('B5', 0.02, t + 0.01); }
+    else if (name === 'reach') seq(v.bell, ['E5', 'F#5', 'A5', 'B5', 'C#6', 'E6'], 0.09, 0.12);
+    else if (name === 'coin') seq(v.bell, ['B5', 'E6', 'G#6', 'B6'], 0.055, 0.08);
+    else if (name === 'jackpot') { [0, 0.16, 0.32].forEach((d) => v.thud.triggerAttackRelease('D2', 0.12, t + d)); v.pad.triggerAttackRelease(['D4', 'F#4', 'A4', 'E5'], 1.6, t + 0.45); seq(v.bell, ['D5', 'F#5', 'A5', 'D6', 'F#6', 'A6', 'E6', 'F#6', 'A6', 'B6', 'A6', 'D7'], 0.10, 0.3); }
+    else if (name === 'stamp') { v.thud.triggerAttackRelease('G2', 0.12, t); seq(v.bell, ['A5', 'D6'], 0.12, 0.35); }
+    else if (name === 'splash') v.step.triggerAttackRelease(0.09, t);
+    else if (name === 'scoop') { v.step.triggerAttackRelease(0.07, t); seq(v.bell, ['A5', 'C6', 'E6', 'G6'].slice(0, Math.min(4, x + 1)), 0.05, 0.08); }
+    else if (name === 'boom') { v.thud.triggerAttackRelease(x ? 'C2' : 'G1', 0.28, t); v.step.triggerAttackRelease(0.5, t + 0.04); }
     else if (name === 'kane') { const q = x || 1; v.kane.triggerAttackRelease('D3', 4, t, q); v.kane.triggerAttackRelease(['A3', 'F4'], 2.6, t + 0.01, q * 0.34); if (q > 0.6) v.thud.triggerAttackRelease('D2', 0.1, t); }   // 島の鐘。x=大きさ（遠いほど小さく）
     else if (name === 'quest') { v.pad.triggerAttackRelease(['D4', 'A4'], 0.3, t); seq(v.bell, ['D5', 'E5', 'A5'], 0.12, 0.3); }
     else if (name === 'clear') { v.pad.triggerAttackRelease(['D4', 'A4', 'E5'], 0.9, t + 0.45); seq(v.bell, ['A4', 'D5', 'E5', 'A5', 'B5', 'E6'], 0.11, 0.4); }

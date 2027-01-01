@@ -13,7 +13,7 @@ def setup(ns):
     GOLD, GOLDD, INK, CREAM = C("f5bd3c"), C("b5762a"), C("241636"), C("fff0d0")
     WOOD, WOODD, NAVY, PLUM, WHITE, RED, STONE = C("a8693c"), C("6b3d2c"), C("2b2a63"), C("6c4196"), C("ffffff"), C("e2483a"), C("8d88ab")
     for f in (yo_palace, glow_palace, yo_gate, glow_gate, yo_lamp, glow_lamp, yo_rail, yo_slot, glow_slot, yo_wheel, glow_wheel, yo_disc, yo_cards, glow_cards, yo_bank, glow_bank,
-              yo_pine, yo_rock, yo_fox, yo_boat, glow_boat):
+              yo_pond, glow_pond, yo_race, glow_race, yo_big, glow_big, yo_pine, yo_rock, yo_fox, yo_boat, glow_boat):
         asset(f)
 
 
@@ -77,11 +77,11 @@ def lantern(a, x, y, z, r=.30, h=.62, col=None, line=.9):
     limb(a, [(x, y, z - h / 2 - .05), (x, y, z - h / 2 - .32)], .04, .07, GOLD, 5, 8, line=.6)
 
 
-def glow_lantern(a, x, y, z, r=.30, h=.62):
+def glow_lantern(a, x, y, z, r=.30, h=.62, col=None):
     for i in range(4):                                                # ふくらんだ紙の段
         t0, t1 = -1 + .5 * i, -.5 + .5 * i
         q0, q1 = r * np.sqrt(1 - .62 * t0 * t0), r * np.sqrt(1 - .62 * t1 * t1)
-        a.cyl(q0, q1, h / 4, WHITE * (.88 + .12 * (i % 2)), (x, y, z + t0 * h / 2), n=14, line=0)
+        a.cyl(q0, q1, h / 4, (WHITE if col is None else col) * (.88 + .12 * (i % 2)), (x, y, z + t0 * h / 2), n=14, line=0)
 
 
 # ---- 御殿（奥。3段のやぐら）
@@ -403,6 +403,106 @@ def yo_bank(a):
 def glow_bank(a):
     for x in np.linspace(-1.9, 1.9, 5):
         glow_lantern(a, x, -1.62, 2.38, .17, .36)
+
+
+def flame(a, x, y, z, k, cols):
+    """鬼火: しずくの形の火。外から 色がうすくなる"""
+    for q, (c, s) in enumerate(zip(cols, (1, .72, .44))):
+        limb(a, [(x, y - .10 * k * q, z - .30 * k * s), (x, y - .10 * k * q, z + .02 * k), (x + .05 * k, y - .10 * k * q, z + .40 * k * s), (x - .04 * k, y - .10 * k * q, z + .85 * k * s)], .34 * k * s, .03 * k, c, 12, 14, line=0)
+
+
+def yo_pond(a):
+    """鬼火すくい: 石でかこんだ丸い池と、うしろに網をならべた屋根"""
+    a.cyl(1.95, 1.85, .22, STONE, (0, -.35, 0), n=48, bevel=.05)
+    g = np.random.default_rng(8)
+    for i in range(20):                                               # ふちの丸石
+        t = i / 20 * 2 * np.pi
+        a.blob(.30, STONE * g.uniform(.80, 1.18), (np.cos(t) * 1.68, -.35 + np.sin(t) * 1.68, .40), (1.05, 1.05, .85), .10, 3, i, STONE * 1.2)
+    a.cyl(1.55, 1.55, .10, C("1c3a9a"), (0, -.35, .36), n=48, line=0)
+    for x, y, q in ((-.95, -.9, .34), (-.55, -1.25, .24), (1.0, .2, .30)):
+        a.cyl(q, q, .03, C("3a9a5c"), (x, y, .47), n=24, bevel=.01, line=.6)
+    a.blob(.15, C("ff9ac0"), (-.95, -.9, .58), (1.1, 1.1, .8), 0, 2, line=.6)
+    for s in (-1, 1):
+        a.cyl(.13, .13, 3.5, VER, (s * 1.95, 1.15, 0), n=14, bevel=.02)
+        a.cyl(.20, .20, .26, GOLD, (s * 1.95, 1.15, 0), n=14, bevel=.04)
+    a.box((3.9, .16, 1.9), NAVY, (0, 1.30, 2.05), (0, 0, 0), .04)
+    a.box((4.0, .22, .14), GOLD, (0, 1.28, 1.08), (0, 0, 0), .03)
+    for i, x in enumerate(np.linspace(-1.35, 1.35, 4)):               # かけてある網
+        c = (RED, GOLD, C("5cc8f0"), C("f58fb8"))[i]
+        a.tube(.30, .05, c, (x, 1.12, 2.35), (90, 0, 0), n=28, m=8, line=.7)
+        a.cyl(.28, .28, .02, CREAM, (x, 1.14, 2.35), (90, 0, 0), n=24, line=0)
+        a.cyl(.05, .05, .75, c, (x, 1.12, 1.32), n=10, bevel=.01, line=.7)
+    roof(a, 1.9, .55, .95, 3.35, y=.95, over=.55, up=.35)
+    for s in (-1, 1):
+        lantern(a, s * 2.05, .20, 2.95, .27, .56)
+
+
+def glow_pond(a):
+    """光のいろは そのまま使う（灯りの色をかけない）"""
+    a.tube(1.05, .035, C("5c8cf0"), (0, -.35, .47), n=40, m=6, line=0)
+    a.tube(.55, .03, C("8ab4ff"), (.1, -.3, .47), n=32, m=6, line=0)
+    AO, AKA, KIN = [[C(c) for c in q] for q in (("2f7af0", "6fd0ff", "e8fdff"), ("e8452a", "ff9a4a", "fff0c8"), ("f0a020", "ffe06a", "ffffff"))]
+    for x, y, z, k, c in ((-.55, -.25, .95, .72, AO), (.62, -.85, .85, .60, AO), (.55, .35, 1.10, .66, AKA), (-.15, .55, 1.45, .58, AO), (-.05, -.95, 1.20, .62, KIN)):
+        flame(a, x, y, z, k, c)
+    for s in (-1, 1):
+        glow_lantern(a, s * 2.05, .20, 2.95, .27, .56, C("8ac8ff"))
+
+
+def yo_race(a):
+    """妖かけっこ: 市松のゴール門と、五色の旗、表彰台"""
+    a.box((5.0, 3.0, .22), C("b5744e"), (0, -.1, .11), (0, 0, 0), .06)
+    for i in range(6):
+        a.box((.06, 2.9, .02), CREAM, (-2.25 + .9 * i, -.1, .23), (0, 0, 0), .004, line=0)
+    for s in (-1, 1):
+        a.cyl(.20, .17, 4.1, VER, (s * 2.25, .5, .1), n=18, bevel=.03)
+        a.cyl(.30, .30, .32, INK, (s * 2.25, .5, .1), n=18, bevel=.05)
+        a.blob(.24, GOLD, (s * 2.25, .5, 4.35), (1, 1, 1.1), 0, 3)
+    a.box((5.0, .30, 1.00), INK, (0, .5, 3.45), (0, 0, 0), .06)
+    for i in range(12):
+        for j in range(2):
+            if (i + j) % 2 == 0:
+                a.box((.395, .05, .42), CREAM, (-2.17 + .395 * i, .33, 3.24 + .42 * j), (0, 0, 0), .004, line=0)
+    a.cyl(.72, .72, .16, GOLD, (0, .30, 3.50), (90, 0, 0), n=40, bevel=.05)
+    mask(a, 0, .12, 3.46, .48)
+    col = [C(c) for c in ("e8553c", "4a8af0", "3fae5a", "f2b02a", "b060e0")]
+    for i, x in enumerate((-1.75, -1.15, 0, 1.15, 1.75)):             # 門の上の旗
+        a.cyl(.035, .035, 1.15, WOODD, (x, .55, 3.9), n=8, line=.6)
+        a.poly([(x, 4.45), (x + .52, 4.74), (x, 5.03)][::-1], .05, col[i], (0, .55, 0), bevel=.01, line=.8)
+    for x, h, c in ((0, .95, GOLD), (-.95, .66, C("c8cfe8")), (.95, .46, C("d08a52"))):    # 表彰台
+        a.box((.92, .95, h), c, (x, -.55, .22 + h / 2), (0, 0, 0), .07)
+        a.cyl(.25, .25, .05, CREAM, (x, -1.04, .22 + h * .55), (90, 0, 0), n=26, bevel=.01, line=.6)
+    a.box((.07, .05, .28), RED, (0, -1.08, .75), (0, 0, 0), .01, line=0)
+    for q in (-.06, .06):
+        a.box((.06, .05, .22), NAVY, (-.95 + q, -1.08, .58), (0, 0, 0), .01, line=0)
+    for q in (-.09, 0, .09):
+        a.box((.05, .05, .18), NAVY, (.95 + q, -1.08, .47), (0, 0, 0), .01, line=0)
+    a.cyl(.16, .10, .10, GOLD, (0, -.55, 1.17), n=20, bevel=.02)      # 優勝の杯
+    limb(a, [(0, -.55, 1.27), (0, -.55, 1.42), (0, -.55, 1.75)], .07, .27, GOLD, 10, 18)
+    for s in (-1, 1):
+        a.tube(.13, .035, GOLD, (s * .28, -.55, 1.62), (90, 0, 0), n=18, m=6, line=.6)
+        lantern(a, s * 2.25, -.05, 2.55, .27, .56)
+
+
+def glow_race(a):
+    for s in (-1, 1):
+        glow_lantern(a, s * 2.25, -.05, 2.55, .27, .56)
+
+
+def yo_big(a):
+    """島の大提灯のわく。まん中が原点"""
+    for s in (-1, 1):
+        a.cyl(1.02, 1.02, .24, INK, (0, 0, s * .98 - .12), n=40, bevel=.05)
+        a.tube(1.02, .07, GOLD, (0, 0, s * .98), n=44, m=8, line=.8)
+    a.cyl(.07, .07, .34, GOLD, (0, 0, 1.0), n=12, bevel=.01)
+    limb(a, [(0, 0, -1.1), (0, 0, -1.35), (0, 0, -1.75)], .08, .16, GOLD, 8, 12)
+
+
+def glow_big(a):
+    for i in range(10):
+        t0, t1 = -1 + .2 * i, -.8 + .2 * i
+        q = lambda t: 1.52 * np.sqrt(1 - .58 * t * t)
+        a.cyl(q(t0), q(t1), .186, WHITE * (.84 + .16 * (i % 2)), (0, 0, t0 * .93), n=44, line=0)
+    mask(a, 0, -1.50, .02, .80)
 
 
 # ---- 島の飾り

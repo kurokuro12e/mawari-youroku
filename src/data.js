@@ -22,6 +22,7 @@ export const ITEMS = {
   bakasuzu: { name: '化かし鈴', kind: 'weapon', price: 0, atk: 9, text: '輪につけると、隊みんなのこうげき+9。鳴らすと、音が うしろから聞こえる。' },
   yoibaori: { name: '宵の組ひも', kind: 'armor', price: 0, def: 8, text: '輪につけると、隊みんなのしゅび+8。夕やけの色を そめこんだ ひも。' },
   kanzashi: { name: '月みかんざし', kind: 'charm', price: 0, atk: 7, def: 5, text: '隊みんなのこうげき+7 しゅび+5。満月の夜だけ、ほんのり光る。' },
+  yoiaruji: { name: '宵あるじの小提灯', kind: 'charm', price: 0, atk: 10, def: 9, text: '隊みんなのこうげき+10 しゅび+9。五つの遊びの印を ぜんぶ集めた人だけの、小さな灯り。' },
   andon: { name: '冬越しの行灯', kind: 'awake', for: 'touten', text: '夏の主が、冬の主へおくった行灯。戦いでともすと、トウテンギュウが「大寒の姿」になる。' },
 };
 // 妖の大好物。あげると、勝ったあとに心が通いやすい
