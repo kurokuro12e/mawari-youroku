@@ -1,7 +1,7 @@
 // ほむら谷。第五章の場所。「むすび扉」をくぐって着く、火の山のふもとの谷。溶岩の湖にかこまれ、風鈴を 焼いている
 const W = [[-1.5, 0, 2.3], [1.5, 0, 2.3]];
 export const hono = {
-  id: 'hono', x: -4000, name: 'ほむら谷', sub: '風鈴と湯けむりの谷', part: 'hn_', file: 'hono', theme: 'summer', size: [46, 49], wave: [0.06, 2.2, 0.04, 0.7], steep: 5,
+  id: 'hono', x: -4000, name: 'ほむら谷', sub: '風鈴と湯けむりの谷', part: 'hn_', file: 'hono', song: 'hono', theme: 'summer', size: [46, 49], wave: [0.06, 2.2, 0.04, 0.7], steep: 5,
   // 本島の、どこに扉が立つか
   gate: { x: -40, z: -40, rot: 0.68, open: 'n-c' },
   steps: [{ z: (x) => 14.5 + 1.6 * Math.sin(x * 0.12 + 1), h: 2.6, gate: 1, w: 3.0 }, { z: (x) => -16.5 + 1.5 * Math.sin(x * 0.1 + 3), h: 4.6, gate: -1, w: 3.0 }],

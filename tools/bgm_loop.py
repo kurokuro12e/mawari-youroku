@@ -11,6 +11,7 @@ python tools/bgm_loop.py 元の曲.mp3 出力.mp3 くり返しの長さ(秒) 探
   houou:  38.4 63 72 拍     （テンポ150の24小節）
   tenshou: 68.5714286 37 46 （テンポ140の40小節）
   rival:  56.8888889 14 28  （テンポ135の32小節）
+  hono:   74.805 10 21      （テンポ77の24小節）
 出てきた「くり返し」の値を src/audio.js の BGM に書く"""
 import subprocess
 import sys

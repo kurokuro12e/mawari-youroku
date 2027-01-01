@@ -62,7 +62,7 @@ import { Saver } from './save.js';
 import { Link } from './link.js';
 import { Coop } from './coop.js';
 import * as MV from './mateview.js';
-import { startAudio, setVolume, sfx, music, musicState, pauseAudio, wake, readySong, dropSong, preload } from './audio.js';
+import { startAudio, setVolume, sfx, music, musicState, pauseAudio, wake, readySong, dropSong, fieldMusic, preload } from './audio.js';
 import * as ui from './ui.js';
 import * as loading from './loading.js';
 
@@ -756,6 +756,7 @@ async function raiseKnots() {
 }
 const knotAt = (p) => { const g = Object.keys(knots).map((id) => SL.GATES.find((q) => q.id === id)).find((q) => Math.hypot(q.x - p.x, q.z - p.z) < 3.2); return g ? { kind: 'knot', id: g.id, text: '扉を くぐる', d: 0.6 } : null; };
 async function openSea(id) {
+  if (SL.LANDS[id].song) readySong(SL.LANDS[id].song);
   if (world.seas[id]) return; if (SL.LANDS[id].gate) await knotParts(); const l = SL.LANDS[id]; loading.open(); loading.paint(0.15); await wait(40); const a = {};
   try { const g = await glb(`sea_${l.file}`); g.scene.traverse((q) => { if (q.isMesh) a[q.name] = q.geometry; }); } catch { ui.toast(`${l.name}の絵を読み込めませんでした。かんたんな形で表示しています`, true); }
   loading.paint(0.55); await wait(40); world.seas[id] = new Sea(world, l, a); Object.assign(stage.parts, a); loading.paint(0.8);
@@ -1011,7 +1012,7 @@ function tick(dt) {
     for (const o of shine) if (Math.hypot(o.x - hero.p.x, o.z - hero.p.z) < 1.15) { const r = pickGlint(s, o, R.add); if (r) { const up = tally(s, 'glint'); setTimeout(() => note(up), 1300); sfx('buy'); ui.toast(r.gold ? `${r.gold}ゴールドをひろった！` : `${ITEMS[r.item].name}をひろった！`); refresh(); save(); } glow(); break; }
     for (const m of MARKS) if (m.id !== 'town' && !s.seen.includes(m.id) && Math.hypot(m.x - hero.p.x, m.z - hero.p.z) < (m.id === 'lake' ? 22 : 15)) { s.seen.push(m.id); sfx('orb'); const same = MARKS.filter((q) => !!q.isle === !!m.isle && q.id !== 'town'); ui.toast(`名所「${m.name}」をみつけた！　${same.filter((q) => s.seen.includes(q.id)).length}／${same.length}`); save(); }
     const name = areaName(hero.p.x, hero.p.z); if (name !== areaNow) { areaNow = name; ui.area(name); }
-    music(name === 'めぐり里' || (K.onKuro(hero.p.x) && St.rustOff(s)[2]) || Y.onYoi(hero.p.x) || H.onHome(hero.p.x) ? 'town' : W.onTower(hero.p.x) && W.floorAt(hero.p.x, hero.p.z).i === 4 && !s.quest.nushi.claimed ? null : 'field');   // 頂上は、風の音だけ
+    fieldMusic(name === 'めぐり里' || (K.onKuro(hero.p.x) && St.rustOff(s)[2]) || Y.onYoi(hero.p.x) || H.onHome(hero.p.x) ? 'town' : W.onTower(hero.p.x) && W.floorAt(hero.p.x, hero.p.z).i === 4 && !s.quest.nushi.claimed ? null : (SL.onSea(hero.p.x) && SL.landAt(hero.p.x).song) || 'field');   // 頂上は、風の音だけ。自分の曲がある土地では、その曲
     if (s.partner && name !== 'めぐり里' && !H.indoors(hero.p.x) && (signT -= dt) < 0) { const q = O.sign(s, signN++, onIsle(hero.p.x)); signT = O.gap(s) + Math.random() * 25; if (q) { signs++; omens.fire(q.kind, hero.p, camState.yaw); sfx(q.kind); ui.toast(q.text, 'omen'); } }   // ときどき、遠くに気配
     autoT += dt; if (autoT > 20) { autoT = 0; tidy(); save(); }
   } else { if (mode !== 'title') foes.update(dt, hero.p, false); if (focus) hero.rot = turn(hero.rot, Math.atan2(focus.d.x - hero.p.x, focus.d.z - hero.p.z), Math.min(1, dt * 9)); }

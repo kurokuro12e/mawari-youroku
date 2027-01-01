@@ -1,6 +1,6 @@
 // 効果音（すべてその場で合成するオリジナル）と、作者が用意した曲
 // loop=くり返す所（秒）。tools/bgm_loop.py が出した値。db=効果音がうもれない大きさ
-const BGM = { battle: { loop: [2936104 / 44100, 5708104 / 44100], db: -11 }, field: { loop: [3490000 / 44100, 6312400 / 44100], db: -14, keep: true }, town: { loop: [1222721 / 44100, 5456211 / 44100], db: -14, keep: true }, boss: { loop: [1071851 / 44100, 6069851 / 44100], db: -11, later: true }, tenshou: { loop: [1927978 / 44100, 4951978 / 44100], db: -12.3, later: true, once: true }, houou: { loop: [2907511 / 44100, 4600951 / 44100], db: -12.5, later: true, once: true }, quadra: { loop: [2854271 / 44100, 7310911 / 44100], db: -11.5, later: true, once: true }, rival: { loop: [1120948 / 44100, 3629748 / 44100], db: -11, later: true, once: true }, main: { loop: [1674701 / 44100, 3384458 / 44100], db: -12.5, later: true, once: true } };   // keep=次は続きから鳴らす  later=いる時に読む（曲を広げるとメモリを使うため）  once=たまにしか鳴らない曲。鳴り終えたら手放す
+const BGM = { battle: { loop: [2936104 / 44100, 5708104 / 44100], db: -11 }, field: { loop: [3490000 / 44100, 6312400 / 44100], db: -14, keep: true }, hono: { loop: [790198 / 44100, 4089099 / 44100], db: -13.6, keep: true, later: true, land: true }, town: { loop: [1222721 / 44100, 5456211 / 44100], db: -14, keep: true }, boss: { loop: [1071851 / 44100, 6069851 / 44100], db: -11, later: true }, tenshou: { loop: [1927978 / 44100, 4951978 / 44100], db: -12.3, later: true, once: true }, houou: { loop: [2907511 / 44100, 4600951 / 44100], db: -12.5, later: true, once: true }, quadra: { loop: [2854271 / 44100, 7310911 / 44100], db: -11.5, later: true, once: true }, rival: { loop: [1120948 / 44100, 3629748 / 44100], db: -11, later: true, once: true }, main: { loop: [1674701 / 44100, 3384458 / 44100], db: -12.5, later: true, once: true } };   // keep=次は続きから鳴らす  later=いる時に読む（曲を広げるとメモリを使うため）  once=たまにしか鳴らない曲。鳴り終えたら手放す
 const songs = {}; let want = null, now = null;
 let T, bus, ready = false, vol = 0.8, starting;
 const v = {};
@@ -35,7 +35,7 @@ async function load(name) {
   if (songs[name]) return; songs[name] = {};
   try {
     const e = document.getElementById(`bgm-${name}`), b = e ? Uint8Array.from(atob(e.textContent.trim()), (c) => c.charCodeAt(0)).buffer : await fetch(`bgm/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
-    const buf = await decode(b); if (!BGM[name].once) e?.remove();   // 手ばなす曲は、また読めるように残しておく
+    const buf = await decode(b); if (!BGM[name].once && !BGM[name].land) e?.remove();   // 手ばなす曲は、また読めるように残しておく
     songs[name] = { buf, at: 0 }; if (ready) { hook(name); turnMusic(); }
   } catch { delete songs[name]; }                                // 曲が読めなくても、効果音だけで遊べる。次に鳴らすとき読み直す
 }
@@ -61,6 +61,11 @@ export function music(name = null) { want = name; try { turnMusic(); } catch { n
 export const preload = (name) => load(name);                       // 音の許しが出る前に、読むところまで済ませておく
 export const readySong = (name) => { if (ready) load(name); };     // 戦いの前のセリフの間に読んでおく
 export const dropSong = (k) => { if (now !== k && want !== k && songs[k]?.buf) { songs[k].p?.dispose(); delete songs[k]; } };   // 読んだけれど、鳴らさなかった曲を手放す
+// 野の曲。土地の曲（land）は、その土地を はなれたら、音が消えおわるのを待って 手放す
+let left = 0; export function fieldMusic(name = 'field') {
+  music(name); if (BGM[name]?.land) { clearTimeout(left); left = 0; return; }
+  if (!left && Object.keys(songs).some((k) => BGM[k].land)) left = setTimeout(() => { left = 0; for (const k of Object.keys(songs)) if (BGM[k].land) dropSong(k); }, 1500);
+}
 export const musicState = () => ({ want, now, playing: now ? songs[now].p.state : 'stopped', loaded: Object.keys(songs).filter((k) => songs[k].p), song: now && songs[now].p, at: now && songs[now].at });
 // 画面を閉じている間は、曲も止める
 export function pauseAudio(off) {
