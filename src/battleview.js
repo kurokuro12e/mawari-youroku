@@ -130,7 +130,7 @@ export class Stage {
   }
 }
 
-const NICK = { dango: 'だんご', imo: '焼きいも', niboshi: 'にぼし', ringo: 'りんごあめ' };      // せまいボタンに のせる短い名前
+const NICK = { dango: 'だんご', imo: '焼きいも', niboshi: 'にぼし', ringo: 'りんご飴', bento: 'ごちそう' };      // せまいボタンに のせる短い名前
 const lane = (y) => 2.4 + y * 0.45;                        // 前衛3体は、ほぼ横一列に並ぶ
 
 const UP = new THREE.Vector3(0, 1, 0), TITAN = { size: [2.8, 3.3], z: [-5.2, -4.6], tag: [[0.125, 0.52], [0.84, 0.27], [0.875, 0.52], [0.5, 0.555]] };   // 巨大ヌシの大きさと場所。[ふだん, 身をのりだした時]
@@ -303,7 +303,7 @@ export class BattleView {
     const g = $('bag'), h = el('div', 'head'), c = el('button', '', 'もどる'), l = el('div', 'mouths'), tray = el('div', 'tray'), b = this.b, who = this.mouths(), have = (k) => this.s.items[k] || 0; this.givenAt = performance.now(); g.classList.add('giving');
     c.onclick = () => { sfx('back'); this.bag(); }; h.append(el('h2', '', 'なにを だれに あげる？'), c); tray.setAttribute('role', 'radiogroup'); tray.setAttribute('aria-label', 'あげる食べもの');
     const foods = Object.keys(ITEMS).filter(isFood).map((k) => {
-      const e = el('button', 'fd'), fans = who.filter(({ f }) => b.eats(f) && b.likes(f) === k); e.dataset.food = k; e.setAttribute('role', 'radio'); e.innerHTML = FOOD_ART[k]; e.append(el('b', '', NICK[k]), el('i', '', have(k) ? `×${have(k)}` : 'なし')); e.setAttribute('aria-label', `${ITEMS[k].name} ${have(k)}こ`);
+      const e = el('button', 'fd'), fans = who.filter(({ f }) => b.eats(f) && b.loves(f, k)); e.dataset.food = k; e.setAttribute('role', 'radio'); e.innerHTML = FOOD_ART[k]; e.append(el('b', '', NICK[k]), el('i', '', have(k) ? `×${have(k)}` : 'なし')); e.setAttribute('aria-label', `${ITEMS[k].name} ${have(k)}こ`);
       if (fans.length) { const q = el('span', 'fans'); q.innerHTML = HEART; for (const n of new Set(fans.map(({ f }) => f.id))) { const im = el('img'); im.src = this.faces[modelKey(n)]; im.alt = `${FOES[n].name}の だいこうぶつ`; q.append(im); } e.append(q); }
       e.disabled = !have(k); e.onclick = () => { if (this.giving === k) return; sfx('turn', 1); choose(k); }; tray.append(e); return e;
     });
@@ -329,15 +329,15 @@ export class BattleView {
   }
 
   bag() {
-    this.giving = null; $('bag').classList.remove('giving'); const love = (k) => this.mouths().filter(({ f }) => this.b.eats(f) && this.b.likes(f) === k);
+    this.giving = null; $('bag').classList.remove('giving'); const love = (k) => this.mouths().filter(({ f }) => this.b.eats(f) && this.b.loves(f, k));
     const g = $('bag'), l = el('div', 'list'), ids = Object.keys(this.s.items).filter((k) => ITEMS[k]?.kind === 'use' || (ITEMS[k]?.kind === 'awake' && this.peaker(k)) || isFood(k)).sort((a, b) => !!love(b).length - !!love(a).length || isFood(a) - isFood(b) || Object.keys(ITEMS).indexOf(a) - Object.keys(ITEMS).indexOf(b)), close = () => { g.hidden = true; };
     const h = el('div', 'head'), c = el('button', '', 'とじる'); c.onclick = () => { sfx('back'); close(); }; h.append(el('h2', '', 'アイテム'), c);
     for (const id of ids) {
       const r = el('div', 'row'), t = el('div', '', `${ITEMS[id].name} ×${this.s.items[id]}`), g = el('div', 'acts'), add = (n, f) => { const b = el('button', '', n); b.disabled = this.b.cool.item > 0; b.onclick = f; g.append(b); };
-      const fans = love(id); if (ITEMS[id].heal) t.append(el('small', '', `仲間のHPを${healText(id)}かいふく${ITEMS[id].wait ? `（つぎまで${ITEMS[id].wait}秒）` : ''}`));
+      const fans = love(id); if (ITEMS[id].heal) t.append(el('small', '', `${ITEMS[id].all ? 'みんな' : '仲間'}のHPを${healText(id)}かいふく${ITEMS[id].wait ? `（つぎまで${ITEMS[id].wait}秒）` : ''}`));
       if (fans.length) { const q = el('small', 'fans'); q.innerHTML = HEART; for (const k of new Set(fans.map(({ f }) => f.id))) { const im = el('img'); im.src = this.faces[modelKey(k)]; im.alt = FOES[k].name; q.append(im); } q.append('だいこうぶつ！'); t.append(q); r.classList.add('love'); } else if (isFood(id) && !ITEMS[id].heal) t.append(el('small', '', '敵にあげる食べもの'));
       if (ITEMS[id].kind === 'awake') { const a = this.peaker(id); t.replaceChildren(ITEMS[id].name, el('small', '', a.peaked ? 'この戦いでは、もう使った' : !this.b.isFront(a) ? `${a.u.name}を前に回すと使える` : `${a.u.name}が「${a.u.peak?.word}」の姿になる（なくならない）`)); add(id === 'andon' ? 'ともす' : 'ならす', () => { $('bag').hidden = true; this.awaken(a); }); g.lastChild.disabled = !this.b.canPeak(a.i); }
-      if (ITEMS[id].heal) add('つかう', () => this.pickItem(id)); if (!isFood(id) && ITEM_ART[id]) { r.classList.add('foodrow'); r.insertAdjacentHTML('afterbegin', ITEM_ART[id]); } if (isFood(id)) { r.classList.add('foodrow'); r.insertAdjacentHTML('afterbegin', FOOD_ART[id]); add('あげる', () => this.give(id)); const e = g.lastChild; e.className = 'gv'; e.disabled = !this.mouths().some(({ f }) => this.b.eats(f)); }
+      if (ITEMS[id].heal) add('つかう', () => (ITEMS[id].all ? this.pour(id) : this.pickItem(id))); if (!isFood(id) && ITEM_ART[id]) { r.classList.add('foodrow'); r.insertAdjacentHTML('afterbegin', ITEM_ART[id]); } if (isFood(id)) { r.classList.add('foodrow'); r.insertAdjacentHTML('afterbegin', FOOD_ART[id]); add('あげる', () => this.give(id)); const e = g.lastChild; e.className = 'gv'; e.disabled = !this.mouths().some(({ f }) => this.b.eats(f)); }
       r.append(t, g); l.append(r);
     }
     if (!ids.length) l.append(el('div', 'card', '使える道具がない。里の道具屋で買える。'));
@@ -378,6 +378,8 @@ export class BattleView {
       long: a.down ? 'この戦いでは もう戦えない' : a.curse ? 'かいふうすると使える' : !b.isFront(a) ? '前に回すと使える' : `わざの光が、あと${Math.ceil(100 - a.gauge)}%`, go: () => this.quiz(a),
     }), true);
   }
+  // みんなに効く薬
+  pour(id) { const b = this.b, hurt = b.allies.filter((a) => !a.empty && !a.down && a.hp < a.max); if (!b.tea(ITEMS[id].heal, ITEMS[id].wait)) { this.no('みんな元気'); return; } $('bag').hidden = true; this.api.spend(id); this.say(`みんなに${ITEMS[id].name}を ふるまった！`); for (const a of hurt) this.act(a.i, 'cheer'); }
   // 回復の道具を、だれに使うか。6体ぜんぶから えらべる（選んでいる間は、戦いが止まる）
   pickItem(id) {
     const b = this.b, v = ITEMS[id].heal, g = $('bag'), all = b.allies.filter((a) => !a.empty).sort((p, q) => b.isFront(q) - b.isFront(p)); sfx('ok');
@@ -597,7 +599,7 @@ export class BattleView {
     const pt = $('point'); pt.hidden = w?.slot === undefined; if (w?.slot !== undefined) { const t = ang(w.slot); pt.style.transform = `translate(${this.cx + Math.cos(t) * this.R}px,${this.cy + Math.sin(t) * this.R}px)`; }
     [...$('fronts').children].forEach((d, k) => { const a = b.at(k); cls(d, 'none', !!a.empty); if (a.empty) return; const q = this.sel?.info(a).name || ''; if (d.children[2].textContent !== q) d.children[2].textContent = q; if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.peak > 0 ? a.u.name.split('・')[0] : a.u.name; cls(d, 'peak', a.peak > 0); d.children[3].replaceChildren('Lv', el('b', '', String(a.lv ?? lvOf(this.s, a.id)))); cls(d.children[0], 'long', a.u.name.length > 7); d.lastChild.innerHTML = rankSvg(a.u.rank); d.style.setProperty('--key', KEYS[a.id].color); } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
     const r = this.hud.getBoundingClientRect(), v = new THREE.Vector3();
-    const plates = []; $('foecards').classList.toggle('three', b.foes.length > 2 && !b.foes.some((f) => f.f.boss || f.f.lord)); [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0 || !!f.rear; if (d.hidden) return; cls(d, 'ate', !!f.love); cls(d, 'yum', !!this.giving && !f.love && b.likes(f) === this.giving); v.copy(this.fspot(i, Math.max(1.16, (st.foes[i].high ??= extent(keyOf(f))?.h || 1) + 0.10))).project(st.cam); if (!f.f.boss && !f.f.lord) plates.push({ d, h: d.halfW ||= d.offsetWidth / 2, x: (v.x + 1) / 2 * r.width, y: b.ring ? (1 - v.copy(this.fspot(i, 0)).project(st.cam).y) / 2 * r.height + 36 : Math.max(122, (1 - v.y) / 2 * r.height) }); d.children[1].firstChild.style[f.f.boss || f.f.lord ? 'height' : 'width'] = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
+    const plates = []; $('foecards').classList.toggle('three', b.foes.length > 2 && !b.foes.some((f) => f.f.boss || f.f.lord)); [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0 || !!f.rear; if (d.hidden) return; cls(d, 'ate', !!f.love); cls(d, 'yum', !!this.giving && !f.love && b.loves(f, this).giving); v.copy(this.fspot(i, Math.max(1.16, (st.foes[i].high ??= extent(keyOf(f))?.h || 1) + 0.10))).project(st.cam); if (!f.f.boss && !f.f.lord) plates.push({ d, h: d.halfW ||= d.offsetWidth / 2, x: (v.x + 1) / 2 * r.width, y: b.ring ? (1 - v.copy(this.fspot(i, 0)).project(st.cam).y) / 2 * r.height + 36 : Math.max(122, (1 - v.y) / 2 * r.height) }); d.children[1].firstChild.style[f.f.boss || f.f.lord ? 'height' : 'width'] = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
     apart(plates, r.width); for (const q of plates) q.d.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,-100%)`;
     
     $('bWaza').classList.toggle('glow', b.allies.some((a) => b.can(a.i))); $('bSeal').classList.toggle('glow', b.allies.some((a) => b.sealed(a.i)));

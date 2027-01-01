@@ -7,6 +7,7 @@ import * as Side from './side.js';
 import { active, finished, progress } from './requests.js';
 import { ITEMS, KEYS, LIKES, QUEST, SLOTS, isFood, legendOf } from './data.js';
 import { keySvg } from './keys.js';
+import { POLISH, shineOf } from './money.js';
 import { bodies, formOf, keysOf, kindsOf, lvOf, stats, unitOf, unitStats } from './rules.js';
 import { faceKey } from './youkai.js';
 import { sfx } from './audio.js';
@@ -62,7 +63,7 @@ export function itemPage(s, st, act, draw) {
   out.push(g); if (!st.item) return out;
   const id = st.item, it = ITEMS[id], d = el('div', 'mcard mitemcard'), p = el('span', 'mart'), t = el('div', 'mtext'); p.innerHTML = ITEM_ART[id] || ''; t.append(el('h3', '', it.name), el('p', '', it.text)); d.append(p, t);
   if (it.kind === 'use') {                                           // だれに使うかは、つぎの画面で 仲間の顔から えらぶ
-    const hurt = keysOf(s).filter((k) => s.party.hp[k] < 1).length, go = btn(hurt ? 'だれに つかう？' : 'みんな元気', () => { sfx('ok'); st.heal = id; draw(); }, 'mgo'); go.disabled = !hurt; d.append(go);
+    const hurt = keysOf(s).filter((k) => s.party.hp[k] < 1).length, go = btn(!hurt ? 'みんな元気' : it.all ? 'みんなに つかう' : 'だれに つかう？', () => { if (it.all) { act('use', id); keep('.mgrid', draw); return; } sfx('ok'); st.heal = id; draw(); }, 'mgo'); go.disabled = !hurt; d.append(go);
   }
   if (isFood(id)) { const like = Object.keys(LIKES).filter((k) => LIKES[k] === id), r = el('div', 'mlike'); r.append(el('small', '', 'だいこうぶつ')); for (const k of like) if (k in s.party.hp) r.append(face(s, k)); else r.append(el('span', 'mface none', '？')); d.append(r); }
   if (it.kind in SLOTS) { const on = s.equip[it.kind] === id, was = ITEMS[s.equip[it.kind]] || {}, r = el('div', 'mdiff'); for (const [k, n] of [['atk', 'こうげき'], ['def', 'しゅび']]) r.append(el('small', '', n), num(sum[k], on ? sum[k] : sum[k] - (was[k] || 0) + (it[k] || 0))); d.append(r, btn(on ? 'はずす' : 'つける', () => { act('equip', id); keep('.mgrid', draw); }, `mgo${on ? ' sub' : ''}`)); }
@@ -71,11 +72,13 @@ export function itemPage(s, st, act, draw) {
   out.push(d); return out;
 }
 
+// みがいた段の しるし（鍵屋のテツに みがいてもらう）
+const stars = (n) => { const w = el('span', 'pstars'); for (let i = 0; i < POLISH.length; i++) w.append(el('i', i < n ? 'on' : '')); w.setAttribute('aria-label', `みがき ${n}段`); return w; };
 // ---- 鍵のコレクション。上に えらんだ鍵、下に鍵かけ
 export function keyPage(s, st, act, draw) {
   const all = Object.keys(KEYS), have = kindsOf(s); if (!(st.key in KEYS)) st.key = have.includes(s.partner) ? s.partner : have[0] || all[0];
   const id = st.key, got = have.includes(id), k = KEYS[id], c = el('div', `mkey${got ? '' : ' none'}`), r = el('span', 'mring'), t = el('div', 'mtext'), bar = el('div', 'mbar'), u = el('u'); c.style.setProperty('--key', got ? k.color : '#6b67a8'); u.style.width = `${have.length / all.length * 100}%`; bar.append(u);
-  r.innerHTML = keySvg(id, !got); t.append(el('small', '', `鍵 ${String(all.indexOf(id) + 1).padStart(2, '0')}`), el('h3', '', got ? k.name : 'まだ見ぬ鍵'), el('p', '', got ? k.promise : legendOf(id)?.where?.[id] && id !== legendOf(id).id ? `${legendOf(id).where[id]}で、だれかが待っている。` : 'どこかの妖が、約束の相手を待っている。'));
+  r.innerHTML = keySvg(id, !got); t.append(el('small', '', `鍵 ${String(all.indexOf(id) + 1).padStart(2, '0')}`), el('h3', '', got ? k.name : 'まだ見ぬ鍵'), ...(got ? [stars(shineOf(s, id))] : []), el('p', '', got ? k.promise : legendOf(id)?.where?.[id] && id !== legendOf(id).id ? `${legendOf(id).where[id]}で、だれかが待っている。` : 'どこかの妖が、約束の相手を待っている。'));
   if (got) { const w = el('div', 'mwho'), n = el('b', '', unitOf(s, id).name); const us = bodies(s, id); if (us.length > 1) { w.classList.add('many'); for (const q of us.slice(0, 5)) { const d = el('span', 'mone'); d.append(face(s, q), el('small', '', `Lv ${lvOf(s, q)}`)); w.append(d); } if (us.length > 5) w.append(el('b', '', `＋${us.length - 5}`)); } else w.append(face(s, id), n, el('span', '', `Lv ${lvOf(s, id)}`)); t.append(w); } c.append(r, t); if (got) for (let i = 0; i < 6; i++) c.append(el('i', 'mspark'));
   const g = el('div', 'mgrid mkeys'); all.forEach((q, i) => { const on = have.includes(q), b = btn('', () => { sfx(on ? 'door' : 'turn', 1); st.key = q; keep('.mgrid', draw); }, `mhook${on ? '' : ' none'}${q === id ? ' on' : ''}`); b.innerHTML = keySvg(q, !on); b.style.setProperty('--key', on ? KEYS[q].color : '#6b67a8'); b.append(el('span', '', on ? unitOf(s, q).name : '？？？')); if (on && bodies(s, q).length > 1) b.append(el('em', 'mcount', `×${bodies(s, q).length}`)); b.dataset.id = q; b.setAttribute('aria-label', on ? `${KEYS[q].name}（${unitOf(s, q).name}）` : `まだ見ぬ鍵 ${i + 1}`); b.setAttribute('aria-pressed', q === id); g.append(b); });
   return [top('かぎ', '鍵のコレクション', pill('', `${have.length}／${all.length}`)), c, bar, g];

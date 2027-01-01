@@ -30,6 +30,22 @@ export const ITEMS = {
   yoibaori: { name: '宵の組ひも', kind: 'armor', price: 0, def: 8, text: '輪につけると、隊みんなのしゅび+8。夕やけの色を そめこんだ ひも。' },
   kanzashi: { name: '月みかんざし', kind: 'charm', price: 0, atk: 7, def: 5, text: '隊みんなのこうげき+7 しゅび+5。満月の夜だけ、ほんのり光る。' },
   yoiaruji: { name: '宵あるじの小提灯', kind: 'charm', price: 0, atk: 10, def: 9, text: '隊みんなのこうげき+10 しゅび+9。五つの遊びの印を ぜんぶ集めた人だけの、小さな灯り。' },
+  // 島ごとの店の品。みんなに効く薬は、戦いでは つぎの道具まで長い
+  yakucha: { name: 'みんなの薬茶', kind: 'use', price: 130, heal: 40, all: true, wait: 9, text: '仲間みんなのHPを40かいふく。大きな急須で ふるまう、にがあまいお茶。' },
+  hoshicha: { name: '星くずの薬茶', kind: 'use', price: 420, heal: 160, all: true, wait: 12, text: '仲間みんなのHPを160かいふく。ふりそそぐ星の粉を、ひとつまみ。' },
+  bento: { name: '旅のごちそう弁当', kind: 'food', any: true, price: 90, text: '戦いであげる。どんな妖も「大好物！」とよろこぶ、ごうかな弁当。' },
+  tetsusuzu: { name: 'くろがねの鈴', kind: 'weapon', price: 320, atk: 6, text: '輪につけると、隊みんなのこうげき+6。たたら場で打った、ひくく ひびく鈴。' },
+  tetsuhimo: { name: 'くろがねの組ひも', kind: 'armor', price: 300, def: 5, text: '輪につけると、隊みんなのしゅび+5。鉄の糸を あみこんだ、じょうぶな ひも。' },
+  kazesuzu: { name: '風切りの鈴', kind: 'weapon', price: 900, atk: 8, text: '輪につけると、隊みんなのこうげき+8。砂あらしの中でも、まっすぐ とどく音。' },
+  nawahimo: { name: '投げなわの組ひも', kind: 'armor', price: 850, def: 7, text: '輪につけると、隊みんなのしゅび+7。カウボーイたちの結び方で あんである。' },
+  hisuzu: { name: '大窯の火鈴', kind: 'weapon', price: 1900, atk: 11, text: '輪につけると、隊みんなのこうげき+11。ふると、火の粉のような音が ちる。' },
+  yukihimo: { name: '雪ばなの組ひも', kind: 'armor', price: 1800, def: 10, text: '輪につけると、隊みんなのしゅび+10。雪の結しょうが、とけずに のこっている。' },
+  hoshisuzu: { name: '流れ星の鈴', kind: 'weapon', price: 3600, atk: 14, text: '輪につけると、隊みんなのこうげき+14。ひとふりごとに、星がひとつ ながれる。' },
+  hoshihimo: { name: '天の川の組ひも', kind: 'armor', price: 3400, def: 13, text: '輪につけると、隊みんなのしゅび+13。夜空を ほそく ほそく よった ひも。' },
+  manekko: { name: 'まねき狸の根付', kind: 'charm', price: 600, atk: 2, def: 2, perk: { k: 'gold', v: 0.2 }, text: '輪につけると、戦いでもらうゴールドが 2割ふえる。こうげき+2 しゅび+2。' },
+  nakayoshi: { name: 'なかよしの匂い袋', kind: 'charm', price: 1000, atk: 3, def: 3, perk: { k: 'heart', v: 0.25 }, text: '輪につけると、妖と心が通いやすくなる。こうげき+3 しゅび+3。' },
+  hikaridama: { name: 'ひかりの勾玉', kind: 'charm', price: 2200, atk: 5, def: 4, perk: { k: 'light', v: 15 }, text: '輪につけると、わざの光が たまった状態で戦いがはじまる。こうげき+5 しゅび+4。' },
+  manabi: { name: '学びの巻物かざり', kind: 'charm', price: 1600, atk: 3, def: 3, perk: { k: 'exp', v: 0.15 }, text: '輪につけると、戦いでもらう経験値が 1割5分ふえる。こうげき+3 しゅび+3。' },
   andon: { name: '冬越しの行灯', kind: 'awake', for: 'touten', text: '夏の主が、冬の主へおくった行灯。戦いでともすと、トウテンギュウが「大寒の姿」になる。' },
 };
 // 妖の大好物。あげると、勝ったあとに心が通いやすい

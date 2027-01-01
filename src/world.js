@@ -15,6 +15,7 @@ import { RUINS, ruinNear } from './ruins.js';
 import { paintIsland } from './mapart.js';
 import { G, GRID, WATER, TOWN, TOWER, TREE, RING, CAPE, LAKE, ROCKS, MILL, FLOWER, BRIDGE, PATHS, sm, rng, streamZ, streamDist, inTown, coast, woods, ground, heightAt, shore, STAIR } from './land.js';
 import { PIERS, DECK } from './land.js';
+import { clearOf } from './townview.js';
 import { Scatter } from './scatter.js';
 export { heightAt, areaName, wet, inTown } from './land.js';
 
@@ -296,6 +297,7 @@ export class World {
       tree(x, z, (w > 0.3 ? 1.1 : 1) + r() * 0.6, r() < (w > 0.3 ? 0.62 : 0.25) ? 1 : 0, w > 0.3 ? 3.4 : 4.6);
     }
     T.forEach((q, i) => { T[i] = q.filter((o) => Math.hypot(o.x + 51, o.z + 11) > 13 && Math.hypot(o.x + 40, o.z) > 8); });   // ヤマクジラの まわりは ひらけた野（植えたあとで抜くので、ほかの木は動かない）
+    T.forEach((q, i) => { T[i] = q.filter((o) => !clearOf(o.x, o.z)); });      // みなみ通りの 空き地
     const trunk = (o) => this.rounds.push({ x: o.x, z: o.z, r: 0.34 * o.s });
     ['tree', 'tree2'].forEach((n, i) => this.put(n, T[i], { solid: trunk, lods: [{ geo: this.a[n], far: 22, line: 2, shadow: true }, { geo: this.a[n + '_mid'], far: 62 }, { geo: this.a[n + '_far'], far: 215 }] }));
     for (let i = 0; i < 17000; i++) {
@@ -306,6 +308,7 @@ export class World {
     }
     for (const p of [FLOWER, { x: 70, z: -40 }, { x: 80, z: -80 }, { x: -44, z: -18 }, { x: 30, z: -108 }, { x: 4, z: 34 }]) for (let i = 0; i < 30; i++) { const a = r() * 6.3, d = 2 + r() * 6.5; (i % 2 ? fr : fw).push({ x: p.x + Math.cos(a) * d, z: p.z + Math.sin(a) * d * 0.8, s: 1.2 + r() * 0.7, r: a }); }
     for (const [x, z] of [[-13.6, 4.4], [-8.6, 11.6], [8.2, -3.2], [-6.6, -4.2], [9.6, 9.4], [14.4, 9.2]]) bushes.push({ x, z, s: 0.85 });
+    for (const q of [bushes, rocks, fr, fw, gr]) { const k = q.filter((o) => !clearOf(o.x, o.z)); q.length = 0; q.push(...k); }
     // しげみと花と草は、かき分けて通れる。止まるのは木の幹と岩だけ
     this.put('bush', bushes, { far: 70 }); this.put('rock', rocks, { solid: (o) => this.rounds.push({ x: o.x, z: o.z, r: 0.6 * o.s }), far: 80 });
     this.put('flower_r', fr, { line: 1.2, shadow: false, far: 42 }); this.put('flower_w', fw, { line: 1.2, shadow: false, far: 42 });

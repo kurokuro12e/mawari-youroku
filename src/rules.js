@@ -1,8 +1,9 @@
 // 画面に関係しない決まりごと（お金・道具・クエスト）。すべて { ok, msg } を返す
-import { perk } from './rank.js';
+import { perk as rankPerk } from './rank.js';
+import { boost, shinePow } from './money.js';
 import { GRADES } from './honki.js';
 import { opens, trusts, wakes } from './story.js';
-import { grown, ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS, LEGENDS, RANKS, TITANS, kind, nth } from './data.js';
+import { grown, ITEMS, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS, LEGENDS, RANKS, TITANS, kind, nth } from './data.js';
 
 export const START = { x: 0, z: 9.5, rot: Math.PI };
 
@@ -49,6 +50,8 @@ export function add(s, id, n = 1) {
   if (s.items[id] <= 0) delete s.items[id];
 }
 
+// ランクの力と、かざり・まねき狸の力の合計
+export const perk = (s, k) => rankPerk(s, k) + boost(s, k);
 // 輪につけた飾りの合計。隊みんなに効く
 export function stats(s) {
   let atk = 0, def = 0;
@@ -56,20 +59,16 @@ export function stats(s) {
   return { atk, def };
 }
 
-export function buy(s, id) {
-  const it = ITEMS[id];
-  if (!it || !SHOP.includes(id)) return { ok: false, msg: 'その品はあつかっていません。' };
-  if (s.gold < it.price) return { ok: false, msg: 'お金が足りません。' };
-  if (count(s, id) >= 99) return { ok: false, msg: 'これ以上は持てません。' };
-  s.gold -= it.price;
-  add(s, id);
-  return { ok: true, msg: `${it.name}を買いました。` };
-}
+export { buy } from './money.js';
 
 // who をえらばなければ、いちばん弱っている子に
 export function use(s, id, who) {
   const it = ITEMS[id];
   if (it?.kind !== 'use' || !count(s, id)) return { ok: false, msg: 'つかえません。' };
+  if (it.all) {
+    const hurt = keysOf(s).filter((k) => s.party.hp[k] < 1); if (!hurt.length) return { ok: false, msg: 'みんな元気です。' };
+    for (const k of hurt) s.party.hp[k] = Math.min(1, s.party.hp[k] + it.heal / unitStats(s, k).max); add(s, id, -1); return { ok: true, msg: `${hurt.length}体の仲間が元気になった！` };
+  }
   const weak = keysOf(s).filter((k) => s.party.hp[k] < 1 && (!who || k === who)).sort((a, b) => s.party.hp[a] - s.party.hp[b])[0];
   if (!weak) return { ok: false, msg: who ? 'その子は元気です。' : 'みんな元気です。' };
   s.party.hp[weak] = Math.min(1, s.party.hp[weak] + it.heal / unitStats(s, weak).max);
@@ -152,7 +151,7 @@ export function gainExp(s, n, share = {}) {
   return up;
 }
 export function unitStats(s, id) {
-  const u = unitOf(s, id), k = u.k || 1, n = lvOf(s, id) - 1, b = stats(s);
+  const u = unitOf(s, id), k = (u.k || 1) * shinePow(s, kind(id)), n = lvOf(s, id) - 1, b = stats(s);
   return { rank: u.rank, max: Math.round((u.hp + u.hpUp * n) * k * (id === s.partner ? 1.3 : 1) * (1 + perk(s, 'guard'))), atk: (u.atk + u.atkUp * n) * k + b.atk, mag: (u.mag + u.magUp * n) * k + b.atk, spd: u.spd * 20, def: (u.def + u.defUp * n) * k + b.def };
 }
 export function battleParty(s) {
@@ -172,7 +171,7 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {},
   if (result !== 'win') return { ok: true };
   let gold = 0, exp = 0; const drops = [];
   for (const id of foes) { const f = grown(id, FOES[id].guard || FOES[id].boss ? null : lv); gold += f.gold; exp += f.exp; if (rnd() < f.drop[1] * gain) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
-  const q = GRADES[grade]; gold = Math.round(gold * q.gain * gain * (1 + perk(s, 'gold'))); exp = Math.round(exp * q.gain * gain); s.gold += gold; s.wins++;
+  const q = GRADES[grade]; gold = Math.round(gold * q.gain * gain * (1 + perk(s, 'gold'))); exp = Math.round(exp * q.gain * gain * (1 + perk(s, 'exp'))); s.gold += gold; s.wins++;
   if (grade === 'honki' && !help) for (const id of foes) { s.honki ??= {}; s.honki[id] = (s.honki[id] || 0) + 1; }
   const all = Math.max(1e-6, ...allies.map((a) => a.out || 0)), share = Object.fromEntries(allies.filter((a) => !a.empty).map((a) => [a.id, all > 1e-3 ? 0.9 + 0.35 * (a.out || 0) / all : 1]));
   const up = gainExp(s, exp, share), friend = help ? null : befriend(s, foes, rnd, love, lv, q.heart * (1 + perk(s, 'heart')));      // help: 自分の物語では まだ会えない相手の、てつだい

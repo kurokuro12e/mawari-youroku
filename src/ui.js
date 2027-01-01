@@ -3,7 +3,7 @@ import { ITEM_ART } from './foods.js';
 import * as St from './story.js';
 import { crest, rankOf } from './rank.js';
 import { GRADES, HABITS, HONKI } from './honki.js';
-import { ITEMS, SHOP, INN_PRICE, UNITS, KEYS, STARTERS } from './data.js';
+import { ITEMS, INN_PRICE, UNITS, KEYS, STARTERS } from './data.js';
 import { keySvg, rankSvg } from './keys.js';
 import { count, expRate, formOf, levelAt, lvOf, unitOf, xpOf } from './rules.js';
 import { faceKey } from './youkai.js';
@@ -165,21 +165,7 @@ function head(title, s, close, label = 'とじる') {
 function row(title, sub, action, on) {
   const r = el('div', on ? 'row on' : 'row'), t = el('div', '', title); t.append(el('small', '', sub)); r.append(t); if (action) r.append(action); return r;
 }
-const pic = (r, id) => { if (ITEM_ART[id]) { r.classList.add('pic'); r.insertAdjacentHTML('afterbegin', `<span class="ipic">${ITEM_ART[id]}</span>`); } return r; };      // 左に品物の絵
-const bonus = (it) => [it.atk && `こうげき+${it.atk}`, it.def && `しゅび+${it.def}`].filter(Boolean).join(' ');
 
-export function shopSheet(s, onBuy, close) {
-  const draw = (top = 0) => {
-    const l = el('div', 'list');
-    for (const id of SHOP) {
-      const it = ITEMS[id], b = btn(`${it.price}G`, () => { onBuy(id); draw(l.scrollTop); }); b.disabled = s.gold < it.price;
-      b.setAttribute('aria-label', `${it.name}を${it.price}Gで買う`);
-      const w = pic(row(it.name, it.text, b), id); w.querySelector('small').before(el('em', '', `所持 ${count(s, id)}`)); l.append(w);
-    }
-    sheet(head('ゴンゾの道具屋', s, close, '店を出る'), l); l.scrollTop = top;
-  };
-  draw();
-}
 
 const PAGES = { かぎ: keyPage, もちもの: itemPage, やくそく: talePage, ちず: mapPage, せってい: setPage };
 export function menuSheet(s, act, close, first = 'へんせい', part) {

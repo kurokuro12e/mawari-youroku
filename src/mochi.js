@@ -1,6 +1,7 @@
 // モチッとしたボタン。押すと よこに ふくらんで沈み、はなすと ぷるんと戻る。見た目の艶は mochi.css
 import './mochi.css';
 import './menu.css';
+import './money.css';
 const calm = matchMedia('(prefers-reduced-motion:reduce)'), OFF = '#mapbox,#tapstart,.zcard.none';
 const squash = [{ scale: '1 1', translate: '0 0' }, { scale: '1.045 .88', translate: '0 4px' }];
 const pop = [{ scale: '1.045 .88', translate: '0 4px' }, { scale: '.965 1.09', translate: '0 -2px', offset: 0.3 }, { scale: '1.025 .955', translate: '0 1px', offset: 0.56 }, { scale: '.99 1.018', translate: '0 0', offset: 0.78 }, { scale: '1 1', translate: '0 0' }];

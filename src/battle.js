@@ -1,5 +1,5 @@
 // サークル回転戦闘の決まり。画面も時計も持たず、tick(秒) で進み、起きたことを ev にためる
-import { grown, UNITS, FOES, BIGS, LIKES, kind } from './data.js';
+import { grown, ITEMS, UNITS, FOES, BIGS, LIKES, kind } from './data.js';
 import { GRADES, HONKI, honkiLv } from './honki.js';
 import { Circle } from './circle.js';
 
@@ -349,9 +349,10 @@ export class Battle {
   // 食べものを、えらんだ敵にあげる（えらばなければ、ねらっている敵）。1体に1回。大好物なら夢中になって、しばらく手が止まる
   eats(f) { return !!f && !f.away && !f.rear && f.hp > 0 && !f.love && !f.f.boss && !f.f.guard; }
   likes(f) { return !f || f.f.boss || f.f.guard ? null : LIKES[f.f.of || f.id] || null; }   // 大好物。食べない相手は null
+  loves(f, food) { const k = this.likes(f); return !!k && (k === food || !!ITEMS[food]?.any); }      // ごちそう弁当は、だれでも大好物
   feed(food, f = this.foe) {
     if (this.result || !this.eats(f)) return false;
-    const like = this.likes(f) === food; f.love = like ? 1 : 0.35;
+    const like = this.loves(f, food); f.love = like ? 1 : 0.35;
     if (!f.wind) f.stun = Math.max(f.stun || 0, like ? 3.5 : 1.2);
     this.push('feed', { f: f.i, food, like }); return true;
   }
@@ -360,5 +361,10 @@ export class Battle {
     const a = this.allies[i];
     if (this.result || this.cool.item > 0 || !a || a.empty || a.down || a.hp >= a.max) return false;   // 道具は、うしろの仲間にもとどく
     this.heal(a, heal); this.cool.item = rest; return true;
+  }
+  // みんなに効く薬。たおれていない仲間ぜんいんへ
+  tea(heal, rest = 9) {
+    const hurt = this.allies.filter((a) => a && !a.empty && !a.down && a.hp < a.max); if (this.result || this.cool.item > 0 || !hurt.length) return false;
+    for (const a of hurt) this.heal(a, heal); this.cool.item = rest; return true;
   }
 }

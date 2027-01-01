@@ -551,7 +551,7 @@ body.memory #view{filter:sepia(.32) saturate(1.12) brightness(1.04)}
 .foe.yum .fav{animation:yum .5s ease-in-out infinite alternate;background:#ffe27a}@keyframes yum{from{transform:scale(1.25)}to{transform:scale(1.6)}}
 .row.love{background:#fff0c4}.row small.fans{display:flex;align-items:center;gap:3px;color:#c4304e;font-weight:900}.fans img{width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);background:#fff}.row .fans .heart{margin:0;width:20px;height:20px}.row .gv{background:#7fd6a0}
 .acts{align-items:center;gap:10px}.row .acts button:not(:only-child){min-width:66px;padding:0 9px}#btext{word-break:auto-phrase;line-break:strict;text-wrap:balance}
-.tray{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tray{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .fd{position:relative;min-width:0;min-height:78px;padding:4px 2px 7px;display:grid;justify-items:center;align-content:center;gap:1px;background:var(--paper)}.fd>svg{width:38px;height:38px}.fd b{font-size:13.5px;line-height:1.2;font-weight:900;white-space:nowrap;letter-spacing:-.03em}.fd i{position:absolute;right:5px;top:3px;font-style:normal;font-size:14px;font-weight:900;color:#6b4a55}
 .fd .fans{position:absolute;left:-3px;top:-7px;display:flex;align-items:center;z-index:1}.fd .fans .heart{width:22px;height:22px;margin:0 -5px 0 0;position:relative;z-index:2}.fd .fans img{width:26px;height:26px}.fd .fans img+img{margin-left:-9px}
 .fd.on{background:var(--gold);outline:4px solid #fff;outline-offset:-1px;transform:translateY(2px)}.fd:disabled{filter:grayscale(.7);opacity:.5}.giving .head{margin-bottom:3px}

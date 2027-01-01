@@ -108,7 +108,8 @@ def wear(c):
                 t = i * 2 * np.pi / 5
                 P.append(ball(q + r * .62 * (np.cos(t) * u + np.sin(t) * v), r * .46, "head", hexc("7fb4ff"), .5, 7, 10))
             P.append(ball(q + n * .006, r * .30, "head", hexc("ffe27a"), .3, 6, 8))
-    P += backring(hexc(o.get("ring", "f2b93c")), hexc(o["sash"]))
+    if o.get("ring") != "none":
+        P += backring(hexc(o.get("ring", "f2b93c")), hexc(o["sash"]))
     if c.get("long"):
         P += locks(c["hair_col"], c["long"])
     return P + key_ring()

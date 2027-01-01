@@ -35,7 +35,10 @@ export const HOMES = [
     look: [
       { id: 'pan', x: -0.9, z: -1.95, text: ['りんごが、あまいみつの中で くつくつ煮えている。いいにおい！', '「ひとつなら たべてよし。ゴロウ」と、はり紙がしてある。'], item: 'ringo' },
       { id: 'toys', x: -2.6, z: 0.85, text: ['ユズのおもちゃ箱だ。', '絵日記がある。『きょう、ふえの音がした。きれいな おとだった。でも おとうちゃんは、きこえないって』'] }] },
+  // お金で建てる、めぐり手の家。中の並びは money.js の interior() で きまる
+  { id: 'mine', name: 'めぐり手の家', door: [-8.4, 26.3], room: 'room_inn', air: 0x33203a, off: true, put: [], solid: [], look: [] },
 ];
+export const MINE = HOMES.at(-1);
 HOMES.forEach((h, i) => { h.i = i; h.z = -i * STEP; });
 export const homeAt = (x, z) => (onHome(x) ? HOMES[Math.max(0, Math.min(HOMES.length - 1, Math.round(-z / STEP)))] : null);
 export const spot = (h, x, z) => ({ x: HX + x, z: h.z + z });
@@ -51,8 +54,8 @@ export const atExit = (p) => { const h = homeAt(p.x, p.z); return !!h && Math.ab
 // いま できること。家の中=しらべる・でる、外=はいる・たたく
 export function reach(p) {
   const h = homeAt(p.x, p.z);
-  if (h) { let b = null, m = 1.0; for (const o of h.look) { const d = Math.hypot(HX + o.x - p.x, h.z + o.z - p.z); if (d < m) { m = d; b = { kind: 'look', text: 'しらべる', o, h, d }; } } return b || (Math.abs(p.x - HX) < 1.1 && p.z - h.z > 2.3 ? { kind: 'leave', text: 'でる', h, d: 1 } : null); }
-  for (const q of HOMES) { const d = Math.hypot(q.door[0] - p.x, q.door[1] - p.z); if (d < 1.15) return { kind: 'home', text: 'はいる', h: q, d }; }
+  if (h) { let b = null, m = 1.0; for (const o of h.look) { const d = Math.hypot(HX + o.x - p.x, h.z + o.z - p.z); if (d < m) { m = d; b = { kind: 'look', text: o.act || 'しらべる', o, h, d }; } } return b || (Math.abs(p.x - HX) < 1.1 && p.z - h.z > 2.3 ? { kind: 'leave', text: 'でる', h, d: 1 } : null); }
+  for (const q of HOMES) { if (q.off) continue; const d = Math.hypot(q.door[0] - p.x, q.door[1] - p.z); if (d < 1.15) return { kind: 'home', text: 'はいる', h: q, d }; }
   for (const q of KNOCK) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 1) return { kind: 'knock', text: 'たたく', o: q, d }; } return null;
 }
 // 見つけた物は、1か所1回だけ
