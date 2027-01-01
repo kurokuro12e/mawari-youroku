@@ -1,12 +1,14 @@
 // 章ごとに船でわたる島。場所・地形・住人・野の妖・島の強者「輪守（わもり）」の決まりだけ（画面を持たず、テストからも使う）。見た目は seaview.js
 // 島ごとの中身は lands/*.js。ここは、どの島にも共通の 地面・当たり・しらべる所の計算
 import { kaze } from './lands/kaze.js';
+import { hono } from './lands/hono.js';
+import { yuki } from './lands/yuki.js';
 
-export const LANDS = { kaze };
+export const LANDS = { kaze, hono, yuki };
 export const SEA = -0.7, DECK = -0.05, PIER = { z0: 41, z1: 58 }, START = { x: 0, z: 53, rot: Math.PI };
 export const landAt = (x) => { if (x > -3200) return null; for (const l of Object.values(LANDS)) if (Math.abs(x - l.x) < 240) return l; return null; };
 export const onSea = (x) => x < -3200 && !!landAt(x), at = (id, x, z) => ({ x: LANDS[id].x + x, z });
-const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const turned = (x, z, r, a, b) => [x + a * Math.cos(r) + b * Math.sin(r), z - a * Math.sin(r) + b * Math.cos(r)];
 
 // 岸からの距離（正=陸）。島ごとに、大きさと でこぼこが ちがう
@@ -21,7 +23,7 @@ export function land(l, x, z) {
   h += 0.2 * (1 + Math.sin(x * 0.19 + 1) * Math.cos(z * 0.16)) * (l.flat || []).reduce((k, [cx, cz, r]) => k * sm(r, r + 5, Math.hypot(x - cx, z - cz)), 1);
   return -2.6 + 2.75 * sm(-7, 5, e) + h * sm(1.5, l.steep || 9, e) - (l.brooks ? 0.55 * sm(1.9, 0.8, brook(l, x, z)) : 0);
 }
-export const seaY = (wx, z) => { const l = landAt(wx), x = wx - l.x, h = land(l, x, z); return Math.abs(x) < 1.5 && z > PIER.z0 && z < PIER.z1 + 0.5 ? Math.max(h, DECK) : h; };
+export const seaY = (wx, z) => { const l = landAt(wx), x = wx - l.x, h = land(l, x, z); for (const [bx, bz, w, d] of l.bridges || []) if (Math.abs(x - bx) < w + 0.1 && Math.abs(z - bz) < d) { const k = (z - bz) / d; return lerp(land(l, bx, bz - d - 0.3), land(l, bx, bz + d + 0.3), (k + 1) / 2) + 0.06 + 0.30 * Math.cos(k * Math.PI / 2); } return Math.abs(x) < 1.5 && z > PIER.z0 && z < PIER.z1 + 0.5 ? Math.max(h, DECK) : h; };
 
 // 当たり。建物・小道具・木・石を、島ごとに 一度だけ まとめる
 export function solids(l) {
@@ -35,7 +37,8 @@ export function resolve(p, r = 0.36) {
     for (const q of [...l.people, { lx: l.master.lx, z: l.master.z }]) { const dx = x - q.lx, dz = z - q.z, d = Math.hypot(dx, dz), w = 0.3 + r; if (d < w) { x = q.lx + (dx / d || 0) * w; z = q.z + (dz / d || 1) * w; } }
     for (const t of l.steps || []) { const c = t.z(x), d = z - c, m = 1.0 + r; if (Math.abs(d) < m) { if (Math.abs(x - t.gate) < t.w + 0.5) x = t.gate + Math.max(r - t.w - 0.2, Math.min(t.w + 0.2 - r, x - t.gate)); else z = c + (d < 0 ? -m : m); } }
     for (const [cx, cz, m] of l.pits || []) { const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz), w = m + 0.5 + r; if (d < w) { x = cx + (dx / d || 1) * w; z = cz + (dz / d || 0) * w; } }
-    if (l.hot) for (const s of l.brooks) for (let i = 1; i < s.length; i++) { const [a, b] = s[i - 1], [c, e] = s[i], u = c - a, v = e - b, t = Math.min(1, Math.max(0, ((x - a) * u + (z - b) * v) / (u * u + v * v))), px = a + u * t, pz = b + v * t, dx = x - px, dz = z - pz, d = Math.hypot(dx, dz), w = 1.5 + r; if (d < w && !(l.bridges || []).some(([bx, bz, bw]) => Math.hypot(x - bx, z - bz) < bw)) { x = px + (dx / d || 1) * w; z = pz + (dz / d || 0) * w; } }
+    const on = (l.bridges || []).find(([bx, bz, bw, bd]) => Math.abs(x - bx) < bw + 0.6 && Math.abs(z - bz) < bd); if (on) x = Math.max(on[0] - on[2] + r, Math.min(on[0] + on[2] - r, x));
+    if (l.hot && !on) for (const s of l.brooks) for (let i = 1; i < s.length; i++) { const [a, b] = s[i - 1], [c, e] = s[i], u = c - a, v = e - b, t = Math.min(1, Math.max(0, ((x - a) * u + (z - b) * v) / (u * u + v * v))), px = a + u * t, pz = b + v * t, dx = x - px, dz = z - pz, d = Math.hypot(dx, dz), w = 1.5 + r; if (d < w) { x = px + (dx / d || 1) * w; z = pz + (dz / d || 0) * w; } }
     if (z > PIER.z0 && Math.abs(x) < 1.6) { x = Math.max(r - 1.5, Math.min(1.5 - r, x)); z = Math.min(z, PIER.z1 - r); continue; }      // 桟橋の上
     for (let i = 0; i < 8; i++) { const e = coast(l, x, z); if (e >= 2.2) break; const gx = coast(l, x + 0.5, z) - coast(l, x - 0.5, z), gz = coast(l, x, z + 0.5) - coast(l, x, z - 0.5), g = Math.hypot(gx, gz) || 1; x += gx / g * Math.min(2, 2.2 - e + 0.01); z += gz / g * Math.min(2, 2.2 - e + 0.01); }
   }
@@ -44,10 +47,13 @@ export function resolve(p, r = 0.36) {
 export const areaOf = (wx, z) => { const l = landAt(wx); return l.area(wx - l.x, z); };
 // さわれる物。船・しらべる所・休み所（heal）
 export function reach(p) {
-  const l = landAt(p.x), x = p.x - l.x, { z } = p, d = (q) => Math.hypot(x - q.x, z - q.z); if (Math.hypot(x, z - 55.5) < 2.4) return { kind: 'boat', text: '船にのる', d: 1 };
+  const l = landAt(p.x), x = p.x - l.x, { z } = p, d = (q) => Math.hypot(x - q.x, z - q.z); if (Math.hypot(x, z - 55.5) < 2.4) return l.gate ? { kind: 'knot', text: '扉を くぐる', d: 1 } : { kind: 'boat', text: '船にのる', d: 1 };
   if (l.rest && d(l.rest) < (l.rest.r || 1.6)) return { kind: 'searest', text: l.rest.act, d: d(l.rest) };
   const q = l.looks.find((o) => d(o) < (o.r || 1.7)); return q ? { kind: 'tell', lines: q.lines, text: 'しらべる', d: d(q) } : null;
 }
+// 本島の野に立つ「むすび扉」。くぐると、遠い土地へ着く。扉の前へ もどる時は front
+export const GATES = Object.values(LANDS).filter((l) => l.gate).map((l) => ({ id: l.id, name: l.name, ...l.gate }));
+export const front = (id) => { const g = LANDS[id].gate; return { x: g.x + Math.sin(g.rot) * 2.6, z: g.z + Math.cos(g.rot) * 2.6, rot: g.rot }; };
 // カメラと主人公の間に、大きな建物や がけがあるか
 export function hides(x0, y0, z0, x1, y1, z1) {
   const l = landAt(x0), t = (l.tall ??= l.build.flatMap(([, x, z, r, s, top]) => s.map(([a, b, m]) => [...turned(x, z, r, a, b), m + 0.7, top || 5.2])));

@@ -37,7 +37,7 @@ import { Yoi } from './yoiview.js';
 import * as K from './kuro.js';
 import { Kuro } from './kuroview.js';
 import * as SL from './sea.js';
-import { Sea } from './seaview.js';
+import { Sea, knotDoor } from './seaview.js';
 import { markSvg } from './marks.js';
 import { open as playYoi } from './yoiui.js';
 import { atBell, BELL, onIsle } from './isle.js';
@@ -285,7 +285,7 @@ const outdoors = () => mode === 'title' ? false : !H.indoors(hero.p.x);
 function seasonTick(dt) {
   const w = mode === 'title' ? null : skyNow || St.climate(s); if (s !== skyWas) { skyWas = s; weather.set(w || { heat: 0, cold: 0, storm: 0, spring: 0 }); } quake = Math.max(0, quake - dt * 0.35);
   const deco = !!w && w.heat + w.cold > 0; if (deco && !snowy && world) { snowy = snowmen(world.mat); scene.add(snowy); } if (snowy) snowy.visible = deco;
-  weather.update(dt, w || {}, hero.p, cam, renderer.domElement.height, outdoors()); if (mode !== 'title') giants.update(dt, s.partner && outdoors() ? St.current(s) : null, hero.p);
+  weather.update(dt, w || {}, hero.p, cam, renderer.domElement.height, outdoors()); if (mode !== 'title') giants.update(dt, s.partner && (outdoors() || SL.onSea(hero.p.x)) ? St.current(s) : null, hero.p);
 }
 // 場面ごとの、しかけ。line: せりふの番号が来た時にすること
 const white = () => { const f = $('fade'); f.classList.add('white', 'on'); setTimeout(() => { f.className = 'quick white'; setTimeout(() => f.classList.remove('white'), 420); }, 150); };
@@ -359,7 +359,7 @@ async function starter() {
   ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); pick.close(); pick = null; mode = 'talk'; snap = true; ui.closeSheet(); $('area').hidden = false; $('fade').className = 'quick'; return id;
 }
 
-const refresh = () => { St.settle(s); seat(); ui.hud(s); world.isle?.light(s.party.hp); world.isle?.hang(St.belled(s)); world.tower?.set(s); foes.boss = s.quest.nushi.step >= 1 && !St.roof(s); foes.season = St.calmed(s); foes.late = s.quest.nushi.step >= 2; foes.gate = !!s.tower?.gate; foes.told = !!s.napTip; foes.lords = R.risen(s); foes.waiting = R.waiting(s); lightRuins(); omens.set(s); };
+const refresh = () => { St.settle(s); seat(); ui.hud(s); world.isle?.light(s.party.hp); world.isle?.hang(St.belled(s)); world.tower?.set(s); foes.boss = s.quest.nushi.step >= 1 && !St.roof(s); foes.season = St.calmed(s); foes.late = s.quest.nushi.step >= 2; foes.gate = !!s.tower?.gate; foes.told = !!s.napTip; foes.lords = R.risen(s); foes.waiting = R.waiting(s); lightRuins(); omens.set(s); raiseKnots(); };
 let rankT = 0;
 // カギマスターランクの昇格。先に記録してから見せるので、とちゅうで とじても ごほうびは なくならない
 async function ceremony() {
@@ -626,7 +626,7 @@ async function openIsle() { if (!world.isle) { loading.open(); loading.paint(0.4
 const boatAt = (p) => PIERS.findIndex((d) => Math.hypot(d.x + 1 - p.x, d.z1 - 2.6 - p.z) < 3.4);
 // 渡し舟で、めぐり島と五彩の島を行き来する
 async function sail(i) {                                       // i=いまいる島。0=めぐり島 1=五彩の島 2=宵あかり島 3=くろがね島
-  mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); $('play').hidden = true; const fog = !St.canSail(s), iron = St.canKuro(s), isles = Object.values(SL.LANDS).filter((l) => St.canSea(s, l.id));
+  mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); $('play').hidden = true; const fog = !St.canSail(s), iron = St.canKuro(s), isles = Object.values(SL.LANDS).filter((l) => !l.gate && St.canSea(s, l.id));
   const list = [i !== 0 && ['めぐり島（めぐり里の港）', 0, true], !fog && i !== 1 && ['五彩の島（五色の鳥がすむ島）', 1, true], iron && i !== 3 && [St.rustOff(s)[2] ? 'くろがね島（鍵打ちの村）' : 'くろがね島（さびに のまれた村）', 3, true], ...isles.filter((l) => l.id !== i).map((l) => [`${l.name}（${l.sub}）`, l.id, true]), i !== 2 && ['宵あかり島（遊び場の島）', 2, true]].filter(Boolean), q = St.stars(s)[0], want = !q ? -1 : SL.onSea(q.x) ? SL.landAt(q.x).id : K.onKuro(q.x) ? 3 : onIsle(q.x) ? 1 : 0;
   if (s.partner && St.goal(s)) { const k = list.findIndex((l) => l[1] === want); if (k >= 0 && want !== i) { const [l] = list.splice(k, 1); list.unshift([`★ ${l[0]}`, ...l.slice(1)]); } }                                        // 物語の行き先を、いちばん上に
   if (fog && i === 0) { $('play').hidden = false; lead(); await ui.say('船頭', '五彩の島は、いまは 海に へんな霧が出ていてね。船を出せるようになったら、門番のダイゴさんに 知らせるよ。'); ui.talkEnd(); $('menu').disabled = false; $('play').hidden = true; }
@@ -742,11 +742,21 @@ async function kuroPal(id) {
 }
 // 章ごとの島。はじめて船でわたる時に、その島の物だけ読みこむ
 const LOSTSEA = ['おや、旅の人かい。この島は、はじめてかな。', '……へんだな。会ったことが ある気がするのに、名前が 出てこない。'];
+const glowTexture = () => (world.glowTex ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), o = q.createRadialGradient(64, 64, 2, 64, 64, 64); o.addColorStop(0, '#ffffffc0'); o.addColorStop(0.4, '#ffffff44'); o.addColorStop(1, '#ffffff00'); q.fillStyle = o; q.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })());
 let away = null;                                                                  // 主人公がいない島を 写している間の、その島
 const seaNow = () => { const l = mode === 'title' ? null : SL.landAt(hero.p.x); return l && world.seas[l.id]; };
 async function settlers(list, ends) { const made = await Promise.all(list.map((d) => glb(d.model, true).catch(() => null))); list.forEach((d, i) => { const m = made[i]; if (m && d.dye) redye(m.scene, d.dye); const p = new Person(m, m ? cast.boy.clips : [], 0x6c5aa8); p.d = { ...d }; p.rot = d.rot; p.obj.position.set(d.x, heightAt(d.x, d.z), d.z); p.obj.rotation.y = d.rot; p.play('idle'); npcs.push(p); ends?.push(p); }); }
+// むすび扉。くぐれるようになった扉を、本島の野に立てる
+const knotOpen = () => (s.partner ? SL.GATES.filter((g) => St.canSea(s, g.id)) : []);
+let knotJob = null; const knots = {};
+const knotParts = () => (knotJob ??= glb('sea_door').then((g) => { const o = {}; g.scene.traverse((q) => { if (q.isMesh) o[q.name] = q.geometry; }); world.knot = o; }).catch(() => { knotJob = null; }));
+async function raiseKnots() {
+  if (!knotOpen().length) return; await knotParts(); const open = knotOpen();
+  for (const g of SL.GATES) { const on = open.includes(g), k = knots[g.id]; if (on && !k) { const o = knotDoor(world.knot, glowTexture()); if (!o) continue; o.position.set(g.x, heightAt(g.x, g.z), g.z); o.rotation.y = g.rot; scene.add(o); const r = { x: g.x, z: g.z, r: 1.3 }; world.rounds.push(r); knots[g.id] = { o, r }; } else if (!on && k) { scene.remove(k.o); world.rounds.splice(world.rounds.indexOf(k.r), 1); delete knots[g.id]; } }
+}
+const knotAt = (p) => { const g = Object.keys(knots).map((id) => SL.GATES.find((q) => q.id === id)).find((q) => Math.hypot(q.x - p.x, q.z - p.z) < 3.2); return g ? { kind: 'knot', id: g.id, text: '扉を くぐる', d: 0.6 } : null; };
 async function openSea(id) {
-  if (world.seas[id]) return; const l = SL.LANDS[id]; loading.open(); loading.paint(0.15); await wait(40); const a = {};
+  if (world.seas[id]) return; if (SL.LANDS[id].gate) await knotParts(); const l = SL.LANDS[id]; loading.open(); loading.paint(0.15); await wait(40); const a = {};
   try { const g = await glb(`sea_${l.file}`); g.scene.traverse((q) => { if (q.isMesh) a[q.name] = q.geometry; }); } catch { ui.toast(`${l.name}の絵を読み込めませんでした。かんたんな形で表示しています`, true); }
   loading.paint(0.55); await wait(40); world.seas[id] = new Sea(world, l, a); Object.assign(stage.parts, a); loading.paint(0.8);
   await settlers([...SL.people(l), ...SL.MASTERS.filter((m) => m.land === id).map((m) => ({ ...m, master: true, stay: true }))]); loading.paint(1); await wait(120); loading.close();
@@ -796,6 +806,7 @@ async function climb(p, up) {
 // 塔の仕掛けにふれる
 async function touch(q) {
   const say = async (...l) => { mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true; for (const t of l) await ui.say('', t); ui.talkEnd(); $('menu').disabled = false; input.enabled = true; mode = 'walk'; };
+  if (q.kind === 'knot') { const l = SL.landAt(hero.p.x); areaNow = ''; await climb(l ? SL.front(l.id) : { ...SL.at(q.id, SL.START.x, SL.START.z), rot: SL.START.rot }); return; }
   if (q.kind === 'boat') { await sail(SL.landAt(hero.p.x)?.id ?? (K.onKuro(hero.p.x) ? 3 : 2)); return; }
   if (q.kind === 'searest') { R.healParty(s); sfx('heal'); refresh(); save(true); ui.toast(SL.landAt(hero.p.x).rest.lines); return; } if (q.kind === 'kuropal') { await kuroPal(q.id); return; }
   if (q.kind === 'hansho') { hero.rot = Math.PI / 2; world.kuro.ringBell(() => { sfx('kane'); ui.toast('カーン、カーン……。半鐘の音が、村じゅうに ひびいた。'); }); return; }
@@ -939,7 +950,7 @@ let boatNow = -1, seek = null, spotNow = null, haze = [], feelT = 9;
 let mapT = 0, stepT = 0, shine = [], shineT = 0;
 function glow() { const l = GLINTS.filter((g) => lit(s, g)); if (l.length !== shine.length || l.some((g, i) => g !== shine[i])) { shine = l; world.setGlints(l); } }
 const BLOCKS = [{ x: -10.5, z: -6.6, w: 5.6, d: 4.4, c: '#e2573f' }, { x: 10.8, z: -6, w: 4.8, d: 4, c: '#4b7fc4' }, { x: -11.5, z: 9, r: 2.7, c: '#7d62b8' }, { x: 12, z: 7, w: 3.8, d: 3.4, c: '#35a29a' }, { x: -6, z: -13.6, w: 3.4, d: 3.8, c: '#7d62b8' }, { x: 7.2, z: -13.6, w: 3.8, d: 3.4, c: '#35a29a' }, { x: 14.2, z: -13.2, w: 4, d: 3.6, c: '#e08a2e' }, { x: -14.2, z: -13.2, w: 3.4, d: 3.8, c: '#7d62b8' }, { x: 5.4, z: -8.7, w: 1.6, d: 0.7, c: '#e2573f' }, { x: -6.1, z: -8.8, w: 1.5, d: 0.7, c: '#f39ab4' }, { x: 0, z: 0, r: 1.6, c: '#f2b638' }];
-const portTo = (p) => (K.onKuro(p.x) || SL.onSea(p.x) ? ((d) => ({ x: d.x, z: d.z1 - 3 }))(PIERS[onIsle(hero.p.x) ? 1 : 0]) : Y.onYoi(p.x) ? { x: PIERS[0].x, z: PIERS[0].z1 - 3 } : U.onDeep(p.x) ? U.HOLE : W.onTower(p.x) ? W.GATE : H.onHome(p.x) ? H.leave(H.homeAt(p.x, p.z)) : onIsle(p.x) === onIsle(hero.p.x) ? p : { x: PIERS[onIsle(hero.p.x) ? 1 : 0].x, z: PIERS[onIsle(hero.p.x) ? 1 : 0].z1 - 3 });
+const portTo = (p) => (SL.landAt(p.x)?.gate && !onIsle(hero.p.x) ? SL.front(SL.landAt(p.x).id) : K.onKuro(p.x) || SL.onSea(p.x) ? ((d) => ({ x: d.x, z: d.z1 - 3 }))(PIERS[onIsle(hero.p.x) ? 1 : 0]) : Y.onYoi(p.x) ? { x: PIERS[0].x, z: PIERS[0].z1 - 3 } : U.onDeep(p.x) ? U.HOLE : W.onTower(p.x) ? W.GATE : H.onHome(p.x) ? H.leave(H.homeAt(p.x, p.z)) : onIsle(p.x) === onIsle(hero.p.x) ? p : { x: PIERS[onIsle(hero.p.x) ? 1 : 0].x, z: PIERS[onIsle(hero.p.x) ? 1 : 0].z1 - 3 });
 const paintMap = (c, big) => drawMap(c, seaNow() ? seaNow().map : K.onKuro(hero.p.x) && world.kuro ? world.kuro.map : Y.onYoi(hero.p.x) && world.yoi ? world.yoi.map : U.onDeep(hero.p.x) && world.deep ? world.deep.map : H.onHome(hero.p.x) && world.homes ? world.homes.maps[H.homeAt(hero.p.x, hero.p.z).i] : W.onTower(hero.p.x) && world.tower ? world.tower.maps[W.floorAt(hero.p.x, hero.p.z).i] : onIsle(hero.p.x) && world.isle ? world.isle.map : world.map, hero.p, hero.rot, camState.yaw, { season: weather.now, area: areaName(hero.p.x, hero.p.z), face: ui.art.faces[St.CAST[St.lookOf(s)].model], clock: { part: D.partOf(s.clock), at: s.clock / D.LEN }, mate: coop && link?.state === 'on' && coop.p, things: W.onTower(hero.p.x) ? towerThings() : null, spans: W.onTower(hero.p.x) && W.floorAt(hero.p.x, hero.p.z).i === 2 && !world.tower.turning ? W.spans(s).map(([x, z]) => [W.at(2, x * 0.27, z * 0.27), W.at(2, x * 0.71, z * 0.71)]) : [], blocks: BLOCKS, people: npcs.filter((n) => n !== rival && !n.away).map((n) => n.d).concat(pals.list.map((n) => n.d)), foes: foes.list.filter((f) => f.dead <= 0 && foes.open(f)).map((f) => ({ ...f.p, k: f.k })), goals: goals(), seen: s.seen, glints: shine, haze, asks: (id) => stateOf(s, id), doubts: s.partner ? O.doubts(s, SPAWNS) : [], veiled: (id) => !s.seen.includes(id) && O.lords.some((k) => ruinOf(k).id === id && O.stage(s, k) < 3) }, big, world.t);
 const TWIN = { attack: '前の子に、負けないからな！', guard: 'ふたりなら、もっと しっかり まもれるね。', heal: 'なかまが ふえると、あったかいね。', cheer: 'わーい！ いっしょに おうえんするよ！' };
 const sideGoals = () => (!s.partner || St.forgot(s) || H.indoors(hero.p.x) ? [] : Side.list(s).flatMap((q) => q.at).map((p) => ({ ...portTo(p), side: true })));   // 寄り道の星は、色ちがい
@@ -966,7 +977,7 @@ function tick(dt) {
   if (seek) seek.tick(dt); if (mode !== 'title' && mode !== 'load') rustTick(dt); seasonTick(dt);
   world.doorway(W.canEnter(s) && !St.blocks(s) && !St.stormy(s)); world.update(dt, cam.position, mode === 'title' ? null : hero.p, look); ui.talkTick(dt);
   sky(); if (world.tower) { const w = world.tower, q = w.update(dt, mode !== 'title' && W.onTower(hero.p.x) ? hero.p : null, mode === 'walk'); if (q === 'blown') { sfx('no'); ui.toast('うわあっ、風にふきとばされた！ 柱のかげで、風をよけよう'); climb({ ...W.at(1, 0, 11), rot: Math.PI }); } else if (w.wind) world.resolve(hero.p); }
-  { const l = mode === 'title' || away === 'kuro' ? null : SL.landAt(hero.p.x); for (const v of Object.values(world.seas)) v.update(dt, v.l === l ? hero.p : null, cam); }
+  { const l = mode === 'title' || away === 'kuro' ? null : SL.landAt(hero.p.x); for (const v of Object.values(world.seas)) v.update(dt, v.l === l ? hero.p : null, cam); for (const k of Object.values(knots)) { k.o.visible = !l && k.o.clear(cam.position); if (!l) k.o.turn(performance.now() / 1000); } }
   world.kuro?.update(dt, away === 'kuro' ? { x: cam.position.x, z: cam.position.z } : mode !== 'title' && K.onKuro(hero.p.x) ? hero.p : null, cam);
   world.yoi?.update(dt, mode !== 'title' && Y.onYoi(hero.p.x) ? hero.p : null, cam);
   world.deep?.update(dt, mode !== 'title' && U.onDeep(hero.p.x) ? hero.p : null, cam, renderer.domElement.height); if (world.hole) { world.hole.visible = !!s.partner && St.deepOpen(s); if (world.holeGlow) world.holeGlow.material.color.setHex(0xffc83a).multiplyScalar(0.85 + 0.25 * Math.sin(world.t * 1.6)); }
@@ -992,7 +1003,7 @@ function tick(dt) {
     if ((feelT += dt) > 0.3) { feelT = 0; const l = s.partner ? SPOTS.filter((o) => hides(s, o) && Math.hypot(o.x - hero.p.x, o.z - hero.p.z) < FEEL * 1.6) : []; if (l.length !== haze.length || l.some((o, i) => o !== haze[i])) { haze = l; world.setHaze(l); } badge(); }
     let sd = 99; spotNow = null; for (const o of haze) { const d = Math.hypot(o.x - hero.p.x, o.z - hero.p.z); if (d < sd) { sd = d; if (d < REACH) spotNow = o; } }
     const hs = W.onTower(hero.p.x) ? null : SL.onSea(hero.p.x) ? SL.reach(hero.p) : K.onKuro(hero.p.x) ? K.reach(hero.p, St.rustOff(s)) : Y.onYoi(hero.p.x) ? Y.reach(hero.p) : U.reach(hero.p, St.deepIn(s)) || (U.onDeep(hero.p.x) ? null : H.reach(hero.p)); if (hs && near && hs.d + 0.3 < best) near = null;
-    tw = near ? null : hs || (W.onTower(hero.p.x) ? W.reach(s, hero.p) : Math.hypot(W.GATE.x - hero.p.x, W.GATE.z - hero.p.z) < 1.7 ? { kind: 'enter', text: 'はいる' } : onIsle(hero.p.x) && atBell(hero.p) ? { kind: 'kane', text: St.belled(s) ? '鐘をつく' : 'しらべる' } : null);
+    tw = near ? null : hs || (W.onTower(hero.p.x) ? W.reach(s, hero.p) : Math.hypot(W.GATE.x - hero.p.x, W.GATE.z - hero.p.z) < 1.7 ? { kind: 'enter', text: 'はいる' } : onIsle(hero.p.x) && atBell(hero.p) ? { kind: 'kane', text: St.belled(s) ? '鐘をつく' : 'しらべる' } : knotAt(hero.p));
     boatNow = near || spotNow || tw ? -1 : boatAt(hero.p); const a = $('act'); const aid = aidNow(); a.disabled = !near && !tw && !spotNow && boatNow < 0 && !aid; const t = near ? (near.pal ? 'なでる' : 'はなす') : tw ? tw.text : spotNow ? 'さがす' : boatNow >= 0 ? '船にのる' : aid ? 'かせい' : sd < FEEL ? 'けはい…' : 'しらべる'; if (a.textContent !== t) a.textContent = t;
     a.style.setProperty('--heat', near || tw || sd > FEEL ? '0%' : `${Math.round((1 - Math.max(0, sd - REACH) / (FEEL - REACH)) * 100)}%`);
     for (const o of QUEST.orbs) if (Math.hypot(o.x - hero.p.x, o.z - hero.p.z) < 1.05) { const r = R.pickOrb(s, o.id); if (r.ok) { result(r, 'orb'); world.setOrbs(s.quest.orbs, QUEST.orbs); save(true); } }
