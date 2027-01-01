@@ -45,6 +45,8 @@ export function extent(key) {
   const g = base[key]?.geometry || base[key]; if (!g || !jobs[key]?.done) return null; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; const wing = ['wingL', 'wingR', 'wheel'].map((s) => { const m = base[`${key}@${s}`], q = m?.geometry || m; if (q && !q.boundingBox) q.computeBoundingBox(); return q?.boundingBox; }).filter(Boolean);
   return { h: Math.max(b.max.y, ...wing.map((q) => q.max.y)) + 1.5 * (FLY[key.replace(/\d$/, '')] || 0), w: Math.max(b.max.x, -b.min.x, ...wing.map((q) => Math.max(q.max.x, -q.min.x))) };
 }
+// 顔の高さ（頭の骨の少し上）。戦闘で、名札に顔がかくれない大きさを決めるのに使う
+export const faceAt = (key) => { const q = rigs[key]?.find((b) => b.name === 'head0'); return q ? q.at.y + 0.17 + 1.5 * (FLY[key.replace(/\d$/, '')] || 0) : 0; };
 // 骨のある部品は、その子の骨につないで作る
 function skin(id, rig) {
   const g = base[id], c = g.attributes.color, m = new THREE.SkinnedMesh(g, matOf(id.split('@')[0])); m.bind(rig.skeleton, new THREE.Matrix4()); m.frustumCulled = false; addOutline(m, 2.3, (i) => c.getW(i)); m.castShadow = true; return m;

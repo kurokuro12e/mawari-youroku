@@ -2,7 +2,7 @@
 import { GRADES } from './honki.js';
 import * as THREE from 'three';
 import { toonLights, toonMaterial, addOutline } from './toon.js';
-import { modelKey, Youkai, extent, faceKey } from './youkai.js';
+import { modelKey, Youkai, extent, faceAt, faceKey } from './youkai.js';
 import { BELLY, FRONT, HEAD, kitOf } from './battle.js';
 import { Fx } from './fx.js';
 import { CircleView } from './circleview.js';
@@ -151,7 +151,7 @@ export class BattleView {
     for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); }
     const first = b.foes.filter((f) => f.lord === undefined && f.form === undefined), n = first.length; this.gates = []; this.show = null; this.awe = null; $('form').className = $('peak').className = ''; $('bPeak').hidden = true;
     this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; if (f.f.rust) y.rust(); y.wake(); y.home = new THREE.Vector3(n > 1 && f.i < n ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); if (f.form !== undefined) y.home.set(0, 0, -2.9); if (f.lord !== undefined) { const w = b.foes[f.lord].waves.find((q) => q.who.includes(i)).who, k = w.indexOf(i), hand = f.id === 'wasurete'; y.home.set(w.length > 1 ? (k ? 1 : -1) * (hand ? 1.72 : 1.62) : 1.32, 0, hand ? -1.1 : f.gate ? -1.2 : -1.0); }
-      y.size = f.lord !== undefined ? (f.id === 'wasurete' ? 1.15 : (!f.gate ? 1.32 : b.foes[f.lord].waves.find((q) => q.who.includes(i)).who.length > 1 ? 1.5 : 2.15) / (extent(modelKey(f.id))?.h || 1.4)) : f.id.startsWith('wasure') ? 1.75 : f.f.season ? (f.f.peak ? 3.15 : 2.95) / (extent(modelKey(f.id))?.h || 2.5) : f.f.rust && f.f.boss ? 2.9 / (extent(modelKey(f.id))?.h || 1.5) : f.f.titan ? TITAN.size[0] : f.f.boss ? 4.15 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(modelKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(modelKey(f.id))?.h || 1.5)) : b.ring ? 1.95 / Math.max(0.9, (extent(modelKey(f.id))?.h || 1.3) / 1.35) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; y.obj.visible = !f.away; y.up = f.away ? 0 : 1; this.st.scene.add(y.obj); if (f.parts) { y.sky(!!f.f.titan); y.home.z = f.f.titan ? TITAN.z[0] : -5; y.obj.position.copy(y.home); } return y; });
+      y.size = f.lord !== undefined ? (f.id === 'wasurete' ? 1.15 : (!f.gate ? 1.32 : b.foes[f.lord].waves.find((q) => q.who.includes(i)).who.length > 1 ? 1.5 : 2.15) / (extent(modelKey(f.id))?.h || 1.4)) : f.id.startsWith('wasure') ? 1.75 : f.f.season ? (f.f.peak ? 3.15 : 2.95) / (extent(modelKey(f.id))?.h || 2.5) : f.f.rust && f.f.boss ? 2.9 / (extent(modelKey(f.id))?.h || 1.5) : f.f.titan ? TITAN.size[0] : f.f.boss ? 4.15 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(modelKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(modelKey(f.id))?.h || 1.5)) : b.ring ? 1.95 / Math.max(0.9, (extent(modelKey(f.id))?.h || 1.3) / 1.35) : n > 1 || UNITS[f.id.slice(0, -1)]?.evo ? Math.max(1.5, Math.min(n > 1 ? 2.0 : 2.4, 2.02 / (faceAt(modelKey(f.id)) || 0.5))) : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; y.obj.visible = !f.away; y.up = f.away ? 0 : 1; this.st.scene.add(y.obj); if (f.parts) { y.sky(!!f.f.titan); y.home.z = f.f.titan ? TITAN.z[0] : -5; y.obj.position.copy(y.home); } return y; });
     this.partTags(); this.ringView?.close(); this.ringView = b.ring ? new CircleView(this, api.rival || {}) : null;
     this.aimOff();
     this.hud.classList.toggle('big', b.foes.some((f) => f.f.boss || f.f.lord)); $('pals').hidden = true; this.palKey = '';

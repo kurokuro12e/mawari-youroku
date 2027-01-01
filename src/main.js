@@ -62,7 +62,7 @@ import { Saver } from './save.js';
 import { Link } from './link.js';
 import { Coop } from './coop.js';
 import * as MV from './mateview.js';
-import { startAudio, setVolume, sfx, music, musicState, pauseAudio, wake, readySong, preload } from './audio.js';
+import { startAudio, setVolume, sfx, music, musicState, pauseAudio, wake, readySong, dropSong, preload } from './audio.js';
 import * as ui from './ui.js';
 import * as loading from './loading.js';
 
@@ -258,13 +258,13 @@ async function tell(q, lines, n) {
   unlead(); refresh(); save(true);
 }
 // ライバルに話しかける（近づくと、むこうから声をかけてくる）
-const duel = (m, lv, name) => fight({ d: { kind: m.foes[0], foes: m.foes, lv, rival: name, gain: 0.6, tough: m.tough, ring: { name, style: m.style }, look: { face: ui.art.faces[St.rivalOf(s).model], color: 0xff8a3c }, song: ['r5', 'r6', 'r7', 'r8', 'free'].includes(m.id) ? 'boss' : 'battle' }, p: { ...hero.p }, y: { obj: {} } }, false);
+const duel = (m, lv, name) => fight({ d: { kind: m.foes[0], foes: m.foes, lv, rival: name, gain: 0.6, tough: m.tough, ring: { name, style: m.style }, look: { face: ui.art.faces[St.rivalOf(s).model], color: 0xff8a3c }, song: 'rival' }, p: { ...hero.p }, y: { obj: {} } }, false);
 async function rivalTalk() {
   const at = St.stand(s), q = at?.step, free = !q; if (!at || mode !== 'walk') return; if (q?.kind === 'meet') { await tell(q, q.lines, rival); return; }
-  const m = free ? St.again(s) : q, lv = St.levelOf(s, m), name = rival.d.name; lead(); rival.busy = true; rival.play('talk'); focus = rival; badge(); if (!free) sfx('meet');
+  const m = free ? St.again(s) : q, lv = St.levelOf(s, m), name = rival.d.name; lead(); rival.busy = true; rival.play('talk'); focus = rival; badge(); if (!free) sfx('meet'); readySong('rival');
   await readOut(free ? [[name, 'また、勝負する？ こんどこそ、負けないからね！']] : St.intro(s, q)); if (!free) s.story.met = q.id; ui.sheet();
   const go = R.teamSize(s) && await ui.choose(`${name}との勝負（めやす レベル${lv}）`, [['勝負する！', true, true], ['したくしてくる', false]]); ui.closeSheet(); rival.play('idle');
-  if (!go) { await ui.say(name, 'じゃあ、待ってる。にげたら、ゆるさないよ！'); rival.busy = false; unlead(); save(); return; }
+  if (!go) { await ui.say(name, 'じゃあ、待ってる。にげたら、ゆるさないよ！'); rival.busy = false; unlead(); save(); dropSong('rival'); return; }
   rival.busy = false; unlead(); save(true); const r = await duel(m, lv, name);
   if (r === 'lose') s.story.lost++; if (r !== 'win') return;
   if (!free) { await tell(q, q.win, rival); return; } lead(); focus = rival; s.gold += lv * 15; await ui.say(name, 'くうっ、やっぱり強い！ ……でも、たのしかった！'); await ui.say('', `${lv * 15}ゴールドをもらった！`); unlead(); refresh(); save(true);
