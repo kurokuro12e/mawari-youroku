@@ -449,7 +449,7 @@ export class BattleView {
       if (e.type === 'rotate') { sfx('turn', e.n); }
       else if (e.type === 'attack') { this.aimAt(e.a, b.foes[e.f]); this.act(e.a, 'attack'); }
       else if (e.type === 'cast') this.act(e.a, 'cheer');
-      else if (e.type === 'hit') { const show = () => { const y = st.foes[e.f]; if (!y) return; y.hurt(); this.float(this.hitAt(e, 0.8), e.dmg, e.waza ? 'big' : ''); sfx(e.waza ? 'smash' : 'hit'); st.fx.impact(b.allies[e.a]?.id, this.hitAt(e, 0.5), e.waza); if (e.waza) st.kick = 1.1; }; e.waza ? show() : this.soon(show); }
+      else if (e.type === 'hit') { const show = () => { const y = st.foes[e.f]; if (!y) return; y.hurt(); this.float(this.hitAt(e, 0.8), e.dmg, e.waza ? 'big' : ''); sfx(e.waza ? 'smash' : 'hit'); st.fx.impact(b.allies[e.a]?.id, this.hitAt(e, 0.5), e.waza); if (b.foes[e.f].f.titan) { sfx('clink', e.waza ? 1 : 0); st.fx.clink(this.hitAt(e, 0.5), e.waza); } if (e.waza) st.kick = 1.1; }; e.waza ? show() : this.soon(show); }
       else if (e.type === 'miss') this.soon(() => { if (!st.foes[e.f]) return; this.float(this.hitAt(e, 0.8), 'はずれ', 'miss'); sfx('dodge'); });
       else if (e.type === 'part') { const y = st.foes[e.f], at = y.part(e.k); if (e.state === 'stuck') { st.kick = 2.2; sfx('beat'); st.fx.ring(at.setY(0.08), 0xffd24a, 2.6, true, 0.6); } else if (e.state === 'break') { sfx('smash'); st.kick = 1.4; st.fx.ring(at, 0xc79bea, 1.6, false, 0.5); y.hurt(); } else if (e.state === 'fall') { st.kick = 2; sfx('beat'); this.soon(() => st.fx.ring(new THREE.Vector3(0, 0.06, y.home.z), 0xffffff, 4.4, true, 0.6), 0.25); } else if (e.state === 'hide') sfx('warn'); else if (e.state === 'heal') sfx('heal'); }
       else if (e.type === 'bite') { this.foeAim(e.f, e.a); st.foes[e.f].attack(); }

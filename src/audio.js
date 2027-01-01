@@ -107,6 +107,7 @@ export function sfx(name, x = 0) {
     else if (name === 'door') { v.ui.triggerAttackRelease('C6', 0.02, t); v.thud.triggerAttackRelease('G2', 0.06, t + 0.09); v.bell.triggerAttackRelease(['A5', 'E6'], 0.2, t + 0.16); }
     else if (name === 'tick') v.ui.triggerAttackRelease(300 + x * 45, 0.03, t);
     else if (name === 'hit') v.thud.triggerAttackRelease('A2', 0.05, t);
+    else if (name === 'clink') { v.ui.triggerAttackRelease(x ? 1480 : 1860 + Math.random() * 240, 0.02, t); v.bell.triggerAttackRelease(x ? ['B6', 'F7'] : 'F7', 0.03, t + 0.012, x ? 0.7 : 0.4); }   // 固い岩に はじかれる音
     else if (name === 'hurt') v.thud.triggerAttackRelease('D2', 0.08, t);
     else if (name === 'smash') { v.thud.triggerAttackRelease('A1', 0.2, t); v.step.triggerAttackRelease(0.12, t); }
     else if (name === 'heal') seq(v.bell, ['G5', 'D6'], 0.07, 0.15);

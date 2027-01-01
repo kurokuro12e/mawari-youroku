@@ -29,15 +29,33 @@ export function toonMaterial({ gloss, lacquer = 0, ...opts } = {}) {
   return m;
 }
 
+// 割れた玄武岩。大きなむら・こまかい粒・細いひびを、場所から計算して重ねる（金や火の色には かけない）。面ごとに空がうつり、固く見える
+const ROCK = `varying vec3 vRock;
+  float kh(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float kn(vec3 x) { vec3 i = floor(x), w = fract(x); w = w * w * (3.0 - 2.0 * w); return mix(mix(mix(kh(i), kh(i + vec3(1,0,0)), w.x), mix(kh(i + vec3(0,1,0)), kh(i + vec3(1,1,0)), w.x), w.y), mix(mix(kh(i + vec3(0,0,1)), kh(i + vec3(1,0,1)), w.x), mix(kh(i + vec3(0,1,1)), kh(i + vec3(1,1,1)), w.x), w.y), w.z); }`;
+function stone(m, span) {
+  const f = m.onBeforeCompile;
+  m.onBeforeCompile = (s) => {
+    f(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRock;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvRock = position * ${span.toFixed(3)};`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${ROCK}`).replace('#include <color_fragment>', `#include <color_fragment>
+      { float on = smoothstep(0.0, 0.02, diffuseColor.b - diffuseColor.r), a = kn(vRock * vec3(2.2, 3.4, 2.2) + 4.0), g = kn(vRock * 26.0), e = kn(vRock * 61.0 + 7.0);
+        float line = abs(kn(vRock * 2.6 + vec3(a * 0.7, 9.0, 2.0)) - 0.5), lip = abs(kn(vRock * 2.6 + vec3(a * 0.7, 9.03, 2.0)) - 0.5), where = smoothstep(0.55, 0.66, kn(vRock * 1.3 + 20.0));
+        float crack = (1.0 - smoothstep(0.004, 0.013, line)) * where, edge = (1.0 - smoothstep(0.008, 0.020, lip)) * where * (1.0 - crack);
+        vec3 c = diffuseColor.rgb * (0.72 + 0.56 * a) * (0.86 + 0.28 * g) + vec3(0.10, 0.12, 0.16) * smoothstep(0.80, 0.92, e); c = mix(c * (1.0 + 0.45 * edge), c * 0.16, crack);
+        diffuseColor.rgb = mix(diffuseColor.rgb, c, on); }`);
+  };
+}
+export function stoneMaterial(span) { const m = toonMaterial({ vertexColors: true, gloss: 0.30, lacquer: 0.34 }); stone(m, span); m.customProgramCacheKey = () => 'stone' + span; return m; }
+
 // 部位ごとに色をかえられる素材。part[骨の番号]=部位（0〜2、なければ-1）、tint[部位]=色と こさ
-export function partMaterial(part, tint, gloss = 0.95) {
-  const m = toonMaterial({ vertexColors: true, gloss }), f = m.onBeforeCompile, w = [0, 1, 2].map((k) => part.map((p, i) => (p === k ? `step(abs(i - ${i}.0), 0.5)` : '')).filter(Boolean).join(' + ') || '0.0');
+export function partMaterial(part, tint, rock = 0) {
+  const m = rock ? stoneMaterial(rock) : toonMaterial({ vertexColors: true, gloss: 0.95 }), f = m.onBeforeCompile, w = [0, 1, 2].map((k) => part.map((p, i) => (p === k ? `step(abs(i - ${i}.0), 0.5)` : '')).filter(Boolean).join(' + ') || '0.0');
   m.onBeforeCompile = (s) => {
     f(s); s.uniforms.uTint = { value: tint };
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPart;\nvec3 partOf(float i) { return vec3(${w.join(', ')}); }`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart = partOf(skinIndex.x) * skinWeight.x + partOf(skinIndex.y) * skinWeight.y + partOf(skinIndex.z) * skinWeight.z + partOf(skinIndex.w) * skinWeight.w;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPart;\nuniform vec4 uTint[3];').replace('#include <color_fragment>', '#include <color_fragment>\nfor (int i = 0; i < 3; i++) diffuseColor.rgb = mix(diffuseColor.rgb, uTint[i].rgb * (0.45 + 0.75 * dot(diffuseColor.rgb, vec3(0.33))), uTint[i].a * vPart[i]);');
   };
-  m.customProgramCacheKey = () => 'part' + part.join(); return m;
+  m.customProgramCacheKey = () => 'part' + rock + part.join(); return m;
 }
 
 // さびに のまれた体。もとの模様と陰影を残したまま、赤茶のさびが まだらに広がり、ふちが こげる

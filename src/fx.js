@@ -9,6 +9,7 @@ const star = (g, n, r, q, rot = 0) => { g.beginPath(); for (let i = 0; i < n * 2
 const SHAPE = {
   flame: (g) => { g.beginPath(); g.moveTo(50, 8); g.bezierCurveTo(58, 30, 82, 42, 76, 66); g.bezierCurveTo(72, 86, 24, 88, 20, 64); g.bezierCurveTo(18, 48, 32, 44, 34, 28); g.bezierCurveTo(42, 34, 44, 38, 45, 42); g.bezierCurveTo(52, 32, 52, 20, 50, 8); g.closePath(); },
   rock: (g) => { g.beginPath(); g.moveTo(26, 30); g.quadraticCurveTo(48, 10, 72, 28); g.quadraticCurveTo(90, 50, 74, 74); g.quadraticCurveTo(46, 90, 22, 72); g.quadraticCurveTo(10, 48, 26, 30); g.closePath(); },
+  shard: (g) => { g.beginPath(); for (const p of [[38, 8], [74, 24], [88, 46], [52, 88], [18, 62], [22, 30]]) g.lineTo(...p); g.closePath(); },
   drop: (g) => { g.beginPath(); g.moveTo(48, 8); g.bezierCurveTo(56, 34, 76, 44, 76, 62); g.bezierCurveTo(76, 90, 20, 90, 20, 62); g.bezierCurveTo(20, 44, 40, 34, 48, 8); g.closePath(); },
   bolt: (g) => { g.beginPath(); for (const p of [[58, 6], [22, 52], [44, 54], [34, 90], [76, 40], [52, 40], [70, 8]]) g.lineTo(...p); g.closePath(); },
   steam: (g) => { g.beginPath(); for (const [x, y, r] of [[34, 56, 20], [60, 58, 22], [48, 36, 20]]) { g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); } },
@@ -59,6 +60,12 @@ export class Fx {
   }
   // 大すいこみ: 手前から、土けむりと葉が 口へ流れこむ
   suck(p, dt) { this.sip = (this.sip || 0) + dt * 30; while (this.sip > 1) { this.sip--; const q = new THREE.Vector3(R(6), 0.2 + Math.random() * 2.4, 1.5 + Math.random() * 3), L = 0.75; this.put(Math.random() < 0.5 ? 'wind' : 'rock', 0xffd9a0, 0xffffff, q, p.clone().sub(q).divideScalar(L), { life: L, size: 0.3, g: 0, over: true }); } }
+  // かたい岩に当たった時: するどい火花と、とびちる かけら
+  clink(p, big) {
+    const q = p.clone().add(new THREE.Vector3(0, 0, 0.6)); this.put('flash', 0xffc24a, 0xffc24a, q, new THREE.Vector3(), { life: 0.14, size: big ? 1.7 : 0.95, g: 0, spin: 0, over: true });
+    for (let i = 0; i < (big ? 12 : 6); i++) { const f = Math.random() * 6.28, v = 3.2 + Math.random() * 3; this.put('spark', 0xffb02e, 0xfff3c0, q, new THREE.Vector3(Math.cos(f) * v, Math.sin(f) * v * 0.7 + 1.2, 0.8), { life: 0.24 + Math.random() * 0.14, size: 0.13 + Math.random() * 0.09, g: -9, over: true }); }
+    for (let i = 0; i < (big ? 7 : 2); i++) this.put('shard', 0x5d6c92, 0xcfdcf2, q, new THREE.Vector3(R(2.2), 1.6 + Math.random() * 1.8, 0.6), { life: 0.6, size: 0.12 + Math.random() * 0.14, g: -11, over: true });
+  }
   // 当たった所ではじける
   impact(id, p, big) {
     const [k, a, b] = look(id), n = big ? 20 : 5, z = big ? 1 : 0.55;

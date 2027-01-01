@@ -1,7 +1,7 @@
 // 妖の見た目と動き。全員が骨を持ち（bones.js）、体ごと跳ねる・伸び縮みする動きと合わせて見せる
 // モデルは1体・1段階ごとに別のファイル。使うときに読み、使わなくなったら手放す
 import * as THREE from 'three';
-import { toonMaterial, partMaterial, shadeMaterial, rustMaterial, addOutline, unpack } from './toon.js';
+import { stoneMaterial, toonMaterial, partMaterial, shadeMaterial, rustMaterial, addOutline, unpack } from './toon.js';
 import { Bones, boneDef } from './bones.js';
 import { FOES, kind, UNITS } from './data.js';
 import { Aura, AURAS } from './aura.js';
@@ -10,7 +10,8 @@ import { BANG, HIT, motionOf, poseAt, spanOf, GIANT } from './motions.js';
 const mat = toonMaterial({ vertexColors: true, gloss: 0.95 });
 // 機械の妖は、漆と鋼の照りを足す
 const LACQUER = { enten: 0.8, enten2: 0.9, touten: 0.45, touten2: 0.5, kouten: 0.5, kouten2: 0.75, quadra: 1, hizan: 0.7, koga: 0.7, itoguri: 0.7, hizuchi: 0.7, kakegane: 0.14 }, shiny = {};
-const matOf = (id) => (LACQUER[id] ? shiny[id] ??= toonMaterial({ vertexColors: true, gloss: 1.1, lacquer: LACQUER[id] }) : id === 'iwato' ? shiny[id] ??= toonMaterial({ vertexColors: true, gloss: 0.12 }) : mat);
+const ROCK = 2;   // 岩の目の細かさ
+const matOf = (id) => (LACQUER[id] ? shiny[id] ??= toonMaterial({ vertexColors: true, gloss: 1.1, lacquer: LACQUER[id] }) : id === 'iwato' ? shiny[id] ??= stoneMaterial(ROCK) : mat);
 const base = {}, rigs = {}, tmp = new THREE.Vector3(), turnQ = new THREE.Quaternion(), turnE = new THREE.Euler(), jobs = {}, live = new Set(), lost = new Set();
 let fetcher = null;
 export const faceKey = (id, form = 0) => (form ? kind(id) + (form + 1) : kind(id));   // 姿の名前（顔の絵とモデルのファイル名）
@@ -96,7 +97,7 @@ export class Youkai {
   dress() {
     const id = this.want; if (this.id === id && !lost.has(id)) return;
     if (!jobs[id]?.done && !lost.has(id)) { ready([id]); return; }
-    this.id = id; if (this.body) this.obj.remove(this.body); this.bare(); this.rig = rigs[id] ? new Bones(rigs[id]) : null; this.body = this.rig ? skin(id, this.rig) : build(id); if (this.rig) this.body.add(this.rig.root); this.obj.add(this.body); this.fires = []; if (this.air && this.rig) { this.airMat?.dispose(); this.airMat = partMaterial(this.rig.list.map((b) => ['armR', 'head', 'armL'].findIndex((n) => b.name.startsWith(n))), this.air.tint, this.air.giant ? 0.12 : 0.95); this.body.material = this.airMat; } const e = extent(id); this.tall = e ? Math.max(0.6, e.h - 1.5 * (FLY[this.name] || 0)) : 0.9; this.aur?.dispose(); this.aur = AURAS[id] && base[id] && !this.plain ? new Aura(id) : null;
+    this.id = id; if (this.body) this.obj.remove(this.body); this.bare(); this.rig = rigs[id] ? new Bones(rigs[id]) : null; this.body = this.rig ? skin(id, this.rig) : build(id); if (this.rig) this.body.add(this.rig.root); this.obj.add(this.body); this.fires = []; if (this.air && this.rig) { this.airMat?.dispose(); this.airMat = partMaterial(this.rig.list.map((b) => ['armR', 'head', 'armL'].findIndex((n) => b.name.startsWith(n))), this.air.tint, this.air.giant ? ROCK : 0); this.body.material = this.airMat; } const e = extent(id); this.tall = e ? Math.max(0.6, e.h - 1.5 * (FLY[this.name] || 0)) : 0.9; this.aur?.dispose(); this.aur = AURAS[id] && base[id] && !this.plain ? new Aura(id) : null;
     for (const k of ['L', 'R']) if (base[`${id}@wing${k}`]) this.body.add(skin(`${id}@wing${k}`, this.rig));
     if (this.aur) this.obj.add(this.aur.obj);
     for (const k of PARTS) {
@@ -121,7 +122,7 @@ export class Youkai {
   waza(from, own) { this.play('waza', from, own); }
   length() { return this.mo ? spanOf(this.mo.m, this.mo.kind) : 0; }
   get struck() { return !this.mo || this.mo.t >= (this.mo.kind === 'waza' ? BANG : HIT); }
-  hurt() { this.shake = 1; }
+  hurt() { this.shake = this.air?.giant ? 0.28 : 1; }   // 巨影は重いので、ほとんど ゆれない
   cheer() { this.pop = 1; }
   update(dt) {
     this.t += dt * (this.move > 0.1 ? (this.rig?.giant ? 5.2 : 11) : 3.2);
