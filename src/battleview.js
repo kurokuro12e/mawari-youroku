@@ -569,6 +569,6 @@ export class BattleView {
     $('bWaza').classList.toggle('glow', b.allies.some((a) => b.can(a.i))); $('bSeal').classList.toggle('glow', b.allies.some((a) => b.sealed(a.i)));
     st.kick = Math.max(0, st.kick - dt * 3); const k = st.kick * 0.09;
     const up2 = b.foes[0].parts ? 1 : 0, fov = up2 ? 48 : 36; if (st.cam.fov !== fov) { st.cam.fov = fov; st.cam.updateProjectionMatrix(); }   // ヌシは大きいので、下から見上げる
-    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, (up2 ? 3.2 : 3.9) - 0.35 * this.zoom + (Math.random() - 0.5) * k, 9.6 - 0.9 * this.zoom); if (cy) this.zx = cy.obj.position.x; st.cam.userData.h = r.height * (devicePixelRatio || 1); st.cam.lookAt((this.zx || 0) * 0.3 * Math.min(3, this.zoom) * (this.awe ? 1 : 0.6), up2 ? (st.cam.aspect > 0.9 ? 2.15 : 2.6) + (b.foes[0].f.titan ? 0.25 : 0) : 1.13, 0);
+    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, (up2 ? 3.2 : 3.9) - 0.35 * this.zoom + (Math.random() - 0.5) * k, 9.6 - 0.9 * this.zoom); if (cy) this.zx = cy.obj.position.x; st.cam.userData.h = r.height * (devicePixelRatio || 1); st.cam.lookAt((this.zx || 0) * 0.3 * Math.min(3, this.zoom) * (this.awe ? 1 : 0.6), up2 ? (st.cam.aspect > 0.9 ? 2.15 : 2.6) + (b.foes[0].f.titan ? 0.25 + (st.foes[0]?.air?.near || 0) * (st.cam.aspect > 0.9 ? 0.6 : 0.15) : 0) : 1.13, 0);
   }
 }

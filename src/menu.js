@@ -47,7 +47,7 @@ export function itemPage(s, st, act, draw) {
     const f = el('p'); f.append('隊みんなに', pill('こうげき', `+${sum.atk}`), pill('しゅび', `+${sum.def}`)); r.append(f); out.push(r);
   }
   for (const id of now) {
-    const it = ITEMS[id], b = btn('', () => { sfx('turn', 1); st.item = id; keep('.mgrid', draw); }, `mitem${id === st.item ? ' on' : ''}`); b.innerHTML = ITEM_ART[id] || ''; b.append(el('span', '', it.name.replace(/^(にぼし|ほくほく|[^の]{2,}の)(?=..)/, '$1\u200b'))); b.dataset.id = id; b.setAttribute('aria-pressed', id === st.item);
+    const it = ITEMS[id], b = btn('', () => { sfx('turn', 1); st.item = id; keep('.mgrid', draw); }, `mitem${id === st.item ? ' on' : ''}`); b.innerHTML = ITEM_ART[id] || ''; b.append(el('span', '', it.name.replace(/^(よもぎ|にぼし|ほくほく|[^の]{2,}の)(?=..)/, '$1\u200b'))); b.dataset.id = id; b.setAttribute('aria-pressed', id === st.item);
     if (!(it.kind in SLOTS)) b.append(el('i', 'mcount', `×${s.items[id]}`)); else if (s.equip[it.kind] === id) b.append(el('i', 'mcount set', 'つけている')); g.append(b);
   }
   if (!now.length) g.append(el('p', 'mnone', { ぜんぶ: '何も持っていない。道具屋へ行ってみよう。', くすり: '薬は持っていない。道具屋のゴンゾが売っている。', ごはん: 'ごはんは持っていない。戦いであげると、妖と仲よくなりやすい。', かざり: '輪のかざりは、まだない。', だいじ: 'だいじな物は、まだない。' }[st.kind]));

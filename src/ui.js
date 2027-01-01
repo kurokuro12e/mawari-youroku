@@ -41,20 +41,22 @@ export function hud(s) {
 
 // ---- 会話
 let line = '', shown = 0, timer = 0, onDone = null;
+// まだ出ていない文字も、見えないまま並べておく。出るとちゅうで、行がかわらない
+const type = () => { const r = el('span', 'yet', line.slice(shown)); $('line').replaceChildren(line.slice(0, shown), ...(shown < line.length ? [r] : [])); };
 export function say(who, text) {
-  $('talk').hidden = false; $('who').textContent = who; $('who').hidden = !who; line = text; shown = 0; timer = 0; $('line').textContent = ''; $('next').className = '';
+  $('talk').hidden = false; $('who').textContent = who; $('who').hidden = !who; line = text; shown = 0; timer = 0; type(); $('next').className = '';
   return new Promise((r) => (onDone = r));
 }
 export function talkTick(dt) {
   if (!onDone || shown >= line.length) return;
-  timer += dt;
+  timer += dt; const was = shown;
   while (timer > 0.032 && shown < line.length) { timer -= 0.032; if (++shown % 2) sfx('talk', line.charCodeAt(shown - 1)); }
-  $('line').textContent = line.slice(0, shown);
+  if (shown > was) type();
   if (shown >= line.length) $('next').className = 'on';
 }
 export function talkNext() {
   if (!onDone) return false;
-  if (shown < line.length) { shown = line.length; $('line').textContent = line; $('next').className = 'on'; return true; }
+  if (shown < line.length) { shown = line.length; type(); $('next').className = 'on'; return true; }
   const f = onDone; onDone = null; f(); return true;
 }
 export function talkEnd() { $('talk').hidden = true; }
