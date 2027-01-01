@@ -1,4 +1,5 @@
 // メニューの各ページ（もちもの・かぎ・やくそく・ちず・せってい）。隊編成と仲間の一覧は team.js。ゲームの状態は変えず、押されたことを act で伝える
+import { RANKS, crest, nextOf, rankOf, tasks } from './rank.js';
 import { ITEM_ART } from './foods.js';
 import * as St from './story.js';
 import * as Side from './side.js';
@@ -78,7 +79,7 @@ export function keyPage(s, st, act, draw) {
 // ---- やくそく。いま・あらすじ・寄り道・たのみ
 export function talePage(s, st, act, draw) {
   const side = s.partner && St.chapter(s) >= 2 ? Side.list(s) : [], ask = active(s), past = finished(s), ready = ask.filter((r) => progress(s, r) >= r.n).length, l = el('div', 'list mlist'), n = St.chapter(s); st.part ??= 'いま';
-  const out = [top('やくそく', 'やくそく'), seg([['いま'], ['あらすじ'], ['寄り道', side.filter((t) => t.open && !t.done).length], ['たのみ', ask.length]], st.part, (k) => { st.part = k; draw(true); }), l];
+  const out = [top('やくそく', 'やくそく'), seg([['いま'], ['ランク'], ['あらすじ'], ['寄り道', side.filter((t) => t.open && !t.done).length], ['たのみ', ask.length]], st.part, (k) => { st.part = k; draw(true); }), l];
   const favor = (r) => { const k = progress(s, r), d = el('div', `card favor${k >= r.n ? ' full' : ''}`, r.name), b = el('i'), u = el('u'); u.style.width = `${k / r.n * 100}%`; b.append(u); d.append(el('p', '', k >= r.n ? 'できた！ 頼んだ人に、知らせに行こう' : r.goal), b, el('b', '', `${k}／${r.n}`)); return d; };
   const tale = (t) => { const d = el('div', `card side${t.open ? '' : ' shut'}${t.done ? ' end' : ''}`); d.append(el('small', '', t.group), el('b', '', t.open ? t.title : '？？？')); if (t.done) d.append(el('em', 'mstamp', 'おしまい'));
     if (t.open && t.n) { const m = el('div', 'mem'); for (const k of t.need) { const on = t.told.includes(k); m.append(on ? face(s, k) : el('span', 'mface none', '？')); } d.append(m, el('p', 'why', t.done ? t.sum : t.why)); } if (!t.done) { const g = el('p', 'mnext'); g.append(el('i', '', t.open ? 'つぎ' : 'まだ'), t.goal); d.append(g); } return d; };
@@ -88,6 +89,10 @@ export function talePage(s, st, act, draw) {
     const q = s.quest.orbs, b = s.quest.nushi.step; if (q.step === 1) { const c = el('div', 'card', QUEST.name); c.append(el('p', '', '大風で飛ばされた赤い玉を三つ集めて、長老にとどける。')); const r = el('div', 'morbs'); for (const o of QUEST.orbs) r.append(el('span', q.got.includes(o.id) ? 'on' : '', o.where)); c.append(r); l.append(c); }
     if (b === 1) { const d = el('div', 'card', '大風のヌシをしずめる'); d.append(el('p', '', '北の「六灯の塔」の頂上にいる。灯りを六つともして、とびらをひらく。風を吸いこんだら、わざでしぼませる。')); l.append(d); }
     if (ready) l.append(el('div', 'sidehead', '知らせに行こう')); for (const r of ask.filter((r) => progress(s, r) >= r.n)) l.append(favor(r)); const go = side.filter((t) => t.open && !t.done && t.n); if (go.length) l.append(el('div', 'sidehead', 'すすめている寄り道'), tale(go[0]));
+  } else if (st.part === 'ランク') {
+    const r = rankOf(s), x = nextOf(s), d = el('div', 'card rkcard'), p = el('span', 'rkart'), t = el('div'); d.style.setProperty('--rc', r.col[1]); p.innerHTML = crest(r, true); const road = el('div', 'rkroad'); for (const q of RANKS) road.append(el('i', q.n < r.n ? 'done' : q.n === r.n ? 'now' : '')); t.append(el('small', '', 'カギマスターランク'), el('b', '', r.name), road); d.append(p, t); l.append(d);
+    if (x) { const c = el('div', 'card rknext'); c.append(el('small', '', `つぎのランク「${x.name}」の課題`)); for (const q of tasks(s)) { const e = el('div', q.ok ? 'ok' : ''), b = el('i'), u = el('u'); u.style.width = `${q.v / q.n * 100}%`; b.append(u); e.append(el('span', '', q.text), b, el('b', '', q.ok ? 'できた！' : `${q.v}／${q.n}`)); c.append(e); } const g = el('p', 'rkperk'); g.append(el('i', '', 'ごほうび'), x.perk.t); c.append(g); l.append(c); } else l.append(el('p', 'mnone', '王とおなじ、いちばん上のランクだ。'));
+    if (r.n > 1) { const c = el('div', 'card rkhave', 'いま はたらいている力'), g = el('div'); for (const q of RANKS.slice(1, r.n).reverse()) { const e = el('p'); e.innerHTML = crest(q); e.append(q.perk.t); g.append(e); } c.append(g); l.append(c); }
   } else if (st.part === 'あらすじ') {
     const old = s.partner ? St.recap(s).reverse() : []; for (const c of old) { const [a, b] = c.name.split('「'), d = el('div', 'card mlog'); d.append(el('small', '', a), el('b', '', b.replace('」', '')), el('p', '', c.text)); l.append(d); } if (!old.length) l.append(el('p', 'mnone', '章をおえると、ここに あらすじが のこる。'));
   } else if (st.part === '寄り道') { for (const t of side) l.append(tale(t)); if (!side.length) l.append(el('p', 'mnone', '第二章から、里の人が 寄り道の話を 聞かせてくれる。')); } else {

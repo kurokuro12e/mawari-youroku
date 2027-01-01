@@ -31,7 +31,7 @@ export class Battle {
   constructor({ allies, foes, lv = null, rnd = Math.random, first = false, grade = 'usual', team: near = 0, ring = null, tough = [1, 1] }) {   // grade: 再戦の強さ。team: 隊のレベル（本気の相手が追いついてくる）。ring: ライバルの輪 { name, style }。tough: 敵の体力と攻めの倍率
     this.grade = grade;
     this.rnd = rnd; this.ev = []; this.result = null; this.time = 0; this.rot = 0; this.spin = 0; this.token = { used: false };
-    this.allies = allies.map((a, i) => (!a ? { ...EMPTY, i, gauge: 0, act: 9, curse: false, down: true, cheer: 0, shield: 0 } : { ...a, u: a.u || UNITS[a.id], i, gauge: 15 + 10 * (i % 3), act: 0.4 + i * 0.17, curse: false, down: false, cheer: 0, shield: 0 }));
+    this.allies = allies.map((a, i) => (!a ? { ...EMPTY, i, gauge: 0, act: 9, curse: false, down: true, cheer: 0, shield: 0 } : { ...a, u: a.u || UNITS[a.id], i, gauge: 15 + 10 * (i % 3) + (a.warm || 0), act: 0.4 + i * 0.17, curse: false, down: false, cheer: 0, shield: 0 }));
     const team = this.allies.filter((a) => !a.empty), size = team.length;
     // ひとりきりの時は、その子の攻めの力に合わせる。たて役・いやし役を選んでも、長引かないように
     const solo = size === 1 ? Math.min(1, (team[0].u.atk * 1.5 - 2) * team[0].u.spd / 9.5) : 1;

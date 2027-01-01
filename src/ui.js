@@ -1,6 +1,7 @@
 // 文字と操作盤。ゲームの状態は変えず、押されたことだけ main.js へ伝える
 import { ITEM_ART } from './foods.js';
 import * as St from './story.js';
+import { crest, rankOf } from './rank.js';
 import { GRADES, HABITS, HONKI } from './honki.js';
 import { ITEMS, SHOP, INN_PRICE, UNITS, KEYS, STARTERS } from './data.js';
 import { keySvg, rankSvg } from './keys.js';
@@ -37,7 +38,7 @@ export function goalText(s) {
   return b === 0 ? '長老トウジと話す' : b === 1 ? '六灯の塔をのぼり、大風のヌシをしずめる' : 'つぎの道をさがす';
 }
 export function hud(s) {
-  set('gold', String(s.gold));
+  set('gold', String(s.gold)); const rb = $('rankb'), rk = rankOf(s); if (rb.dataset.n !== String(rk.n)) { rb.dataset.n = rk.n; rb.innerHTML = crest(rk); rb.append(el('span', '', rk.name)); }
   const g = $('goal'), t = goalText(s);
   if (g.dataset.t !== t) { g.dataset.t = t; g.replaceChildren(el('b', '', 'もくてき'), el('span', '', t)); }
 }
@@ -130,7 +131,7 @@ function diaryPage(d, place) {
     if (id) { const u = unitOf(s, id), im = el('img'); im.src = art.faces[faceKey(id, formOf(s, id))]; im.alt = u.name; k.style.setProperty('--key', KEYS[id].color); k.append(im); k.insertAdjacentHTML('beforeend', rankSvg(u.rank)); k.append(el('small', '', `Lv${lvOf(s, id)}`)); }
     six.append(k);
   }
-  c.append(el('h2', '', s.name || 'なまえなし'), el('p', 'dkey', '記録した場所'), el('p', 'dval', `「${place(s.pos.x, s.pos.z)}」`), el('p', 'dkey', '手持ちの妖怪'), six, line('物語', St.chapterName(St.chapter(s))), line('あそんだ時間', playTime(s.time)), line('日記をつけた日', day(d.at)));
+  c.append(el('h2', '', s.name || 'なまえなし'), el('p', 'dkey', '記録した場所'), el('p', 'dval', `「${place(s.pos.x, s.pos.z)}」`), el('p', 'dkey', '手持ちの妖怪'), six, line('ランク', rankOf(s).name), line('物語', St.chapterName(St.chapter(s))), line('あそんだ時間', playTime(s.time)), line('日記をつけた日', day(d.at)));
   return p;
 }
 const CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#fff6e0" stroke="#2a1626" stroke-width="3"/><path d="M12 6.500V12l4 2.500" fill="none" stroke="#2a1626" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -189,8 +190,8 @@ export function shopSheet(s, onBuy, close) {
 }
 
 const PAGES = { かぎ: keyPage, もちもの: itemPage, やくそく: talePage, ちず: mapPage, せってい: setPage };
-export function menuSheet(s, act, close, first = 'へんせい') {
-  let tab = first; const team = { ghost: null, sel: s.party.order.includes(s.partner) ? s.partner : s.party.order.find(Boolean) || null, pick: false }, st = {};
+export function menuSheet(s, act, close, first = 'へんせい', part) {
+  let tab = first; const team = { ghost: null, sel: s.party.order.includes(s.partner) ? s.partner : s.party.order.find(Boolean) || null, pick: false }, st = part ? { part } : {};
   const go = (n) => { sfx('ok'); tab = n; team.pick = false; team.ghost = null; draw(true); }, tell = (a, ...x) => (a === 'tab' ? go(x[0]) : act(a, ...x));
   // fresh: ページをひらいた時だけ、札が順に とび出す
   const draw = (fresh) => {
@@ -220,6 +221,16 @@ export function chapterEnd(name, title, next, clear) {
   return new Promise((done) => {
     const c = el('div'); c.id = 'chapend'; c.innerHTML = SEAL; c.append(el('small', '', name), el('b', '', title), el('i', '', 'おしまい')); if (next) c.append(el('p', '', next)); if (clear) { c.classList.add('fin'); c.append(el('p', '', 'カギキングの里'), el('p', '', 'さいごまで あそんでくれて、ありがとう！')); }
     c.append(el('u', '', '画面にふれて すすむ')); document.body.append(c); const t0 = performance.now(), end = (e) => { if (performance.now() - t0 < 700 || (e.type === 'keydown' && !['Enter', 'Space'].includes(e.code))) return; e.preventDefault(); e.stopPropagation(); removeEventListener('keydown', end, true); sfx('ok'); c.classList.add('off'); setTimeout(() => { c.remove(); done(); }, 420); }; c.addEventListener('click', end); addEventListener('keydown', end, true);
+  });
+}
+// カギマスターランクの昇格。鍵の紋が 前の姿から回りながら とけて、新しい紋に打ちなおされる
+export function rankUp(s, r, was, gift) {
+  return new Promise((done) => {
+    const c = el('div'); c.id = 'rankup'; c.style.setProperty('--rc', r.to.col[1]); const stage = el('div', 'rkstage'), rays = el('i', 'rkrays'), a = el('div', 'rkold'), b = el('div', 'rknew'); a.innerHTML = crest(was, true); b.innerHTML = crest(r.to, true); stage.append(rays, a, b, el('i', 'rkflash'));
+    const six = el('div', 'rkroad'); for (let i = 1; i <= 10; i++) six.append(el('i', i < r.to.n ? 'done' : i === r.to.n ? 'now' : ''));
+    const box = el('div', 'rkbox'); for (const q of r.got) { const d = el('p'); d.append(el('b', '', q.name), q.perk.t); box.append(d); }
+    c.append(el('small', '', 'カギマスターランク'), el('b', 'rkt', 'しょうかく！'), stage, el('h2', '', r.to.name), six, box, el('p', 'rkgift', gift), el('u', '', '画面にふれて すすむ')); document.body.append(c); sfx('warn'); setTimeout(() => { sfx('smash'); c.classList.add('hit'); }, 1250); setTimeout(() => sfx('clear'), 1500);
+    const t0 = performance.now(), end = (e) => { if (performance.now() - t0 < 2100 || (e.type === 'keydown' && !['Enter', 'Space'].includes(e.code))) return; e.preventDefault(); e.stopPropagation(); removeEventListener('keydown', end, true); sfx('ok'); c.classList.add('off'); setTimeout(() => { c.remove(); done(); }, 380); }; c.addEventListener('click', end); addEventListener('keydown', end, true);
   });
 }
 // ---- 最初の相棒えらび。onSel で上画面の3体が動く

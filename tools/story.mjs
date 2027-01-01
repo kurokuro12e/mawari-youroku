@@ -40,7 +40,7 @@ if (part === 'gate') {
 if (part === 'chapter') {
   await begin(p, 'chochiko', null); await at('c1-c', 14, -3, 9); ok(await until(ended), '第一章のおわりの幕'); await idle(900); await shot('chapter-end'); await p.locator('#chapend').click(); await until(walking); await idle(900); await shot('chapter-card');
   ok(/第二章/.test(await p.locator('#chapcard').innerText()), '第二章のはじまり'); ok(/黒い鍵/.test(await p.locator('#goal').innerText()), '目的がかわる'); await G(() => game.go(-6, 6.4)); await idle(500); await p.locator('#act').click(); await until(walking); ok(await G(() => game.s.story.last) === 'c2-a', '長老と話すと進む');
-  await G(() => { game.s.story.last = 'c2-p'; game.setLv(5); game.go(3, 12); }); await idle(700); ok(await G(() => game.story.current(game.s).id === 'c2-c' && /レベル10くらいまで/.test(game.story.goal(game.s))), '育つまでは、さびた妖の前で足ぶみ');
+  await G(() => { game.s.story.last = 'c2-p'; game.setLv(5); game.go(3, 12); }); await idle(700); ok(await G(() => game.story.current(game.s).id === 'c2-c' && /レベル11くらいまで/.test(game.story.goal(game.s))), '育つまでは、さびた妖の前で足ぶみ');
   await G(() => game.setLv(10)); ok(await p.waitForFunction(() => game.story.current(game.s).id === 'c2-d', null, { timeout: 9000 }).then(() => true, () => false), '育つと、レジェンドがいなくても進む'); await p.locator('#menu').click(); await btn('やくそく').click(); await idle(400); await shot('menu');
 }
 // 絵巻の場面。4つに分けて、並べて動かせる

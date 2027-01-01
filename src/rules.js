@@ -1,4 +1,5 @@
 // 画面に関係しない決まりごと（お金・道具・クエスト）。すべて { ok, msg } を返す
+import { perk } from './rank.js';
 import { GRADES } from './honki.js';
 import { opens, trusts, wakes } from './story.js';
 import { grown, ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS, LEGENDS, RANKS, TITANS, kind, nth } from './data.js';
@@ -146,15 +147,15 @@ export function healParty(s) { for (const k of Object.keys(s.party.hp)) s.party.
 // share[id]: 1ふつう。戦闘では、まえに長く出ていた子ほど多くもらい、レベルに差がつく
 export function gainExp(s, n, share = {}) {
   const up = [];                                                 // 隊の6体は全部、ひかえは3分の1もらう。上がった子は元気になる
-  for (const id of keysOf(s)) { const a = lvOf(s, id); s.party.xp[id] = xpOf(s, id) + (s.party.order.includes(id) ? Math.round(n * (share[id] ?? 1)) : Math.floor(n / 3)); if (lvOf(s, id) > a) { up.push(id); s.party.hp[id] = 1; } }
+  for (const id of keysOf(s)) { const a = lvOf(s, id); s.party.xp[id] = xpOf(s, id) + (s.party.order.includes(id) ? Math.round(n * (share[id] ?? 1)) : Math.floor(n / (perk(s, 'back') ? 2 : 3))); if (lvOf(s, id) > a) { up.push(id); s.party.hp[id] = 1; } }
   return up;
 }
 export function unitStats(s, id) {
   const u = unitOf(s, id), k = u.k || 1, n = lvOf(s, id) - 1, b = stats(s);
-  return { rank: u.rank, max: Math.round((u.hp + u.hpUp * n) * k * (id === s.partner ? 1.3 : 1)), atk: (u.atk + u.atkUp * n) * k + b.atk, mag: (u.mag + u.magUp * n) * k + b.atk, spd: u.spd * 20, def: (u.def + u.defUp * n) * k + b.def };
+  return { rank: u.rank, max: Math.round((u.hp + u.hpUp * n) * k * (id === s.partner ? 1.3 : 1) * (1 + perk(s, 'guard'))), atk: (u.atk + u.atkUp * n) * k + b.atk, mag: (u.mag + u.magUp * n) * k + b.atk, spd: u.spd * 20, def: (u.def + u.defUp * n) * k + b.def };
 }
 export function battleParty(s) {
-  return s.party.order.map((id) => { if (!id) return null; const t = unitStats(s, id); return { id, u: unitOf(s, id), form: formOf(s, id), ...t, pal: id === s.partner, hp: Math.max(1, Math.round(t.max * s.party.hp[id])) }; });
+  return s.party.order.map((id) => { if (!id) return null; const t = unitStats(s, id); return { id, u: unitOf(s, id), form: formOf(s, id), ...t, warm: perk(s, 'light'), pal: id === s.partner, hp: Math.max(1, Math.round(t.max * s.party.hp[id])) }; });
 }
 // allies: 戦闘が終わったときの [{id, hp, max}]。1つの戦闘につき一度だけ呼ぶ（token で二重取得を防ぐ）
 export function finishBattle(s, { result, allies, foes, order, token, love = {}, lv = null, grade = 'usual', help = false, gain = 1 }, rnd = Math.random) {
@@ -170,10 +171,10 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {},
   if (result !== 'win') return { ok: true };
   let gold = 0, exp = 0; const drops = [];
   for (const id of foes) { const f = grown(id, FOES[id].guard || FOES[id].boss ? null : lv); gold += f.gold; exp += f.exp; if (rnd() < f.drop[1] * gain) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
-  const q = GRADES[grade]; gold = Math.round(gold * q.gain * gain); exp = Math.round(exp * q.gain * gain); s.gold += gold; s.wins++;
+  const q = GRADES[grade]; gold = Math.round(gold * q.gain * gain * (1 + perk(s, 'gold'))); exp = Math.round(exp * q.gain * gain); s.gold += gold; s.wins++;
   if (grade === 'honki' && !help) for (const id of foes) { s.honki ??= {}; s.honki[id] = (s.honki[id] || 0) + 1; }
   const all = Math.max(1e-6, ...allies.map((a) => a.out || 0)), share = Object.fromEntries(allies.filter((a) => !a.empty).map((a) => [a.id, all > 1e-3 ? 0.9 + 0.35 * (a.out || 0) / all : 1]));
-  const up = gainExp(s, exp, share), friend = help ? null : befriend(s, foes, rnd, love, lv, q.heart);      // help: 自分の物語では まだ会えない相手の、てつだい
+  const up = gainExp(s, exp, share), friend = help ? null : befriend(s, foes, rnd, love, lv, q.heart * (1 + perk(s, 'heart')));      // help: 自分の物語では まだ会えない相手の、てつだい
   return { ok: true, gold, exp, drops, friend, up };
 }
 // 組がそろって遺跡がめざめ、まだ仲間になっていない大将たち。遺跡で戦って勝つまで仲間にならない。セーブには持たず、鍵の数から決める
