@@ -14,6 +14,7 @@ from chara_parts import CAST, make_parts  # noqa: E402
 import chara_girl  # noqa: E402,F401  もうひとりの主人公を CAST に足す
 import chara_master  # noqa: E402,F401  島の輪守を CAST に足す
 import chara_sabi  # noqa: E402,F401  鍵を盗む「サビ団」を CAST に足す
+import chara_boss  # noqa: E402,F401  サビ団の首領。骨組みから専用
 import chara_west  # noqa: E402,F401  かざおり島の カウボーイを CAST に足す
 from geo import A, nrm, sm  # noqa: E402
 from glb import Writer, to_y  # noqa: E402
@@ -32,6 +33,13 @@ for s, n in ((1, "Left"), (-1, "Right")):
 NAMES = list(J)
 IDX = {n: i for i, n in enumerate(NAMES)}
 POS = {n: A(p, float) for n, (_, p) in J.items()}
+BASE = dict(POS)                                                   # みんなの骨。動きと顔の絵は これを基準にする
+
+
+def set_frame(frame):
+    """専用の骨組みを持つ人物は、ここで骨の位置を入れかえる"""
+    POS.update(BASE)
+    POS.update({k: A(v, float) for k, v in (frame or {}).items()})
 
 
 def vnormals(P, T):
@@ -119,7 +127,7 @@ def weights(tag, p):
     elif base == "long":                                           # 背中へ流れる長い髪: 下へいくほど体の動きにつく
         chain(["Spine2", "Neck", "Head"], [1.02, 1.13], p[:, 2], .09)
     elif base == "neck":
-        chain(["Spine2", "Neck", "Head"], [1.045, 1.115], p[:, 2], .03)
+        chain(["Spine2", "Neck", "Head"], [POS["Neck"][2] - .010, POS["Head"][2] - .035], p[:, 2], .03)
     elif base == "keys":
         add("Keys", one)
     elif base in ("hand", "wand"):                                 # wand: 左手に持つ物
@@ -130,7 +138,7 @@ def weights(tag, p):
         add("Spine", one)
     elif base == "arm":
         x = p[:, 0] * s
-        chain([S + "Shoulder", S + "Arm", S + "ForeArm", S + "Hand"], [.098, .262, .418], x, .026)
+        chain([S + "Shoulder", S + "Arm", S + "ForeArm", S + "Hand"], [POS["LeftArm"][0] - .006, POS["LeftForeArm"][0], POS["LeftHand"][0]], x, .026)
     elif base == "pad":
         add(S + "Arm", one * .55)
         add(S + "Shoulder", one * .45)
@@ -153,6 +161,23 @@ def weights(tag, p):
             add(a, lo * (1 - t))
             lo = lo * t
         add("Spine2", lo)
+    elif base == "cloak":                                          # 肩にかけた長い外とう: 上は胸、すそへ いくほど腰につく
+        chain(["Hips", "Spine1", "Spine2"], [.62, .86], p[:, 2], .16)
+    elif base == "bulk":                                           # 胴と腕が ひと続きの体。肩で なめらかに分ける
+        x, z = np.abs(p[:, 0]), p[:, 2]
+        a0, a1, a2, sz = POS["LeftArm"][0], POS["LeftForeArm"][0], POS["LeftHand"][0], POS["LeftArm"][2]
+        k = sm(a0 - .060, a0 + .034, x + np.clip(z - sz, -.09, .03) * .55)
+        left = p[:, 0] > 0
+        for S_, on in (("Left", left), ("Right", ~left)):
+            w = k * on
+            e, h = sm(a1 - .034, a1 + .034, x), sm(a2 - .026, a2 + .026, x)
+            add(S_ + "Arm", w * (1 - e)); add(S_ + "ForeArm", w * e * (1 - h)); add(S_ + "Hand", w * e * h)
+        lo = 1 - k
+        for a, zz in (("Hips", POS["Spine"][2]), ("Spine", POS["Spine1"][2]), ("Spine1", POS["Spine2"][2]), ("Spine2", POS["Neck"][2] + .012), ("Neck", POS["Head"][2] - .020)):
+            t = sm(zz - .030, zz + .030, z)
+            add(a, lo * (1 - t))
+            lo = lo * t
+        add("Head", lo)
     else:
         raise KeyError(tag)
     o = np.argsort(-W, 1)[:, :4]
@@ -289,10 +314,13 @@ def lin(c):
 def build(name, cfg, outdir):
     chunks = []                                                    # P, N, T, 色(rgb)+線, tag
     skin = cfg["skin"]
+    set_frame(cfg.get("frame"))
     for P, T, tag in body_skin(cfg.get("fine", False), bl_apply, bl_mesh, cfg.get("head")):
+        if cfg.get("body") and tag == "neck":                      # 首までふくむ専用の体があるとき
+            continue
         N = vnormals(P, T)
         if tag == "face":                                          # 顔の影をきれいに見せるため、法線をなめらかな丸に寄せる
-            c = A([0, .010, POS["Head"][2] + .12])
+            c = A([0, .010, BASE["Head"][2] + .12])
             k = (sm(-.02, -.075, P[:, 1]) * .82)[:, None]
             k = k * (1 - sm(.62, .92, -N[:, 2:3]) * sm(1.125, 1.100, P[:, 2:3]))                    # あごの下は元の向きのまま。輪郭線がきれいに出る
             lips = (np.abs(P[:, 0]) < .055) & (P[:, 2] > 1.108) & (P[:, 2] < 1.162) & (P[:, 1] < -.05)
@@ -304,7 +332,9 @@ def build(name, cfg, outdir):
             lw[(np.abs(P[:, 0]) < .022) & (np.abs(P[:, 2] - 1.180) < .024) & (P[:, 1] < -.10)] = .6   # 鼻先の線は細く
         chunks.append((P, N, T, np.c_[np.tile(skin, (len(P), 1)), lw], tag))
     face_P, face_T = chunks[0][0], chunks[0][2]
-    for part in make_parts(cfg):
+    if cfg.get("body"):
+        chunks += cfg["body"](bl_apply, bl_mesh, vnormals, cut)
+    for part in make_parts(cfg) + ([cfg["beard"](cut, vnormals)] if cfg.get("beard") else []):
         P, T = part["P"], part["T"]
         if part.get("sub"):
             P, T = bl_apply(bl_mesh(P, T), ("SUBSURF", {"levels": part["sub"], "render_levels": part["sub"]}))
@@ -340,11 +370,19 @@ def build(name, cfg, outdir):
         chunks.append((P, N, T, np.c_[col, np.full(len(P), part.get("line", 1.0))], part["tag"]))
 
     # 面の向きを外向きにそろえる（閉じた形だけ）
+    def seat(P):                                                   # 頭を 専用の骨組みの位置と大きさへ
+        return (P - BASE["Head"]) * cfg.get("head_k", 1) + POS["Head"]
     fixed = []
     for P, N, T, C, tag in chunks:
         a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
-        if tag not in ("face", "neck") and not tag.startswith("hand") and np.einsum("ij,ij->i", a - P.mean(0), np.cross(b - P.mean(0), c - P.mean(0))).sum() < 0:
+        if tag not in ("face", "neck", "bulk") and not tag.startswith("hand") and np.einsum("ij,ij->i", a - P.mean(0), np.cross(b - P.mean(0), c - P.mean(0))).sum() < 0:
             T, N = T[:, ::-1], -N
+        if cfg.get("frame"):
+            if tag in ("face", "head", "hair"):
+                P = seat(P)
+            elif tag.startswith("hand"):
+                n = "RightHand" if tag.endswith("-1") else "LeftHand"
+                P = (P - BASE[n]) * cfg.get("hand_k", 1) + POS[n]
         fixed.append((P, N, T, C, tag))
     # まとめて1メッシュに
     o, PP, NN, TT, CC, JJ, WW = 0, [], [], [], [], [], []
@@ -362,7 +400,7 @@ def build(name, cfg, outdir):
     # 顔の絵を貼る面: 正面から顔に当てて沿わせる
     from mathutils.bvhtree import BVHTree
     bvh = BVHTree.FromPolygons(face_P.tolist(), face_T.tolist())
-    half, zc = .125, POS["Head"][2] + .065
+    half, zc = .125, BASE["Head"][2] + .065
     m = 17
     u = np.linspace(-1, 1, m)
     grid, ok = np.zeros((m, m, 3)), np.zeros((m, m), bool)
@@ -388,6 +426,8 @@ def build(name, cfg, outdir):
             if min(q) >= 0:
                 ft += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
     fp = np.array(fp)
+    if cfg.get("frame"):
+        fp[:, :3] = seat(fp[:, :3])
     fp[:, 2] -= drop[IDX["Head"]]
 
     w = Writer()
@@ -423,7 +463,7 @@ def build(name, cfg, outdir):
                 an["samplers"].append({"input": ti, "output": w.acc(q.astype(np.float32), "VEC4"), "interpolation": "LINEAR"})
                 an["channels"].append({"sampler": len(an["samplers"]) - 1, "target": {"node": ids[n], "path": "rotation"}})
             for n, v in loc.items():
-                an["samplers"].append({"input": ti, "output": w.acc(to_y(v + POS[n]).astype(np.float32), "VEC3"), "interpolation": "LINEAR"})
+                an["samplers"].append({"input": ti, "output": w.acc(to_y(v + BASE[n]).astype(np.float32), "VEC3"), "interpolation": "LINEAR"})
                 an["channels"].append({"sampler": len(an["samplers"]) - 1, "target": {"node": ids[n], "path": "translation"}})
             w.j["animations"].append(an)
     path = Path(outdir) / f"{name}.glb"

@@ -43,6 +43,7 @@ if (q.has('only')) g.scene.traverse((o) => { o.receiveShadow = false; });       
 g.scene.rotation.y = q.has('yaw') ? Number(q.get('yaw')) : { front: 0, quarter: -0.6, side: -Math.PI / 2, back: Math.PI, backq: Math.PI + 0.6, face: -0.15 }[view] ?? 0;
 scene.add(g.scene);
 const mixer = new THREE.AnimationMixer(g.scene);
+if (q.has('from')) g.animations = (await new GLTFLoader().loadAsync(q.get('from'))).animations;   // 動きを ほかの人物から借りる
 const clip = g.animations.find((c) => c.name === (q.get('anim') || 'idle'));
 if (clip) { mixer.clipAction(clip).play(); mixer.update(Number(q.get('t') || 0)); }
 // 人物を横に並べる: &with=models/a.glb,models/b.glb（間は &gap=0.8）。&pose={"骨":[x,y,z]} で、立ち方をすこし変える（配列なら人物ごと）
