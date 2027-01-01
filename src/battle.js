@@ -27,6 +27,8 @@ const WING = 26, DAZE = 16, TORN = 24;          // 部位の体力（全体に�
 const KIN = 0.075, COVER = 0.35;                                 // よばれた仲間の体力（ボスに対する割合）と、かばわれている間に通る傷
 export const DUO = 1.7;                                          // ふたりの時の、敵の体力
 export const PEAK = 28;                                         // 特別な姿でいられる秒数
+// いちどに ふういんできる数。3体は SS だけ、ヌシとランクAは2体、ふつうの妖は1体（しばらくすると自然にとける）
+export const GRIP = (f) => (f.rank === 'SS' ? 3 : f.boss || f.guard ? 2 : 1), SOFT = 10;
 export class Battle {
   constructor({ allies, foes, lv = null, rnd = Math.random, first = false, grade = 'usual', team: near = 0, ring = null, tough = [1, 1] }) {   // grade: 再戦の強さ。team: 隊のレベル（本気の相手が追いついてくる）。ring: ライバルの輪 { name, style }。tough: 敵の体力と攻めの倍率
     this.grade = grade;
@@ -239,7 +241,7 @@ export class Battle {
       for (const a of this.front) this.hurt(a, this.dmg(pw, a.def, weak ? 1.0 : 1.7), true);
       if (weak) this.push('dodge', { text: '傷ついた羽では、輪をまわせない！' });
       else if (!this.result) { this.rotate(3); this.push('text', { text: '輪が吹きまわされた！' }); }
-    } else for (const a of this.front) if (!a.down) { this.hurt(a, this.dmg(pw, a.def, 0.9), true); if (!a.down && !a.curse) { a.curse = true; this.push('curse', { a: a.i }); } }
+    } else { for (const a of this.front) if (!a.down) this.hurt(a, this.dmg(pw, a.def, 0.9), true); for (let n = GRIP(f.f); n > 0 && this.seal(f); n--); }
     this.cancel(f, ok);
   }
 
@@ -273,7 +275,7 @@ export class Battle {
       if (a.down) continue;
       if (front) {
         a.gauge = clamp(a.gauge + dt * (a.curse ? 0 : a.pal ? 2 : 1), 0, 100);   // 相棒は、前でもわざの光がたまりやすい
-        if (a.curse && this.alone) { if ((a.bound = (a.bound || 0) + dt) > 8) { a.bound = 0; a.curse = false; this.push('clean', { a: a.i }); } }   // ひとりきりだと うしろへ回せないので、しばらくすると自然にとける
+        if (a.curse && (this.alone || a.soft)) { if ((a.bound = (a.bound || 0) + dt) > (this.alone ? 8 : SOFT)) { a.bound = 0; a.curse = false; this.push('clean', { a: a.i }); } }   // ひとりきりだと うしろへ回せないので、しばらくすると自然にとける
         if (a.curse) { a.poison = (a.poison || 0) + dt; if (a.poison > 2.5) { a.poison = 0; if (a.hp > 1) { a.hp = Math.max(1, a.hp - Math.ceil(a.max * 0.04)); this.push('ache', { a: a.i }); } } }
         if (this.sky('kouten')) a.hp = Math.min(a.max, a.hp + a.max * 0.02 * dt);   // 大地の息吹で、前の3体の傷が ふさがっていく
         a.act -= dt * a.u.spd * (a.curse ? 0.7 : 1) * (this.sky('enten') ? 1.25 : 1);   // 大暑の日ざしの下では、みんなの手が はやまる
@@ -300,11 +302,16 @@ export class Battle {
         const a = guard && this.rnd() < 0.4 ? guard : pool[Math.floor(this.rnd() * pool.length)];
         const h = f.f.habit, hits = h === 'wide' ? pool : h === 'rush' ? [a, pool.find((x) => x !== a) || a] : [a], pw = h === 'wide' ? 0.55 : h === 'rush' ? 0.68 : 1;
         for (const x of hits) { this.push('bite', { f: f.i, a: x.i }); this.hurt(x, this.dmg(f.f.atk * (f.parts?.[HEAD].broken ? 0.75 : 1), x.def, pw)); if (this.result) return; if (h === 'sap') x.gauge = Math.max(0, x.gauge - 20); }
-        if (!a.down && !a.curse && this.rnd() < (h === 'seal' ? Math.max(0.3, f.f.curse) : f.f.curse * 0.4)) { a.curse = true; this.push('curse', { a: a.i }); }
+        if (!a.down && !a.curse && this.rnd() < (h === 'seal' ? Math.max(0.3, f.f.curse) : f.f.curse * (GRIP(f.f) > 1 ? 0.4 : 0.15))) this.seal(f, a);
       }
     }
   }
 
+  // ふういん。いちどに ふういんできる数は、相手の格で決まる（GRIP）。to がなければ、前の だれか
+  seal(f, to) {
+    const n = GRIP(f.f); if (this.allies.filter((a) => a.curse && !a.down).length >= n) return false; const l = this.front.filter((a) => !a.down && !a.curse), a = to || l[Math.floor(this.rnd() * l.length)]; if (!a) return false;
+    a.curse = true; a.soft = n < 2; a.bound = 0; this.push('curse', { a: a.i }); return true;
+  }
   ready(i) { const a = this.allies[i]; return !!a && !a.down && !a.curse && a.gauge >= 100 && !this.result; }
   can(i) { return this.ready(i) && this.isFront(this.allies[i]); }   // わざを出せるのは前衛だけ。後ろでためて、前に回して使う
   // わざの準備に入る。打つまでの間も戦いは進む。ふういんや大風で後ろへ回されても打てるが、たおれると出せない

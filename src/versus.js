@@ -1,7 +1,7 @@
 // つながっている ふたりの対戦。おたがいの6体を輪に通し、前の3体だけで戦う。画面は持たない（テストからも使う）
 // 決まり: 自分の6体の体力は、自分のスマホが決める。相手に あたえた傷は「合計」で伝えるので、知らせがぬけても、つなぎ直せば必ず同じになる
 // 勝ち負け: みんな たおれた（こうさんした）ほうが伝え、相手の返事で決まる。どちらも たおれていたら ひきわけ。セーブには何も書かない
-import { Battle } from './battle.js';
+import { GRIP, Battle } from './battle.js';
 import { Circle } from './circle.js';
 import { kind, UNITS } from './data.js';
 import * as R from './rules.js';
@@ -97,7 +97,7 @@ export class Versus extends Battle {
   show(m) {
     const f = this.foes.find((q) => q.at === m.a); if (!f || this.result) return; const w = formed(f.id, f.look.form).waza, a = this.allies[m.f];
     if (m.w) this.push('fwaza', { f: f.i, name: w.name, hard: OFF.includes(w.kind) }); else if (a && !a.empty) this.push('bite', { f: f.i, a: a.i });
-    if (m.w && OFF.includes(w.kind) && a && !a.empty && !a.down && !a.curse && this.allies.filter((x) => !x.down && !x.curse).length > 2 && this.rnd() < 0.35) { a.curse = true; a.cast = false; this.dirty = true; this.push('curse', { a: a.i }); }
+    if (m.w && OFF.includes(w.kind) && a && !a.empty && !a.down && !a.curse && this.allies.filter((x) => !x.down && !x.curse).length > 2 && this.allies.filter((x) => !x.down && x.curse).length < GRIP(f.f) && this.rnd() < 0.35) { a.soft = GRIP(f.f) < 2; a.bound = 0; a.curse = true; a.cast = false; this.dirty = true; this.push('curse', { a: a.i }); }
   }
 }
 

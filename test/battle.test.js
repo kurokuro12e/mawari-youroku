@@ -33,8 +33,16 @@ test('大技: 避け方が3種類で違う', () => {
   [b, f] = big('lock'); b.rotate(3); b.strike(f); assert.ok(b.allies.every((a) => a.hp === a.max), '印の仲間を後ろへ');
   [b, f] = big('slam'); b.strike(f); const hurt = b.allies[0].max - b.allies[0].hp;
   [b, f] = big('slam'); b.rotate(-1); assert.equal(b.at(0).id, 'haniusa'); b.strike(f); assert.ok(b.allies[1].max - b.allies[1].hp < hurt * 0.5, '盾で受ける');
-  [b, f] = big('fog'); b.strike(f); assert.equal(b.front.filter((a) => a.curse).length, 3);
+  [b, f] = big('fog'); b.strike(f); assert.equal(b.front.filter((a) => a.curse).length, 1, 'ふつうの妖は 1体だけ');
   [b, f] = big('fog'); b.rotate(1); b.rotate(1); assert.ok(f.wind); b.rotate(1); assert.equal(f.wind, null); assert.ok(b.allies.every((a) => !a.curse), '3回まわして吹きはらう');
+});
+
+test('ふういん: 3体は SS だけ。ヌシとランクAは2体、ふつうの妖は1体で、しばらくすると とける', () => {
+  for (const [id, n] of Object.entries({ karebaku: 1, sabik: 1, kagitcho2: 1, suiryu: 2, kazenushi: 2, sabi2: 2, tenshou: 3, wasure: 3, fuyu: 3 })) {
+    const b = make([id]), f = b.foes[0]; for (const a of b.allies) { a.hp = a.max = 1e6; } for (let k = 0; k < 4; k++) { f.wind = { kind: 'fog', t: 1, max: 1, spun: 0, unit: 0, slot: 0 }; b.strike(f); b.rotate(2); assert.ok(b.allies.filter((a) => a.curse).length <= n, id); } assert.equal(b.allies.filter((a) => a.curse).length, n, id);
+  }
+  const b = make(['karebaku', 'sabik', 'sabiw']); for (const f of b.foes) { f.wind = { kind: 'fog', t: 1, max: 1, spun: 0, unit: 0, slot: 0 }; b.strike(f); } assert.equal(b.allies.filter((a) => a.curse).length, 1, '3体ならんでも 1体だけ');
+  for (const a of b.allies) a.hp = a.max = 1e6; for (const f of b.foes) { f.f = { ...f.f, curse: 0 }; f.big = 1e9; f.wind = null; f.hp = f.max = 1e9; } for (let t = 0; t < 10.6; t += 0.05) b.tick(0.05); assert.ok(b.allies.every((a) => !a.curse), '自然にとける');
 });
 
 test('倒れた仲間は、その戦いでは起き上がらない。戦いが終わると起き上がる。全員たおれたら負け', () => {
