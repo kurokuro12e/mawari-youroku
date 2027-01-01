@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { preview } from 'vite';
 import { begin } from './begin.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const [out, w = 390, h = 844, sc = 1, id = 'hono'] = process.argv.slice(2), FLOW = { hono: { last: 'n-c', lv: 30, go: 'n-d', boss: 'n-e', skip: 'g5-t' }, yuki: { last: 'n-e', lv: 33, go: 'n-f', boss: 'n-g' }, hoshi: { last: 'c5-a', lv: 40, go: 'c5-p' } }[id];
+const [out, w = 390, h = 844, sc = 1, id = 'hono'] = process.argv.slice(2), FLOW = { hono: { last: 'n-c', lv: 30, go: 'n-d', boss: 'n-e', skip: 'g5-t' }, yuki: { last: 'n-e', lv: 33, go: 'n-f', boss: 'n-g', skip: 'g5-b' }, hoshi: { last: 'c5-a', lv: 40, go: 'c5-p' } }[id];
 const port = 8600 + (process.pid % 600), server = await preview({ preview: { port }, build: { outDir: process.env.DIST || 'dist' } });
 const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await br.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc, hasTouch: true, isMobile: true })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.stack.slice(0, 500))); p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 600))); p.setDefaultTimeout(40000);
