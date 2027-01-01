@@ -574,7 +574,7 @@ async function fight(f, first, wild = false, help = null) {                    /
   const fell = result === 'lose' && DN.floorOf(hero.p.x, hero.p.z); if (fell) { place(DN.enter(fell.d.id, fell.i)); foes.calm(5); ui.toast(`${fell.name}の 入り口まで もどった${r.lost ? `（${r.lost}Gを落とした）` : ''}`, true); }
   else if (result === 'lose') { place({ x: -7.6, z: 0.6, rot: 0.4 }); foes.calm(5); ui.toast(r.lost ? `里へ運ばれた。${r.lost}Gを落としてしまった` : '里へ運ばれた', true); }
   if (result === 'flee') foes.calm(5);
-  if (f.d.lord && !have && result !== 'win') ui.toast(`${result === 'lose' ? `里へ運ばれた${r.lost ? `（${r.lost}Gを落とした）` : ''}。` : ''}${UNITS[f.d.kind].name}は、まだ「${DN.denOf(f.d.kind).name}」にいる`, result === 'lose');
+  if (f.d.lord && !have && result !== 'win') ui.toast(`${result === 'lose' ? `${fell ? '入り口まで もどった' : '里へ運ばれた'}${r.lost ? `（${r.lost}Gを落とした）` : ''}。` : ''}${UNITS[f.d.kind].name}は、まだ「${DN.denOf(f.d.kind).name}」にいる`, result === 'lose');
   snap = true; hero.play('idle'); $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh(); save(true); if (r.friend && nth(r.friend) < 2 && f.d.lord) { await calmed(r.friend); return result; } const st = r.friend && nth(r.friend) < 2 && Side.fix(s)[legendOf(r.friend)?.id]?.n !== 1 && O.stir(s, r.friend); if (st) { await stirred(st); return result; } $('fade').className = 'quick'; note(moved); return result;
 }
 // ---- ふたりで あそぶ（部屋コードでつなぐ。決まりは coop.js、通信は link.js）
