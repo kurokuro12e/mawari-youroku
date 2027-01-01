@@ -699,4 +699,5 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.
 - 作者がGeminiで作った曲。`public/bgm/kaze.mp3` は70.8秒（36小節）、`public/bgm/kuro.mp3` は108秒（36小節）でくり返す。どちらも同じ演奏が2回ないので、拍を合わせてつないだ。
 - くろがね村では、さびが とれる前も後も この曲（前は、とれる前は野の曲、後は里の曲だった）。
 - 確認: 単体テスト252件、`land-bgm.mjs`（kaze・kuro）、`bgm-check.mjs`、試聴ページ13曲、4章の通し（`kuro.mjs` tale4・tale4b）、途中のセーブからの続き、`single-check`。実機での音・重さ、つなぎ目の人の耳での聞こえ方は未確認。
-- 注意: 1ファイル版が87MB（GitHubの1ファイルの上限は100MB）。次の土地を足す前に軽くする。
+- 1ファイル版を87MBから78MBに（GitHubの1ファイルの上限は100MB）。画質・音質は変えず、中身の詰め方だけを base64 から1文字7ビットに変えた（`src/b7.js`）。98MBをこえたら `tools/single.mjs` が止まる。
+- 次の一手: わすれな野（鏡の湖と青い花の野、輪守イツカ、ワスレリスとカガミジカと それぞれの進化形）。1段階目の2体の形は `tools/blender/mirror_build.py` にあり、ゲームには まだ入れていない。

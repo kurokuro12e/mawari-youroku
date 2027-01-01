@@ -62,6 +62,7 @@ import { Saver } from './save.js';
 import { Link } from './link.js';
 import { Coop } from './coop.js';
 import * as MV from './mateview.js';
+import { dec7 } from './b7.js';
 import { startAudio, setVolume, sfx, music, musicState, pauseAudio, wake, readySong, dropSong, fieldMusic, preload } from './audio.js';
 import * as ui from './ui.js';
 import * as loading from './loading.js';
@@ -103,7 +104,7 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ui.toas
 // ---- 読み込み。1つ失敗しても遊べるようにし、そのことは画面に出す
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), failed = [];
 // 1ファイル版（tools/single.mjs）では、モデルがページの中に圧縮して入っている
-const unpack = async (e, keep) => { const b = Uint8Array.from(atob(e.textContent.trim()), (c) => c.charCodeAt(0)); if (!keep) e.remove(); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
+const unpack = async (e, keep) => { const b = dec7(e.textContent); if (!keep) e.remove(); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
 let done = 0;
 const total = 3 + ALL.filter((n, i) => n.dye || ALL.findIndex((o) => !o.dye && o.model === n.model) === i).length;
 async function load(name, keep) {
