@@ -7,7 +7,7 @@ const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const [out = 'docs/screenshots', scale = '1'] = process.argv.slice(2);
 const PORT = 5611 + +(process.argv[4] || 0) % 7;
 mkdirSync(out, { recursive: true });
-const srv = await preview({ preview: { port: PORT }, logLevel: 'error' });
+const srv = await preview({ preview: { port: PORT }, build: { outDir: process.env.DIST || 'dist' }, logLevel: 'error' });
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const ctx = await b.newContext({ viewport: { width: +(process.argv[4] || 390), height: +(process.argv[5] || 844) }, deviceScaleFactor: Number(scale), hasTouch: true, isMobile: true });
 const p = await ctx.newPage(), errs = [];

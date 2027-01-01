@@ -1,0 +1,10 @@
+// サビ団のマーク「とじ目の鍵穴」（オリジナル）。大きな鍵穴の中に とじた片目、腰を さびのたれる かんぬきが ななめに ふさぐ。立体は tools/blender/sabimark.py（数字は同じ）
+// clean: みがき団になった あと。目がひらき、かんぬきは金に みがかれて はずれ、さびは たれない
+const f = (n) => +n.toFixed(3), P = (l) => l.map(([x, y]) => `${f(x)},${f(-y)}`).join(' ');
+export function sabiSvg(clean = false) {
+  const drip = (x, l) => { const y = -0.47 + x * 0.306 - 0.08; return `<path d="M${f(x)} ${f(-y)}V${f(-y + l)}" stroke="#e2601a" stroke-width=".17" stroke-linecap="round"/>`; };
+  const eye = clean ? '<path d="M-.42-.42Q0-.86 .42-.42Q0-.02-.42-.42Z" fill="#fff1cf"/><circle cy="-.42" r=".17" fill="#2f9c8a"/><circle cx=".06" cy="-.49" r=".055" fill="#fff"/>'
+    : `<path d="M${f(0.46 * Math.cos(3.7))} ${f(-0.74 - 0.46 * Math.sin(3.7))}A.46 .46 0 0 0 ${f(0.46 * Math.cos(5.725))} ${f(-0.74 - 0.46 * Math.sin(5.725))}M-.31-.36L-.4-.2M0-.28V-.08M.31-.36L.4-.2" fill="none" stroke="#fff1cf" stroke-width=".16" stroke-linecap="round"/>`;
+  const bar = (c, e) => `<rect x="-1.24" y="-.215" width="2.48" height=".43" rx=".05" fill="#241e34"/><rect x="-1.17" y="-.14" width="2.34" height=".28" rx=".03" fill="${c}"/><rect x="-1.1" y="-.1" width="2.2" height=".07" rx=".03" fill="#fff" opacity=".4"/>${[-1.24, 0.98].map((x) => `<rect x="${x}" y="-.27" width=".26" height=".54" rx=".06" fill="${e}" stroke="#241e34" stroke-width=".07"/>`).join('')}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="sabimark" width="96" height="92" viewBox="-1.36 -1.3 2.72 2.6" aria-hidden="true"><g stroke="#241e34" stroke-width=".22" stroke-linejoin="round" fill="#fff3d6"><circle cy="-.36" r=".83"/><polygon points="${P([[-0.44, 0], [-0.9, -1.16], [0.9, -1.16], [0.44, 0]])}"/></g><circle cy="-.36" r=".83" fill="#fff3d6"/><polygon points="${P([[-0.44, 0], [-0.9, -1.16], [0.9, -1.16], [0.44, 0]])}" fill="#fff3d6"/><circle cy="-.36" r=".7" fill="#241e34"/><polygon points="${P([[-0.34, 0], [-0.72, -1.02], [0.72, -1.02], [0.34, 0]])}" fill="#241e34"/>${eye}${clean ? '' : drip(-0.44, 0.24) + drip(0.34, 0.42)}<g transform="translate(0 .47) rotate(${clean ? 0 : -17})${clean ? ' translate(0 .42)' : ''}">${clean ? bar('#ffd23e', '#fff0a8') : bar('#ff7d24', '#ffb04e')}</g></svg>`;
+}

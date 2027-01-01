@@ -10,6 +10,8 @@ import { faceKey } from './youkai.js';
 import { listPane, teamPane } from './team.js';
 import { itemPage, keyPage, mapPage, setPage, tabBar, talePage } from './menu.js';
 import { sfx } from './audio.js';
+import { sabiSvg } from './sabimark.js';
+import { isGang } from './sabidan.js';
 
 export const art = { faces: {} };
 export const $ = (id) => document.getElementById(id);
@@ -39,8 +41,11 @@ export function hud(s, m, way) {                                  // m=ピンど
 let line = '', shown = 0, timer = 0, onDone = null;
 // まだ出ていない文字も、見えないまま並べておく。出るとちゅうで、行がかわらない
 const type = () => { const r = el('span', 'yet', line.slice(shown)); $('line').replaceChildren(line.slice(0, shown), ...(shown < line.length ? [r] : [])); };
+let clean = false; export const gangClean = (on) => { clean = on; };                                // サビ団が みがき団になったか
+// サビ団が出た時の、大きなマーク
+export function gangCard() { const c = $('gangcard'); c.innerHTML = `<i></i>${sabiSvg()}<b>サビ団<small>あらわる！</small></b>`; c.hidden = false; return new Promise((r) => setTimeout(() => { c.hidden = true; r(); }, 1650)); }
 export function say(who, text) {
-  $('talk').hidden = false; $('who').textContent = who; $('who').hidden = !who; line = cut(text); shown = 0; timer = 0; type(); $('next').className = '';
+  $('talk').hidden = false; $('who').textContent = who; $('who').hidden = !who; const gang = !!who && isGang(who); $('who').className = gang ? (clean ? 'sabi clean' : 'sabi') : ''; if (gang) $('who').insertAdjacentHTML('afterbegin', sabiSvg(clean)); line = cut(text); shown = 0; timer = 0; type(); $('next').className = '';
   return new Promise((r) => (onDone = r));
 }
 export function talkTick(dt) {

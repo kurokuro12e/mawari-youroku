@@ -132,3 +132,5 @@ export function aim(s, p, goal) {
   const e = f.things.find((o) => o.t === 'down'); return e ? { x: e.x, z: e.z } : { x: f.d.x, z: p.z };
 }
 export const allChests = (id) => DUNS[id].floors.flatMap((f) => f.things.filter((o) => o.t === 'chest'));
+// その階の戦いの舞台。氷の階は 氷の間
+export const themeOf = (f) => (f.tint === 'ice' ? 'icecave' : f.d.theme);
