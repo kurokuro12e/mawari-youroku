@@ -9,13 +9,13 @@ import { toonLights, toonMaterial, outlineUniforms, heroCut } from './toon.js';
 import { dressCharacter } from './chara.js';
 import { World, heightAt, areaName, wet, inTown } from './world.js';
 import { Input } from './input.js';
-import { NPCS, QUEST, NUSHI, talk } from './data.js';
+import { NPCS, QUEST, NUSHI, TITANS, talk } from './data.js';
 import { ready, missing, loaded, setFetcher, allKeys, modelKey, trim, Youkai } from './youkai.js';
 import { Foes } from './foes.js';
 import { podium, Winners } from './winners.js';
 import { Pick, Show } from './pick.js';
 import { plate } from './team.js';
-import { Battle } from './battle.js';
+import { Battle, kitOf } from './battle.js';
 import { Stage, BattleView } from './battleview.js';
 import { kinOf, nth, wildLv, FOES, UNITS, ITEMS, KEYS, STARTERS, SPAWNS, LEGENDS, SEASON, legendOf } from './data.js';
 import { Giants, VIEWS, snowmen } from './giants.js';
@@ -444,7 +444,7 @@ async function hunt(o) {
 // ---- 戦う
 const shown = new Set();                                          // 大将との出会いは、一度見せたら、次からは「いどみますか？」と聞く
 // 戦いの曲。大将3体には、それぞれ専用の曲がある（曲の名前＝大将の名前）
-const songOf = (f) => (f.d.song ? f.d.song : f.d.lord ? f.d.kind : f.d.boss ? 'boss' : 'battle');
+const songOf = (f) => (f.d.song ? f.d.song : f.d.lord ? f.d.kind : f.d.boss || f.d.titan ? 'boss' : 'battle');
 // 再戦では、強さをえらぶ。やめる時は null
 async function howHard(title, id) { const lv = (g) => (g === 'honki' ? honkiLv(FOES[id].lv, R.teamLv(s)) : FOES[id].lv), g = await ui.grade(title, id, lv, R.honkiWins(s, id)); ui.closeSheet(); ui.talkEnd(); return g; }
 async function fight(f, first, wild = false, help = null) {                    // wild: 出会いの演出から、そのまま戦いに入る
@@ -462,6 +462,14 @@ async function fight(f, first, wild = false, help = null) {                    /
     if (!go) { const a = Math.atan2(hero.p.x - f.p.x, hero.p.z - f.p.z); foes.calm(1); place({ x: f.p.x + Math.sin(a) * 4.5, z: f.p.z + Math.cos(a) * 4.5, rot: a }); $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
     save(true);
   }
+  const titan = f.d.titan && TITANS[f.d.kind];
+  if (titan && !help) {                                            // 巨影。大風のヌシをしずめるまでは、ねむったまま
+    const back = async () => { foes.calm(1); const a = Math.atan2(hero.p.x - f.p.x, hero.p.z - f.p.z); place({ x: f.p.x + Math.sin(a) * 6.2, z: f.p.z + Math.cos(a) * 6.2, rot: a + Math.PI }); $('menu').disabled = false; input.enabled = true; mode = 'walk'; };
+    if (s.quest.nushi.step < 2) { for (const t of titan.sleep) await ui.say('', t); ui.talkEnd(); return back(); }
+    readySong('boss'); const old = R.rematch(s, f.d.kind); if (!old) { sfx('omen'); quake = 0.3; } for (const t of s.titans?.[f.d.kind] ? titan.again : titan.wake) await ui.say('', t); ui.sheet();
+    if (old) grade = await howHard(`巨影「${titan.name}」`, f.d.kind); const go = old ? !!grade : await ui.choose(`${titan.ask}（めやす レベル${FOES[f.d.kind].lv}）`, [['いどむ', true, true], ['ひきかえす', false]]); ui.closeSheet(); ui.talkEnd(); if (!go) return back();
+    sfx('smash'); quake = 0.5; save(true);
+  }
   if (boss && !help) {
     readySong('boss'); await ui.say(NUSHI.name, s.quest.nushi.claimed ? 'ゴオオ……。いい風だろう。どれ、もういちど、ちからくらべといくか！' : 'ゴオオ……。この風は、ぜんぶ、おれのものだ……！'); ui.sheet();
     if (again) grade = await howHard(NUSHI.name, 'kazenushi');
@@ -470,16 +478,16 @@ async function fight(f, first, wild = false, help = null) {                    /
     save(true);
   }
   if (f.d.keeper && !help) { await ui.say('塔の番人', 'カギッ、カギッ！ ここは、とおさん。上へ行きたくば、力をしめせ！'); ui.talkEnd(); save(true); }
-  if (grade === 'honki' && !help) await ui.say(boss ? NUSHI.name : UNITS[leg].name, HONKI_SAY[f.d.kind]); ui.talkEnd();
-  if (boss || leg) { (s.fought ??= {})[f.d.kind] = true; save(true); }
+  if (grade === 'honki' && !help) await ui.say(boss ? NUSHI.name : titan ? '' : UNITS[leg].name, HONKI_SAY[f.d.kind]); ui.talkEnd();
+  if (boss || leg || titan) { (s.fought ??= {})[f.d.kind] = true; save(true); }
   $('fade').className = 'on quick'; await wait(260); await call([...teamKeys(s), ...f.d.foes.flatMap((k) => [k, ...kinOf(k)]).map((k) => modelKey(k))]); if (f.d.lord) await world.ruins.need(f.d, 1);
   const now = help && await coop?.ask(help);
   if (help && !now) { tidy(); now === null && ui.toast('戦いは、もう おわっていた'); $('fade').className = 'quick'; $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
-  const lv = help ? help.lv : wildLv(f.d), song = help?.song || songOf(f), theme = help?.theme || f.theme || (f.d.season && THEME[f.d.kind]) || (f.d.foes[0] === 'wasure' && 'omen') || (W.onTower(hero.p.x) ? (boss ? 'roof' : 'tower') : f.d.lord ? ruinOf(f.d.kind).part : themeOf(areaName(hero.p.x, hero.p.z), boss)); music(song);
+  const lv = help ? help.lv : wildLv(f.d), song = help?.song || songOf(f), theme = help?.theme || f.theme || (f.d.titan && 'hill') || (f.d.season && THEME[f.d.kind]) || (f.d.foes[0] === 'wasure' && 'omen') || (W.onTower(hero.p.x) ? (boss ? 'roof' : 'tower') : f.d.lord ? ruinOf(f.d.kind).part : themeOf(areaName(hero.p.x, hero.p.z), boss)); music(song);
   const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, lv, first, grade, team: help ? help.team : R.teamLv(s) }), fresh = !s.wins;
   if (help) { if (coop) { coop.began(b, help); b.adopt(now, coop.name); } } else coop?.began(b, { i: foes.list.indexOf(f), x: hero.p.x, z: hero.p.z, kind: f.d.kind, foes: f.d.foes, lv, grade, team: R.teamLv(s), theme, song });
   mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1), theme, waza: (a) => coop?.waza(a), mates: () => coop?.units || [] }); $('fade').className = 'quick';
-  if (f.d.rival) view.say(`${f.d.rival}が、勝負をしかけてきた！`); else if (fresh && !first) view.say('輪をまわして、鍵をえらぼう'); else if (boss) view.say('羽・頭・お腹を、ねらい分けよう！');
+  if (f.d.rival) view.say(`${f.d.rival}が、勝負をしかけてきた！`); else if (fresh && !first) view.say('輪をまわして、鍵をえらぼう'); else if (boss || f.d.titan) view.say(kitOf(b.foes[0]).hint);
   const result = await end; coop?.ended(result);
   const was = s.party.order.map((id) => id && { id, form: R.formOf(s, id), xp: R.xpOf(s, id) }), r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token, grade, lv, help: !!f.d.aid || !!f.d.rival, love: f.d.found ? { ...b.love, [f.d.kind]: Math.max(0.5, b.love[f.d.kind] || 0) } : b.love });   // 見つけた妖とは、心が通いやすい
   const moved = result === 'win' && !f.d.aid ? [...new Set(f.d.foes.flatMap((k) => tally(s, 'beat', k)))] : [];
@@ -488,6 +496,9 @@ async function fight(f, first, wild = false, help = null) {                    /
     if (!c.ok) await ui.say(NUSHI.name, 'プシュウウ……。はっはっは、いい風だった。また、いつでも来い！');
     else { await ui.say(NUSHI.name, 'プシュウウ……。……ああ、からだが、かるい。'); await ui.say(NUSHI.name, 'ひとりでためこんで、くるしかったんだ。風は、みんなに返すよ。'); }
     if (c.ok) { sfx('clear'); await ui.say('', `大風がやんだ！ ${c.msg}`); if (c.up.length) await ui.say('', R.upText(s, c.up)); }
+  } else if (result === 'win' && titan) {                          // 巨影は仲間にならない。しずまって、また山にもどる
+    foes.beaten(f); foes.calm(2); await victory(r, was, b.allies); const c = R.claimTitan(s, f.d.kind); sfx('omen'); for (const t of c.ok ? titan.done : titan.bye) await ui.say('', t);
+    if (grade === 'honki') await ui.say('', `本気の「${titan.name}」に、うちかった！`); if (c.ok) { sfx('clear'); await ui.say('', `巨影を しずめた！ ${c.msg}`); if (c.up.length) await ui.say('', R.upText(s, c.up)); }
   } else if (result === 'win') {
     foes.beaten(f); foes.calm(2);
     if (f.d.keeper) W.fix(s).gate = true;

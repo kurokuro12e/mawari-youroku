@@ -5,17 +5,17 @@ import { toonMaterial, partMaterial, shadeMaterial, rustMaterial, addOutline, un
 import { Bones, boneDef } from './bones.js';
 import { FOES, kind, UNITS } from './data.js';
 import { Aura, AURAS } from './aura.js';
-import { BANG, HIT, motionOf, poseAt, spanOf } from './motions.js';
+import { BANG, HIT, motionOf, poseAt, spanOf, GIANT } from './motions.js';
 
 const mat = toonMaterial({ vertexColors: true, gloss: 0.95 });
 // 機械の妖は、漆と鋼の照りを足す
-const LACQUER = { enten: 0.8, enten2: 0.9, touten: 0.45, touten2: 0.5, kouten: 0.5, kouten2: 0.75, quadra: 1, hizan: 0.7, koga: 0.7, itoguri: 0.7, hizuchi: 0.7, kakegane: 0.14 }, shiny = {};
+const LACQUER = { iwato: 0.35, enten: 0.8, enten2: 0.9, touten: 0.45, touten2: 0.5, kouten: 0.5, kouten2: 0.75, quadra: 1, hizan: 0.7, koga: 0.7, itoguri: 0.7, hizuchi: 0.7, kakegane: 0.14 }, shiny = {};
 const matOf = (id) => (LACQUER[id] ? shiny[id] ??= toonMaterial({ vertexColors: true, gloss: 1.1, lacquer: LACQUER[id] }) : mat);
 const base = {}, rigs = {}, tmp = new THREE.Vector3(), turnQ = new THREE.Quaternion(), turnE = new THREE.Euler(), jobs = {}, live = new Set(), lost = new Set();
 let fetcher = null;
 export const faceKey = (id, form = 0) => (form ? kind(id) + (form + 1) : kind(id));   // 姿の名前（顔の絵とモデルのファイル名）
 export const modelKey = (id, form = 0) => (FOES[id]?.of ? faceKey(FOES[id].of, FOES[id].form) : faceKey(id, form));   // さびた妖や、あらぶる主は、もとの妖のモデルを使う
-export const allKeys = () => [...new Set(Object.keys(UNITS).flatMap((id) => [0, ...(UNITS[id].evo || []).map((_, i) => i + 1), ...(UNITS[id].peak ? [1] : [])].map((f) => modelKey(id, f)))), 'kazenushi', 'wasure', 'wasure2', 'wasurete'];
+export const allKeys = () => [...new Set(Object.keys(UNITS).flatMap((id) => [0, ...(UNITS[id].evo || []).map((_, i) => i + 1), ...(UNITS[id].peak ? [1] : [])].map((f) => modelKey(id, f)))), 'kazenushi', 'iwato', 'wasure', 'wasure2', 'wasurete'];
 export function setFetcher(f) { fetcher = f; }                 // f(ファイル名) → gltf。読めなければ失敗を投げる
 export const missing = (keys) => keys.filter((k) => lost.has(k));
 export const loaded = () => Object.keys(jobs).filter((k) => jobs[k].done);
@@ -74,9 +74,9 @@ export class Youkai {
     if (awake) this.wake();
   }
   // 部位のある相手（ヌシ）。空を飛ぶ姿・頭をかくす羽・傷んだ羽を、戦いの画面から動かす。tint は 左の羽・頭・右の羽（画面で見た向き）、belly は大ぶくろの色
-  sky() { this.air = { fold: 0, hurt: [0, 0, 0, 0], lift: 1, t: 0, belly: new THREE.Color(1, 1, 1), tint: [0, 1, 2].map(() => new THREE.Vector4(1, 0, 0, 0)) }; if (live.has(this)) { this.id = null; this.dress(); } return this; }
+  sky(giant = false) { this.air = { giant, raise: [0, 0, 0], sunk: [0, 0, 0], open: 0, fold: 0, hurt: [0, 0, 0, 0], lift: 1, t: 0, belly: new THREE.Color(1, 1, 1), tint: [0, 1, 2].map(() => new THREE.Vector4(1, 0, 0, 0)) }; if (live.has(this)) { this.id = null; this.dress(); } return this; }
   // 部位の場所（世界の座標）
-  part(k, out = new THREE.Vector3()) { const b = this.rig?.bone(['armR1', 'head0', 'armL1', 'sp1'][k]); if (!b) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return b.localToWorld(out.set([-0.12, 0, 0.12, 0][k], k === 1 ? 0.12 : 0.05, [0.05, 0.25, 0.05, 0.40][k])); }
+  part(k, out = new THREE.Vector3()) { if (this.air?.giant) { const g = this.rig?.bone(['armR2', 'head0', 'armL2', 'jaw0'][k]); if (!g || k < 0) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return g.localToWorld(out.set(0, [-0.32, 0.32, -0.32, -0.04][k], [0.34, 0.62, 0.34, 0.50][k])); } const b = this.rig?.bone(['armR1', 'head0', 'armL1', 'sp1'][k]); if (!b) return this.obj.getWorldPosition(out); this.obj.updateWorldMatrix(true, true); return b.localToWorld(out.set([-0.12, 0, 0.12, 0][k], k === 1 ? 0.12 : 0.05, [0.05, 0.25, 0.05, 0.40][k])); }
   // 画面で ふれた所が、体のどこか。左の羽・頭・右の羽・お腹 = 0〜3、ほかの所は -1、体に当たっていなければ null
   touch(ray) {
     if (!this.body) return null; const ms = []; this.obj.updateWorldMatrix(true, true);
@@ -84,7 +84,7 @@ export class Youkai {
     const h = ray.intersectObjects(ms, false)[0]; if (!h) return null; if (!this.rig) return { d: h.distance, k: -1 };
     let o = h.object; while (o && o !== this.sac) o = o.parent; if (o) return { d: h.distance, k: 3 };
     const g = h.object.geometry.attributes, w = g.skinWeight, x = g.skinIndex; if (!w) return { d: h.distance, k: -1 }; let q = 0; for (let i = 1; i < 4; i++) if (w.getComponent(h.face.a, i) > w.getComponent(h.face.a, q)) q = i;
-    return { d: h.distance, k: ['armR', 'head', 'armL'].findIndex((n) => this.rig.list[x.getComponent(h.face.a, q)]?.name.startsWith(n)) };
+    return { d: h.distance, k: ['armR', 'head', 'armL', ...(this.air?.giant ? ['jaw'] : [])].findIndex((n) => this.rig.list[x.getComponent(h.face.a, q)]?.name.startsWith(n)) };
   }
   get want() { return faceKey(this.name, this.form); }
   wake() { if (!live.has(this)) { live.add(this); this.dress(); } return this; }
@@ -116,9 +116,9 @@ export class Youkai {
   cloak() { if (!this.sh || !this.body) return; this.obj.traverse((m) => { if (m.name === 'line') m.visible = !!this.sh.rust; else if (m.isMesh) { m.material = this.sh.body; m.castShadow = !!this.sh.rust; } }); this.eye?.traverse((m) => { if (m.isMesh && m.name !== 'line') m.material = this.sh.eye; }); }
   veil(body, eye) { this.sh.body.opacity = body; this.sh.eye.opacity = eye; }
   // 攻撃と必殺技。goal=相手の場所（自分から見て）、from=と中から始める時刻
-  play(kind, from = 0) { if (this.down) return; this.mo = { kind, m: motionOf(kind, this.name, this.form), t: from }; }
+  play(kind, from = 0, own) { if (this.down) return; this.mo = { kind, m: GIANT[own] || motionOf(kind, this.name, this.form), t: from }; }
   attack() { if (this.mo?.kind !== 'waza') this.play('attack'); }
-  waza(from) { this.play('waza', from); }
+  waza(from, own) { this.play('waza', from, own); }
   length() { return this.mo ? spanOf(this.mo.m, this.mo.kind) : 0; }
   get struck() { return !this.mo || this.mo.t >= (this.mo.kind === 'waza' ? BANG : HIT); }
   hurt() { this.shake = 1; }
@@ -130,7 +130,7 @@ export class Youkai {
     if (this.mo && ((this.mo.t += dt) >= this.length() || this.down)) this.mo = null;
     if (!this.body) return;                                    // まだ読んでいる途中
     const mo = this.mo, z = this.ps; let hot = 0; if (mo) { poseAt(mo.m, mo.kind, mo.t, z); const c = mo.kind === 'waza' ? BANG : HIT; hot = mo.t < c ? mo.t / c : Math.max(0, 1 - (mo.t - c) / (this.length() - c)); } else for (const n in z) z[n] = 0;
-    if (this.air) {                                            // 羽ばたいて うかぶ。傷んだ羽は下がり、かくす時は前へたたむ
+    if (this.air?.giant) this.loom(z, dt); else if (this.air) {                                            // 羽ばたいて うかぶ。傷んだ羽は下がり、かくす時は前へたたむ
       const q = this.air, m = 1 - q.fold; q.t += dt * (2.6 + 1.6 * Math.min(1, z.y || 0)); const w = Math.sin(q.t), l = q.lift * a0(this.fall); z.fo = 1.5 * q.fold; z.fe = 1.1; z.re = (z.re || 0) - 0.2 * q.fold; z.y = (z.y || 0) * 0.5 + 0.05 * Math.cos(q.t - 0.4) * l;
       for (const [d, k] of [['R', 0], ['L', 2]]) z['o' + d] = (z['o' + d] || 0) * m + (0.42 * w * l + 0.12) * m * (1 - 0.6 * q.hurt[k]) - 0.75 * q.hurt[k] * m - 0.25 * (1 - q.lift) - 0.5 * q.fold; z.kL = z.kR = -0.35 * l + 0.08 * Math.sin(q.t * 0.5) * l; z.be = (z.be || 0) + 0.12 * l * m + 0.35 * (1 - q.lift);
     }
@@ -154,6 +154,13 @@ export class Youkai {
     if (this.doze > 0.01) { const k = this.doze, h = 0.5 + 0.5 * Math.sin(this.t * 0.55); b.scale.set(1 + k * (0.05 + 0.03 * h), 1 - k * (0.13 - 0.06 * h), 1 + k * (0.05 + 0.03 * h)); b.position.y *= 1 - k; b.rotation.z += k * 0.13; b.rotation.x += k * 0.10; }   // ねむる。ゆっくり息をする
     if (mo) this.leap(z);
     this.rig?.pose(z, { t: this.t, dt, move: this.move > 0.1, fall: this.fall, air: this.float ? 0 : (z.y || 0) / 0.35 + p * 0.6 + (this.move > 0.1 ? 0 : up), hurt: this.shake * Math.sin(this.shake * Math.PI), beat: this.beat || 0, flap, body: b });
+  }
+  // 巨影のかまえ。raise=ふり上げている手（左右）と なぎはらいの引き、open=口の開き、fold=腕で顔をまもる、lift=0 で ひざをつく、hurt=しびれて だらりとする手
+  loom(z, dt) {
+    const q = this.air, c = this.mo ? 0 : 1, low = (1 - q.lift) * a0(this.fall); q.t += dt;
+    for (const [d, k] of [['R', 0], ['L', 2]]) { const up = Math.max(0, q.raise[k]) * c, out = Math.max(0, -q.raise[k]) * c; z['a' + d] = (z['a' + d] || 0) + 1.12 * up + 0.85 * out + 0.36 * q.sunk[k] + 1.22 * q.fold - 0.28 * q.hurt[k] + 0.10 * low; z['o' + d] = (z['o' + d] || 0) + -0.30 * up + 0.95 * out - 0.42 * q.sunk[k] - 0.98 * q.fold - 0.16 * q.hurt[k] + 0.12 * low; z.tw += (d === 'R' ? 1 : -1) * (0.3 * up + 0.6 * out); z['w' + d] = (z['w' + d] || 0) + 0.75 * q.sunk[k] + 0.25 * q.fold; z.rx += 0.16 * q.sunk[k] - 0.12 * up; z.hd -= 0.25 * q.sunk[k]; }
+    { const n = q.near || 0; z.hd += 0.42 * n * c; z.rx += 0.20 * n * c; }
+    z.ja += 1.6 * q.open * c; z.hd += -0.25 * q.open * c + 0.75 * low + 0.35 * q.fold; z.rx += 0.20 * low; z.s += -0.06 * low + 0.05 * q.open * c; z.y -= 0.16 * low;
   }
   leap(z) {
     const b = this.body; b.position.x += this.goal.x * z.go + z.x; b.position.z += this.goal.z * z.go; b.rotation.x += z.rx; if (this.rig?.giant && z.rx) b.position.y += Math.abs(Math.sin(z.rx)) * (z.rx < 0 ? 0.52 : 0.30); b.rotation.y += z.ry; b.rotation.z += z.rz;

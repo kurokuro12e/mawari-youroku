@@ -47,7 +47,7 @@ def wall(P, T, mask, d, c=C, seed=0, flat=.42, moss=.55, sink=.25):
         f = np.cross(n, e)
         a, b = d * z * rnd.uniform(.62, .74), d * z * rnd.uniform(.54, .64)
         hi = d * flat * (.55 + .45 * z) * rnd.uniform(.85, 1.15)
-        Q, t = super_((0, 0, 0), (1, 1, 1), .58, 9, 14)
+        Q, t = super_((0, 0, 0), (1, 1, 1), .58, *((8, 12) if z > .9 else (7, 10) if z > .5 else (6, 8)))
         Q = h + e * Q[:, :1] * a + f * Q[:, 1:2] * b + n * (Q[:, 2:] * hi + hi * (1 - 2 * sink))
         Q = turn(Q, h, n, rnd.uniform(-.22, .22))
         col = c["WALL"][rnd.integers(len(c["WALL"]))] * rnd.uniform(.92, 1.06)

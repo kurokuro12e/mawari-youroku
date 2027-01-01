@@ -16,7 +16,9 @@ export function play(b, seed, skill) {
       if (w.kind === 'lock' || w.kind === 'swap') { const a = b.allies[w.unit]; if (w.slot !== undefined ? b.slotOf(a.i) === w.slot : b.isFront(a)) b.rotate(b.slotOf(w.unit) === 2 ? 1 : -1); continue; }
       if (w.kind === 'order') { b.rotate(Math.sign(w.need)); wait = 0.4; continue; }
       if (w.kind === 'doom') { const j = b.allies.filter((a) => b.ready(a.i)).sort((x, y) => b.isFront(y) - b.isFront(x))[0]; if (j && b.can(j.i)) { b.waza(j.i, 0.4 + r() * 0.5); wait = 2; } else if (j) bring(j); continue; }
-      if (w.kind === 'gale' || w.kind === 'charge') { const j = b.allies.filter((a) => b.ready(a.i) && a.u.waza.power >= 2).sort((x, y) => b.isFront(y) - b.isFront(x))[0]; if (j && b.can(j.i)) { b.waza(j.i, 0.4 + r() * 0.5); wait = 1.5; } else if (j) bring(j); continue; }
+      if (w.kind === 'sweep') { if (!w.leapt && w.t <= w.leap) b.rotate(1); wait = 0.2; continue; }
+      if (w.kind === 'press') { const g = b.allies.filter((a) => a.u.role === 'guard' && !a.down).map((a) => b.slotOf(a.i)); if (!g.length || g.some((k) => w.slots.includes(k))) { wait = 0.3; continue; } const d = (k) => Math.min(...w.slots.map((q) => (q - k + 6) % 6)), e = (k) => Math.min(...w.slots.map((q) => (k - q + 6) % 6)); b.rotate(Math.min(...g.map(d)) <= Math.min(...g.map(e)) ? 1 : -1); wait = 0.4; continue; }
+      if (w.kind === 'inhale' || w.kind === 'gale' || w.kind === 'charge') { const j = b.allies.filter((a) => b.ready(a.i) && a.u.waza.power >= 2).sort((x, y) => b.isFront(y) - b.isFront(x))[0]; if (j && b.can(j.i)) { b.waza(j.i, 0.4 + r() * 0.5); wait = 1.5; } else if (j) bring(j); continue; }
       const near = b.allies.filter((a) => a.u.role === 'guard' && !a.down).map((a) => b.slotOf(a.i)); if (near.includes(w.slot)) continue; const k = near[0] ?? 1; if (k !== w.slot) b.rotate(((w.slot - k + 6) % 6) <= 3 ? 1 : -1); continue;
     }
     const i = b.allies.findIndex((a) => b.can(a.i)); if (i >= 0) { b.waza(i, 0.4 + r() * 0.5); wait = 3; continue; }

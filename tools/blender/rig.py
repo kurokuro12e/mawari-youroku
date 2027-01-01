@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from bones import COARSE, FAN, HARD, PART, PROP, RIG  # noqa: E402
+from bones import APART, COARSE, FAN, HARD, PART, PROP, RIG  # noqa: E402
 from glb import SPAN, Glb, Writer, to_z  # noqa: E402
 
 H = .025                                                         # 体をうめる升目の大きさ
@@ -180,6 +180,21 @@ def rig(path, show=None):
     mean = np.zeros((n, len(J)))
     np.add.at(mean, L, W)
     mean /= mean.sum(1, keepdims=True)
+    if k in APART:                                                  # 手と足が すぐ近くにある体: 部品ごとに、受けもつ手足を1本にかぎる
+        group = np.array([next((i for i, q in enumerate(APART[k][0], 1) if j[0].startswith(q)), 0) for j in J])
+        seg = np.stack([np.linalg.norm(P - ja - np.clip(((P - ja) @ (jb - ja)) / max((jb - ja) @ (jb - ja), 1e-9), 0, 1)[:, None] * (jb - ja), axis=1) for _, _, ja, jb in J], 1)
+        for q in range(n):
+            s = np.array([mean[q][group == i].sum() for i in range(len(APART[k][0]) + 1)])
+            i = APART[k][1]((lo[q] + hi[q]) / 2) or s.argmax()
+            if not i:
+                continue
+            v, keep = np.flatnonzero(L == q), (group == i) | (group == 0)
+            W[np.ix_(v, ~keep)] = 0
+            bad = v[W[v].sum(1) < .35]
+            d = np.where(group == i, seg[bad], 9.)
+            W[bad] = np.exp(-((d - d.min(1, keepdims=True)) / .07) ** 2)
+            W[v] /= W[v].sum(1, keepdims=True)
+            mean[q] = W[v].mean(0)
     small = size < .13                                            # 爪・飾りなどの小さな部品は、形をくずさない
     W[small[L]] = mean[L][small[L]]
     if k in HARD:

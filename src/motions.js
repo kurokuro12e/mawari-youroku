@@ -47,6 +47,7 @@ export const ATTACK = {
   quadra: hit({ tw: -0.8, aR: -0.7, oR: 0.6 }, { go: 0.40, tw: 0.9, aR: 1.3, be: 0.2 }),                          // ひと太刀
   wasure2: hit({ y: 0.16, aR: -0.9, aL: -0.9, be: -0.25 }, { go: 0.42, y: 0.02, aR: 1.3, aL: 1.3, be: 0.45 }), wasurete: hit({ y: -0.10, be: -0.35 }, { go: 0.5, y: 0.06, be: 0.7 }),
   wasure: hit({ y: 0.10, aR: -0.6, aL: -0.6, be: -0.2 }, { go: 0.30, y: 0.04, aR: 1.1, aL: 1.1, be: 0.35 }),       // 長いそでで つつみこむ
+  iwato: [k(0.10, { aR: 0.9, tw: 0.25, rx: -0.05 }), k(HIT, { aR: 0.75, go: 0.14, tw: -0.25, rx: 0.08, ja: 0.5 }), k(0.42, { aR: 0.5, go: 0.10, tw: -0.15, rx: 0.06 }), k(0.8, {})],   // 大きな手の指さきで、ずんと つく
   kazenushi: hit({ tw: -0.5, oR: 0.6, s: 0.05 }, { go: 0.24, tw: 0.6, aR: 1.0, aL: 0.7, be: 0.3 }),
 };
 // ---- 必殺技: 大きくためて、0.8秒で決まる
@@ -92,11 +93,12 @@ export const WAZA = {
   quadra: [k(0.22, { go: -0.08, tw: -0.9, aR: -0.7, s: -0.06 }), k(0.42, { go: 0.55, tw: 1.0, aR: 1.2 }), k(0.58, { go: 0.66, tw: -0.9, aR: 0.4, oR: 0.8 }), k(0.68, { go: 0.70, y: 0.5, ry: P, tw: -0.8, aR: 1.7 }), k(BANG, { go: 0.76, y: 0, ry: T, tw: 0.9, aR: 1.0, be: 0.4 }), k(1.1, { go: 0.72, tw: 0.9, aR: 0.9, be: 0.25 }), k(1.65, { ry: T })],
   wasure2: [k(0.28, { y: 0.30, aR: -1.0, aL: -1.0, be: -0.35 }), k(0.58, { y: 0.55, s: 0.14, aR: -1.3, aL: -1.3, be: -0.4 }), k(BANG, { y: 0.02, go: 0.42, aR: 1.4, aL: 1.4, be: 0.55, s: -0.08 }), k(1.15, { go: 0.24, y: 0.08, aR: 0.6, aL: 0.6, be: 0.25 }), k(1.7, {})],
   wasure: [k(0.28, { y: 0.22, aR: -0.8, aL: -0.8, be: -0.3 }), k(0.58, { y: 0.42, s: 0.10, aR: -1.0, aL: -1.0, be: -0.35 }), k(BANG, { y: 0.05, go: 0.34, aR: 1.2, aL: 1.2, be: 0.5, s: -0.08 }), k(1.15, { go: 0.2, y: 0.08, aR: 0.5, aL: 0.5, be: 0.2 }), k(1.7, {})],
+  iwato: [k(0.22, { aR: 1.7, aL: 1.7, rx: -0.12, hd: -0.4 }), k(0.55, { aR: 2.3, aL: 2.3, rx: -0.26, hd: -0.6, ja: 1.4, y: 0.05 }), k(BANG, { aR: 0.6, aL: 0.6, go: 0.16, rx: 0.18, hd: 0.4, s: -0.07, ja: 0.5 }), k(1.25, { aR: 0.5, aL: 0.5, go: 0.14, rx: 0.10, hd: -0.3, ja: 1.2 }), k(1.9, {})],   // 両手を ふりあげ、大地を打つ
   kazenushi: [k(0.25, { s: 0.10, oR: 0.7, oL: 0.7, be: -0.25 }), k(0.55, { y: 0.55, oR: 1.0, oL: 1.0, be: -0.35 }), k(BANG, { y: 0, go: 0.35, aR: 1.2, aL: 1.2, be: 0.5, s: -0.14 }), k(1.1, { go: 0.25, be: 0.3, aR: 0.6, aL: 0.6 }), k(1.6, {})],
 };
 // 技の色と、舞うもの
 export const FX = {
-  kouten: ['rock', 0xffc42e, 0x7fe05a], enten: ['flame', 0xff5a14, 0xffd23a], touten: ['snow', 0x9fe0ff, 0xffffff],
+  iwato: ['rock', 0xff7a1e, 0xbfc6d6], kouten: ['rock', 0xffc42e, 0x7fe05a], enten: ['flame', 0xff5a14, 0xffd23a], touten: ['snow', 0x9fe0ff, 0xffffff],
   chochiko: ['flame', 0xffa22e, 0xff5a1e], haniusa: ['rock', 0xc98a4a, 0xffd27a], kasakura: ['drop', 0x5ac8ff, 0xe6fbff], kazekomori: ['wind', 0xb9a0ff, 0xffffff], denchi: ['bolt', 0xffe23a, 0x7ab8ff], karebaku: ['steam', 0xffc46a, 0xffffff], kakiguma: ['snow', 0x9fe4ff, 0xffffff],
   dongurin: ['leaf', 0x6cc84a, 0xf0a030], kozenigani: ['coin', 0xffcf3a, 0xfff3b0], kagitcho: ['star', 0xffd23a, 0x7fe05a], gouga: ['rock', 0xa8896a, 0xffe0b0], suiryu: ['drop', 0x35c8d8, 0xdffcff], rengesou: ['petal', 0xff86b8, 0xfff0f6], tenshou: ['flame', 0xffc62e, 0xff6a1e],
   shamo: ['flame', 0xff5a22, 0xffc03a], sagi: ['drop', 0x3aa6ff, 0xd8f2ff], raizuku: ['bolt', 0xffd42e, 0xb89aff], fubuki: ['snow', 0xbfe6ff, 0xffffff], yata: ['feather', 0x7a56d8, 0xffc94a], houou: ['feather', 0xff7a2a, 0xffe05a], hizan: ['feather', 0x9fb8e8, 0xffffff], kakegane: ['feather', 0xff6a1e, 0xffe08a], koga: ['spark', 0xb8d0ff, 0xff5a3a],
@@ -106,6 +108,14 @@ const SLASH = new Set(['kakegane', 'hizan', 'koga', 'quadra', 'fubuki', 'tenshou
 // その姿の動き。姿ごとのものがなければ、前の姿のものを使う
 const pick = (t, id, form) => { for (let f = form; f >= 0; f--) { const m = t[f ? id + (f + 1) : id]; if (m) return m; } return t.kakiguma; };
 export const motionOf = (kind, id, form = 0) => pick(kind === 'waza' ? WAZA : ATTACK, id, form);
+// 巨影の大技。0=画面の左の手（体の右手）、2=右の手。まず右手の動きを書き、左手はうら返して作る
+const G0 = {
+  press: [k(0.24, { aR: 1.15, oR: -0.28, rx: -0.12, hd: -0.1, tw: 0.25 }), k(0.55, { aR: 1.5, oR: -0.28, rx: -0.20, hd: -0.2, tw: 0.3, ja: 0.7 }), k(BANG, { aR: 0.40, oR: -0.42, wR: 0.75, rx: 0.20, hd: 0.1, tw: -0.12, s: -0.05 }), k(1.5, { aR: 0.38, oR: -0.42, wR: 0.75, rx: 0.16, hd: -0.1, tw: -0.08 }), k(2.1, {})],
+  sweep: [k(0.28, { oR: 0.95, aR: 0.85, tw: 0.42, rx: -0.05 }), k(0.52, { oR: 1.1, aR: 0.9, tw: 0.5, rx: -0.06, ja: 0.6 }), k(BANG, { oR: 0.1, aR: 1.05, go: 0.14, tw: -0.45, rx: 0.14, hd: 0.2 }), k(1.05, { oR: -0.5, aR: 1.0, go: 0.12, tw: -0.55, rx: 0.1 }), k(1.7, {})],
+  inhale: [k(0.3, { ja: 1.5, hd: -0.3, rx: -0.08, s: 0.06 }), k(BANG, { ja: 1.7, hd: -0.1, go: 0.14, s: 0.09 }), k(1.3, { ja: 0.1, hd: 0.3, s: -0.05 }), k(1.8, {})],
+};
+const flip = (m) => m.map(([t, o]) => [t, Object.fromEntries(Object.entries(o).map(([n, v]) => [/^[aowk][RL]$/.test(n) ? n[0] + (n[1] === 'R' ? 'L' : 'R') : n, ['tw', 'ry', 'rz', 'x', 'si'].includes(n) ? -v : v]))]);
+export const GIANT = { press0: G0.press, press2: flip(G0.press), sweep0: G0.sweep, sweep2: flip(G0.sweep), inhale: G0.inhale };
 export const KEYS = ['go', 'x', 'y', 'rx', 'ry', 'rz', 'fx', 'fz', 's', 'tw', 'be', 'si', 'aR', 'aL', 'oR', 'oL', 'wR', 'wL', 'kR', 'kL', 'kC', 're', 'fl', 'ja', 'hd', 'el'];
 export const spanOf = (m, kind) => Math.max(m.at(-1)[0], kind === 'waza' ? 1.4 : 0.56);
 // 時刻 t の姿勢。書いていない姿勢は 0。回転は、ひとまわりした向きのまま終わってよい

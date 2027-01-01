@@ -1,7 +1,7 @@
 // 画面に関係しない決まりごと（お金・道具・クエスト）。すべて { ok, msg } を返す
 import { GRADES } from './honki.js';
 import { opens, trusts, wakes } from './story.js';
-import { grown, ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS, LEGENDS, RANKS, kind, nth } from './data.js';
+import { grown, ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS, LEGENDS, RANKS, TITANS, kind, nth } from './data.js';
 
 export const START = { x: 0, z: 9.5, rot: Math.PI };
 
@@ -186,6 +186,12 @@ export const legendGot = (s, l = LEGENDS[0]) => l.need.filter((id) => id in s.pa
 // 前にも戦ったことのある、名所の主・大将・ヌシか。再戦では強さを選べる
 export const rematch = (s, id) => !!(s.fought?.[id] || s.party.met[id] || id in s.party.hp || (id === 'kazenushi' && s.quest.nushi.claimed));
 export const honkiWins = (s, id) => s.honki?.[id] || 0;
+
+// 巨影をしずめたごほうび。1体につき、1度だけ
+export function claimTitan(s, id) {
+  const q = TITANS[id]; s.titans ??= {}; if (!q || s.titans[id]) return { ok: false };
+  s.titans[id] = true; s.gold += q.gold; add(s, q.item); return { ok: true, up: gainExp(s, q.exp), msg: `${q.gold}ゴールドと「${ITEMS[q.item].name}」を手に入れた！` };
+}
 
 // ---- 鍵と約束
 export const SORTS = { lv: 'レベル', rank: 'ランク', name: 'なまえ', got: '手に入れた順' };

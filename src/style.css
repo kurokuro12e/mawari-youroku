@@ -118,7 +118,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @keyframes glow{to{box-shadow:0 0 0 6px #ffe28a99}}
 .tag{position:absolute;left:50%;top:-8px;transform:translateX(-50%);padding:0 7px;font-size:13px;font-weight:900;line-height:19px;white-space:nowrap;border:2.5px solid var(--ink);border-radius:10px;background:var(--gold);z-index:2}.ready .tag{background:var(--red);color:#fff;animation:ok .5s infinite alternate ease-in-out}@keyframes ok{to{transform:translate(-50%,-3px) scale(1.08)}}
 .tag:empty{display:none}.down .tag{background:#b8b3cc}.curse .tag{background:#d59af0}
-#point{width:0;height:0}#point::before{content:"";position:absolute;width:calc(var(--slot) + 22px);height:calc(var(--slot) + 22px);left:0;top:0;transform:translate(-50%,-50%);border-radius:50%;border:7px solid var(--red);animation:glow2 .4s infinite alternate}
+.pt{position:absolute;left:0;top:0;pointer-events:none}#point,.pt{width:0;height:0}#point::before,.pt::before{content:"";position:absolute;width:calc(var(--slot) + 22px);height:calc(var(--slot) + 22px);left:0;top:0;transform:translate(-50%,-50%);border-radius:50%;border:7px solid var(--red);animation:glow2 .4s infinite alternate}
 @keyframes glow2{to{border-color:#ffd34d}}
 #hub{position:absolute;left:50%;top:50%;width:var(--hub);height:var(--hub);transform:translate(-50%,-50%);display:grid;grid-template:1fr 56% 1fr/1fr 1fr;gap:0 5px;align-items:center;border-radius:50%;background:linear-gradient(#4ba3cb 50%,#322e5e 50%);border:var(--line);box-shadow:inset 0 0 0 4px var(--gold),inset 0 0 0 6px var(--ink)}
 #hub b{grid-column:span 2;text-align:center;font-size:12px;font-weight:900;line-height:1;color:var(--paper);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;pointer-events:none;padding-top:5px}#hub b:last-child{padding:0 0 5px}
@@ -539,3 +539,8 @@ body.memory #view{filter:sepia(.32) saturate(1.12) brightness(1.04)}
 #talk{z-index:4}
 /* 敵が3体の時の名札。幅をそろえ、レベルは角にのせる */
 #foecards.three .foe{width:min(122px,calc((100vw - 22px)/3));padding:3px 7px 6px 29px}#foecards.three .foe>b{font-size:11.5px;letter-spacing:-.03em;overflow:visible}#foecards.three .foe>i{min-width:0}#foecards.three .foe .lvb{position:absolute;right:5px;top:-11px;margin:0;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}#foecards.three .foe .lvb b{display:inline;font-size:15px}#foecards.three .foe .rank{left:-4px;top:4px;width:31px;height:34px}
+
+/* 巨影の大技 */
+#warn.k-press{background:#4a3a8c}#warn.k-sweep{background:#1f6f9c}#warn.k-inhale{background:#c4551a}
+#warn.now{background:#ffd23a;color:var(--ink);animation:nowpop .22s infinite alternate}#warn.now span{font-size:clamp(17px,5.4vw,22px)}@keyframes nowpop{to{transform:scale(1.045)}}
+.leap #hub{animation:nowpop .2s infinite alternate}

@@ -28,15 +28,15 @@ function moodTex(k) {
   })();
 }
 // 強いほど体が大きい。レベル1で小さめ、つわもので2倍ほど
-export const bulk = (d, lv) => (d.boss ? 2.2 : d.season ? 1.75 : d.guard ? 1.5 : d.keeper ? 1.9 : 1.08 + 0.036 * lv);
+export const ROCK = 4.7, bulk = (d, lv) => (d.titan ? 3.3 : d.boss ? 2.2 : d.season ? 1.75 : d.guard ? 1.5 : d.keeper ? 1.9 : 1.08 + 0.036 * lv);
 export class Foes {
   constructor(scene, world) {
     this.world = world;
-    this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind, 0, false); const lv = wildLv(d) || FOES[d.kind].lv, size = bulk(d, lv); y.obj.scale.setScalar(size); scene.add(y.obj); if (d.boss) y.sky(); return { d, y, lv, size, k: -1, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false, nap: !!d.nap, noise: 0, pals: this.pack(d, lv, scene) }; });
+    this.list = SPAWNS.map((d) => { const y = new Youkai(d.kind, 0, false); const lv = wildLv(d) || FOES[d.kind].lv, size = bulk(d, lv); y.obj.scale.setScalar(size); scene.add(y.obj); if (d.boss) y.sky(); if (d.titan) { y.sky(true); y.air.lift = 0; y.air.tint.forEach((t) => (t.w = 0)); } return { d, y, lv, size, k: -1, p: { x: d.x, z: d.z }, rot: Math.random() * 6, wait: 0, goal: null, dead: 0, calm: 0, alert: false, nap: !!d.nap, noise: 0, pals: this.pack(d, lv, scene) }; });
   }
   // いっしょに歩く連れ。戦いに出てくる相手が、そのまま見える
   pack(d, lv, scene) {
-    if (d.boss || d.guard || d.keeper) return [];
+    if (d.boss || d.guard || d.keeper || d.titan) return [];
     return d.foes.slice(1).map((kind, i) => { const y = new Youkai(kind, 0, false), size = bulk(d, lv) * 0.84; y.obj.scale.setScalar(size); y.obj.visible = false; scene.add(y.obj); return { y, size, side: i ? 1 : -1, p: { x: d.x + (i ? 1.5 : -1.5), z: d.z - 1.2 }, rot: 0 }; });
   }
   // 連れは、先頭のななめうしろへ、すこしおくれてついていく。ふれたら true
@@ -52,19 +52,20 @@ export class Foes {
   }
   // 頭の上の、気持ちのしるし
   feel(f, dt) {
+    if (f.d.titan) return;
     f.say = Math.max(0, (f.say || 0) - dt); const k = f.nap ? (f.noise > 0.45 ? 'huh' : 'z') : f.say > 0 ? (f.d.move === 'flee' ? 'sweat' : 'hey') : null, on = !!k && !!f.y.body;
     if (on && !f.mood) { f.mood = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false })); f.mood.renderOrder = 7; f.y.obj.add(f.mood); }
     if (!f.mood) return; f.mood.visible = on; if (!on) return; if (f.moodK !== k) { f.moodK = k; f.mood.material.map = moodTex(k); f.mood.material.needsUpdate = true; }
     const pop = f.nap ? 1 + 0.1 * Math.sin(this.t * 1.8) : 1 + 0.6 * Math.max(0, f.say - 0.85) / 0.25, z = (f.nap ? 1.05 : 0.83) * pop / f.size; f.mood.scale.set(z, z, 1); f.mood.position.set((f.nap ? 0.85 : 0.75) / f.size, f.y.tall + (f.nap ? 0.62 : 0.34) / f.size + (f.nap ? 0.06 * Math.sin(this.t * 1.8) : 0), 0.1);
   }
   open(f) { if (f.d.late && !this.late) return false; if (f.d.season && !this.season) return false; if (f.d.when && f.d.when !== this.when) return false; return f.d.lord ? !!this.lords?.includes(f.d.kind) : f.d.keeper ? !this.gate : !f.d.boss || !!this.boss; }   // 大将は組がそろうと、ヌシは引き受けてから現れる。名所の主もヌシも、何度でも戦える
-  beaten(f) { f.dead = f.d.guard || f.d.boss ? 20 : 75; f.y.obj.visible = false; for (const q of f.pals || []) q.y.obj.visible = false; }   // かくれた妖など、野の一覧にいない相手には連れがない
+  beaten(f) { if (f.d.titan) { f.calm = 25; return; } f.dead = f.d.guard || f.d.boss ? 20 : 75; f.y.obj.visible = false; for (const q of f.pals || []) q.y.obj.visible = false; }   // かくれた妖など、野の一覧にいない相手には連れがない
   calm(sec) { for (const f of this.list) f.calm = Math.max(f.calm, sec); }
   // 隊の強さ（mine）とくらべて、気と札をつけかえる
   mark(f, d, dt) {
     const k = Math.max(f.d.lord ? 1 : 0, threat(f.lv, this.mine || 1));
     if (f.k !== k) { f.k = k; f.aura?.dispose(); f.aura = null; if (!f.tag) { f.tag = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false })); f.tag.center.set(0.5, 0); f.tag.renderOrder = 6; f.y.obj.add(f.tag); } f.tag.material.map = tagTex(f.lv, k); f.tag.material.needsUpdate = true; }
-    if (k && f.y.body && !f.y.aur && !f.aura) { f.aura = new Aura('threat' + k); f.aura.obj.scale.setScalar(f.y.tall / 1.5); f.y.obj.add(f.aura.obj); }
+    if (k && f.y.body && !f.y.aur && !f.aura && !f.d.titan) { f.aura = new Aura('threat' + k); f.aura.obj.scale.setScalar(f.y.tall / 1.5); f.y.obj.add(f.aura.obj); }
     if (f.aura) f.aura.update(dt, 0.9 + (f.alert ? 0.5 : 0) + 0.08 * Math.sin(this.t * 2 + f.d.x));
     const far = k > 1 ? 30 : 15, s = Math.max(1, Math.min(2.1, d / 9)) * 1.15 / f.size; f.tag.visible = d < far && !!f.y.body; f.tag.position.y = f.y.tall + 0.16 + 0.25 / f.size; f.tag.scale.set(1.0 * s, 0.5 * s, 1);
   }
@@ -78,7 +79,7 @@ export class Foes {
       for (const q of f.pals) if (d < 40) q.y.wake(); else if (d > 56) { q.y.sleep(); q.y.obj.visible = false; }   // 見える前に読みはじめ、離れたら手放す
       if (f.dead > 0) { f.dead -= dt; if (f.dead <= 0 && d < (f.d.guard || f.d.boss ? 6 : 16)) f.dead = 2; if (f.dead > 0) continue; f.p = { x: f.d.x, z: f.d.z }; f.nap = !!f.d.nap; f.noise = 0; }   // 目の前では現れない
       f.calm = Math.max(0, f.calm - dt);
-      const seen = d < (f.d.boss ? 60 : 34); f.y.obj.visible = seen; if (!seen) { this.follow(f, dt, hero, false, false); if (f.d.nap && d > 40) { f.nap = true; f.noise = 0; f.p = { x: f.d.x, z: f.d.z }; } continue; }
+      const seen = d < (f.d.boss ? 60 : f.d.titan ? 54 : 34); f.y.obj.visible = seen; if (!seen) { this.follow(f, dt, hero, false, false); if (f.d.nap && d > 40) { f.nap = true; f.noise = 0; f.p = { x: f.d.x, z: f.d.z }; } continue; }
       let sp = 0, to = null;
       const home = Math.hypot(f.p.x - f.d.x, f.p.z - f.d.z), front = Math.abs(ang(Math.atan2(dx, dz) - f.rot)) < 1.25;
       const was = f.alert; let slept = f.nap;
@@ -88,6 +89,8 @@ export class Foes {
       else if (net && !(f.d.boss || f.d.guard || f.d.keeper)) {
         const nx = net.x - f.p.x, nz = net.z - f.p.z, k = Math.hypot(nx, nz) > 8 ? 1 : Math.min(1, dt * 6); f.p.x += nx * k; f.p.z += nz * k; f.rot += ang(net.rot - f.rot) * Math.min(1, dt * 8); if (f.alert !== net.alert && net.alert) f.say = 1.1; f.alert = net.alert; f.nap = net.nap; sp = net.sp;
         if (active && d < 0.35 + 0.55 * f.size && !f.calm && !hit) hit = { foe: f, first: slept ? 'nap' : !f.alert && !front };
+      } else if (f.d.titan) {                                                // 眠る山。ぶつかると止まり、ふれると気づく
+        f.nap = true; f.rot = f.d.rot ?? 0.9; if (d < ROCK && d > 0.01) { if (active && !f.calm && !hit) hit = { foe: f, first: false }; hero.x = f.p.x + dx / d * ROCK; hero.z = f.p.z + dz / d * ROCK; }
       } else if (f.d.boss || f.d.guard || f.d.keeper) { if (d < 14) f.rot += ang(Math.atan2(dx, dz) - f.rot) * Math.min(1, dt * 3); if (active && d < 2.3 && !f.calm && !hit) hit = { foe: f, first: false }; } else if (f.nap) { if (active && d < 0.35 + 0.55 * f.size && !f.calm && !hit) hit = { foe: f, first: 'nap' }; } else if (active) {
         if (f.d.move !== 'roam' && !f.calm && d < (f.alert ? 9 : 6.2) && home < 11 && (f.alert || front || d < 2.2)) f.alert = true; else f.alert = false;
         if (f.alert && !was) { f.y.cheer(); f.say = 1.1; }

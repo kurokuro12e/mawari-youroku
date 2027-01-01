@@ -1,6 +1,7 @@
 // 地図。小さい地図は主人公のまわり、ふれると島ぜんぶを大きく出す
 import { SKEW } from './weather.js';
 import { G, MARKS } from './land.js';
+import { SPAWNS } from './data.js';
 import { FLOORS, floorAt, onTower, TX } from './tower.js';
 import { HX, homeAt, indoors, onHome } from './homes.js';
 import { IG, LANDS, OX, onIsle } from './isle.js';
@@ -104,6 +105,13 @@ function legend(g, m, A, W, H, u) {
   if (!A.tower) for (const [c, n] of DOTS) { g.fillStyle = c; g.strokeStyle = '#fff'; g.lineWidth = 1.6 * u; g.beginPath(); g.arc(x, y, 5 * u, 0, 7); g.fill(); g.stroke(); text(n, x + 10 * u, y + 5 * u, 12, '#fff'); x += (24 + n.length * 12) * u; }
   text(A.tower ? '' : look.k > 1 ? 'ゆびで うごかせる。名所にふれると、とべる' : '行ったことのある名所にふれると、とべる', 16 * u, y0 + 46 * u, 12, '#cfcaf0');
 }
+// 巨影の ねむる岩山。地図でも、ただの山に見える
+const PEAKS = SPAWNS.filter((d) => d.titan);
+function peak(g, x, y, r) {
+  const path = (q) => { g.beginPath(); q.forEach(([a, b], i) => (i ? g.lineTo(x + a * r, y + b * r) : g.moveTo(x + a * r, y + b * r))); g.closePath(); }; g.lineJoin = 'round'; g.lineWidth = r * 0.13; g.strokeStyle = INK;
+  path([[-1, 0.55], [-0.72, -0.25], [-0.34, -0.72], [0.1, -0.9], [0.5, -0.5], [0.82, -0.05], [1, 0.55]]); g.fillStyle = '#8f97b4'; g.fill(); g.stroke(); path([[-0.66, -0.25], [-0.34, -0.66], [0.1, -0.84], [0.46, -0.46], [0.2, -0.24], [0, -0.4], [-0.3, -0.1]]); g.fillStyle = '#7cc24a'; g.fill();
+  g.beginPath(); g.moveTo(x - r * 0.45, y + r * 0.2); g.lineTo(x - r * 0.15, y + r * 0.32); g.moveTo(x + r * 0.2, y + r * 0.12); g.lineTo(x + r * 0.5, y + r * 0.26); g.stroke();
+}
 export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
   const b = c.getBoundingClientRect(), u = Math.min(devicePixelRatio || 1, 2), W = Math.round(b.width * u), H = Math.round(b.height * u); if (!W || !H) return;
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
@@ -120,6 +128,7 @@ export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
   for (const [a, b] of marks.spans || []) for (const [w, col] of [[2.5, INK], [1.9, '#c98a4a']]) { g.lineCap = 'butt'; g.strokeStyle = col; g.lineWidth = w * sc; g.beginPath(); g.moveTo(X(a.x), Z(a.z)); g.lineTo(X(b.x), Z(b.z)); g.stroke(); }      // 塔の回り橋
   for (const o of marks.things || []) thing(g, o, X(o.x), Z(o.z), (big ? 11 : 9) * u);
   const close = (!big || wide) && !A.tower; if (close && !A.isle) for (const q of marks.blocks) if (q.c !== '#f2b638') roof(g, q, X, Z, sc, big ? u * 0.8 : u);
+  if (!A.tower && !A.isle && !A.deep && !A.yoi) for (const o of PEAKS) peak(g, X(o.x), Z(o.z), (big && !wide ? 11 : 20) * u);
   for (const o of marks.glints || []) { g.fillStyle = '#fff27a'; g.strokeStyle = '#c47a12'; g.lineWidth = u; g.beginPath(); g.arc(X(o.x), Z(o.z), (big && !wide ? 1.6 : 3.4) * u, 0, 7); g.fill(); g.stroke(); }
   const edge = (x, z, m) => { const px = X(x), pz = Z(z), cx = Math.min(W - m, Math.max(m, px)), cz = Math.min(H - m, Math.max(m + (px > W - 36 * u && m < 36 * u ? 22 * u : 0), pz)); return [cx, cz, cx !== px || cz !== pz]; };
   // 名所。近い物が手前になるよう、北から順に

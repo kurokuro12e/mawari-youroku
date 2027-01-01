@@ -57,6 +57,8 @@ export class Fx {
     this.acc = (this.acc || 0) + dt * 34; const [k, a, b] = look(id);
     while (this.acc > 1) { this.acc--; const f = Math.random() * 6.28, r = (0.8 + Math.random() * 0.5) * big, q = new THREE.Vector3(p.x + Math.cos(f) * r, p.y + R(0.6) * big, p.z + Math.sin(f) * r * 0.6); this.put(k, a, b, q, new THREE.Vector3(-Math.sin(f) * 1.6, 0.8, Math.cos(f) * 1.2), { life: 0.42, size: 0.20 * big, g: 0, to: p.clone(), over: true }); }
   }
+  // 大すいこみ: 手前から、土けむりと葉が 口へ流れこむ
+  suck(p, dt) { this.sip = (this.sip || 0) + dt * 30; while (this.sip > 1) { this.sip--; const q = new THREE.Vector3(R(6), 0.2 + Math.random() * 2.4, 1.5 + Math.random() * 3), L = 0.75; this.put(Math.random() < 0.5 ? 'wind' : 'rock', 0xffd9a0, 0xffffff, q, p.clone().sub(q).divideScalar(L), { life: L, size: 0.3, g: 0, over: true }); } }
   // 当たった所ではじける
   impact(id, p, big) {
     const [k, a, b] = look(id), n = big ? 20 : 5, z = big ? 1 : 0.55;

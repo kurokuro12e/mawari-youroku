@@ -169,3 +169,6 @@ PROP["enten2"], PROP["touten2"] = PROP["enten"], PROP["touten"]
 HARD = {"iwato": .46, "kouten": .62, "kouten2": .62, "enten": .62, "enten2": .62, "quadra": .6, "koga": .5, "itoguri": .5, "hizan": .5, "hizuchi": .4}
 # 大きな妖は、骨の重みを出す升目を粗くする（細かさは見た目に出ない）
 COARSE = {"iwato": 1.7, "kouten": 1.7, "kouten2": 1.7}
+# 手と足が近い体: 1つの部品は、この中の1本だけで動かす
+# 2つめは、まん中の場所から 決めうちする時の番号（1から。決めない所は None）
+APART = {"iwato": (("armL", "armR", "legL", "legR"), lambda c: (1 if c[0] > 0 else 2) if (abs(c[0]) > .80 and c[2] > .42 or c[2] > .82 and abs(c[0]) > .5) and c[1] < .55 or abs(c[0]) > (.76 if c[1] > .62 else .98) else None)}
