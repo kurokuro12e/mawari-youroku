@@ -25,6 +25,12 @@ export const ATTACK = {
   kakiguma2: hit({ tw: -0.8, aR: -0.5, oR: 0.5 }, { go: 0.32, tw: 0.9, aR: 1.5, be: 0.3 }),                       // ごう腕
   dongurin: hit({ s: -0.16, fx: -0.5 }, { go: 0.40, y: 0.10, fx: T * 0.75 }, { fx: T, go: 0.3 }).concat([k(0.56, { fx: T })]),          // ころがり
   kozenigani: hit({ x: -0.12, tw: -0.4, oR: 0.5, oL: 0.5 }, { go: 0.34, x: 0.05, tw: 0.35, aR: 1.1, aL: 1.1 }),   // はさむ
+  kakashimaru: hit({ y: 0.10, tw: -0.9, s: -0.10 }, { go: 0.32, y: 0.12, tw: 1.3, rz: -0.12 }, { tw: 1.6 }),               // とびはねて、うでを ぶんと回す
+  momoguruma: hit({ y: 0.34, rx: -0.3, oR: 0.4, oL: 0.4 }, { go: 0.46, y: 0.05, rx: 0.55, rz: 0.3, aR: 0.4, aL: 0.4 }),   // ひまくで すべり下りる
+  yuokegame: hit({ go: -0.06, rx: -0.14, re: -0.06 }, { go: 0.34, rx: 0.20, re: 0.16 }),                        // 首をのばして、こつん
+  kamaimori: hit({ go: -0.08, rx: -0.14, tw: -0.3 }, { go: 0.44, y: 0.04, rx: 0.16, tw: 0.35, re: 0.10 }),        // ふみこんで かみつく
+  kamakurashi: hit({ rx: -0.28, y: 0.14, s: 0.06 }, { go: 0.34, y: 0, rx: 0.16, s: -0.12 }, { go: 0.30 }),         // すべりこんで、家ごと どすん
+  andokojo: hit({ be: -0.3, oR: 0.6, oL: 0.6, y: 0.10 }, { go: 0.36, y: 0.12, be: 0.5, aR: 0.9, aL: 0.9, tw: 0.3 }),   // ひょうし木で、カチン
   kagitcho: hit({ tw: 0.8, aL: -0.4, be: -0.2 }, { go: 0.32, y: 0.14, tw: -0.9, aL: 1.4, be: 0.4 }),              // 鍵でたたく
   gouga: hit({ go: -0.10, rx: 0.12, s: -0.06 }, { go: 0.46, rx: -0.22, re: 0.08 }),                               // 突進
   suiryu: hit({ ry: -0.7, si: 0.2 }, { go: 0.24, ry: P * 0.95, si: -0.2 }, { ry: P * 1.3 }).concat([k(0.56, { ry: T })]),               // しっぽ打ち
@@ -71,6 +77,12 @@ export const WAZA = {
   kakiguma2: [k(0.3, { aR: 0.7, aL: 0.7, be: -0.4, s: 0.06 }), k(0.55, { y: 0.6, go: 0.25, aR: 1.1, aL: 1.1, be: -0.45 }), k(BANG, { y: 0, go: 0.5, aR: 0.7, aL: 0.7, be: 0.7, s: -0.16 }), k(1.1, { go: 0.45, be: 0.5, aR: 0.6, aL: 0.6 }), k(1.6, {})],
   dongurin: [k(0.2, { y: 0.25, rz: 0.25, oR: 0.8 }), k(0.38, { y: 0, rz: -0.25, oL: 0.8 }), k(0.56, { y: 0.45, fz: P, oR: 0.5, oL: 0.5 }), k(BANG, { y: 0.35, fz: T, oR: 1.2, oL: 1.2, s: 0.10 }), k(1.05, { y: 0, s: -0.12, fz: T }), k(1.45, { fz: T })],
   kozenigani: [k(0.2, { x: -0.45, rz: 0.1, oR: 0.6 }), k(0.4, { x: 0.45, rz: -0.1, oL: 0.6 }), k(0.58, { x: 0, y: 0.5, ry: P, go: 0.35 }), k(BANG, { go: 0.76, y: 0.1, ry: T, aR: 1.4, aL: 1.4 }), k(1.05, { go: 0.7, aR: 0.4, aL: 0.4 }), k(1.5, { ry: T })],
+  kakashimaru: [k(0.16, { y: 0.35, s: 0.06 }), k(0.3, { y: 0, s: -0.16 }), k(0.46, { y: 0.45, ry: P, s: 0.08 }), k(0.62, { y: 0.1, ry: T, s: -0.08 }), k(BANG, { y: 0, ry: T, oR: 0.7, oL: 0.7, s: 0.12 }), k(1.1, { ry: T, oR: 0.5, oL: 0.5 }), k(1.5, { ry: T })],   // とんで回って、大きく通せんぼ
+  momoguruma: [k(0.2, { s: -0.2, be: 0.3 }), k(0.45, { y: 0.75, ry: P, oR: 0.5, oL: 0.5 }), k(0.64, { y: 0.9, ry: T, rz: 0.2, aR: 0.8, aL: 0.8 }), k(BANG, { y: 0.35, ry: T * 1.5, go: 0.5, rx: 0.45, aR: 1, aL: 1 }), k(1.1, { y: 0.2, ry: T * 2, go: 0.35 }), k(1.6, { ry: T * 2 })],   // つむじ風になって まわる
+  yuokegame: [k(0.25, { s: -0.14, re: -0.08 }), k(0.45, { rz: 0.16, y: 0.06 }), k(0.62, { rz: -0.16, y: 0.06 }), k(BANG, { s: 0.16, y: 0.22, re: 0.14 }), k(1.05, { y: 0, s: -0.10 }), k(1.5, {})],   // ざぶん、と湯をゆらす
+  kamaimori: [k(0.25, { s: -0.16, rx: 0.10, go: -0.08 }), k(0.4, { s: -0.16, x: 0.04 }), k(0.52, { s: -0.18, x: -0.04 }), k(0.66, { rx: -0.34, y: 0.12, s: 0.08 }), k(BANG, { go: 0.28, rx: 0.12, s: 0.18, re: 0.12 }), k(1.1, { go: 0.24, s: 0.04 }), k(1.6, {})],   // 息をためて、窯から どかん
+  kamakurashi: [k(0.22, { rz: 0.14 }), k(0.42, { rz: -0.14 }), k(0.6, { s: -0.22 }), k(BANG, { y: 0.30, s: 0.20, rx: -0.12 }), k(1.05, { y: 0, s: -0.14 }), k(1.45, {})],
+  andokojo: [k(0.2, { be: 0.25, aR: 0.9, aL: 0.9 }), k(0.34, { be: -0.1, oR: 0.6, oL: 0.6 }), k(0.46, { be: 0.25, aR: 1.0, aL: 1.0 }), k(0.62, { y: 0.45, ry: P, oR: 0.8, oL: 0.8 }), k(BANG, { y: 0.10, ry: T, s: 0.12, be: -0.25, oR: 1.0, oL: 1.0 }), k(1.1, { ry: T, be: -0.1 }), k(1.5, { ry: T })],   // カチ、カチと鳴らして、灯りをかかげる
   kagitcho: [k(0.25, { s: -0.2, tw: 0.8, aL: -0.5 }), k(0.55, { y: 0.7, ry: P * 1.2, aL: 1.0 }), k(BANG, { y: 0.1, ry: T, aL: 1.8, be: 0.35 }), k(0.95, { y: 0, tw: -0.8, aL: 1.6, s: -0.1 }), k(1.5, { ry: T })],
   gouga: [k(0.16, { go: -0.10, rx: 0.10 }), k(0.3, { go: -0.05, rx: 0 }), k(0.46, { go: -0.20, rx: 0.16, s: -0.10 }), k(BANG, { go: 0.86, rx: -0.12, re: 0.12, s: 0 }), k(0.98, { go: 0.82, y: 0.25, rx: -0.45 }), k(1.6, {})],
   suiryu: [k(0.3, { be: 0.25, s: -0.12, si: 0.25 }), k(0.55, { rx: -0.40, y: 0.15, si: -0.25 }), k(BANG, { rx: -0.55, y: 0.35, si: 0.1, s: 0.10 }), k(1.05, { rx: 0, y: 0, be: 0.35, s: -0.10 }), k(1.5, {})],
@@ -100,7 +112,7 @@ export const WAZA = {
 export const FX = {
   iwato: ['shard', 0x56668f, 0xcfdcf2], kouten: ['rock', 0xffc42e, 0x7fe05a], enten: ['flame', 0xff5a14, 0xffd23a], touten: ['snow', 0x9fe0ff, 0xffffff],
   chochiko: ['flame', 0xffa22e, 0xff5a1e], haniusa: ['rock', 0xc98a4a, 0xffd27a], kasakura: ['drop', 0x5ac8ff, 0xe6fbff], kazekomori: ['wind', 0xb9a0ff, 0xffffff], denchi: ['bolt', 0xffe23a, 0x7ab8ff], karebaku: ['steam', 0xffc46a, 0xffffff], kakiguma: ['snow', 0x9fe4ff, 0xffffff],
-  dongurin: ['leaf', 0x6cc84a, 0xf0a030], kozenigani: ['coin', 0xffcf3a, 0xfff3b0], kagitcho: ['star', 0xffd23a, 0x7fe05a], gouga: ['rock', 0xa8896a, 0xffe0b0], suiryu: ['drop', 0x35c8d8, 0xdffcff], rengesou: ['petal', 0xff86b8, 0xfff0f6], tenshou: ['flame', 0xffc62e, 0xff6a1e],
+  dongurin: ['leaf', 0x6cc84a, 0xf0a030], kozenigani: ['coin', 0xffcf3a, 0xfff3b0], kagitcho: ['star', 0xffd23a, 0x7fe05a], kakashimaru: ['leaf', 0xffd24a, 0xa8d85a], momoguruma: ['leaf', 0x5fe0c0, 0xffc83a], yuokegame: ['drop', 0x7fe0e4, 0xffe27a], kamaimori: ['flame', 0xff7a1e, 0xffd84a], kamakurashi: ['ice', 0xdff4ff, 0xffb04a], andokojo: ['star', 0xffc85a, 0xdff0ff], gouga: ['rock', 0xa8896a, 0xffe0b0], suiryu: ['drop', 0x35c8d8, 0xdffcff], rengesou: ['petal', 0xff86b8, 0xfff0f6], tenshou: ['flame', 0xffc62e, 0xff6a1e],
   shamo: ['flame', 0xff5a22, 0xffc03a], sagi: ['drop', 0x3aa6ff, 0xd8f2ff], raizuku: ['bolt', 0xffd42e, 0xb89aff], fubuki: ['snow', 0xbfe6ff, 0xffffff], yata: ['feather', 0x7a56d8, 0xffc94a], houou: ['feather', 0xff7a2a, 0xffe05a], hizan: ['feather', 0x9fb8e8, 0xffffff], kakegane: ['feather', 0xff6a1e, 0xffe08a], koga: ['spark', 0xb8d0ff, 0xff5a3a],
   itoguri: ['star', 0xc08aff, 0xffffff], hizuchi: ['spark', 0xff8a2a, 0xffe27a], quadra: ['petal', 0xd8142e, 0x3a62e8], wasure: ['star', 0xd8a83a, 0x8a1c3a], wasure2: ['star', 0xff2a3a, 0x2a0410], wasurete: ['star', 0xff3a4a, 0xe8dcff], kazenushi: ['wind', 0xa8d8f0, 0xffffff],
 };

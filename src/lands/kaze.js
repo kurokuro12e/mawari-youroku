@@ -32,12 +32,12 @@ export const kaze = {
   area: (x, z) => (z > 38 ? 'かざおりの浜' : z < -15 ? '大風車の丘' : z < 13 ? (x > 13 ? '輪守の石庭' : '風車の段') : 'かざおりの里'),
   // 野の妖 [だれ, x, z, レベル, 動き, 相手]
   wilds: [
-    ['kazekomori', -21, 15.8 + 4, 20, 'roam', ['kazekomori', 'kazekomori']], ['dongurin', 26, 27, 20, 'roam', ['dongurin', 'karebaku']], ['denchi', -25, 9, 22, 'chase', ['denchi', 'kazekomori']], ['kagitcho', 8, 6.5, 22, 'flee', ['kagitcho']],
-    ['kakiguma', -24, -8, 23, 'chase', ['kakiguma', 'dongurin']], ['kozenigani', 12, -8, 23, 'roam', ['kozenigani', 'kozenigani']], ['kazekomori', -12, -20, 25, 'chase', ['kazekomori', 'denchi', 'kazekomori']], ['haniusa2', 20, -23, 26, 'roam', ['haniusa2', 'dongurin']], ['kakiguma', -25, -19, 26, 'roam', ['kakiguma', 'kakiguma']],
+    ['momoguruma', -21, 15.8 + 4, 20, 'roam', ['momoguruma', 'kazekomori']], ['kakashimaru', 26, 27, 20, 'roam', ['kakashimaru', 'dongurin']], ['kakashimaru', -25, 9, 22, 'chase', ['kakashimaru', 'kakashimaru']], ['kagitcho', 8, 6.5, 22, 'flee', ['kagitcho']],
+    ['denchi', -24, -8, 23, 'chase', ['denchi', 'kakashimaru']], ['kozenigani', 12, -8, 23, 'roam', ['kozenigani', 'kozenigani']], ['momoguruma', -12, -20, 25, 'chase', ['momoguruma', 'kakashimaru', 'momoguruma']], ['haniusa2', 20, -23, 26, 'roam', ['haniusa2', 'dongurin']], ['kazekomori', -25, -19, 26, 'roam', ['kazekomori', 'momoguruma']],
   ],
   master: {
     id: 'sorane', name: '風の輪守ソラネ', model: 'sorane', lx: 21, z: -3.6, rot: 0, lv: 25, style: 'rush', gold: 900, mark: '風のしるし', tough: [0.72, 0.8], color: 0x49c0d8,
-    foes: ['kazekomori2', 'kagitcho', 'denchi', 'kozenigani', 'dongurin', 'karebaku'],
+    foes: ['momoguruma', 'kazekomori2', 'kakashimaru', 'denchi', 'kagitcho', 'kozenigani'],
     lines: ['やあ、いい輪の音だ。……ああ、ごめん。腰の鍵の音だよ。風にのって、聞こえてたんだ。', 'ぼくは 風の輪守、ソラネ。輪守っていうのは、島ごとに ひとりいる、輪まわしの つわものさ。', 'ぼくの輪は、風まかせ。くるくる、くるくる、止まらない。……目を、まわさないでね。'],
     win: ['……あはは！ ぼくの風に、ちゃんと 合わせてきた。まいったな。', 'この「風のしるし」、もっていって。つぎの島にも、つぎの輪守が まってるよ。'], lose: ['風は、にげないよ。また おいで。'], again: ['また来たね。こんどは、もっと速い風だ！'],
   },

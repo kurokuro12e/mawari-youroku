@@ -24,6 +24,16 @@ for (const q of spots) {
     let got = false; for (let i = 0; i < 500 && !got; i++) { got = await G((mk) => !document.getElementById('keyget').hidden && !!document.querySelector('#keyget .wmark') && document.getElementById('talk').textContent.includes(mk), m.mark); if (!got) { await tap(); await p.keyboard.press('Enter'); await idle(80); } } ok(got, `「${m.mark}」をもらう`); await idle(700); await shot('master-mark');
     ok(await until(() => game.mode === 'walk'), 'もどる'); ok(await G((m) => game.s.masters[m.id] === 1 && game.s.gold >= m.gold, m), '勝った数が のこる'); continue;
   }
+  // new: 土地の妖を仲間にした隊と、一覧・鍵／wild:番号 野での姿／fight:番号 その妖との戦い
+  if (q === 'new') {
+    await G(() => { const s = game.s, L = ['kakashimaru', 'momoguruma', 'kamaimori', 'yuokegame', 'kamakurashi', 'andokojo']; s.party.order = L; s.party.hp = Object.fromEntries(L.map((k) => [k, 1])); s.party.form = {}; s.partner = L[0]; game.setLv(30); game.refresh(); }); await idle(300);
+    await p.locator('#menu').click(); await idle(2200); await shot('new-team'); for (const [t, n] of [['いちらん', 'list'], ['かぎ', 'keys']]) { await p.getByRole('button', { name: t, exact: true }).click(); await idle(1300); await shot('new-' + n); } await p.getByRole('button', { name: 'とじる', exact: true }).last().click(); await idle(400); ok(await until(() => game.mode === 'walk'), '隊と一覧'); continue;
+  }
+  if (/^(wild|fight):/.test(q)) {
+    const [how, i] = q.split(':'), r = await G(({ id, i, how }) => { const f = game.foes.list.find((f) => f.d.id === id + i); if (!f) return null; const c = game.sea.at(id, 0, 0), a = Math.atan2(c.x - f.p.x, c.z - f.p.z); game.go(f.p.x + Math.sin(a) * 3.4, f.p.z + Math.cos(a) * 3.4, a + Math.PI); game.cam.yaw = a; if (how === 'fight') game.fight(f, false); return f.d.foes; }, { id, i, how }); ok(r, `${how} ${i}: ${r}`);
+    if (how === 'wild') { await idle(4200); await shot(q.replace(':', '')); continue; }
+    ok(await until(() => game.mode === 'battle' && game.view.time > 2.6, 600), '戦いに入る'); ok(await G(() => game.view.st.foes.every((y) => y.body && y.id === y.want)), '敵の姿がそろう'); await shot(q.replace(':', '')); await G(() => { const a = game.view.b.front[0]; a.gauge = 100; }); await G(() => game.view.b.end('flee')); ok(await until(() => game.mode === 'walk', 400), 'もどる'); continue;
+  }
   const [x, z, r, n, tilt = 0] = q.split(','); await G(({ id, x, z, r, tilt }) => { const q = game.sea.at(id, x, z); game.go(q.x, q.z, r); game.cam.yaw = r - Math.PI; game.cam.tilt = tilt; }, { id, x: +x, z: +z, r: +r, tilt: +tilt }); await idle(1300); await shot(n);
 }
 ok(!errs.length, errs.length ? errs.join('\n') : 'エラーなし'); await br.close(); await server.close();

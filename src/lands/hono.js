@@ -31,12 +31,12 @@ export const hono = {
   came: 'n-d', stops: [['sato', '湯けむりの里', 0, 32.5, Math.PI, 'n-d'], ['hashi', '溶岩の橋', 0, 8.6, Math.PI, 'n-d'], ['hidoko', '輪守の火床', -15.2, -6.2, -Math.PI / 2], ['kama', '風鈴の大窯', 0.2, -24.6, Math.PI, 'n-e']],
   area: (x, z) => (z > 39 ? 'むすび扉の道' : z < -17 ? '風鈴の大窯' : z < 12 ? (x < -12 && z < 2 ? '輪守の火床' : '溶岩の川') : '湯けむりの里'),
   wilds: [
-    ['denchi', -24, 25.5 - 8, 27, 'roam', ['denchi', 'denchi']], ['chochiko2', 24, 17, 27, 'chase', ['chochiko2', 'dongurin']], ['kakiguma', -19, 8.5, 28, 'chase', ['kakiguma', 'kakiguma', 'kozenigani']], ['kagitcho', 25, 9.5, 28, 'flee', ['kagitcho', 'kagitcho']],
-    ['chochiko2', -28, -10, 29, 'roam', ['chochiko2', 'kagitcho']], ['kazekomori', 12, -15, 29, 'chase', ['kazekomori', 'denchi', 'kazekomori']], ['chochiko3', -14, -25, 31, 'roam', ['chochiko3']], ['kakiguma', 18, -22.5, 30, 'chase', ['kakiguma', 'denchi', 'kakiguma']], ['dongurin', -27, -19.5 - 6, 30, 'roam', ['dongurin', 'dongurin', 'kagitcho']],
+    ['yuokegame', -24, 25.5 - 8, 27, 'roam', ['yuokegame', 'yuokegame']], ['chochiko2', 24, 17, 27, 'chase', ['chochiko2', 'dongurin']], ['kamaimori', -19, 8.5, 28, 'chase', ['kamaimori', 'yuokegame']], ['yuokegame', 25, 9.5, 28, 'flee', ['yuokegame', 'kagitcho']],
+    ['chochiko2', -28, -10, 29, 'roam', ['chochiko2', 'kagitcho']], ['kamaimori', 12, -15, 30, 'roam', ['kamaimori', 'kamaimori']], ['chochiko3', -14, -25, 31, 'roam', ['chochiko3']], ['denchi', 18, -22.5, 30, 'chase', ['denchi', 'yuokegame', 'denchi']], ['kamaimori', -27, -19.5 - 6, 31, 'chase', ['kamaimori', 'yuokegame', 'kamaimori']],
   ],
   master: {
     id: 'kagari', place: 'ほむら谷', name: '火の輪守カガリ', model: 'kagari', lx: -20, z: -9.8, rot: 0, lv: 31, style: 'brave', gold: 1200, mark: '火のしるし', tough: [0.74, 0.78], color: 0xe8552c,
-    foes: ['kakiguma2', 'kazekomori', 'denchi', 'kagitcho', 'kozenigani', 'dongurin'],
+    foes: ['kamaimori', 'denchi', 'yuokegame', 'kagitcho', 'kozenigani', 'kazekomori'],
     lines: ['おっ、いい目をしてるね！ 熱い目だ。……この暑さで のぼせてるだけ？ あははっ！', 'あたしは 火の輪守、カガリ。この谷で、火の番と 輪の番を してる。', 'あたしの輪は、まっすぐだ。いちばん熱い子から、どーんと行く。……うけとめてみな！'],
     win: ['あっはっは！ まいった、まいった！ こんなに 気もちよく 燃えたのは、ひさしぶりだ！', 'ほら、「火のしるし」だ。あついから、気をつけて持ちな。……つぎに会う時は、あたしも もっと燃えてるよ！'], lose: ['火はね、いちど消えても、また おこせるんだ。まってるよ！'], again: ['来たね！ 窯も あたしも、あったまってるよ！'],
   },

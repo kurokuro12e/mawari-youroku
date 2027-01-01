@@ -28,7 +28,7 @@ export const ITEMS = {
   andon: { name: '冬越しの行灯', kind: 'awake', for: 'touten', text: '夏の主が、冬の主へおくった行灯。戦いでともすと、トウテンギュウが「大寒の姿」になる。' },
 };
 // 妖の大好物。あげると、勝ったあとに心が通いやすい
-export const LIKES = { dongurin: 'dango', haniusa: 'dango', karebaku: 'imo', chochiko: 'imo', denchi: 'niboshi', kozenigani: 'niboshi', kasakura: 'niboshi', kazekomori: 'ringo', kakiguma: 'ringo', kagitcho: 'ringo' };
+export const LIKES = { dongurin: 'dango', haniusa: 'dango', karebaku: 'imo', chochiko: 'imo', denchi: 'niboshi', kozenigani: 'niboshi', kasakura: 'niboshi', kazekomori: 'ringo', kakiguma: 'ringo', kagitcho: 'ringo', kakashimaru: 'imo', momoguruma: 'ringo', yuokegame: 'dango', kamaimori: 'imo', kamakurashi: 'niboshi', andokojo: 'niboshi' };
 export const isFood = (id) => id === 'dango' || ITEMS[id]?.kind === 'food';
 export const SHOP = ['kizu', 'dango', 'imo', 'niboshi', 'ringo', 'kinoken', 'tabifuku'];
 export const SLOTS = { weapon: '鈴', armor: 'ひも', charm: 'かざり' };
@@ -164,6 +164,13 @@ export const UNITS = byKind({
     peak: { by: 'andon', word: '大寒', name: 'トウテンギュウ・大寒', hp: 1.45, k: 1.36, waza: { name: '大寒・白夜の大とばり', kind: 'all', power: 3.0, game: 'time' }, say: 'こごえる風が 相手の足をとめる！' } },
   // 宵あかり島だけの妖。野にも出ない。面のかけらを5つ つなぐと会える
   kakegane: { name: 'カケガネ', isle: 'yoi', wisp: [0x6a3ad0, 0xffc83a, 0xff7a4a], rank: 'S', role: 'attack', roleName: 'はやわざ', hp: 44, hpUp: 8.4, atk: 13, atkUp: 3.1, mag: 14, magUp: 3.3, def: 4.8, defUp: 1.1, spd: 1.42, waza: { name: '化かし札・九尾の舞', kind: 'all', power: 1.55, game: 'timing' }, friend: 'コン。……いい目をしているね。この勝負、きみに かけてみよう。' },
+  // 土地ごとの妖。その場所へ行くと出会える
+  kakashimaru: { name: 'カカシマル', land: 'kaze', rank: 'C', role: 'guard', roleName: 'たて', hp: 39, hpUp: 7.3, atk: 6, atkUp: 1.4, mag: 6, magUp: 1.4, def: 6, defUp: 1.3, spd: 0.72, waza: { name: 'いなほの壁', kind: 'shield', power: 1.1, game: 'time' }, friend: 'ぴょん、ぴょん！ 一本足でも、どこまでも ついていくぞい。' },
+  momoguruma: { name: 'モモグルマ', land: 'kaze', rank: 'B', role: 'attack', roleName: 'はやわざ', hp: 31, hpUp: 5.8, atk: 7.5, atkUp: 2, mag: 8, magUp: 2, def: 3, defUp: 0.8, spd: 1.28, waza: { name: 'つむじ風の舞', kind: 'all', power: 1.15, game: 'mash' }, friend: 'くるくる〜！ いい風だね。きみの肩、とまってもいい？' },
+  yuokegame: { name: 'ユオケガメ', land: 'hono', rank: 'C', role: 'heal', roleName: 'いやし', hp: 40, hpUp: 7.2, atk: 5, atkUp: 1.2, mag: 9, magUp: 2.1, def: 5, defUp: 1.2, spd: 0.66, waza: { name: 'ぽかぽかゆず湯', kind: 'heal', power: 1.1, game: 'time' }, friend: 'いい湯だな〜。つかれたら、ぼくの背中で ひとっぷろ、どうぞ。' },
+  kamaimori: { name: 'カマイモリ', land: 'hono', rank: 'B', role: 'attack', roleName: 'こうげき', hp: 38, hpUp: 7, atk: 8.5, atkUp: 2.1, mag: 9, magUp: 2.1, def: 5, defUp: 1.1, spd: 0.92, waza: { name: '大窯ばくえん', kind: 'all', power: 1.2, game: 'mash' }, friend: 'グルル……。おまえの火は、消えんな。よし、この窯で いっしょに 焼こうぜ。' },
+  kamakurashi: { name: 'カマクラシ', land: 'yuki', rank: 'B', role: 'guard', roleName: 'たて', hp: 48, hpUp: 8.8, atk: 6.5, atkUp: 1.5, mag: 7, magUp: 1.6, def: 7.5, defUp: 1.6, spd: 0.62, waza: { name: 'ぬくぬく雪の家', kind: 'shield', power: 1.25, game: 'time' }, friend: 'きゅう。おうち、ふたり用なの。……きみが、ふたりめ！' },
+  andokojo: { name: 'アンドコジョ', land: 'yuki', rank: 'B', role: 'cheer', roleName: 'はげまし', hp: 33, hpUp: 6.2, atk: 7, atkUp: 1.7, mag: 10, magUp: 2.3, def: 3.8, defUp: 0.9, spd: 1.16, waza: { name: '雪夜の道しるべ', kind: 'cheer', power: 1.25, game: 'time' }, friend: 'カチ、カチ。火の用心！ きみの夜道、わたしが てらしてあげる。' },
   kagitcho: { name: 'カギッチョ', rank: 'B', role: 'cheer', roleName: 'はげまし', hp: 29, hpUp: 5.5, atk: 6, atkUp: 1.5, mag: 9, magUp: 2.1, def: 3, defUp: 0.8, spd: 1.15, waza: { name: 'ひみつの錠前', kind: 'cheer', power: 1, game: 'time' }, friend: '……みつかっちゃった。ひみつの鍵、きみにあずけるよ。' },
 });
 // 鍵。形と色が仲間ごとに違う。promise はかわした約束
@@ -178,6 +185,12 @@ export const KEYS = byKind({
   dongurin: { name: 'どんぐりの鍵', color: '#8a5630', promise: '「秋になったら、宝もののありかを教える」' },
   kozenigani: { name: 'ぜにがたの鍵', color: '#ee5240', promise: '「かりは、かならず返すカニ」' },
   kakegane: { name: '宵ぎつねの鍵', color: '#8a4ae0', promise: '「うそは つくけど、うらぎりは しないよ」' },
+  kakashimaru: { name: 'いなほの鍵', color: '#4674c4', promise: '「田んぼも、おまえも、まとめて まもるぞい」' },
+  momoguruma: { name: 'かざぐるまの鍵', color: '#2fb89a', promise: '「風がふいたら、いちばんに 知らせるね」' },
+  yuokegame: { name: 'ゆずの湯の鍵', color: '#e6a24a', promise: '「いそがない日も、つくろうね」' },
+  kamaimori: { name: '火のくちの鍵', color: '#c4562e', promise: '「さむい夜は、おれの窯のそばへ来い」' },
+  kamakurashi: { name: 'ふたり部屋の鍵', color: '#9cc8f0', promise: '「ざぶとん、ひとつ あけておくね」' },
+  andokojo: { name: 'ゆきあかりの鍵', color: '#a83a48', promise: '「まよったら、あかりを見て」' },
   kagitcho: { name: 'みどりの古鍵', color: '#4db848', promise: '「この鍵があう扉、いっしょにさがそう」' },
   gouga: { name: 'くろがねの鍵', color: '#7d5a48', promise: '「道がふさがれたら、おれが突きやぶる」' },
   suiryu: { name: 'みなもの鍵', color: '#2c9cb8', promise: '「かわいた日には、皿の水をわけよう」' },
@@ -244,6 +257,13 @@ export const FOES = {
   kakiguma: { name: 'カキグマ', rank: 'D', hp: 240, atk: 11, def: 2, spd: 0.65, exp: 8, gold: 13, drop: ['kizu', 0.3], big: ['slam', 'fog'], curse: 0 },
   dongurin: { name: 'ドングリン', rank: 'C', hp: 235, atk: 10, def: 2, spd: 0.8, exp: 9, gold: 15, drop: ['dango', 0.35], big: ['fog', 'lock'], curse: 0.15 },
   kozenigani: { name: 'コゼニガニ', rank: 'C', hp: 250, atk: 12, def: 4, spd: 0.72, exp: 9, gold: 40, drop: ['kizu', 0.3], big: ['slam', 'lock'], curse: 0 },
+  // 土地ごとの妖
+  kakashimaru: { name: 'カカシマル', rank: 'C', hp: 262, atk: 11, def: 4, spd: 0.72, exp: 12, gold: 24, drop: ['imo', 0.4], big: ['slam', 'fog'], curse: 0.05 },
+  momoguruma: { name: 'モモグルマ', rank: 'B', hp: 235, atk: 11.5, def: 2, spd: 1.12, exp: 14, gold: 28, drop: ['ringo', 0.4], big: ['lock', 'fog', 'lock'], curse: 0.15 },
+  yuokegame: { name: 'ユオケガメ', rank: 'C', hp: 290, atk: 10.5, def: 4, spd: 0.62, exp: 13, gold: 28, drop: ['dango', 0.45], big: ['fog', 'slam'], curse: 0 },
+  kamaimori: { name: 'カマイモリ', rank: 'B', hp: 330, atk: 13, def: 4, spd: 0.85, exp: 19, gold: 44, drop: ['kizu', 0.6], big: ['lock', 'slam', 'fog', 'lock'], curse: 0.1 },
+  kamakurashi: { name: 'カマクラシ', rank: 'B', hp: 335, atk: 11, def: 5, spd: 0.6, exp: 16, gold: 32, drop: ['niboshi', 0.5], big: ['slam', 'fog', 'slam'], curse: 0 },
+  andokojo: { name: 'アンドコジョ', rank: 'B', hp: 285, atk: 12.5, def: 3, spd: 1.08, exp: 19, gold: 46, drop: ['kizu', 0.6], big: ['lock', 'fog', 'lock', 'slam'], curse: 0.2 },
   kagitcho: { name: 'カギッチョ', rank: 'B', hp: 260, atk: 12, def: 3, spd: 0.95, exp: 14, gold: 30, drop: ['kizu', 0.5], big: ['lock', 'fog'], curse: 0.25 },
   // ライバルだけが連れている進化形。野には出ない
   kazekomori2: { of: 'kazekomori', form: 1, name: 'オオダコバット', rank: 'A', hp: 215, atk: 9, def: 2, spd: 1.08, exp: 12, gold: 0, drop: ['kizu', 0], big: ['lock', 'fog', 'lock'], curse: 0.15 },

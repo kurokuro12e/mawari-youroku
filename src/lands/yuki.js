@@ -29,12 +29,12 @@ export const yuki = {
   came: 'n-f', stops: [['sato', 'かまくらの里', 0, 32.5, Math.PI, 'n-f'], ['futari', 'ふたりのかまくら', -11.6, 2.6, -Math.PI / 2, 'n-f'], ['ike', '輪守の氷池', 15.8, 0.4, Math.PI / 2], ['dou', '大あかり堂', 1.6, -24.4, Math.PI, 'n-g']],
   area: (x, z) => (z > 39 ? 'むすび扉の道' : z < -15 ? '大あかり堂' : z < 12 ? (x > 12 ? '輪守の氷池' : 'かまくらの原') : 'かまくらの里'),
   wilds: [
-    ['kakiguma', -22, 17.5, 30, 'roam', ['kakiguma', 'kakiguma']], ['kasakura2', 24, 15, 30, 'flee', ['kasakura2']], ['kazekomori', 4, 8.5, 31, 'chase', ['kazekomori', 'kazekomori', 'kagitcho']], ['haniusa2', -25, 3.5, 31, 'roam', ['haniusa2', 'kakiguma']],
-    ['kakiguma', 8, -3.5 - 6, 32, 'chase', ['kakiguma', 'kazekomori', 'kakiguma']], ['kagitcho', -19, -9, 32, 'flee', ['kagitcho', 'kagitcho']], ['haniusa3', 19, -18.5, 34, 'roam', ['haniusa3']], ['kasakura3', -18, -19, 34, 'chase', ['kasakura3', 'kakiguma']], ['denchi', 26, -22, 33, 'chase', ['denchi', 'denchi', 'kazekomori']],
+    ['kamakurashi', -22, 17.5, 30, 'roam', ['kamakurashi', 'kakiguma']], ['kasakura2', 24, 15, 30, 'flee', ['kasakura2']], ['andokojo', 4, 8.5, 31, 'flee', ['andokojo']], ['haniusa2', -25, 3.5, 31, 'roam', ['haniusa2', 'kakiguma']],
+    ['kamakurashi', 8, -3.5 - 6, 32, 'chase', ['kamakurashi', 'kakiguma', 'kamakurashi']], ['andokojo', -19, -9, 33, 'roam', ['andokojo', 'kamakurashi']], ['haniusa3', 19, -18.5, 34, 'roam', ['haniusa3']], ['kasakura3', -18, -19, 34, 'chase', ['kasakura3', 'kakiguma']], ['andokojo', 26, -22, 34, 'chase', ['andokojo', 'kamakurashi', 'andokojo']],
   ],
   master: {
     id: 'mizore', place: 'しろあかり峰', name: '雪の輪守ミゾレ', model: 'mizore', lx: 21, z: -3.2, rot: 0, lv: 34, style: 'deep', gold: 1400, mark: '雪のしるし', tough: [0.78, 0.74], color: 0x5aa8ec,
-    foes: ['kakiguma2', 'kazekomori2', 'kagitcho', 'denchi', 'karebaku', 'kozenigani'],
+    foes: ['andokojo', 'kakiguma2', 'kamakurashi', 'kagitcho', 'kazekomori2', 'denchi'],
     lines: ['……。', '……あ。ごめんなさい。輪の音を、聞いていました。雪の日は、よく 聞こえるので。', 'わたしは 雪の輪守、ミゾレ。……いそがない輪が、すきです。', 'つかれた子は、うしろで休む。元気になったら、また前へ。……では、しずかに、はじめましょう。'],
     win: ['……まけました。……ふふ。くやしいのに、あたたかい。ふしぎですね。', 'この「雪のしるし」を。……とけませんから、ポケットに入れても だいじょうぶです。'], lose: ['……だいじょうぶ。雪は、ころんでも いたくないですから。'], again: ['……お待ちしていました。お茶が、ちょうど はいったところです。'],
   },
