@@ -26,6 +26,7 @@ const near = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // 相棒の姿ごとの見せ方。face: 顔の絵の [高さ, 近さ]
 const LOOK = {
+  iwato: { face: [[2.0, 4.6]] },
   chochiko: { face: [[0.56, 3.0], [0.86, 2.6], [1.26, 2.35]] },
   haniusa: { face: [[0.54, 2.9], [0.86, 2.7], [1.24, 2.5]] },
   kasakura: { face: [[0.56, 3.0], [0.86, 2.9], [1.18, 2.6]] },
