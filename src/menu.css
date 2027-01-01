@@ -61,3 +61,9 @@
 .menu.flat #toast{top:calc(max(14px,env(safe-area-inset-top) + 6px) + 62px);bottom:auto}
 .uname small{white-space:nowrap}.uname small i{flex:none}@media (max-width:379px){.uname small{font-size:11.5px;letter-spacing:-.04em}.zcard b{font-size:11.5px;letter-spacing:-.08em}.zcard:not(.none) img{width:38px!important;height:38px!important}.zcard{gap:5px}.mplace{grid-template-columns:36px minmax(0,1fr) auto}.mplace img{width:36px;height:36px}.mplace .mfly{min-width:42px;padding:0 3px}}
 .mplace img{grid-column:1;grid-row:1/3}.mplace b{grid-column:2}.mplace b:not(:has(+small)){grid-row:1/3}
+/* 同じ妖が何体もいる時の、番号の札 */
+.twin{position:absolute;z-index:2;left:-5px;bottom:-5px;min-width:22px;height:22px;padding:0 4px;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:900;line-height:1;color:#fff;background:radial-gradient(70% 40% at 50% 12%,#fffc,#fff0 80%),#1f9a8a;border:2.5px solid var(--ink);border-radius:12px}
+.tslot .twin,.tres .twin{left:auto;right:-6px;bottom:-4px;min-width:19px;height:19px;font-size:11.5px}.slot .twin{left:auto;right:-4px;bottom:auto;top:-4px;min-width:19px;height:19px;font-size:11.5px}.zcard .twin{left:auto;right:28px;bottom:-5px}
+.nth{font-style:normal;margin-left:7px;padding:0 7px;color:#fff;background:#1f9a8a;border-radius:8px;font-size:12px}
+.tmore{grid-column:1/-1;display:flex;align-items:center;gap:7px;padding-top:4px;border-top:2px dotted #2a162640;font-size:12px}.tmore em{font-style:normal;font-size:11px;font-weight:900;color:#fff;background:#1f9a8a;border-radius:7px;padding:0 7px}.tmore span{display:flex;gap:3px}.tmore i{width:11px;height:11px;border:2px solid var(--ink);border-radius:50%;background:#d9d0bd}.tmore .on{background:radial-gradient(70% 40% at 50% 14%,#fff,#fff0 80%),#ff7d9c}.tmore b{margin-left:auto;font-size:13px;white-space:nowrap}
+.mwho.many{flex-wrap:wrap;gap:6px}.mone{display:grid;justify-items:center}.mone small{font-size:11px;color:#ffe9a8}.mone .mface{width:36px;height:36px}

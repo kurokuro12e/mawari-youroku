@@ -1,7 +1,7 @@
 // 画面に関係しない決まりごと（お金・道具・クエスト）。すべて { ok, msg } を返す
 import { GRADES } from './honki.js';
 import { opens, trusts, wakes } from './story.js';
-import { grown, ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS, LEGENDS, RANKS } from './data.js';
+import { grown, ITEMS, SHOP, INN_PRICE, QUEST, NUSHI, STARTERS, UNITS, FOES, KEYS, LEGENDS, RANKS, kind, nth } from './data.js';
 
 export const START = { x: 0, z: 9.5, rot: Math.PI };
 
@@ -17,6 +17,9 @@ export function evolve(s, id) {                                 // 1段ずつ。
   const n = nextForm(s, id); if (!(id in s.party.hp) || !n || lvOf(s, id) < n.lv) return { ok: false };
   const from = unitOf(s, id); s.party.form[id] = formOf(s, id) + 1; s.party.hp[id] = 1; return { ok: true, from, to: unitOf(s, id) };
 }
+// 同じ妖の、ぜんぶの子（仲間になった順）。bodies.length が、いま何体いるか
+export const bodies = (s, id) => Object.keys(s.party.hp).filter((k) => kind(k) === kind(id)).sort((a, b) => nth(a) - nth(b));
+export const MOST = 9;                                           // 1つの妖は、9体まで
 export const teamSize = (s) => s.party.order.filter(Boolean).length;
 export function join(s, id, lv = teamLv(s)) {                                   // 仲間になる。枠があいていれば、そのまま隊に入る
   if (!(id in UNITS) || id in s.party.hp) return null;
@@ -31,7 +34,7 @@ export function chooseStarter(s, id) {                          // 一度だけ
 
 export function newState() {
   return {
-    v: 11, name: '', partner: null, gold: 60,
+    v: 12, name: '', partner: null, gold: 60,
     items: { kizu: 3 }, equip: { weapon: null, armor: null, charm: null },
     quest: { orbs: { step: 0, got: [], claimed: false }, nushi: { step: 0, claimed: false } },
     party: { order: [null, null, null, null, null, null], hp: {}, met: {}, form: {}, xp: {} }, wins: 0,
@@ -192,17 +195,24 @@ export function sorted(s, ids = keysOf(s)) {
   const f = { lv: (a, b) => lv(a, b) || rank(a, b), rank: (a, b) => rank(a, b) || lv(a, b), name: (a, b) => unitOf(s, a).name.localeCompare(unitOf(s, b).name, 'ja'), got: () => 0 }[by];
   const out = [...ids].sort((a, b) => f(a, b) || at(a) - at(b)); return back ? out.reverse() : out;
 }
-export const keysOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);
+export const kindsOf = (s) => Object.keys(KEYS).filter((k) => k in s.party.hp);   // 仲間になった妖の種類
+export const keysOf = (s) => kindsOf(s).flatMap((k) => bodies(s, k));            // 仲間ぜんぶ。同じ妖の子も、ひとりずつ
 // 勝ったあと、たおした相手とだけ 心が通うことがある。勝った数と大好物で上がり、SURE 回目には必ず。鍵は1体に1本だけ。
 // 名所の主（A）とレジェンド（SS）は1回の戦いが長いので、勝つたびに上がる分が大きい
 const WARM = { E: 0.16, D: 0.12, C: 0.09, B: 0.06, A: 0.14, SS: 0.08 };
 export const SURE = 12;
 export const chance = (id, met, love = 0, lv = 0) => (met >= SURE ? 1 : (WARM[FOES[id].rank] ?? 0.05) * (lv > 12 ? 0.5 : 1) + (FOES[id].guard ? 0.035 : 0.015) * (met - 1) + 0.25 * love);
+// 同じ妖を、もう1体むかえる時のなりやすさ。1体ふえるごとに半分になる。勝った数では上がらず、「何回目には必ず」もない
+export const again = (id, have, love = 0, lv = 0) => (have >= MOST ? 0 : chance(id, 1, love, lv) * 0.5 ** have);
 function befriend(s, foes, rnd, love, lv, heart = 1) {
   for (const k of new Set([...foes].sort((a, b) => (love[b] || 0) - (love[a] || 0)))) {
     const f = FOES[k], id = f.of || k;                           // 進化した姿の野の妖は、その姿のまま仲間になる   // 食べものをもらった妖から先に
-    if (f.boss || !UNITS[id]?.friend || id in s.party.hp) continue;
+    if (f.boss || !UNITS[id]?.friend) continue; const have = bodies(s, id).length;
     if (f.guard && !f.lord && !opens(s, id)) continue;                         // 名所の主は、その章に入ってから鍵をかわす
+    if (have) {
+      if (rnd() >= again(k, have, love[k], lv) * heart) continue; let n = 2; while (`${id}~${n}` in s.party.hp) n++; const me = `${id}~${n}`;
+      join(s, me, FOES[id].lord ? 1 : FOES[id].guard ? FOES[id].lv : lv || undefined); if (f.form) s.party.form[me] = f.form; return me;
+    }
     const met = s.party.met[id] = (s.party.met[id] || 0) + 1;
     if (f.lord && !trusts(s, id)) continue;                                    // レジェンドは、物語で力をしめし、隊が育ってから
     if (rnd() < chance(k, met, love[k], lv) * (met >= SURE ? 1 : heart)) { join(s, id, FOES[id].lord ? 1 : FOES[id].guard ? FOES[id].lv : lv || undefined); if (f.form) s.party.form[id] = f.form; return id; }   // レジェンドはレベル1から

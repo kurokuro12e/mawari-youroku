@@ -1,8 +1,8 @@
 // セーブ。日記は3冊。1冊ごとに、最新1つ＋バックアップ2つ。壊れていたら新しい順に復旧する
-import { UNITS } from './data.js';
+import { kind, UNITS } from './data.js';
 import { needExp } from './rules.js';
 
-export const VERSION = 11, SLOTS = [1, 2, 3];
+export const VERSION = 12, SLOTS = [1, 2, 3];
 const keys = (n) => ['', '.bak1', '.bak2'].map((k) => `mawari.save${n > 1 ? n : ''}${k}`);   // 日記1は、1冊だけだった時の記録をそのまま使う
 
 function sum(t) {
@@ -20,6 +20,7 @@ function rename({ party: p, partner, ...d }, to) {
 }
 // 版が上がったら、1つ前の形から直す手順を足す
 const MIGRATE = {
+  11: (d) => ({ ...d, v: 12 }),   // 同じ妖を何体も仲間にできる形に（dongurin~2）。前からの仲間は、そのまま1体目
   10: ({ lv = 1, exp = 0, party: p, ...d }) => ({ ...d, v: 11, party: { ...p, xp: Object.fromEntries(Object.keys(p.hp).map((k) => [k, Math.max(exp, needExp(lv - 1))])) } }),   // 隊で1つだったレベルを、妖ごとに。みんな前のレベルのまま
   9: (d) => ({ ...d, v: 10, name: '' }),   // 日記に名前がつくように
   8: (d) => rename({ ...d, v: 9 }, { kazane: 'kazekomori', rinne: 'dongurin', fuwari: 'denchi', kinoko: 'karebaku', togemari: 'kakiguma' }),   // 仮の姿だった5体を、役割の近い妖に入れかえ
@@ -37,6 +38,7 @@ function okParty({ partner, party: p }) {                       // 輪は6枠。
   if (p?.order?.length !== 6 || !p.hp || !p.met || !p.form || !p.xp || Object.values(p.xp).some((x) => !num(x) || x < 0)) return false;
   if (Object.entries(p.form).some(([k, f]) => !Number.isInteger(f) || f < 0 || f > (UNITS[k]?.evo?.length ?? 0))) return false;
   const on = p.order.filter((k) => k !== null);
+  if (Object.keys(p.hp).some((k) => k.includes('~') && (!/^[a-z0-9]+~[2-9]$/.test(k) || !(k in UNITS) || !(kind(k) in p.hp) || !num(p.hp[k])))) return false;
   return new Set(on).size === on.length && on.every((k) => k in UNITS && num(p.hp[k])) && (partner === null ? !Object.keys(p.hp).length : partner in UNITS && num(p.hp[partner]) && on.length > 0);
 }
 export function valid(d) {

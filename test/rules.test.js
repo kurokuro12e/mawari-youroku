@@ -157,7 +157,7 @@ test('はじめの相棒3体は野に出ない。進化形は、ヌシをしず�
   assert.ok(!SPOTS.some((o) => o.pool.some((k) => three.includes(k)))); for (const k of three) for (const f of [1, 2]) { const id = k + (f + 1), e = FOES[id]; assert.ok(late.some((d) => d.kind === id), id); assert.equal(e.name, UNITS[k].evo[f - 1].name); assert.equal(e.rank, UNITS[k].evo[f - 1].rank); }
   for (const d of SPAWNS) if (d.foes.some((k) => FOES[k].of)) assert.ok(d.late && d.lv >= UNITS[FOES[d.kind].of].evo[FOES[d.kind].form - 1].lv, d.id);
   const s = R.newState(); R.chooseStarter(s, 'chochiko'); const win = (k, lv) => R.finishBattle(s, { result: 'win', allies: [], foes: [k], token: {}, lv }, () => 0).friend;
-  assert.equal(win('chochiko2', 16), null, '自分の相棒と同じ子は、ふえない'); assert.equal(win('kasakura2', 16), 'kasakura'); assert.equal(R.formOf(s, 'kasakura'), 1); assert.equal(R.lvOf(s, 'kasakura'), 16); assert.equal(win('haniusa3', 32), 'haniusa'); assert.equal(R.unitOf(s, 'haniusa').rank, 'S'); assert.ok(valid(s));
+  assert.equal(win('chochiko2', 16), 'chochiko~2', '自分の相棒と同じ子も、進化した姿なら ふえる'); assert.ok(s.partner === 'chochiko' && R.formOf(s, 'chochiko') === 0); assert.equal(win('kasakura2', 16), 'kasakura'); assert.equal(R.formOf(s, 'kasakura'), 1); assert.equal(R.lvOf(s, 'kasakura'), 16); assert.equal(win('haniusa3', 32), 'haniusa'); assert.equal(R.unitOf(s, 'haniusa').rank, 'S'); assert.ok(valid(s));
 });
 test('仲間のならべかえ: レベル・ランク・なまえ・手に入れた順と、その逆', () => {
   const s = R.newState(); R.chooseStarter(s, 'haniusa'); R.join(s, 'kagitcho', 4); R.join(s, 'chochiko', 9); const by = (k, b = false) => { s.sort = [k, b]; return R.sorted(s); };
@@ -171,4 +171,21 @@ test('里のにぎわい: 広場に来る仲間と、おみやげ', async () => 
   const n = () => Object.values(s.items).reduce((a, b) => a + b, 0), a = n(); assert.ok(gift(s, R.add)); assert.equal(gift(s, R.add), null); assert.equal(n(), a + 1);
   for (const f of FOLKS) for (const lost of [false, true]) assert.ok(linesOf(s, f.id, lost).every((l) => l.length > 4));
   assert.ok(FOLKS.filter((f) => requestOf(s, f.id)).length <= 2, 'はじめから、たのみごとだらけに ならない');
+});
+
+test('同じ妖を何体も仲間にできる。1体ふえるごとに、なりやすさは半分になる', () => {
+  const s = R.newState(); R.chooseStarter(s, 'chochiko'); const win = (k, r = 0, lv = 5) => R.finishBattle(s, { result: 'win', allies: [], foes: [k], token: {}, lv }, () => r).friend;
+  assert.equal(win('dongurin'), 'dongurin'); assert.equal(win('dongurin', 0, 7), 'dongurin~2'); assert.equal(win('dongurin'), 'dongurin~3'); assert.deepEqual(R.bodies(s, 'dongurin'), ['dongurin', 'dongurin~2', 'dongurin~3']);
+  assert.equal(R.lvOf(s, 'dongurin~2'), 7, 'レベルは1体ずつ'); assert.equal(R.unitOf(s, 'dongurin~2').name, 'ドングリン'); assert.ok(R.keysOf(s).length === 4 && R.kindsOf(s).length === 2, '種類の数は、ふえない');
+  const p = [0, 1, 2, 3, 4, 5].map((n) => R.again('dongurin', n)); for (let i = 1; i < 6; i++) assert.ok(Math.abs(p[i] - p[i - 1] / 2) < 1e-12 && p[i] > 0, `${i}体いる時 ${p[i]}`);
+  assert.equal(R.again('dongurin', R.MOST), 0); const q = R.again('dongurin', 3); assert.equal(win('dongurin', q + 1e-6), null); assert.equal(win('dongurin', q - 1e-6), 'dongurin~4');
+  s.party.met.dongurin = 99; assert.equal(win('dongurin', 0.5), null, '2体目からは「何回目には必ず」がない');
+  assert.equal(win('kazenushi'), null, 'ヌシは仲間にならない'); assert.equal(R.finishBattle(s, { result: 'win', allies: [], foes: ['dongurin'], token: {}, help: true }, () => 0).friend, null);
+  const o = s.party.order.filter(Boolean); assert.equal(new Set(o).size, o.length); assert.ok(R.placeKey(s, 'dongurin~4', 5).ok || o.includes('dongurin~4')); s.party.hp['dongurin~2'] = 0.5; assert.equal(s.party.hp.dongurin, 1, '体力は1体ずつ');
+});
+test('セーブ: 同じ妖が何体いても、そのまま読みもどせる。前の版の記録は、そのまま1体目になる', () => {
+  const s = R.newState(); R.chooseStarter(s, 'chochiko'); for (const k of ['dongurin', 'dongurin~2', 'dongurin~3']) R.join(s, k, 4); s.party.form['kakiguma'] = undefined; delete s.party.form.kakiguma;
+  assert.deepEqual(decode(encode(s)), s); for (const bad of ['dongurin~1', 'dongurin~x', 'nazo~2', 'gouga~2']) { const t = structuredClone(s); t.party.hp[bad] = 1; assert.equal(decode(encode(t)), null, bad); }
+  const e = JSON.parse(encode(s)); const d = JSON.parse(e.data); for (const k of ['dongurin~2', 'dongurin~3']) { delete d.party.hp[k]; delete d.party.xp[k]; d.party.order = d.party.order.map((x) => (x === k ? null : x)); } d.v = 11;
+  const old = encode(d).replace('"v":12', '"v":11'), r = decode(old); assert.ok(r && r.v === 12); assert.deepEqual(r.party, d.party);
 });

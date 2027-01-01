@@ -1,6 +1,6 @@
 // ふたりで遊ぶ時の決まり。どちらのスマホも自分の世界を動かし、位置・妖・戦いだけを伝え合う。セーブには何も書かない。
 // 届いた物は信用せず、かならず check を通す。画面は持たない（テストからも使う）
-import { FOES, SPAWNS, UNITS } from './data.js';
+import { FOES, kind, SPAWNS, UNITS } from './data.js';
 import { GRADES } from './honki.js';
 export const CALLS = ['こっち！', 'まって！', 'いくよ！', 'ありがとう！', 'たすけて！', 'やったね！'];
 const num = (v, a, b) => (Number.isFinite(v) && v >= a && v <= b ? v : null), int = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : null), r2 = (v) => Math.round(v * 100) / 100;
@@ -46,14 +46,14 @@ export class Coop {
     if (this.b?.co && t >= n.d) { n.d = t + 0.2; this.report(); }
     for (const f of api.foes.list) if (f.net && t - f.net.t > 1.2) f.net = null;
   }
-  report() { const b = this.b; this.api.send({ k: 'd', id: this.my.id, d: b.mine, ...(b.foes[0].dealt ? { p: b.foes[0].dealt } : {}), u: b.front.map((a) => (a.empty ? 0 : [a.id, a.form || 0, r2(a.hp / a.max), r2(a.gauge / 100)])), b: b.bench }); }
+  report() { const b = this.b; this.api.send({ k: 'd', id: this.my.id, d: b.mine, ...(b.foes[0].dealt ? { p: b.foes[0].dealt } : {}), u: b.front.map((a) => (a.empty ? 0 : [kind(a.id), a.form || 0, r2(a.hp / a.max), r2(a.gauge / 100)])), b: b.bench }); }
   // ---- 戦いの、はじめと終わり
   began(b, info) { this.b = b; this.units = []; if (info.id) { this.my = info; return; } this.my = { ...info, id: `${this.host ? 'h' : 'g'}${Date.now().toString(36)}${this.n++}` }; this.api.send({ k: 'f', ...this.my }); }
   ended(r) { if (!this.my) return; const { id, i } = this.my; if (this.b?.co) this.report(); this.api.send({ k: 'o', id, i, r }); this.b = this.my = null; this.units = []; if (this.F?.id === id) this.F = null; }
   // 加勢する。敵のいまの体力が届くまで待つ。もう終わっていたら null
   ask(F) { return new Promise((r) => { this.wait = { id: F.id, r }; this.api.send({ k: 'j', id: F.id }); setTimeout(() => this.reply(F.id, null), 6000); }); }
   reply(id, v) { if (this.wait && this.wait.id === id) { const { r } = this.wait; this.wait = null; r(v); } }
-  waza(a) { if (this.b?.co) this.api.send({ k: 'z', id: this.my.id, u: a.id, form: a.form || 0 }); }
+  waza(a) { if (this.b?.co) this.api.send({ k: 'z', id: this.my.id, u: kind(a.id), form: a.form || 0 }); }
   message(raw) {
     const m = check(raw); if (!m) return; const { api } = this, same = this.my && m.id === this.my.id;
     if (m.k === 'p') { this.p = { x: m.x, z: m.z, r: m.r, a: m.a, m: m.m }; this.away = false; }

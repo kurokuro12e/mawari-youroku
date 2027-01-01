@@ -1,5 +1,5 @@
 // サークル回転戦闘の決まり。画面も時計も持たず、tick(秒) で進み、起きたことを ev にためる
-import { grown, UNITS, FOES, BIGS, LIKES } from './data.js';
+import { grown, UNITS, FOES, BIGS, LIKES, kind } from './data.js';
 import { GRADES, HONKI, honkiLv } from './honki.js';
 
 // 枠 0=前左 1=前中 2=前右 3=後右 4=後中 5=後左（時計回り）
@@ -300,7 +300,7 @@ export class Battle {
     this.rest = Math.max(this.rest, 2.9); this.push('peak', { a: i, word: p.word, say: p.say }); return true;
   }
   settleDown(a) { const r = a.hp / a.max; Object.assign(a, a.base); a.base = null; a.peak = 0; a.hp = a.down ? 0 : Math.max(1, Math.round(a.max * r)); this.push('unpeak', { a: a.i }); }
-  sky(id) { return this.allies.some((a) => a.peak > 0 && a.id === id && !a.down); }        // 大暑・大寒の空が出ている間
+  sky(id) { return this.allies.some((a) => a.peak > 0 && kind(a.id) === id && !a.down); }        // 大暑・大寒の空が出ている間
   // かいふう。ふういん（curse）された仲間を、うしろへ回してから、鍵を回してとく
   sealed(i) { const a = this.allies[i]; return !this.result && !!a?.curse && !a.down && !this.isFront(a); }
   unseal(i) {

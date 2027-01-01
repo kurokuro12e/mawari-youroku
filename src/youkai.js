@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { toonMaterial, partMaterial, shadeMaterial, rustMaterial, addOutline, unpack } from './toon.js';
 import { Bones, boneDef } from './bones.js';
-import { FOES, UNITS } from './data.js';
+import { FOES, kind, UNITS } from './data.js';
 import { Aura, AURAS } from './aura.js';
 import { BANG, HIT, motionOf, poseAt, spanOf } from './motions.js';
 
@@ -13,7 +13,7 @@ const LACQUER = { enten: 0.8, enten2: 0.9, touten: 0.45, touten2: 0.5, kouten: 0
 const matOf = (id) => (LACQUER[id] ? shiny[id] ??= toonMaterial({ vertexColors: true, gloss: 1.1, lacquer: LACQUER[id] }) : mat);
 const base = {}, rigs = {}, tmp = new THREE.Vector3(), turnQ = new THREE.Quaternion(), turnE = new THREE.Euler(), jobs = {}, live = new Set(), lost = new Set();
 let fetcher = null;
-export const faceKey = (id, form = 0) => (form ? id + (form + 1) : id);   // 姿の名前（顔の絵とモデルのファイル名）
+export const faceKey = (id, form = 0) => (form ? kind(id) + (form + 1) : kind(id));   // 姿の名前（顔の絵とモデルのファイル名）
 export const modelKey = (id, form = 0) => (FOES[id]?.of ? faceKey(FOES[id].of, FOES[id].form) : faceKey(id, form));   // さびた妖や、あらぶる主は、もとの妖のモデルを使う
 export const allKeys = () => [...new Set(Object.keys(UNITS).flatMap((id) => [0, ...(UNITS[id].evo || []).map((_, i) => i + 1), ...(UNITS[id].peak ? [1] : [])].map((f) => modelKey(id, f)))), 'kazenushi', 'wasure', 'wasure2', 'wasurete'];
 export function setFetcher(f) { fetcher = f; }                 // f(ファイル名) → gltf。読めなければ失敗を投げる
@@ -67,7 +67,7 @@ const a0 = (fall) => 1 - fall;
 export class Youkai {
   // awake=false なら、wake() するまでモデルを読まない（遠くの妖や、隊にいない妖）
   constructor(name, form = 0, awake = true) {
-    const e = FOES[name]; if (e?.of) { name = e.of; form = e.form; }   // 野に出る進化形
+    name = kind(name); const e = FOES[name]; if (e?.of) { name = e.of; form = e.form; }   // 野に出る進化形
     this.name = name; this.obj = new THREE.Group(); this.form = form; this.body = null; this.fires = [];
     this.blink = 1 + Math.random() * 3; this.t = Math.random() * 6; this.shake = this.fall = this.pop = 0; this.move = 0; this.down = false; this.float = FLY[this.name] || 0;
     this.mo = null; this.ps = {}; this.goal = new THREE.Vector3(0, 0, 1.6); this.rig = null;

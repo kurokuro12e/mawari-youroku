@@ -100,7 +100,12 @@ export const STARTERS = {
 // rank: E→D→C→B→A→S→SS（SSはレジェンドだけ）。相棒3体は進化で D→B→S。mag=ようりょく（わざと、いやしの強さ）
 export const RANKS = ['E', 'D', 'C', 'B', 'A', 'S', 'SS'];
 export const EVO = [15, 30];                                    // 相棒が進化するレベル
-export const UNITS = {
+// 同じ妖を何体も仲間にできる。1体目は「dongurin」、2体目からは「dongurin~2」と、うしろに番号がつく。
+// 姿・鍵・顔の表は、番号のついた名前でも、もとの妖の行が引ける
+export const kind = (id) => (typeof id === 'string' ? id.split('~')[0] : id);
+export const nth = (id) => +(id.split('~')[1] || 1);
+export const byKind = (t) => new Proxy(t, { get: (o, k) => o[kind(k)], has: (o, k) => kind(k) in o });
+export const UNITS = byKind({
   chochiko: { name: 'チョウチコ', wisp: [0x4fa8f0, 0xffb53e, 0xfff0c0], grow: 'の灯りが、どんどん大きくなっていく……！', rank: 'D', role: 'attack', roleName: 'こうげき', hp: 24, hpUp: 4.5, atk: 8, atkUp: 2, mag: 8, magUp: 2, def: 2, defUp: 0.5, spd: 0.95, waza: { name: 'ちょうちん火', kind: 'one', power: 4.6, game: 'mash' }, friend: 'みつけた！ ぼくも、いっしょに行きたいな！',
     // 進化: lv になると、その姿へ。k は能力の倍率。書いていないものは前のまま
     evo: [{ lv: EVO[0], name: 'バケチョウ', rank: 'B', k: 1.3, waza: { name: 'おおほむら', kind: 'one', power: 5, game: 'mash' } },
@@ -149,9 +154,9 @@ export const UNITS = {
   // 宵あかり島だけの妖。野にも出ない。面のかけらを5つ つなぐと会える
   kakegane: { name: 'カケガネ', isle: 'yoi', wisp: [0x6a3ad0, 0xffc83a, 0xff7a4a], rank: 'S', role: 'attack', roleName: 'はやわざ', hp: 44, hpUp: 8.4, atk: 13, atkUp: 3.1, mag: 14, magUp: 3.3, def: 4.8, defUp: 1.1, spd: 1.42, waza: { name: '化かし札・九尾の舞', kind: 'all', power: 1.55, game: 'timing' }, friend: 'コン。……いい目をしているね。この勝負、きみに かけてみよう。' },
   kagitcho: { name: 'カギッチョ', rank: 'B', role: 'cheer', roleName: 'はげまし', hp: 29, hpUp: 5.5, atk: 6, atkUp: 1.5, mag: 9, magUp: 2.1, def: 3, defUp: 0.8, spd: 1.15, waza: { name: 'ひみつの錠前', kind: 'cheer', power: 1, game: 'time' }, friend: '……みつかっちゃった。ひみつの鍵、きみにあずけるよ。' },
-};
+});
 // 鍵。形と色が仲間ごとに違う。promise はかわした約束
-export const KEYS = {
+export const KEYS = byKind({
   chochiko: { name: 'ともしびの鍵', color: '#f3a34a', promise: '「くらい道は、ぼくが先に歩くよ」' },
   haniusa: { name: 'ふたばの鍵', color: '#c8783c', promise: '「ぼくが前にいるから、だいじょうぶ」' },
   kasakura: { name: 'あまやどりの鍵', color: '#4fb0ea', promise: '「雨の日は、傘に入れてあげるね」' },
@@ -181,7 +186,7 @@ export const KEYS = {
   kouten: { name: 'あわいの鍵', color: '#c8962a', promise: '「割れたら、わたしが 継ごう」' },
   touten: { name: 'ふゆごしの鍵', color: '#5fb8f0', promise: '「つかれた夏は、わたしの雪で ねむれ」' },
   quadra: { name: 'きしんの鍵', color: '#2f4cb8', promise: '「この一刀、主のためだけに」' },
-};
+});
 // レジェンドの組。need がそろうと id が解放される。where は一覧に出す、うわさの場所
 export const LEGENDS = [{ group: '大地の三獣', yet: { gouga: 'グハハ、やるな！ だが、鍵はまだ やれん。また来い！', suiryu: '……みごとな流れ。けれど、心をひらくには まだ早い。', rengesou: 'うふふ、いい目。もういちど、花の前でお会いしましょう。', tenshou: 'おっと、いまのは ねぼけてただけだぜ。もう一回やろうや！' }, dare: 'へへっ、いい音の鍵だ。だがな、力を見せてもらうまでは つかねえぜ。オレと ひと勝負だ！', calm: '「はっはっは！ まいった、まいった！」　金色の雲が、おどるように ゆれた。', bells: '三本', sky: '空がひらいて、金色の雲がおりてくる！', id: 'tenshou', need: ['gouga', 'suiryu', 'rengesou'], where: { gouga: '立ち岩', suiryu: 'かがみ湖の小島', rengesou: '北西の蓮の池' },
   meet: { gouga: 'ブルルル……。おれの岩場に、ふみこむやつは だれだ！', suiryu: '……水がさわぐ。わたしの島に、何用だ。', rengesou: 'しゃらん……。あなたの心、この花にうつしてみせて。', tenshou: 'ふあぁ……。三本の鍵の音で、目がさめちまった。オレをよんだのは、おまえか？' } },

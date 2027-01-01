@@ -17,7 +17,7 @@ import { Pick, Show } from './pick.js';
 import { plate } from './team.js';
 import { Battle } from './battle.js';
 import { Stage, BattleView } from './battleview.js';
-import { kinOf, wildLv, FOES, UNITS, ITEMS, KEYS, STARTERS, SPAWNS, LEGENDS, SEASON, legendOf } from './data.js';
+import { kinOf, nth, wildLv, FOES, UNITS, ITEMS, KEYS, STARTERS, SPAWNS, LEGENDS, SEASON, legendOf } from './data.js';
 import { Giants, VIEWS, snowmen } from './giants.js';
 import { Weather, seasonUniforms } from './weather.js';
 import { keySvg } from './keys.js';
@@ -494,12 +494,16 @@ async function fight(f, first, wild = false, help = null) {                    /
     await victory(r, was, b.allies);                             // もらったものと成長は、1つの画面でまとめて見せる
     if (grade === 'honki' && leg) await ui.say('', `本気の「${UNITS[leg].name}」に、うちかった！${R.honkiWins(s, leg) === 1 ? '　図鑑に、金のしるしが ついた。' : ''}`);
     if (leg && !r.friend) {                                      // 勝っても、心が通うとはかぎらない。どれくらい近づいたかを、言葉で伝える
-      if (have) await ui.say('', `まぼろしは、まんぞくそうに 消えていった。${ruinNear(f.p.x, f.p.z, 14) ? '遺跡' : 'ここ'}に来れば、また戦える。`);
+      if (have) await ui.say('', `まぼろしは、まんぞくそうに 消えていった。${UNITS[leg].friend ? '（もう1体 仲間になることも、ごくまれにある）' : ''}${ruinNear(f.p.x, f.p.z, 14) ? '遺跡' : 'ここ'}に来れば、また戦える。`);
       else if (St.why(s, leg)) { await ui.say(UNITS[leg].name, legendOf(leg).yet[leg]); await ui.say('', St.why(s, leg)); }
       else { const q = R.chance(leg, (s.party.met[leg] || 0) + 1); await ui.say(UNITS[leg].name, legendOf(leg).yet[leg]); await ui.say('', `${q >= 1 ? 'つぎに勝てば、きっと心が通う！' : q > 0.3 ? '心が、もうすぐ通いそうだ！' : q > 0.17 ? '心が、すこし近づいた気がする。' : 'まだ、心をひらいていないようだ。'}　また戦いに来よう。`); }
     }
     if (f.d.keeper) await ui.say('', 'ガコン……！ 頂上への とびらがひらいた！');
-    if (r.friend && !f.d.lord) {
+    if (r.friend && nth(r.friend) > 1) {                         // 同じ妖が、もう1体
+      const k = r.friend, n = R.unitOf(s, k).name, g = $('keyget'), all = R.bodies(s, k).length; if (have) await ui.say('', 'まぼろしが、ゆっくりと すがたを もちはじめた……！');
+      g.innerHTML = keySvg(k); g.hidden = false; sfx('clear'); await ui.say('', `なんと、もう1体の「${n}」が 仲間になった！　これで ${all}体だ。`); await ui.say(n, TWIN[UNITS[k].role] || TWIN.attack);
+      await ui.say('', `${s.party.order.includes(k) ? '輪のあいた枠に、鍵を通した。' : 'メニューの「へんせい」で、隊に入れられる。'}　おなじ妖は、ふえるほど 仲間になりにくくなる。`); g.hidden = true;
+    } else if (r.friend && !f.d.lord) {
       const k = r.friend, g = $('keyget'); await ui.say(R.unitOf(s, k).name, UNITS[k].friend);
       g.innerHTML = keySvg(k); g.hidden = false; sfx('clear'); await ui.say('', `約束の証に「${KEYS[k].name}」をもらった！`);
       await ui.say(R.unitOf(s, k).name, KEYS[k].promise.slice(1, -1)); await ui.say('', s.party.order.includes(k) ? '輪のあいた枠に、鍵を通した。いっしょに戦える！' : 'メニューの「へんせい」で、隊に入れられる。'); g.hidden = true;
@@ -509,7 +513,7 @@ async function fight(f, first, wild = false, help = null) {                    /
   if (result === 'lose') { place({ x: -7.6, z: 0.6, rot: 0.4 }); foes.calm(5); ui.toast(r.lost ? `里へ運ばれた。${r.lost}Gを落としてしまった` : '里へ運ばれた', true); }
   if (result === 'flee') foes.calm(5);
   if (f.d.lord && !have && result !== 'win') ui.toast(`${result === 'lose' ? `里へ運ばれた${r.lost ? `（${r.lost}Gを落とした）` : ''}。` : ''}${UNITS[f.d.kind].name}は、まだ${ruinOf(f.d.kind).name}にいる`, result === 'lose');
-  snap = true; hero.play('idle'); $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh(); save(true); if (r.friend && f.d.lord) { await calmed(r.friend); return result; } const st = r.friend && Side.fix(s)[legendOf(r.friend)?.id]?.n !== 1 && O.stir(s, r.friend); if (st) { await stirred(st); return result; } $('fade').className = 'quick'; note(moved); return result;
+  snap = true; hero.play('idle'); $('menu').disabled = false; input.enabled = true; mode = 'walk'; refresh(); save(true); if (r.friend && nth(r.friend) < 2 && f.d.lord) { await calmed(r.friend); return result; } const st = r.friend && nth(r.friend) < 2 && Side.fix(s)[legendOf(r.friend)?.id]?.n !== 1 && O.stir(s, r.friend); if (st) { await stirred(st); return result; } $('fade').className = 'quick'; note(moved); return result;
 }
 // ---- ふたりで あそぶ（部屋コードでつなぐ。決まりは coop.js、通信は link.js）
 let link = null, coop = null, mate = null, guest = null, linkGo = null, came = null;
@@ -826,6 +830,7 @@ function glow() { const l = GLINTS.filter((g) => lit(s, g)); if (l.length !== sh
 const BLOCKS = [{ x: -10.5, z: -6.6, w: 5.6, d: 4.4, c: '#e2573f' }, { x: 10.8, z: -6, w: 4.8, d: 4, c: '#4b7fc4' }, { x: -11.5, z: 9, r: 2.7, c: '#7d62b8' }, { x: 12, z: 7, w: 3.8, d: 3.4, c: '#35a29a' }, { x: -6, z: -13.6, w: 3.4, d: 3.8, c: '#7d62b8' }, { x: 7.2, z: -13.6, w: 3.8, d: 3.4, c: '#35a29a' }, { x: 14.2, z: -13.2, w: 4, d: 3.6, c: '#e08a2e' }, { x: -14.2, z: -13.2, w: 3.4, d: 3.8, c: '#7d62b8' }, { x: 5.4, z: -8.7, w: 1.6, d: 0.7, c: '#e2573f' }, { x: -6.1, z: -8.8, w: 1.5, d: 0.7, c: '#f39ab4' }, { x: 0, z: 0, r: 1.6, c: '#f2b638' }];
 const portTo = (p) => (Y.onYoi(p.x) ? { x: PIERS[0].x, z: PIERS[0].z1 - 3 } : U.onDeep(p.x) ? U.HOLE : W.onTower(p.x) ? W.GATE : H.onHome(p.x) ? H.leave(H.homeAt(p.x, p.z)) : onIsle(p.x) === onIsle(hero.p.x) ? p : { x: PIERS[onIsle(hero.p.x) ? 1 : 0].x, z: PIERS[onIsle(hero.p.x) ? 1 : 0].z1 - 3 });
 const paintMap = (c, big) => drawMap(c, Y.onYoi(hero.p.x) && world.yoi ? world.yoi.map : U.onDeep(hero.p.x) && world.deep ? world.deep.map : H.onHome(hero.p.x) && world.homes ? world.homes.maps[H.homeAt(hero.p.x, hero.p.z).i] : W.onTower(hero.p.x) && world.tower ? world.tower.maps[W.floorAt(hero.p.x, hero.p.z).i] : onIsle(hero.p.x) && world.isle ? world.isle.map : world.map, hero.p, hero.rot, camState.yaw, { season: weather.now, area: areaName(hero.p.x, hero.p.z), face: ui.art.faces[St.CAST[St.lookOf(s)].model], clock: { part: D.partOf(s.clock), at: s.clock / D.LEN }, mate: coop && link?.state === 'on' && coop.p, things: W.onTower(hero.p.x) ? towerThings() : null, spans: W.onTower(hero.p.x) && W.floorAt(hero.p.x, hero.p.z).i === 2 && !world.tower.turning ? W.spans(s).map(([x, z]) => [W.at(2, x * 0.27, z * 0.27), W.at(2, x * 0.71, z * 0.71)]) : [], blocks: BLOCKS, people: npcs.filter((n) => n !== rival && !n.away).map((n) => n.d).concat(pals.list.map((n) => n.d)), foes: foes.list.filter((f) => f.dead <= 0 && foes.open(f)).map((f) => ({ ...f.p, k: f.k })), goals: goals(), seen: s.seen, glints: shine, haze, asks: (id) => stateOf(s, id), doubts: s.partner ? O.doubts(s, SPAWNS) : [], veiled: (id) => !s.seen.includes(id) && O.lords.some((k) => ruinOf(k).id === id && O.stage(s, k) < 3) }, big, world.t);
+const TWIN = { attack: '前の子に、負けないからな！', guard: 'ふたりなら、もっと しっかり まもれるね。', heal: 'なかまが ふえると、あったかいね。', cheer: 'わーい！ いっしょに おうえんするよ！' };
 const sideGoals = () => (!s.partner || St.forgot(s) || H.indoors(hero.p.x) ? [] : Side.list(s).flatMap((q) => q.at).map((p) => ({ ...portTo(p), side: true })));   // 寄り道の星は、色ちがい
 function goals() {                                              // 地図の星: めざめた遺跡と、いまの頼まれごと
   const tale = s.partner && St.goal(s) ? St.stars(s) : [], home = H.homeAt(hero.p.x, hero.p.z);

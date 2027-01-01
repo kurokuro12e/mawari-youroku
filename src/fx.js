@@ -1,5 +1,6 @@
 // 攻撃と必殺技に舞うもの。妖ごとの形と色を、その場で描いた小さな絵で出す
 import * as THREE from 'three';
+import { kind } from './data.js';
 import { FX, slashes } from './motions.js';
 
 const INK = '#2a1626', css = (n) => '#' + n.toString(16).padStart(6, '0'), tex = {};
@@ -37,7 +38,7 @@ function make(kind, a, b) {
 }
 const R = (a) => (Math.random() - 0.5) * 2 * a;
 // だれの演出か。分からない時（id が無い時）は、風の演出にする
-const look = (id) => FX[id] || FX[id?.replace(/\d$/, '')] || FX.kazenushi;
+const look = (q, id = kind(q)) => FX[id] || FX[id?.replace(/\d$/, '')] || FX.kazenushi;
 export class Fx {
   constructor(scene) {
     this.sc = scene; this.live = []; this.free = []; this.rings = [];
