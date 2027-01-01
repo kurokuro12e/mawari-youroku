@@ -14,7 +14,7 @@ document.body.append(r.domElement);
 r.getDrawingBufferSize(outlineUniforms.uRes.value);
 outlineUniforms.uInk.value = Number(q.get('ink') || 0.72);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xe4e2ee);
+scene.background = new THREE.Color('#' + (q.get('bg') || 'e4e2ee'));
 const { key } = toonLights(scene, 2048);
 key.position.set(-1.8, 3.2, 2.8);
 Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 2.4, bottom: -1, near: 0.1, far: 12 });

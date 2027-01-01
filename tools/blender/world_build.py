@@ -744,6 +744,9 @@ kuro.setup(globals())
 import bellhall  # noqa: E402
 
 bellhall.setup(globals())
+SEAS = ("sea_kaze",)
+for m in SEAS:
+    __import__(m).setup(globals())
 
 
 def main(path, only=None):
@@ -751,7 +754,7 @@ def main(path, only=None):
     w = Writer()
     mat = w.material("toon", pbrMetallicRoughness={"metallicFactor": 0, "roughnessFactor": 1})
     for name, f in ASSETS.items():
-        if (f.__module__ if f.__module__ in ("ruins", "tower", "home", "deep", "yoi", "kuro") else None) != only:
+        if (f.__module__ if f.__module__ in ("ruins", "tower", "home", "deep", "yoi", "kuro", *SEAS) else None) != only:
             continue
         a = Asm(name)
         f(a)

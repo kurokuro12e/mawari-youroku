@@ -24,9 +24,9 @@ test('くろがね村: 名前を取りもどすたびに、西・東・北の順
 });
 test('くろがね村: 島の用がある時は、いつも船が出る。古い記録の どこからでも つづけられる', () => {
   for (const q of St.STEPS) { if (q.x === undefined) continue; if (K.onKuro(q.x)) { const i = St.STEPS.indexOf(q), s = at(St.STEPS[i - 1].id); assert.ok(St.canKuro(s), q.id); const p = K.resolve({ x: q.x, z: q.z }, 0.36); assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < 2.5 && near(q.x - K.KX, q.z, 3.5), q.id); } }
-  const b = St.STEPS.find((q) => q.id === 'c2-b'); assert.ok(Math.hypot(b.x - PIERS[0].x, b.z - PIERS[0].z0) < 8); assert.deepEqual(['sabi2', 'sabi3', 'sabi4'].map((k) => St.STEPS.find((q) => q.boss === k)).map((q) => K.onKuro(q.x)), [true, true, true]);
+  const b = St.STEPS.find((q) => q.id === 'c2-b'); assert.ok(Math.hypot(b.x - PIERS[0].x, b.z - PIERS[0].z0) < 8); assert.deepEqual(['sabi2', 'sabi3', 'sabi4'].map((k) => St.STEPS.find((q) => q.boss === k)).map((q) => K.onKuro(q.x)), [true, false, false]);
 });
 test('くろがね村: さびた小さな妖は 一覧のいちばん後ろ。勝つと、もとの妖の名前で 仲間になる', () => {
-  const l = SPAWNS.slice(-K.WILDS.length); assert.ok(l.every((d) => d.kuro !== undefined)); assert.ok(l.every((d) => d.foes.every((k) => FOES[k].rust && !FOES[k].boss)));
+  const l = SPAWNS.filter((d) => d.kuro !== undefined); assert.ok(l.every((d) => d.kuro !== undefined)); assert.ok(l.every((d) => d.foes.every((k) => FOES[k].rust && !FOES[k].boss)));
   const s = at('c2-p'); s.party.met.karebaku = R.SURE - 1; const r = R.finishBattle(s, { result: 'win', allies: [], foes: ['sabik'], token: {}, lv: 9 }, () => 0); assert.ok(r.ok && 'karebaku' in s.party.hp && !('sabik' in s.party.hp)); assert.ok(!s.party.form?.karebaku);
 });

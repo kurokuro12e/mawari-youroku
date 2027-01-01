@@ -1,6 +1,7 @@
 // めぐり島の地形。海に囲まれた島なので、見えない壁はない。画面を持たず、テストからも使う
 import { areaOf as yoiArea, onYoi } from './yoi.js';
 import { areaOf as kuroArea, kuroY, onKuro } from './kuro.js';
+import { areaOf as seaArea, onSea, seaY } from './sea.js';
 import { IG, ISLE_MARKS, ISLE_PIER, isleCoast, isleGrid, isleName, isleWoods, onIsle } from './isle.js';
 import { floorAt, onTower } from './tower.js';
 import { homeAt, indoors } from './homes.js';
@@ -62,7 +63,7 @@ export const STAIR = { x: TOWER.x, w: 2.5, top: TOWER.z + 6.6, end: TOWER.z + 13
 const LAND_Y = ground(TOWER.x, TOWER.z) + 1.56;
 export const onStair = (x, z) => Math.abs(x - STAIR.x) < STAIR.w && z > STAIR.door - 0.4 && z < STAIR.end;
 export function heightAt(x, z) {
-  if (onKuro(x)) return kuroY(x, z); if (onDeep(x)) return deepY(x, z); if (indoors(x)) return 0;
+  if (onSea(x)) return seaY(x, z); if (onKuro(x)) return kuroY(x, z); if (onDeep(x)) return deepY(x, z); if (indoors(x)) return 0;
   const h = ground(x, z); if (onStair(x, z)) return Math.max(h, LAND_Y - Math.max(0, z - STAIR.top) * 0.551); if (onPier(x, z)) return Math.max(h, DECK); const q = deckAt(x, z); if (q !== null) return Math.max(h, q);
   return onBridge(x, z) ? Math.max(h, 0.25 + 0.42 * Math.cos((z - BRIDGE.z) / 3.1 * Math.PI / 2)) : h;
 }
@@ -91,7 +92,7 @@ export const MARKS = [
   ...RUINS.filter((r) => !onIsle(r.x)).map(({ id, name, x, z }) => ({ id, name, x, z })), ...ISLE_MARKS,
 ];
 export function areaName(x, z) {
-  const home = homeAt(x, z); if (home) return home.name; if (onKuro(x)) return kuroArea(x, z); if (onYoi(x)) return yoiArea(x, z); if (onDeep(x)) return areaOf(x, z); if (onTower(x)) return `塔 ${floorAt(x, z).name}`; if (onIsle(x)) return isleName(x, z);
+  const home = homeAt(x, z); if (home) return home.name; if (onSea(x)) return seaArea(x, z); if (onKuro(x)) return kuroArea(x, z); if (onYoi(x)) return yoiArea(x, z); if (onDeep(x)) return areaOf(x, z); if (onTower(x)) return `塔 ${floorAt(x, z).name}`; if (onIsle(x)) return isleName(x, z);
   const near = (p, r) => Math.hypot(x - p.x, z - p.z) < r;
   if (inTown(x, z, 0.5)) return 'めぐり里';
   if (near({ x: 0, z: 49 }, 9)) return '船着き場';

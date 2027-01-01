@@ -129,6 +129,7 @@ export class Stage {
   }
 }
 
+const NICK = { dango: 'だんご', imo: '焼きいも', niboshi: 'にぼし', ringo: 'りんごあめ' };      // せまいボタンに のせる短い名前
 const lane = (y) => 2.4 + y * 0.45;                        // 前衛3体は、ほぼ横一列に並ぶ
 
 const UP = new THREE.Vector3(0, 1, 0), TITAN = { size: [2.8, 3.3], z: [-5.2, -4.6], tag: [[0.125, 0.52], [0.84, 0.27], [0.875, 0.52], [0.5, 0.555]] };   // 巨大ヌシの大きさと場所。[ふだん, 身をのりだした時]
@@ -294,21 +295,30 @@ export class BattleView {
   // 食べものをあげる相手をえらぶ。敵1体ごとに大きなカード。上の画面の敵に、じかにふれてもよい
   mouths() { return this.b.foes.map((f, i) => ({ f, i })).filter(({ f }) => f.hp > 0 && !f.away && !f.rear).sort((p, q) => this.st.foes[p.i].home.x - this.st.foes[q.i].home.x); }
   place(i) { const l = this.mouths().filter(({ f }) => !f.f.boss && !f.f.lord); return l.length < 2 || !l.some((q) => q.i === i) ? '' : i === l[0].i ? '左の ' : i === l.at(-1).i ? '右の ' : 'まん中の '; }
+  // 上の段で食べものを、下の段で相手をえらぶ。食べものをかえると、相手のカードも すぐかわる
   give(id) {
-    const g = $('bag'), h = el('div', 'head'), c = el('button', '', 'もどる'), l = el('div', 'mouths'), b = this.b, left = this.s.items[id] || 0; this.giving = id; this.givenAt = performance.now();
-    c.onclick = () => { sfx('back'); this.bag(); }; const now = el('div', 'gfood'); h.append(el('h2', '', 'だれに あげる？'), now, c);
-    now.innerHTML = FOOD_ART[id]; now.append(el('span', '', `×${left}`));
-    for (const { f, i } of this.mouths()) {
-      const fav = b.likes(f), can = b.eats(f), hit = can && fav === id, d = el('button', `mouth${hit ? ' love' : ''}`), im = el('img'), t = el('div', 'mt'), s = el('small'), say = el('em', '', hit ? 'あげる！' : 'あげる'); im.src = this.faces[modelKey(f.id)]; im.alt = ''; d.dataset.foe = i;
-      t.append(el('b', '', this.place(i) + f.name), s); if (!fav) s.textContent = '食べものには 見むきもしない'; else if (f.love) s.textContent = 'もう おなかいっぱい'; else if (hit) s.innerHTML = HEART + 'だいこうぶつ！'; else { s.innerHTML = `すき：${FOOD_ART[fav]}`; s.append(ITEMS[fav].name); }
-      d.append(im, t); if (can) d.append(say); d.disabled = !can; d.onclick = () => this.feed(id, i); l.append(d);
-    }
-    g.replaceChildren(h, l); g.hidden = false; sfx('ok'); this.say('あげる相手に ふれよう');
+    const g = $('bag'), h = el('div', 'head'), c = el('button', '', 'もどる'), l = el('div', 'mouths'), tray = el('div', 'tray'), b = this.b, who = this.mouths(), have = (k) => this.s.items[k] || 0; this.givenAt = performance.now(); g.classList.add('giving');
+    c.onclick = () => { sfx('back'); this.bag(); }; h.append(el('h2', '', 'なにを だれに あげる？'), c); tray.setAttribute('role', 'radiogroup'); tray.setAttribute('aria-label', 'あげる食べもの');
+    const foods = Object.keys(ITEMS).filter(isFood).map((k) => {
+      const e = el('button', 'fd'), fans = who.filter(({ f }) => b.eats(f) && b.likes(f) === k); e.dataset.food = k; e.setAttribute('role', 'radio'); e.innerHTML = FOOD_ART[k]; e.append(el('b', '', NICK[k]), el('i', '', have(k) ? `×${have(k)}` : 'なし')); e.setAttribute('aria-label', `${ITEMS[k].name} ${have(k)}こ`);
+      if (fans.length) { const q = el('span', 'fans'); q.innerHTML = HEART; for (const n of new Set(fans.map(({ f }) => f.id))) { const im = el('img'); im.src = this.faces[modelKey(n)]; im.alt = `${FOES[n].name}の だいこうぶつ`; q.append(im); } e.append(q); }
+      e.disabled = !have(k); e.onclick = () => { if (this.giving === k) return; sfx('turn', 1); choose(k); }; tray.append(e); return e;
+    });
+    const choose = (k) => {
+      this.giving = k; for (const e of foods) { const on = e.dataset.food === k; cls(e, 'on', on); e.setAttribute('aria-checked', String(on)); }
+      l.replaceChildren(...who.map(({ f, i }) => {
+        const fav = b.likes(f), can = b.eats(f), hit = can && fav === k, d = el('button', `mouth${hit ? ' love' : ''}`), im = el('img'), t = el('div', 'mt'), s = el('small'); im.src = this.faces[modelKey(f.id)]; im.alt = ''; d.dataset.foe = i; t.append(el('b', '', this.place(i) + f.name));
+        if (can && fav) { const q = el('span', 'likes'); q.innerHTML = `${HEART}<u>好物</u>${FOOD_ART[fav]}`; q.append(NICK[fav]); q.setAttribute('aria-label', `だいこうぶつは ${ITEMS[fav].name}`); t.append(q); } else { s.textContent = f.love ? 'もう おなかいっぱい' : '食べものには 見むきもしない'; t.append(s); }
+        d.append(im, t); if (can) d.append(el('em', '', hit ? 'あげる！' : 'あげる'));
+        d.disabled = !can; d.onclick = () => this.feed(this.giving, i); return d;
+      }));
+    };
+    choose(id); g.replaceChildren(h, tray, l); g.hidden = false; sfx('ok'); this.say('あげる相手に ふれよう');
   }
   feed(id, i) {
     if (!this.giving || performance.now() - this.givenAt < 260) return; const b = this.b, f = b.foes[i];        // ひらいた直後の、いきおいあまった2回めの指は数えない
     if (!b.eats(f)) return this.no(f.love ? `${f.name}は、もうおなかいっぱい` : `${f.name}は、見むきもしない`);
-    $('bag').hidden = true; this.giving = null; if (b.feed(id, f)) this.api.spend(id);
+    if (!(this.s.items[id] > 0)) return this.no('その食べものは、もう ない'); $('bag').hidden = true; this.giving = null; if (b.feed(id, f)) this.api.spend(id);
   }
   toss(i, food) {
     const e = el('div', 'food'), r = this.hud.getBoundingClientRect(), v = this.fspot(i, 0.55).project(this.st.cam), x = (v.x + 1) / 2 * r.width, y = (1 - v.y) / 2 * r.height; e.innerHTML = FOOD_ART[food]; this.hud.append(e);
@@ -316,7 +326,7 @@ export class BattleView {
   }
 
   bag() {
-    this.giving = null; const love = (k) => this.mouths().filter(({ f }) => this.b.eats(f) && this.b.likes(f) === k);
+    this.giving = null; $('bag').classList.remove('giving'); const love = (k) => this.mouths().filter(({ f }) => this.b.eats(f) && this.b.likes(f) === k);
     const g = $('bag'), l = el('div', 'list'), ids = Object.keys(this.s.items).filter((k) => ITEMS[k]?.kind === 'use' || (ITEMS[k]?.kind === 'awake' && this.peaker(k)) || isFood(k)).sort((a, b) => !!love(b).length - !!love(a).length || isFood(a) - isFood(b)), close = () => { g.hidden = true; };
     const h = el('div', 'head'), c = el('button', '', 'とじる'); c.onclick = () => { sfx('back'); close(); }; h.append(el('h2', '', 'アイテム'), c);
     for (const id of ids) {

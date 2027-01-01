@@ -4,6 +4,7 @@ import { addOutline, toonMaterial } from './toon.js';
 import { RUINS, STEP } from './ruins.js';
 import { floorDetail, groundDetail, patternOf, plantDetail } from './detail.js';
 import { seasoned } from './weather.js';
+import { FLOORS, GROUNDS, LIGHTS, PAINT, PROP } from './seaarena.js';
 
 const W = 26, TALL = 11, UP = TALL - 7, PX = 2048 / W, BACK = -15, INK = '#2a1626';
 export const themeOf = (area, boss) => (boss ? 'storm' : /森/.test(area) ? 'wood' : /なぎさ|湖|灯台/.test(area) ? 'shore' : /見晴らし|立ち岩/.test(area) ? 'hill' : 'field');
@@ -223,6 +224,7 @@ export const SEASONAL = { summer: [1, 0, 999, 0], winter: [0, 1, -999, 0], clash
 export const HIGH = ['roof', 'omen', 'doom'];                          // 塔のてっぺんの空
 // 床の材質。書いていない所は、草や砂
 const FLOOR = { kuro: 'stone', tower: 'stone', roof: 'stone', omen: 'stone', doom: 'stone', storm: 'stone', deep: 'stone', gear: 'stone', winter: 'snow', yoi: 'plank' };
+Object.assign(paint, PAINT); Object.assign(GROUND, GROUNDS); Object.assign(PROPS, PROP); Object.assign(LIGHT, LIGHTS); Object.assign(FLOOR, FLOORS);      // 章ごとの島の舞台
 let green = null; const leafy = () => (green ??= seasoned(plantDetail(toonMaterial({ vertexColors: true, gloss: 0.22 })), 'arena-leaf'));
 export class Arena {
   constructor(theme, parts, wmat) {
