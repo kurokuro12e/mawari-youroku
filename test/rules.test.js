@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../src/rules.js';
 import { ART, keySvg } from '../src/keyart.js';
-import { talk, QUEST, NPCS, KEYS, UNITS, FOES, SPAWNS } from '../src/data.js';
+import { ITEMS, SHOP, talk, QUEST, NPCS, KEYS, UNITS, FOES, SPAWNS } from '../src/data.js';
 import { SPOTS } from '../src/seek.js';
 import { Saver, encode, decode, valid } from '../src/save.js';
 
@@ -188,4 +188,16 @@ test('セーブ: 同じ妖が何体いても、そのまま読みもどせる。
   assert.deepEqual(decode(encode(s)), s); for (const bad of ['dongurin~1', 'dongurin~x', 'nazo~2', 'gouga~2']) { const t = structuredClone(s); t.party.hp[bad] = 1; assert.equal(decode(encode(t)), null, bad); }
   const e = JSON.parse(encode(s)); const d = JSON.parse(e.data); for (const k of ['dongurin~2', 'dongurin~3']) { delete d.party.hp[k]; delete d.party.xp[k]; d.party.order = d.party.order.map((x) => (x === k ? null : x)); } d.v = 11;
   const old = encode(d).replace('"v":12', '"v":11'), r = decode(old); assert.ok(r && r.v === 12); assert.deepEqual(r.party, d.party);
+});
+
+test('上の薬: 店で買えて、効き目がちがう。相手をえらべる', () => {
+  const s = full(), hurt = () => { for (const k in s.party.hp) s.party.hp[k] = 0.1; }; s.gold = 1000; R.setLv(s, 40); const big = Object.keys(s.party.hp).sort((a, b) => R.unitStats(s, b).max - R.unitStats(s, a).max)[0], max = R.unitStats(s, big).max, got = [];
+  for (const id of ['kizu', 'joukizu', 'tokukizu', 'mantan']) { const g = s.gold; assert.ok(R.buy(s, id).ok, id); assert.equal(g - s.gold, ITEMS[id].price); hurt(); const n = R.count(s, id); assert.ok(R.use(s, id, big).ok); assert.equal(R.count(s, id), n - 1); got.push(s.party.hp[big]); assert.ok(Object.entries(s.party.hp).every(([k, v]) => k === big || v === 0.1), 'えらんだ子だけ'); }
+  assert.ok(Math.abs(got[1] - 0.1 - 60 / max) < 1e-9 && got[0] < got[1] && got[1] < got[2] && got[2] < 1); assert.equal(got[3], 1);
+  R.add(s, 'mantan'); assert.ok(!R.use(s, 'mantan', big).ok, '元気な子には使わない'); assert.equal(R.count(s, 'mantan'), 1);
+});
+
+test('セーブ: 新しい薬が入った記録も、前からの記録も、そのまま開ける', () => {
+  const s = full(), old = JSON.stringify(s); assert.equal(JSON.stringify(decode(encode(s))), old); Object.assign(s.items, { joukizu: 2, tokukizu: 1, mantan: 99 }); assert.deepEqual(decode(encode(s)).items, s.items);
+  s.gold = 9999; assert.ok(!R.buy(s, 'mantan').ok && s.gold === 9999, '99こまで'); assert.equal(new Set(SHOP).size, SHOP.length);
 });

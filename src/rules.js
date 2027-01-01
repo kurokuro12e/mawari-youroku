@@ -66,11 +66,12 @@ export function buy(s, id) {
   return { ok: true, msg: `${it.name}を買いました。` };
 }
 
-export function use(s, id) {
+// who をえらばなければ、いちばん弱っている子に
+export function use(s, id, who) {
   const it = ITEMS[id];
   if (it?.kind !== 'use' || !count(s, id)) return { ok: false, msg: 'つかえません。' };
-  const weak = keysOf(s).filter((k) => s.party.hp[k] < 1).sort((a, b) => s.party.hp[a] - s.party.hp[b])[0];
-  if (!weak) return { ok: false, msg: 'みんな元気です。' };
+  const weak = keysOf(s).filter((k) => s.party.hp[k] < 1 && (!who || k === who)).sort((a, b) => s.party.hp[a] - s.party.hp[b])[0];
+  if (!weak) return { ok: false, msg: who ? 'その子は元気です。' : 'みんな元気です。' };
   s.party.hp[weak] = Math.min(1, s.party.hp[weak] + it.heal / unitStats(s, weak).max);
   add(s, id, -1);
   return { ok: true, msg: `${unitOf(s, weak).name}が元気になった！` };

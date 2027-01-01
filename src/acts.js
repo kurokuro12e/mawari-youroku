@@ -3,7 +3,7 @@
 export const WAZA_ACTS = ['mash', 'time', 'trace', 'rub', 'order', 'hold', 'flick'], SEAL_ACTS = ['turn', 'trace', 'rub', 'time', 'order', 'flick'];
 export const HINTS = {
   waza: { mash: '光るまで連打！', time: '輪が重なった時に押せ！', trace: '光の道を なぞれ！', rub: 'こすって、力をよびだせ！', order: '1から じゅんに押せ！', hold: '押しつづけて、金の輪で はなせ！', flick: '矢じるしの向きへ はらえ！' },
-  seal: { turn: '鍵を回せ！', trace: '印の道を、3つ なぞれ！', rub: '鍵のさびを、こすり落とせ！', time: '光が重なる時に、3回押せ！', order: '灯を 1から じゅんに押せ！', flick: 'お札を、矢の向きへ はがせ！' },
+  seal: { turn: '鍵を回せ！', trace: '印の道を、ゆびで なぞれ！', rub: '鍵のさびを、こすり落とせ！', time: '光が重なる時に、3回押せ！', order: '灯を 1から じゅんに押せ！', flick: 'お札を、矢の向きへ はがせ！' },
 };
 // 直前と同じ物は、つづけて出さない
 export const pick = (list, last, rnd = Math.random) => { const l = list.filter((k) => k !== last); return l[Math.min(l.length - 1, Math.floor(rnd() * l.length))]; };
@@ -25,6 +25,21 @@ export function follow(path, i, a, b, wide = 19) {
   const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5));
   for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; for (let g = 0; i < path.length && g < 4; g++) { if (Math.hypot(path[i][0] - x, path[i][1] - y) > wide) break; i++; } }
   return i;
+}
+// かいふうの道。1本だけ、なだらかな線
+const EASY = [
+  () => along((t) => [-72 + 144 * t, 30 - 62 * Math.sin(t * Math.PI)]),                       // やま
+  () => along((t) => [-72 + 144 * t, -30 + 62 * Math.sin(t * Math.PI)]),                      // たに
+  () => along((t) => [-72 + 144 * t, Math.sin(t * TAU) * 30]),                                // なみ
+  () => along((t) => [-66 + 132 * t, 38 - 76 * t - 14 * Math.sin(t * Math.PI)]),              // さか
+];
+export function easy(rnd = Math.random) { const p = EASY[Math.min(EASY.length - 1, Math.floor(rnd() * EASY.length))](); return rnd() < 0.5 ? p.map(([x, y]) => [-x, y]) : p; }
+// かいふう用の、やさしい判定。太い指でもよいよう幅を広く取り、いちばん近い所の前後をぬる。向きも順番も問わず、とぎれても続きから
+export const GLIDE = { wide: 38, near: 4, enough: 0.85 };
+export function glide(path, seen, a, b) {
+  const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5));
+  for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; let best = -1, d = GLIDE.wide; path.forEach((p, j) => { const q = Math.hypot(p[0] - x, p[1] - y); if (q <= d) { d = q; best = j; } }); if (best >= 0) for (let j = Math.max(0, best - GLIDE.near); j <= Math.min(path.length - 1, best + GLIDE.near); j++) seen.add(j); }
+  return Math.min(1, seen.size / path.length / GLIDE.enough);
 }
 const WAYS = [['→', 1, 0, 0], ['←', -1, 0, 180], ['↑', 0, -1, -90], ['↓', 0, 1, 90]];
 export const swipe = (dx, dy, w) => { const d = Math.hypot(dx, dy); return d ? (dx * WAYS[w][1] + dy * WAYS[w][2]) / d : 0; };
@@ -52,12 +67,20 @@ export function run(kind, box, o) {
     if (o.art) { const k = el('art'); k.innerHTML = o.art; box.append(k); } const goal = el('goal'), mv = el('mv'); box.append(goal, mv); let n = 0, q = performance.now(); const val = () => 1.9 - 1.5 * (((performance.now() - q) % 1150) / 1150);
     loop(() => { mv.style.transform = `scale(${val()})`; });
     on.down = () => { id = null; const s = near(val()); if (!o.seal) return done(s); if (s < 0.62) return bad(); n++; q = performance.now(); o.sfx('door'); step(n / 3); if (n > 2) done(1); };
+  } else if (kind === 'trace' && o.seal) {
+    // かいふう: 1本の道を1回。どちらの はしから なぞってもよく、指をはなしても続きから
+    const p = easy(rnd), seen = new Set(), s = svg(`<path class="road" d="${line(p)}"/><path class="road in" d="${line(p)}"/><path class="lit" d=""/><circle class="to" r="15" cx="${p.at(-1)[0]}" cy="${p.at(-1)[1]}"/><circle class="here" r="17" cx="${p[0][0]}" cy="${p[0][1]}"/><g class="guide"><circle r="10"/><animateMotion dur="1.500s" repeatCount="indefinite" path="${line(p)}"/></g>`); s.classList.add('wide'); box.append(s); box.path = p;
+    const go = (a, b) => {
+      const was = seen.size, q = glide(p, seen, a, b); if (seen.size === was) return; s.querySelectorAll('.guide,.to,.here').forEach((e) => e.remove()); s.querySelector('.lit').setAttribute('d', q >= 1 ? line(p) : p.map((c, j) => (seen.has(j) ? `${seen.has(j - 1) ? 'L' : 'M'}${c[0].toFixed(1)} ${c[1].toFixed(1)}` : '')).join(''));
+      if (Math.floor(seen.size / 7) > Math.floor(was / 7)) o.sfx('tick', Math.floor(seen.size / 7)); step(q); if (q >= 1) done(1);
+    };
+    on.down = (a) => go(a, a); on.move = go;
   } else if (kind === 'trace') {
-    let n = 0, i = 0, p = null; const all = o.seal ? 3 : 1, s = svg(''); box.append(s); let kinds = -1;
-    const next = () => { let q; do { q = shape(rnd); } while (q.length === kinds && rnd !== o.rnd); kinds = q.length; p = q; i = 0; s.innerHTML = `<path class="road" d="${line(p)}"/><path class="road in" d="${line(p)}"/><path class="lit" d=""/><circle class="to" r="9" cx="${p.at(-1)[0]}" cy="${p.at(-1)[1]}"/><circle class="here" r="11" cx="${p[0][0]}" cy="${p[0][1]}"/>`; box.path = p; }; next();
+    let i = 0, p = null; const s = svg(''); box.append(s);
+    p = shape(rnd); s.innerHTML = `<path class="road" d="${line(p)}"/><path class="road in" d="${line(p)}"/><path class="lit" d=""/><circle class="to" r="9" cx="${p.at(-1)[0]}" cy="${p.at(-1)[1]}"/><circle class="here" r="11" cx="${p[0][0]}" cy="${p[0][1]}"/>`; box.path = p;
     const go = (a, b) => {
       const was = i; i = follow(p, i, a, b); if (i === was) return; const [, , lit, , here] = s.children, h = p[Math.min(i, p.length - 1)]; lit.setAttribute('d', line(p.slice(0, i))); here.setAttribute('cx', h[0]); here.setAttribute('cy', h[1]); if (Math.floor(i / 7) > Math.floor(was / 7)) o.sfx('tick', Math.floor(i / 7));
-      step((n + i / p.length) / all); if (i >= p.length) { n++; if (n >= all) return done(1); o.sfx('door'); next(); }
+      step(i / p.length); if (i >= p.length) done(1);
     };
     on.down = (a) => go(a, a); on.move = go;
   } else if (kind === 'rub') {

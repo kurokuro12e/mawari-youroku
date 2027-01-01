@@ -6,6 +6,10 @@ import { WILDS as SEAS } from './sea.js';
 // 物語・人・品物のデータ。文章はすべてオリジナル
 export const ITEMS = {
   kizu: { name: 'きずぐすり', kind: 'use', price: 12, heal: 20, text: '仲間ひとりのHPを20かいふく。' },
+  // 上の薬。効き目が大きいほど、戦いでは つぎの道具まで長く待つ（wait 秒。なければ6）
+  joukizu: { name: '上きずぐすり', kind: 'use', price: 36, heal: 60, text: 'HPを60かいふく。よもぎを 煮つめた薬。' },
+  tokukizu: { name: '特上きずぐすり', kind: 'use', price: 90, heal: 150, wait: 8, text: 'HPを150かいふく。わき水で ねりあげた薬。' },
+  mantan: { name: 'まんてん丸', kind: 'use', price: 220, heal: 9999, wait: 12, text: 'HPを ぜんぶ かいふく。星の光を とじこめた丸薬。' },
   dango: { name: 'よもぎだんご', kind: 'use', price: 6, heal: 8, text: '仲間ひとりのHPを8かいふく。戦いであげると、ドングリンとハニウサがよろこぶ。' },
   imo: { name: 'ほくほく焼きいも', kind: 'food', price: 10, text: '戦いであげる。カレバクとチョウチコの大好物。' },
   niboshi: { name: 'にぼしせんべい', kind: 'food', price: 10, text: '戦いであげる。デンチウナギ、コゼニガニ、カサクラの大好物。' },
@@ -30,7 +34,9 @@ export const ITEMS = {
 // 妖の大好物。あげると、勝ったあとに心が通いやすい
 export const LIKES = { dongurin: 'dango', haniusa: 'dango', karebaku: 'imo', chochiko: 'imo', denchi: 'niboshi', kozenigani: 'niboshi', kasakura: 'niboshi', kazekomori: 'ringo', kakiguma: 'ringo', kagitcho: 'ringo', kakashimaru: 'imo', momoguruma: 'ringo', yuokegame: 'dango', kamaimori: 'imo', kamakurashi: 'niboshi', andokojo: 'niboshi', yozorayagi: 'ringo', hoshimoguri: 'imo' };
 export const isFood = (id) => id === 'dango' || ITEMS[id]?.kind === 'food';
-export const SHOP = ['kizu', 'dango', 'imo', 'niboshi', 'ringo', 'kinoken', 'tabifuku'];
+// 薬の効き目の言葉
+export const healText = (id) => (ITEMS[id].heal >= 9999 ? 'ぜんぶ' : String(ITEMS[id].heal));
+export const SHOP = ['kizu', 'joukizu', 'tokukizu', 'mantan', 'dango', 'imo', 'niboshi', 'ringo', 'kinoken', 'tabifuku'];
 export const SLOTS = { weapon: '鈴', armor: 'ひも', charm: 'かざり' };
 export const INN_PRICE = 8;
 

@@ -349,9 +349,9 @@ export class Battle {
     this.push('feed', { f: f.i, food, like }); return true;
   }
   get love() { const o = {}; for (const f of this.foes) if (f.love) o[f.id] = Math.max(o[f.id] || 0, f.love); return o; }
-  item(i, heal) {
+  item(i, heal, rest = 6) {
     const a = this.allies[i];
     if (this.result || this.cool.item > 0 || !a || a.down || a.hp >= a.max || !this.isFront(a)) return false;   // 道具がとどくのも前衛だけ
-    this.heal(a, heal); this.cool.item = 6; return true;
+    this.heal(a, heal); this.cool.item = rest; return true;
   }
 }

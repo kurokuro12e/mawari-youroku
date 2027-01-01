@@ -7,7 +7,7 @@ import { BELLY, FRONT, HEAD, kitOf } from './battle.js';
 import { Fx } from './fx.js';
 import { CircleView, keyOf } from './circleview.js';
 import { BANG, HIT } from './motions.js';
-import { byKind, isFood, kind, BIGS, FOES, ITEMS, UNITS, KEYS } from './data.js';
+import { byKind, healText, isFood, kind, BIGS, FOES, ITEMS, UNITS, KEYS } from './data.js';
 import { FOOD_ART, ITEM_ART } from './foods.js';
 import { Arena, LIGHT, HIGH, SEASONAL } from './arena.js';
 import { Fall, seasonUniforms } from './weather.js';
@@ -329,11 +329,11 @@ export class BattleView {
 
   bag() {
     this.giving = null; $('bag').classList.remove('giving'); const love = (k) => this.mouths().filter(({ f }) => this.b.eats(f) && this.b.likes(f) === k);
-    const g = $('bag'), l = el('div', 'list'), ids = Object.keys(this.s.items).filter((k) => ITEMS[k]?.kind === 'use' || (ITEMS[k]?.kind === 'awake' && this.peaker(k)) || isFood(k)).sort((a, b) => !!love(b).length - !!love(a).length || isFood(a) - isFood(b)), close = () => { g.hidden = true; };
+    const g = $('bag'), l = el('div', 'list'), ids = Object.keys(this.s.items).filter((k) => ITEMS[k]?.kind === 'use' || (ITEMS[k]?.kind === 'awake' && this.peaker(k)) || isFood(k)).sort((a, b) => !!love(b).length - !!love(a).length || isFood(a) - isFood(b) || Object.keys(ITEMS).indexOf(a) - Object.keys(ITEMS).indexOf(b)), close = () => { g.hidden = true; };
     const h = el('div', 'head'), c = el('button', '', 'とじる'); c.onclick = () => { sfx('back'); close(); }; h.append(el('h2', '', 'アイテム'), c);
     for (const id of ids) {
       const r = el('div', 'row'), t = el('div', '', `${ITEMS[id].name} ×${this.s.items[id]}`), g = el('div', 'acts'), add = (n, f) => { const b = el('button', '', n); b.disabled = this.b.cool.item > 0; b.onclick = f; g.append(b); };
-      const fans = love(id); if (ITEMS[id].heal) t.append(el('small', '', `仲間のHPを${ITEMS[id].heal}かいふく`));
+      const fans = love(id); if (ITEMS[id].heal) t.append(el('small', '', `仲間のHPを${healText(id)}かいふく${ITEMS[id].wait ? `（つぎまで${ITEMS[id].wait}秒）` : ''}`));
       if (fans.length) { const q = el('small', 'fans'); q.innerHTML = HEART; for (const k of new Set(fans.map(({ f }) => f.id))) { const im = el('img'); im.src = this.faces[modelKey(k)]; im.alt = FOES[k].name; q.append(im); } q.append('だいこうぶつ！'); t.append(q); r.classList.add('love'); } else if (isFood(id) && !ITEMS[id].heal) t.append(el('small', '', '敵にあげる食べもの'));
       if (ITEMS[id].kind === 'awake') { const a = this.peaker(id); t.replaceChildren(ITEMS[id].name, el('small', '', a.peaked ? 'この戦いでは、もう使った' : !this.b.isFront(a) ? `${a.u.name}を前に回すと使える` : `${a.u.name}が「${a.u.peak?.word}」の姿になる（なくならない）`)); add(id === 'andon' ? 'ともす' : 'ならす', () => { $('bag').hidden = true; this.awaken(a); }); g.lastChild.disabled = !this.b.canPeak(a.i); }
       if (ITEMS[id].heal) add('つかう', () => this.pickItem(id)); if (!isFood(id) && ITEM_ART[id]) { r.classList.add('foodrow'); r.insertAdjacentHTML('afterbegin', ITEM_ART[id]); } if (isFood(id)) { r.classList.add('foodrow'); r.insertAdjacentHTML('afterbegin', FOOD_ART[id]); add('あげる', () => this.give(id)); const e = g.lastChild; e.className = 'gv'; e.disabled = !this.mouths().some(({ f }) => this.b.eats(f)); }
@@ -382,7 +382,7 @@ export class BattleView {
     this.ask('だれに\n使う？', b.front.some(can) ? `${ITEMS[id].name}：光っている仲間にふれよう` : '前の3体には、いま使えない', () => this.bag(), (a) => ({
       on: can(a), name: `HP ${Math.ceil(a.hp)}/${Math.round(a.max)}`, tag: a.down ? 'ダウン' : !b.isFront(a) ? 'うしろ' : can(a) ? `+${Math.round(Math.min(v, a.max - a.hp)) || 1}` : 'まんたん',
       long: a.down ? 'この戦いでは もう戦えない' : !b.isFront(a) ? '前にいる仲間にだけ使える' : 'HPはまんたん',
-      go: () => { if (b.item(a.i, v)) { this.api.spend(id); this.say(`${a.u.name}に${ITEMS[id].name}を使った！`); this.act(a.i, 'cheer'); } },
+      go: () => { if (b.item(a.i, v, ITEMS[id].wait)) { this.api.spend(id); this.say(`${a.u.name}に${ITEMS[id].name}を使った！`); this.act(a.i, 'cheer'); } },
     }), false);
   }
 
