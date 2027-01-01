@@ -769,8 +769,8 @@ async function masterTalk(n) {
   const m = SL.masterOf(n.d.id), old = SL.beaten(s, m.id), lv = SL.rematch(s, m, R.teamLv(s)), say = async (l) => { for (const t of St.read(s, l.map((x) => '|' + x))) await ui.say(m.name, t[1]); };
   lead(); n.busy = true; n.play('talk'); focus = n; badge(); if (St.forgot(s)) { await say([LOSTSEA[1], 'でも、きみの輪の音は いい。……それだけは、わかるよ。']); n.busy = false; n.play('idle'); unlead(); return; } if (!old) sfx('meet'); await say(old ? m.again : m.lines); ui.sheet();
   const go = R.teamSize(s) && await ui.choose(`${m.name}と、6体どうしの勝負（めやす レベル${lv}）`, [['勝負する！', true, true], ['したくしてくる', false]]); ui.closeSheet(); n.play('idle'); if (!go) { n.busy = false; unlead(); return; }
-  n.busy = false; unlead(); save(true); await call(m.foes.map((k) => modelKey(k)));
-  const r = await fight({ d: { kind: m.foes[0], foes: m.foes, lv, rival: m.name, gain: 0.6, tough: old ? [0.8, 0.8] : m.tough, ring: { name: m.name, style: m.style }, look: { face: ui.art.faces[m.model], color: m.color }, song: 'boss' }, p: { ...hero.p }, y: { obj: {} } }, false);
+  n.busy = false; unlead(); save(true); readySong('master'); await call(m.foes.map((k) => modelKey(k)));
+  const r = await fight({ d: { kind: m.foes[0], foes: m.foes, lv, rival: m.name, gain: 0.6, tough: old ? [0.8, 0.8] : m.tough, ring: { name: m.name, style: m.style }, look: { face: ui.art.faces[m.model], color: m.color }, song: 'master' }, p: { ...hero.p }, y: { obj: {} } }, false);
   if (r === 'lose') { return; } if (r !== 'win') return;
   lead(); n.busy = true; n.play('talk'); focus = n; const got = SL.winMaster(s, m.id); save(true); await say(got.first ? m.win : m.again2 || ['いい輪だった！ また、いつでも おいで。']);
   if (got.first) { const g = $('keyget'); g.innerHTML = markSvg(m.id); g.hidden = false; g.classList.remove('three', 'many'); sfx('clear'); hero.play('cheer'); hero.mood = 2; await ui.say('', `${m.name}から「${m.mark}」と ${got.gold}ゴールドを もらった！`); g.hidden = true; hero.mood = 0; hero.play('idle'); } else { sfx('buy'); await ui.say('', `${got.gold}ゴールドを もらった！`); }

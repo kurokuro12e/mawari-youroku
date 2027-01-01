@@ -12,6 +12,7 @@ python tools/bgm_loop.py 元の曲.mp3 出力.mp3 くり返しの長さ(秒) 探
   tenshou: 68.5714286 37 46 （テンポ140の40小節）
   rival:  56.8888889 14 28  （テンポ135の32小節）
   hono:   74.805 10 21      （テンポ77の24小節）
+  master: 116.132 2.0 2.0 頭 （テンポ124の60小節。曲の終わりの次の一打から、最初の一打へもどる）
   yoi:    96 7 12           （テンポ120の48小節）
   kuro:   108 59 61 拍       （テンポ80の36小節）
   kaze:   70.80 37 46 拍    （テンポ122の36小節）
@@ -70,8 +71,8 @@ def beat():
     return res[0][4], res[0][5]
 
 
-if sys.argv[6:] == ["拍"]:
-    t1, t2 = beat()
+if sys.argv[6:] in (["拍"], ["頭"]):
+    t1, t2 = beat() if sys.argv[6] == "拍" else (round(A * SR), round(A * SR) + LOOP)      # 頭: 曲の最初の一打（探し始めの秒）へ、じかにもどす
     LOOP, fade = t2 - t1, SR * 9 // 100
     best = t1 - fade - SR // 80                           # 拍の直前で重ね終える。新しい拍の音が、つなぎ目をかくす
     rho = max(0, same(best, fade))

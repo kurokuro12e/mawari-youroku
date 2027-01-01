@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'n
 const code = readFileSync('src/audio.js', 'utf8').match(/^const BGM = (\{.*?\});/m)[1], BGM = new Function(`return ${code}`)();
 const LIST = [
   ['main', 'メインテーマ', 'はじまりの画面', '#f2b638'], ['town', '里', 'めぐり里を歩いている時', '#ff8f5a'], ['field', '野', '野や塔を歩いている時', '#5fc454'], ['yoi', '宵あかり島', '夜の あそび場「宵あかり島」を歩いている時', '#b06ad8'], ['kuro', 'くろがね村', 'さびた村の島「くろがね村」を歩いている時', '#c8825a'], ['kaze', 'かざおり島', '砂漠の島「かざおり島」を歩いている時', '#f0a848'], ['hono', 'ほむら谷', '火の谷「ほむら谷」を歩いている時', '#e8603a'], ['yuki', 'しろあかり峰', '雪の峰「しろあかり峰」を歩いている時', '#7fc4e8'], ['battle', '通常戦闘', '野の妖・ランクAとの戦い', '#4b9be0'],
-  ['boss', 'ボス戦', '大風のヌシとの戦い', '#7d8bd8'], ['rival', 'ライバル戦', 'ライバルとの勝負（6体の入れかえ戦も）', '#2fb8a6'], ['quadra', 'クアドラ戦', '機神斬鬼クアドラとの戦い', '#d8324a'], ['houou', '鳳凰戦', '鳳凰との戦い', '#ff9a2e'], ['tenshou', '悟空戦', 'ゴクウテンセイとの戦い', '#ff6a2a'],
+  ['boss', 'ボス戦', '大風のヌシとの戦い', '#7d8bd8'], ['rival', 'ライバル戦', 'ライバルとの勝負（6体の入れかえ戦も）', '#2fb8a6'], ['master', '輪守戦', '島の強者「輪守」との勝負', '#f07a4a'], ['quadra', 'クアドラ戦', '機神斬鬼クアドラとの戦い', '#d8324a'], ['houou', '鳳凰戦', '鳳凰との戦い', '#ff9a2e'], ['tenshou', '悟空戦', 'ゴクウテンセイとの戦い', '#ff6a2a'],
 ];
 const files = readdirSync('public/bgm').map((f) => f.replace('.mp3', '')), lost = files.filter((f) => !LIST.some((l) => l[0] === f)); if (lost.length || LIST.some((l) => !files.includes(l[0]) || !BGM[l[0]])) throw new Error('一覧と曲のファイルが合わない: ' + lost);
 const songs = LIST.map(([id, name, where, color]) => ({ id, name, where, color, loop: BGM[id].loop, db: BGM[id].db }));

@@ -1,0 +1,17 @@
+// 輪守戦の曲: 話して勝負すると鳴り、にげても勝っても 土地の曲へもどり、手放すか。node tools/master-bgm.mjs 出力の頭 土地のid…
+import { createRequire } from 'node:module';
+import { preview } from 'vite';
+import { begin } from './begin.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright'), [out, ...ids] = process.argv.slice(2), port = 8500 + (process.pid % 700), srv = await preview({ preview: { port }, build: { outDir: process.env.DIST || 'dist' }, logLevel: 'error' });
+const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=user-gesture-required'] }), p = await (await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(40000);
+const G = (f, a) => p.evaluate(f, a), ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, st = () => G(() => { const { song, ...o } = game.musicState(); return o; });
+await p.goto(`http://localhost:${port}/`); await p.waitForSelector('#tapstart'); await p.touchscreen.tap(195, 300); await p.waitForFunction(() => game.musicState().now === 'main'); await begin(p, 'chochiko', 'c6-end'); await G(() => { game.foes.calm(1e9); game.quiet(); game.go(0.4, -21.5); }); await p.waitForFunction(() => game.musicState().now === 'field');
+const talk = (f) => p.waitForFunction(f, null, { polling: 100 }), poke = "document.getElementById('talk').dispatchEvent(new Event('pointerdown', { bubbles: true }));";
+for (const id of ids) for (const end of ['flee', 'win']) {
+  const m = await G(async (id) => { await game.openSea(id); game.setLv(45); game.foes.calm(1e9); const m = game.sea.MASTERS.find((m) => m.land === id); game.go(m.x, m.z + 1.6, Math.PI); return { id: m.id, name: m.name, song: game.sea.LANDS[id].song || 'field' }; }, id); await p.waitForFunction((k) => game.musicState().now === k && game.musicState().playing === 'started', m.song); await p.waitForTimeout(900);
+  const was = await G(() => JSON.stringify([game.s.gold, game.s.party, game.s.story, game.s.masters])); await p.locator('#act').click(); await talk(`(() => { ${poke} return [...document.querySelectorAll('#sheet button')].some((b) => /勝負する！/.test(b.textContent)); })()`); await p.locator('#sheet button').filter({ hasText: /勝負する！/ }).click();
+  await p.waitForFunction(() => game.mode === 'battle' && game.musicState().now === 'master' && game.musicState().playing === 'started'); await p.waitForTimeout(1500); ok(!(await st()).loaded.includes('boss'), `${m.name}（${end}）: 輪守戦の曲が鳴る`); if (end === 'flee') await p.screenshot({ path: `${out}-${id}.png` });
+  await G((end) => { game.view.b.end(end); }, end); await p.waitForFunction(() => { document.getElementById('talk').dispatchEvent(new Event('pointerdown', { bubbles: true })); const b = [...document.querySelectorAll('#sheet button')].find((b) => b.offsetParent && /つぎ|とじる|すすむ|もどる|OK/.test(b.textContent)); b?.click(); return game.mode === 'walk'; }, null, { polling: 120 }); await p.waitForFunction((k) => game.musicState().now === k, m.song); await p.waitForTimeout(1900); ok(!(await st()).loaded.includes('master'), '終わると土地の曲にもどり、輪守戦の曲を手放す');
+  if (end === 'flee') ok(was === await G(() => JSON.stringify([game.s.gold, game.s.party, game.s.story, game.s.masters])), 'にげても、仲間・お金・物語・しるしは変わらない');
+}
+ok(!errs.length, errs.length ? errs.join('\n') : 'エラーなし'); await br.close(); await srv.close();
