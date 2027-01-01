@@ -155,7 +155,7 @@ test('鍵の絵: 全員に1つずつあり、頭も歯もほかの子とかさ�
 test('はじめの相棒3体は野に出ない。進化形は、ヌシをしずめたあとの野でだけ出会え、その姿で仲間になる', () => {
   const three = ['chochiko', 'haniusa', 'kasakura'], late = SPAWNS.filter((d) => d.late); assert.ok(!SPAWNS.some((d) => three.includes(d.kind) || d.foes.some((k) => three.includes(k))), '野・夜・塔のどこにも出ない');
   assert.ok(!SPOTS.some((o) => o.pool.some((k) => three.includes(k)))); for (const k of three) for (const f of [1, 2]) { const id = k + (f + 1), e = FOES[id]; assert.ok(late.some((d) => d.kind === id), id); assert.equal(e.name, UNITS[k].evo[f - 1].name); assert.equal(e.rank, UNITS[k].evo[f - 1].rank); }
-  for (const d of SPAWNS) if (d.kuro === undefined && d.foes.some((k) => FOES[k].of)) assert.ok((d.late || d.sea) && d.lv >= UNITS[FOES[d.kind].of].evo[FOES[d.kind].form - 1].lv, d.id);
+  for (const d of SPAWNS) if (!(d.kuro !== undefined || (d.dun && d.foes.every((k) => FOES[k].rust))) && d.foes.some((k) => FOES[k].of)) assert.ok((d.late || d.sea) && d.lv >= UNITS[FOES[d.kind].of].evo[FOES[d.kind].form - 1].lv, d.id);
   const s = R.newState(); R.chooseStarter(s, 'chochiko'); const win = (k, lv) => R.finishBattle(s, { result: 'win', allies: [], foes: [k], token: {}, lv }, () => 0).friend;
   assert.equal(win('chochiko2', 16), 'chochiko~2', '自分の相棒と同じ子も、進化した姿なら ふえる'); assert.ok(s.partner === 'chochiko' && R.formOf(s, 'chochiko') === 0); assert.equal(win('kasakura2', 16), 'kasakura'); assert.equal(R.formOf(s, 'kasakura'), 1); assert.equal(R.lvOf(s, 'kasakura'), 16); assert.equal(win('haniusa3', 32), 'haniusa'); assert.equal(R.unitOf(s, 'haniusa').rank, 'S'); assert.ok(valid(s));
 });

@@ -27,7 +27,7 @@ function blur(f, x, z, yes) {
   return n;
 }
 const isOpen = (c) => c !== '#', isWalk = (c) => WALK.has(c), isHole = (c) => HOLE.has(c);
-export const openAt = (f, x, z) => blur(f, x, z, isOpen), walkAt = (f, x, z) => blur(f, x, z, isWalk), holeAt = (f, x, z) => blur(f, x, z, (c) => isHole(c) || c === '%');
+export const openAt = (f, x, z) => blur(f, x, z, isOpen), walkAt = (f, x, z) => blur(f, x, z, isWalk), iceAt = (f, x, z) => blur(f, x, z, (c) => c === '_'), holeAt = (f, x, z) => blur(f, x, z, (c) => isHole(c) || c === '%');
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const WALLH = 4.3;
 // 床の高さ。岩かべは なめらかに立ちあがり、上はでこぼこ。あなは深く落ちる。deck: 板の橋の上も床とみる（人が歩く高さ）
@@ -104,12 +104,15 @@ export function resolve(p, r = 0.36, s, rocks) {
   return p;
 }
 function near(f, x, z) { let b = null, m = 1e9; for (let r = 0; r < f.h; r++) for (let q = 0; q < f.w; q++) if (isWalk(cellAt(f, q, r))) { const c = posOf(f, q, r), d = Math.hypot(c.x - x, c.z - z); if (d < m) { m = d; b = c; } } return b || { x, z }; }
-const TEXT = { chest: 'あける', lever: 'うごかす', lamp: 'ともす', lock: 'あける', sign: 'しらべる', reset: '岩を もどす', spring: 'のむ', cart: 'トロッコにのる', down: 'すすむ', up: 'もどる', lift: '昇降機にのる', find: 'しらべる' };
+// 中にいる妖（data.js の SPAWNS に足す）。ward: 番人。たおすと、その名の戸がひらく
+export const WILDS = LIST.flatMap((d) => d.floors.flatMap((f) => f.things.filter((o) => o.t === 'foe').map((o) => ({ id: o.id, kind: o.foes[0], x: o.x, z: o.z, move: o.move || 'roam', lv: o.lv, foes: o.foes, dun: d.id, floor: f.i, ...(o.ward ? { warden: o.ward, move: 'stay', tough: o.tough, say: o.say, done: o.done } : {}) }))));
+export const markOf = (id, name = 'B') => { const o = DUNS[id].floors.flatMap((f) => f.things).find((q) => q.c === name && q.t === 'mark'); return { x: o.x, z: o.z }; };
+const TEXT = { chest: 'あける', lever: 'うごかす', lamp: 'ともす', lock: 'あける', sign: 'しらべる', reset: '鳴らす', spring: 'のむ', cart: 'のる', down: 'すすむ', up: 'もどる', lift: 'のる', find: 'しらべる' };
 // 手のとどく仕掛け
 export function reach(s, p) {
   const f = floorOf(p.x, p.z); if (!f) return null; const st = fix(s, f.d.id); let b = null;
   for (const o of f.things) {
-    if (!TEXT[o.t]) continue; const d = Math.hypot(o.x - p.x, o.z - p.z), m = o.t === 'lock' ? 2.7 : o.t === 'spring' ? 2.9 : 2.0; if (d > m || (b && b.d < d)) continue;
+    if (!TEXT[o.t]) continue; const d = Math.hypot(o.x - p.x, o.z - p.z), m = o.t === 'chest' && cellAt(f, ...cellOf(f, p.x, p.z)) === '_' ? 3.2 : o.t === 'lock' ? 2.7 : o.t === 'spring' ? 2.9 : 2.0; if (d > m || (b && b.d < d)) continue;
     if ((o.t === 'chest' || o.t === 'lamp' || o.t === 'lock') && st.got.includes(o.id)) continue; if (o.t === 'lever' && o.once && flagOn(st, f, o.flag)) continue; if (o.t === 'reset' && flagOn(st, f, o.flag)) continue; if (o.t === 'lift' && !st.boss && !o.free) continue;
     b = { kind: 'dun', f, o, d: Math.min(d, 1), text: o.text || TEXT[o.t] };
   }

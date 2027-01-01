@@ -52,3 +52,8 @@ test('宝箱は 一度だけ。鍵は 1本で 1つの とびら', () => {
   assert.equal(D.use(s, f, by('N'), add).kind, 'locked'); assert.ok(D.use(s, f, by('c'), add)); assert.equal(D.use(s, f, by('c'), add), null); assert.equal(s.gold, 120); D.use(s, f, by('K'), add); assert.equal(D.use(s, f, by('N'), add).kind, 'unlock'); assert.equal(D.fix(s, 'kuro').keys, 0);
 });
 test('ダンジョンの妖は、歩ける床の上に いる', () => { for (const d of SPAWNS.filter((q) => q.dun)) { const f = D.floorOf(d.x, d.z); assert.ok(f, d.id); assert.ok(D.walkAt(f, d.x, d.z) > 0.7, d.id); } });
+
+test('おなじ仕掛けを、2つの階で くりかえさない。灯りをともす仕掛けは 塔だけ', () => {
+  const where = {}; for (const d of D.duns) for (const f of d.floors) { const k = new Set(f.things.map((o) => o.t).filter((t) => !['up', 'down', 'chest', 'sign', 'spring', 'foe', 'mark', 'gate', 'lift', 'reset', 'plate'].includes(t))); if (f.cells.includes('_')) k.add('ice'); for (const t of k) (where[t] ??= []).push(f.name); }
+  for (const [t, l] of Object.entries(where)) assert.equal(l.length, 1, `${t}: ${l}`); assert.ok(!where.lamp, '灯りは 六灯の塔だけ');
+});

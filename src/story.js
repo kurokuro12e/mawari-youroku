@@ -1,7 +1,8 @@
 // 物語の進み方。章・場面・ライバルとの勝負・ごほうび（画面には触らない）。全体のあらすじは docs/story.md
 // 場面は順番に1つずつ。s.story.last = さいごに おえた場面。セーブに無ければ、いまの進み具合から決める
 import { CX } from './deep.js';
-import { LAIRS, STONE, at as kuro } from './kuro.js';
+import { PEOPLE, STONE, at as kuro } from './kuro.js';
+import { markOf } from './dun.js';
 import { at as sea } from './sea.js';
 import { FOES, LEGENDS, NPCS, NUSHI, SPAWNS, UNITS, legendOf } from './data.js';
 import { teamLv, add } from './rules.js';
@@ -22,7 +23,7 @@ const NUM = '一二三四五六七'; export const chapterName = (n) => (n > LAST
 
 const has = (s, k) => k in s.party.hp, orbs = (s) => s.quest.orbs, nushi = (s) => s.quest.nushi.step;
 export const beat = (s, id) => has(s, id) || (s.party.met[id] || 0) > 0;
-const man = (id) => NPCS.filter((n) => n.id === id);
+const man = (id) => [...NPCS, ...PEOPLE].filter((n) => n.id === id);
 
 // 進むためのレベルの決まりは ない。レジェンドは、寄り道の物語・組・勝負をへて、力を PROVE 回しめすと、仲間になってくれる
 export const PROVE = 3, proved = (s, id) => s.party.met[id] || 0;
@@ -69,10 +70,24 @@ export const STEPS = [
   { id: 'c2-p', ch: 2, kind: 'go', ...kuro(0.8, 22.8), goal: '渡し舟で、さびの島「くろがね村」へ わたる', maki: [[6, 'meet']],
     lines: ['|家も、木も、つるされた鍵も……なにもかもが、赤茶けた さびの色だ。', '|人は、いる。けれど だれも動かない。ぼんやりと、自分の手を 見つめている。', 'スズ|……だれ？ わたし、スズ！ まいあさ 三回、自分の名前を いうの。わすれないように。', 'スズ|みんな、自分の名前を わすれちゃった。夜になると、大きな さびのおばけが ないてるの。', 'スズ|これ、井戸のそばで ひろったの。……わたし、字が 読めないから。読んでくれる？', '|「めぐり手の日記　はじめのページ」――ところどころ、さびで 読めない。', '|『きょう、風車の丘で、ちいさな まっ黒いやつに会った。石のかげで、ふるえていた』', '|『名前を聞いたら、「ない」と言う。だれにも よばれた事が ないんだって』', '|『だから、ぼくが つけることにした。青い花を さしてやったら、わらった。名前は――』', '|その先は、さびて 消えている。……黒い鍵が、輪の中で 小さくふるえた。', 'スズ|さいしょの鍵は、この村で 打ったんだって。……さびも、ここから はじまったの。'] },
   { id: 'c2-c', ch: 2, kind: 'when', ok: () => true },       // むかしの版の レベル待ち。記録のために 名前だけ のこす
-  { id: 'c2-d', ch: 2, kind: 'boss', ...kuro(LAIRS[0].x, LAIRS[0].z), boss: 'sabi2', goal: 'くろがね村の氷室で、さびた妖を しずめる', gold: 500, ask: 'の名前を、思いださせますか？',
-    lines: ['|氷室の前に、大きな背中が うずくまっている。雪のように白かった毛が、赤いさびに おおわれている。', 'sabi2|……ダレ、ダッケ。……オレノ、ナマエ……。', '|その手には、とけない氷が ひとつ。……だれかに とどける、とちゅうだったんだ。', '|わすれられた約束が、この子を さびに変えた。名前を、思いださせよう！'],
+  { id: 'c2-m1', ch: 2, kind: 'talk', who: 'suzu', goal: '名前を おぼえている子、スズと話す',
+    lines: ['スズ|あのね。さびの風が ふいた夜に、みんなの名札が、ばらばらに とんじゃったの。', 'スズ|みんな、名札を さがしてる。……でも、なにを さがしてるのかも、わすれちゃった。', 'スズ|わたし、ひとりで さがしたの。でも、さびた おばけが こわくて……。', 'スズ|{you}、いっしょに さがして！ 名札はね、キラキラ 光ってるはずだよ！'] },
+  { id: 'c2-m2', ch: 2, kind: 'find', what: '名札', goal: (s) => `村に とびちった 名札を さがす ${got(s)}／4`, spots: [
+    { id: 'a', ...kuro(-19.5, 17.5), lines: ['|草の中に、木の名札が ひとつ。「ユキ……」。おしまいの字は、さびて 読めない。', '|うらに、しもやけの手が ふたつ かいてある。……ひとつは、ずいぶん 大きい。'] },
+    { id: 'b', ...kuro(14.5, 6.5), lines: ['|石がきに ひっかかった名札。「カナ……」。', '|すみっこに、ちいさな鐘の絵。まい朝 鳴らす、と 書いてある。'] },
+    { id: 'c', ...kuro(10.5, 34.5), lines: ['|砂に うまった名札。「ミナ……」。潮の においが する。', '|うらに、船の絵。……となりに、めぐり里の 紫の屋根も かいてある！'] },
+    { id: 'd', ...kuro(-17.5, -7.5), lines: ['|氷室の そばの雪の上に、大きな名札。「コオ……ヤマ」。', '|ほかの札の、ばいは ある。……人のものじゃ、ない？'] }],
+    lines: ['スズ|すごい！ ぜんぶ あつまった！ ……あれ？ この大きいの、だれのだろ。', 'スズ|「コオ……ヤマ」？ そんな人、村に いないよ。……でも、氷の においが する。', 'スズ|氷室の おばあちゃんなら、わかるかも！ いつも、あっちを 見てるの。'] },
+  { id: 'c2-m3', ch: 2, kind: 'talk', who: 'yukine', goal: '大きな名札を、氷室を見つめる おばあさんに 見せる', gift: ['joukizu', 2],
+    lines: ['？？？|……この札。つめたいねえ。つめたくて、なつかしいねえ。', '？？？|名前は、出てこない。でも、手が おぼえているよ。ふたりで、氷を はこんだんだ。', '？？？|氷室の おくに、古い坑道が あってね。いちばん底から、氷を きりだしたのさ。', '？？？|さびの風が ふいた夜、あの子は 底へ おりていった。……そのまま、もどらない。', '？？？|とびらに、その札を 見せて、声に出して よんでおやり。……たのんだよ。'] },
+  { id: 'c2-m4', ch: 2, kind: 'go', ...kuro(-22.6, -1), goal: '氷室の とびらの前で、名札を よむ',
+    lines: ['|氷室の おくの、さびた とびら。名札を かざすと、カタカタ ふるえだした。', '|「コオ……ヤマ！」。声に出して よむと、さびが ぱらぱらと 落ちて、戸が ひらいた。', '|つめたい風。トロッコの線路が、やみの中へ つづいている。……「くろがね坑道」だ。', 'スズ|わたし、ここで 待ってる！ かえってきたら、{you}の名前、三回 よぶからね！'] },
+  { id: 'c2-d', ch: 2, kind: 'boss', ...markOf('kuro'), boss: 'sabi2', goal: '坑道の底の さびた妖を しずめる', gold: 500, ask: 'の名前を、思いださせますか？',
+    lines: ['|氷室の底に、大きな背中が うずくまっている。雪のように白かった毛が、赤いさびに おおわれている。', 'sabi2|……ダレ、ダッケ。……オレノ、ナマエ……。', '|その手には、とけない氷が ひとつ。……だれかに とどける、とちゅうだったんだ。', '|わすれられた約束が、この子を さびに変えた。名前を、思いださせよう！'],
     again: ['sabi2|……サムイ。……ダレカ、ヨンデ……。'],
     win: ['|さびが はがれ落ちて、白い毛が 風にゆれた。', 'コオリヤマ|……コオリヤマ。そうだ、おいらの名前！ 呼んでくれて、ありがとな。', '？？？|……ヤマちゃん？ ヤマちゃんじゃないか！ ああ、思いだした。わたしは ユキネ。氷室番の、ユキネだよ！', 'コオリヤマ|ユキネ！ 氷を とどけるの、おくれて ごめんよ。……まっててくれたんだな。', '|ふたりの手が かさなった所から、村の西に、色が もどっていく……！', 'コオリヤマ|村のまん中の石碑、さわってみな。むかしの人の声が、しみこんでるんだ。'] },
+  { id: 'c2-w', ch: 2, kind: 'talk', who: 'kikyo', goal: '色の もどった宿で、キキョウの話を聞く', gift: ['dango', 4], heal: true,
+    lines: ['キキョウ|キキョウ！ わたし、宿のキキョウよ！ ああ、自分の名前って、いい ひびき！', 'キキョウ|帳面の字も、すこし 読めるように なったの。ほら、いちばん古い ページ。', 'キキョウ|「めぐり里から、おふたり。ひとりは 王さま、ひとりは まっ黒で ちいさな子」。', 'キキョウ|ふたりで、鍵を たのみに 来たのね。……でも、黒い子の名前だけ、まだ 読めないわ。', 'キキョウ|村のまん中の石碑にも、ふたつの名前が あるの。見てきてくれる？'] },
   { id: 'c2-x', ch: 2, kind: 'go', ...kuro(STONE.x, STONE.z + 3.4), goal: '村のまん中の石碑に、手をふれる', maki: [[0, 'dark1']],
     lines: ['|石碑に手をふれた、その時。頭の中に、声がひびいた。', '？？？|……ダレ？', '？？？|ワタシノ 名前ヲ、サガシテイルノハ……ダレ？', '|声は、すぐに 消えた。けれど、たしかに 聞いた。……泣いている声だった。'] },
   { id: 'c2-end', ch: 2, kind: 'auto', ok: () => true, end: 2, next: 'そのころ、海のむこうの島で、朝の鐘が止まった。',
@@ -246,7 +261,7 @@ export function settle(s) {
 // 場面をおえる。ごほうびは、進む時に一度だけ
 export function finish(s, id) {
   const q = current(s); if (!q || q.id !== id) return { ok: false };
-  fix(s); s.story.last = q.id; if (q.kind === 'rival') s.story.won++; if (q.gold) s.gold += q.gold; if (q.gift) add(s, ...q.gift); if (q.clear) s.story.clear = true;
+  fix(s); s.story.last = q.id; delete s.story.got; if (q.kind === 'rival') s.story.won++; if (q.gold) s.gold += q.gold; if (q.gift) add(s, ...q.gift); if (q.clear) s.story.clear = true;
   settle(s); return { ok: true, gold: q.gold || 0, gift: q.gift || null };      // 経験値は、戦いでしか入らない
 }
 const fill = (s, t) => { const r = rivalOf(s); return t.replaceAll('{r}', r.name).replaceAll('{me}', r.me).replaceAll('{you}', s.name || 'きみ'); };
@@ -258,9 +273,9 @@ export const intro = (s, q) => read(s, [...(q.seen ? q.again : s.story?.met === 
 // いまの目的と、地図の星。null なら、第一章のもとの決まりを使う
 export function goal(s) { const q = current(s); if (!q) return nushi(s) >= 2 ? `${rivalOf(s).name}と、また勝負する` : null; const g = typeof q.goal === 'function' ? q.goal(s) : q.goal; return g ? fill(s, g) : null; }
 // だまって進む場面の間は、つぎの場面の所を しめす
-const aimOf = (s) => { let q = current(s); if (q?.kind === 'when') q = STEPS.slice(index(s) + 1).find((o) => o.who || o.stars || o.x !== undefined) || q; return q; };
+const aimOf = (s) => { let q = current(s); if (q?.kind === 'when') q = STEPS.slice(index(s) + 1).find((o) => o.who || o.stars || o.spots || o.x !== undefined) || q; return q; };
 export function stars(s) {
-  if (!current(s)) return nushi(s) >= 2 ? [{ x: HOME.x, z: HOME.z }] : []; const q = aimOf(s); if (!q) return []; if (q.stars) return q.stars(s); if (q.who) return man(q.who); return q.x === undefined ? [] : [{ x: q.x, z: q.z }];
+  if (!current(s)) return nushi(s) >= 2 ? [{ x: HOME.x, z: HOME.z }] : []; const q = aimOf(s); if (!q) return []; if (q.stars) return q.stars(s); if (q.spots) return q === current(s) && finds(s).length ? finds(s).map((o) => ({ x: o.x, z: o.z })) : [{ x: q.spots[0].x, z: q.spots[0].z }]; if (q.who) return man(q.who); return q.x === undefined ? [] : [{ x: q.x, z: q.z }];
 }
 // いまライバルが立っている所。物語のあとは、里の広場にいる
 export const HOME = { x: 1.8, z: 7.2 };
@@ -295,6 +310,13 @@ export const trusts = (s, id) => sideAt(s, id) >= 5 && proved(s, id) >= PROVE;
 // 章ごとの島。渡れるか・その島の物語が おわったか
 const SEAOPEN = { kaze: ['c4-b', 'c4-e'], hono: ['n-c', 'n-e'], yuki: ['n-e', 'n-g'], hoshi: ['c5-a', 'c5-p'] };
 export const canSea = (s, id) => index(s) > IDX[SEAOPEN[id][0]], seaDone = (s, id) => index(s) > IDX[SEAOPEN[id][1]];
+// 場面 id を、もう おえたか
+export const done = (s, id) => index(s) > (IDX[id] ?? 1e9);
+// 物語の さがしもの（kind: find）。s.story.got に、見つけた物を のこす（無い記録も そのまま読める）
+function got(s) { return Array.isArray(s.story?.got) ? s.story.got.length : 0; }
+export function finds(s) { const q = current(s); return q?.kind === 'find' && s.partner ? q.spots.filter((o) => !s.story?.got?.includes?.(o.id)) : []; }
+export function pick(s, id) { const q = current(s); if (!finds(s).some((o) => o.id === id)) return null; if (!Array.isArray(s.story.got)) s.story.got = []; s.story.got.push(id); const n = q.spots.length - finds(s).length; return { n, all: q.spots.length, done: n === q.spots.length }; }
+export function seek(s, p) { const o = finds(s).map((q) => [Math.hypot(q.x - p.x, q.z - p.z), q]).sort((a, b) => a[0] - b[0])[0]; return o && o[0] < 2.3 ? { kind: 'find', o: o[1], d: 0.5, text: 'しらべる' } : null; }
 export const canKuro = (s) => index(s) > IDX['c2-b'], rustOff = (s) => ['c2-d', 'c3-d', 'c4-e'].map((k) => index(s) > IDX[k]);
 export const canSail = (s) => chapter(s) >= 3 || LEGENDS[1].need.some((k) => has(s, k));
 export function why(s, id) {                                     // まだ仲間にならない わけ

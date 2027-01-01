@@ -1,4 +1,4 @@
-import { test } from 'node:test'; import assert from 'node:assert/strict';
+import { PEOPLE } from '../src/kuro.js'; import { test } from 'node:test'; import assert from 'node:assert/strict';
 import * as St from '../src/story.js'; import * as Side from '../src/side.js'; import { draw, pictures } from '../src/emaki.js'; import * as R from '../src/rules.js'; import { FOES, ITEMS, LEGENDS, NPCS, UNITS } from '../src/data.js'; import { encode, decode } from '../src/save.js';
 const start = () => { const s = R.newState(); s.name = 'ユウ'; R.chooseStarter(s, 'chochiko'); St.settle(s); return s; };
 const after = (last, lv = 20) => { const s = start(); s.quest.orbs.step = 2; s.quest.nushi.step = 2; s.story = { last, won: 3, lost: 0 }; R.setLv(s, lv); return s; };
@@ -12,7 +12,9 @@ test('物語: はじめから さいごまで、行き止まりなく進む。�
       assert.ok(['c1-a', 'c1-b', 'c1-c'].includes(was), '進むための レベル待ちは ない'); assert.ok(St.settle(s) && St.current(s).id !== was, was); continue; }
     if (q.kind === 'boss') { assert.ok(FOES[q.boss].boss); const n = Object.keys(s.party.hp).length; assert.equal(win(s, q.boss), null); assert.equal(Object.keys(s.party.hp).length, n, 'さびた妖は 仲間にならない'); }
     if (q.kind === 'rival') { assert.ok(St.stand(s).step === q); rivals.push(q); }
-    if (q.who) assert.ok(NPCS.some((n) => n.id === q.who)); assert.ok(St.finish(s, q.id).ok); assert.ok(!St.finish(s, q.id).ok);
+    if (q.who) assert.ok([...NPCS, ...PEOPLE].some((n) => n.id === q.who), q.id);
+    if (q.kind === 'find') { assert.equal(St.stars(s).length, q.spots.length); q.spots.forEach((o, i) => { assert.equal(St.seek(s, o).o.id, o.id); const r = St.pick(s, o.id); assert.deepEqual([r.n, r.done], [i + 1, i === q.spots.length - 1]); assert.equal(St.pick(s, o.id), null, '二度は 見つからない'); const t = JSON.parse(JSON.stringify(s)); assert.equal(St.finds(t).length, q.spots.length - i - 1, '保存しても のこる'); for (const [w, l] of St.read(s, o.lines)) assert.ok(l.length <= 64 && !/[{}|]/.test(w + l), l); }); }
+    assert.ok(St.finish(s, q.id).ok); assert.ok(!St.finish(s, q.id).ok);
   }
   assert.ok(LEGENDS.every((l) => [l.id, ...l.need].every((k) => !(k in s.party.hp))), '本編は、レジェンドもランクAも いなくても終わる');
   assert.ok(St.cleared(s)); assert.deepEqual(seen, [1, 2, 3, 4, 5, 6, 7, 8]); assert.equal(rivals.length, 8); assert.equal(St.wins(s), 8); assert.equal(St.recap(s).length, 8); assert.equal(St.chapter(decode(encode(s))), 8);

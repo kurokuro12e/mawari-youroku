@@ -113,7 +113,7 @@ test('強さの調整: 300戦の勝率と長さ', () => {
   assert.ok(rows.b4[0].win >= 0.8 && rows.b4[1].win < 0.2 && rows.b4[0].t > 90 && rows.b4[0].t < 200, 'ヌシは、したくをして予告に応じれば勝てる');
   assert.ok(rows['2体'][1].win < 0.5, '2体を放置では勝ちにくい');
   for (const pal of ['chochiko', 'haniusa', 'kasakura']) { const r = [['karebaku'], ['kakiguma', 'kakiguma'], ['kazenushi']].map((f, i) => { let win = 0, t = 0; for (let k = 0; k < 30; k++) { const b = play(f, k * 11 + 5, [1, 2, 4][i], 0.9, pal); win += b.result === 'win'; t += b.time; } return [win / 30, t / 30]; }); console.log('相棒', pal, r.map((x) => `${x[0].toFixed(2)} ${x[1].toFixed(0)}秒`).join(' / ')); assert.ok(r.every((x) => x[0] >= 0.8 && x[1] < 215), `${pal} でも進める`); }
-  assert.equal(new Set(SPAWNS.filter((x) => !x.boss && !x.guard && !x.keeper && !x.titan).map((x) => x.move)).size, 3);
+  assert.equal(new Set(SPAWNS.filter((x) => !x.boss && !x.guard && !x.keeper && !x.titan && !x.warden).map((x) => x.move)).size, 3);
 });
 
 test('章ボス: わざで吸いこみを止める。間に合わないと輪が半回転', () => {

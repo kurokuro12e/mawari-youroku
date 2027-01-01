@@ -1,0 +1,58 @@
+// ダンジョンの中の遊び（岩をおす・氷をすべる・トロッコ・戸と灯り・宝箱・番人）を、ゲーム本体につなぐ。g=本体の道具
+import * as D from './dun.js';
+import { Dungeon } from './dunview.js';
+import { ITEMS } from './data.js';
+
+export function dunPlay(g) {
+  let pushT = 0, slide = null, moved = 0; const S = () => g.s(), hero = () => g.hero(), view = () => g.world().dun;
+  const here = () => D.floorOf(hero().p.x, hero().p.z), stOf = (f) => D.fix(S(), f.d.id);
+  const say = async (...l) => { g.hush(true); for (const t of l) await g.ui.say('', t); g.ui.talkEnd(); g.hush(false); };
+  // 部品を読み、その階を出す
+  async function open(p) {
+    const w = g.world(), f = D.floorOf(p.x, p.z); slide = null; pushT = 0;
+    if (!w.dun) { g.loading.open(); g.loading.paint(0.2); const a = {}; for (const n of ['dungeon', 'tower']) try { const m = await g.glb(n); m.scene.traverse((q) => { if (q.isMesh && (n !== 'tower' || q.name === 'tw_spring')) a[q.name] = q.geometry; }); } catch { g.ui.toast('ダンジョンの絵を読み込めませんでした。かんたんな形で表示しています', true); } g.loading.paint(0.7); await g.wait(40); w.dun = new Dungeon(w, a); g.parts(a); g.loading.paint(1); await g.wait(80); g.loading.close(); }
+    w.dun.show(f, S()); w.dun.near(p); const st = stOf(f); if (g.won(f.d)) st.boss = true; if (f.i > st.deep) st.deep = f.i;
+  }
+  // 島の入り口にいるか。まだ入れない時は、しらべるだけ
+  const gate = (p) => { const d = D.duns.find((q) => Math.hypot(q.door.x - p.x, q.door.z - p.z) < 2.9); return d ? { kind: 'dungate', d, d1: 1, text: g.may(d) ? 'はいる' : 'しらべる' } : null; };
+  async function enter(d) {
+    if (!g.may(d)) { g.sfx('no'); await say(...d.shut); return; }
+    const st = D.fix(S(), d.id); let i = 0;
+    if (st.deep > 0) { g.hush(true); g.ui.sheet(); i = await g.ui.choose(`${d.name}。どこへ 行く？`, [...d.floors.slice(0, st.deep + 1).map((f, k) => [f.name, k, k === st.deep]).reverse(), ['やめる', -1]]); g.ui.closeSheet(); g.hush(false); if (i < 0) return; }
+    await g.climb(D.enter(d.id, i), true); if (st.deep === 0 && !S().dunTip) { S().dunTip = true; g.ui.toast('ダンジョンの地図は、左下の地図に ふれると ひらく'); }
+  }
+  async function touch(q) {
+    if (q.kind === 'dungate') return enter(q.d); const { f, o } = q, s = S(), h = hero(), st = stOf(f), face = () => { h.rot = Math.atan2(o.x - h.p.x, o.z - h.p.z); };
+    if (o.t === 'up') return g.climb(f.i ? D.spot(f.d.floors[f.i - 1], 'down') : D.leave(f.d.id)); if (o.t === 'lift') return g.climb(D.leave(f.d.id)); if (o.t === 'down') return g.climb(D.enter(f.d.id, f.i + 1), true);
+    if (o.t === 'sign' || o.t === 'find') { face(); await say(...o.lines); return; } if (o.t === 'spring') { g.heal(); return; }
+    if (o.t === 'reset') { face(); g.sfx('kane', 0.5); st.rocks = undefined; delete st.rocks; view().reset(s); g.ui.toast('鐘の音で、岩が もとの所へ もどった'); return; }
+    if (o.t === 'cart') return trolley(f, o);
+    face(); const r = D.use(s, f, o, g.add); if (!r) return; view().sync();
+    if (r.kind === 'chest') { g.sfx('buy'); if (o.key) { g.sfx('clear'); await say('宝箱から「坑道の鍵」を 見つけた！　鍵のかかった とびらを、1つ あけられる。'.replace('坑道', f.d.keyname || 'とびら')); } else g.ui.toast(o.gold ? `宝箱から ${o.gold}ゴールド！` : `宝箱から「${ITEMS[o.item].name}」×${o.n || 1}！`); }
+    if (r.kind === 'lever') { g.sfx('lever'); g.ui.toast(o.say?.[+r.on] || (r.on ? 'ガコン！ 赤の線路に つながった' : 'ガコン！ 白の線路に つながった')); }
+    if (r.kind === 'lamp') { g.sfx('orb'); g.ui.toast(`火が ともった！　${r.n}／${r.all}`); if (r.n === r.all) opened(f, o.flag); }
+    if (r.kind === 'locked') { g.sfx('no'); await say('大きな錠前が かかっている。……この階の どこかに、鍵が あるはずだ。'); }
+    if (r.kind === 'unlock') { g.sfx('door'); g.ui.toast('ガチャリ……！ とびらの鍵が ひらいた！'); }
+    g.refresh(); g.save(true);
+  }
+  const opened = (f, flag) => { view().sync(); setTimeout(() => { g.sfx('clear'); g.ui.toast(f.things.find((o) => o.flag === flag && o.ice) ? '氷のかべが、しゅうっと とけた！' : 'ゴゴゴ……！ とじた戸が ひらいた！'); }, 900); };
+  async function trolley(f, o) {
+    const h = hero(), v = view(); g.hush(true); g.sfx('ok'); h.p.x = o.x; h.p.z = o.z; g.lift(0.62); await g.wait(250); g.sfx('lever'); const t = setInterval(() => g.sfx('step'), 130); const to = await v.go(o); clearInterval(t); g.sfx('hit'); await g.wait(200);
+    const i = [[0, -1], [0, 1], [1, 0], [-1, 0]].find(([a, b]) => D.cellAt(f, to.q + a, to.r + b) === '.' && !f.things.some((q) => q.q === to.q + a && q.r === to.r + b)) || [0, 1]; g.lift(0); h.p.x = to.x + i[0] * 2; h.p.z = to.z + i[1] * 2; h.rot = Math.atan2(...i); g.hush(false); g.save();
+  }
+  // 歩いている間の しごと。氷の上では true を返し、ふつうの歩きを止める。dx,dz=進みたい向き
+  function walk(dt, dx, dz, m) {
+    const f = here(), h = hero(); if (!f || !view()) return false; const v = view(), st = stOf(f), rocks = v.now.rocks; if (!st.boss && g.won(f.d)) st.boss = true;
+    if (slide && Math.hypot(slide.x - h.p.x, slide.z - h.p.z) > slide.l + 2) slide = null;                                   // べつの所へ うつされた時は、すべるのを やめる
+    if (slide) { const ex = slide.x - h.p.x, ez = slide.z - h.p.z, l = Math.hypot(ex, ez), q = Math.min(l, 9.5 * dt); moved += q; if (l < 0.05) { h.p.x = slide.x; h.p.z = slide.z; slide = null; return true; } const side = slide.dq ? 'z' : 'x', fw = slide.dq ? 'x' : 'z', a = slide[side] - h.p[side]; h.p[side] += Math.sign(a) * Math.min(Math.abs(a), 7 * dt); h.p[fw] += Math.sign(slide[fw] - h.p[fw]) * Math.min(Math.abs(slide[fw] - h.p[fw]), q); h.rot = Math.atan2(slide.dq, slide.dr); return true; }
+    const [q, r] = D.cellOf(f, h.p.x, h.p.z); if (m < 0.05) { pushT = 0; return D.cellAt(f, q, r) === '_' && false; }
+    const a = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)];
+    if (D.cellAt(f, q, r) === '_') { const e = D.slide(st, f, rocks, q, r, ...a); h.rot = Math.atan2(...a); if (e.n) { const p = D.posOf(f, e.q, e.r); slide = { ...p, dq: a[0], dr: a[1], l: Math.hypot(p.x - h.p.x, p.z - h.p.z) }; moved = 0; g.sfx('splash'); } return true; }
+    const k = rocks.find((o) => { const p = D.posOf(f, o.q, o.r), u = a[0] ? (p.x - h.p.x) * a[0] : (p.z - h.p.z) * a[1], w = a[0] ? p.z - h.p.z : p.x - h.p.x; return u > 0 && u < 1.68 && Math.abs(w) < 0.95; });
+    if (!k) { pushT = 0; return false; } if ((pushT += dt) < 0.3) return false; pushT = -0.55; const t = D.push(st, f, rocks, k, ...a); if (!t) { g.sfx('hit'); return false; }
+    g.sfx('quake'); if (t.plate) setTimeout(() => { g.sfx('smash'); if (!t.done) g.ui.toast('ゴトン！ 岩が 床板に はまった'); }, 700); if (t.done) { opened(f, f.things.find((o) => o.t === 'plate' && o.q === k.q && o.r === k.r).flag); g.save(true); } return false;
+  }
+  // 地図にのせる しるし
+  function things() { const f = here(), st = stOf(f), K = { up: 'up', down: 'down', chest: 'chest', lamp: 'lamp', lever: 'lever', spring: 'spring', lift: 'lift', cart: 'lift' }; return f.things.filter((o) => K[o.t] && !(o.t === 'chest' && st.got.includes(o.id))).map((o) => ({ kind: K[o.t], x: o.x, z: o.z, off: o.t === 'lamp' ? !st.got.includes(o.id) : o.t === 'lift' && !st.boss })); }
+  return { open, gate, touch, walk, things, stop() { slide = null; }, get sliding() { return !!slide; } };
+}

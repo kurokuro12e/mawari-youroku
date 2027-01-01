@@ -1,4 +1,4 @@
-// くろがね村: 道がつながる・立てる・さびの落ちる順番・物語のつながり
+import { onDun } from '../src/dun.js'; // くろがね村: 道がつながる・立てる・さびの落ちる順番・物語のつながり
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as K from '../src/kuro.js';
@@ -24,7 +24,7 @@ test('くろがね村: 名前を取りもどすたびに、西・東・北の順
 });
 test('くろがね村: 島の用がある時は、いつも船が出る。古い記録の どこからでも つづけられる', () => {
   for (const q of St.STEPS) { if (q.x === undefined) continue; if (K.onKuro(q.x)) { const i = St.STEPS.indexOf(q), s = at(St.STEPS[i - 1].id); assert.ok(St.canKuro(s), q.id); const p = K.resolve({ x: q.x, z: q.z }, 0.36); assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < 2.5 && near(q.x - K.KX, q.z, 3.5), q.id); } }
-  const b = St.STEPS.find((q) => q.id === 'c2-b'); assert.ok(Math.hypot(b.x - PIERS[0].x, b.z - PIERS[0].z0) < 8); assert.deepEqual(['sabi2', 'sabi3', 'sabi4'].map((k) => St.STEPS.find((q) => q.boss === k)).map((q) => K.onKuro(q.x)), [true, false, false]);
+  const b = St.STEPS.find((q) => q.id === 'c2-b'); assert.ok(Math.hypot(b.x - PIERS[0].x, b.z - PIERS[0].z0) < 8); assert.deepEqual(['sabi2', 'sabi3', 'sabi4'].map((k) => St.STEPS.find((q) => q.boss === k)).map((q) => K.onKuro(q.x)), [false, false, false]); assert.ok(onDun(St.STEPS.find((q) => q.id === 'c2-d').x), '第二章のさびた妖は、坑道の いちばん底');
 });
 test('くろがね村: さびた小さな妖は 一覧のいちばん後ろ。勝つと、もとの妖の名前で 仲間になる', () => {
   const l = SPAWNS.filter((d) => d.kuro !== undefined); assert.ok(l.every((d) => d.kuro !== undefined)); assert.ok(l.every((d) => d.foes.every((k) => FOES[k].rust && !FOES[k].boss)));

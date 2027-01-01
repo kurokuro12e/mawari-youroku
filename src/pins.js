@@ -11,19 +11,20 @@ import { active, progress } from './requests.js';
 import { teamLv } from './rules.js';
 import { onDeep, HOLE } from './deep.js';
 import { GATE, canEnter, onTower } from './tower.js';
-import { onKuro } from './kuro.js';
+import { onKuro, PEOPLE } from './kuro.js';
+import { floorOf, onDun } from './dun.js';
 import * as SL from './sea.js';
 import * as St from './story.js';
 import * as Side from './side.js';
 import * as Warp from './warp.js';
 
-const has = (s, id) => id in s.party.hp, ALL = [...NPCS, ...FOLKS, ...FAMILY], spot = (o) => ({ x: o.x ?? o.route[0][0], z: o.z ?? o.route[0][1] });
+const has = (s, id) => id in s.party.hp, ALL = [...NPCS, ...FOLKS, ...FAMILY, ...PEOPLE], spot = (o) => ({ x: o.x ?? o.route[0][0], z: o.z ?? o.route[0][1] });
 const person = (id, who) => { const n = who?.(id) || ALL.find((q) => q.id === id); return n ? [spot(n)] : []; };
 // 土地の名前と、その中の場所の名前
-export const landName = (x) => (onTower(x) ? '六灯の塔' : onDeep(x) ? 'あわいの大空洞' : Warp.landOf(x)?.name || 'めぐり島');
-export function placeName(o) { const l = landName(o.x), a = areaName(o.x, o.z).replace(/^塔 /, ''); return a === l || (l === 'めぐり島' && !a) ? l : `${l}・${a}`; }
+export const landName = (x) => (onDun(x) ? floorOf(x, 0).d.name : onTower(x) ? '六灯の塔' : onDeep(x) ? 'あわいの大空洞' : Warp.landOf(x)?.name || 'めぐり島');
+export function placeName(o) { const l = landName(o.x), a = areaName(o.x, o.z).replace(/^塔 /, ''); if (onDun(o.x)) return a; return a === l || (l === 'めぐり島' && !a) ? l : `${l}・${a}`; }
 // 地図にのる場所。塔や大空洞の中は、その入り口で しめす
-export const outside = (o) => (onDeep(o.x) ? { x: HOLE.x, z: HOLE.z } : onTower(o.x) ? { x: GATE.x, z: GATE.z } : { x: o.x, z: o.z });
+export const outside = (o) => (onDun(o.x) ? { ...floorOf(o.x, o.z).d.door } : onDeep(o.x) ? { x: HOLE.x, z: HOLE.z } : onTower(o.x) ? { x: GATE.x, z: GATE.z } : { x: o.x, z: o.z });
 
 // ---- 本編
 export function mainGoal(s) {
@@ -38,7 +39,7 @@ export function mainSpots(s, who) {
 }
 
 // ---- 育てるのに ちょうどよい野。いまの隊のレベルに近い、ふつうの妖の所
-export const plain = (d) => !d.guard && !d.boss && !d.lord && !d.titan && !d.season && !d.keeper && !d.rage && d.x !== undefined && !onTower(d.x) && !onDeep(d.x);
+export const plain = (d) => !d.guard && !d.boss && !d.lord && !d.titan && !d.season && !d.keeper && !d.rage && d.x !== undefined && !onTower(d.x) && !onDeep(d.x) && !onDun(d.x);
 const live = (s, d) => plain(d) && (!d.late || s.quest.nushi.step >= 2) && (d.kuro === undefined || d.kuro === St.rustOff(s).indexOf(false)) && reach(s, d.x);
 function reach(s, x) { const l = Warp.landOf(x); return !l || l.id === 'meguri' ? true : SL.LANDS[l.id] ? St.canSea(s, l.id) : onKuro(x) ? St.canKuro(s) : l.id === 'yoi' || St.canSail(s); }
 export function ground(s, from) {                                // いまいる土地に 合う相手がいれば、そこを先に
@@ -75,7 +76,8 @@ export function pin(s, key) { if (!list(s).some((m) => m.key === key)) return fa
 // ---- 行き方。いまいる所から見て、つぎに むかう所の ひとこと（同じ土地なら空）
 export function way(s, from, o) {
   if (!o) return ''; const a = outside(o), here = Warp.landOf(from.x), to = Warp.landOf(a.x);
+  if (onDun(from.x)) { const f = floorOf(from.x, from.z), g = onDun(o.x) && floorOf(o.x, o.z); return !g || g.d !== f.d ? `${f.d.name}の外へ 出よう` : g.i > f.i ? `${f.d.name}の おくへ 進もう` : ''; }
   if (onHome(from.x)) return '家の外へ 出よう'; if (onTower(from.x)) return onTower(o.x) ? '' : '塔の外へ 出よう'; if (onDeep(from.x)) return onDeep(o.x) ? '' : '大空洞の外へ 出よう';
   if (here !== to) { const gate = SL.LANDS[to?.id]?.gate, go = to?.ok(s) ? 'ワープか ' : ''; if (!gate) return `${go}船で ${to.name}へ`; return here.id === 'meguri' ? `${go}むすび扉で ${to.name}へ` : here.id === 'isle' || !go ? `${go}めぐり島の むすび扉で ${to.name}へ` : `ワープで ${to.name}へ`; }
-  return onTower(o.x) ? (canEnter(s) ? '六灯の塔の中へ' : '') : onDeep(o.x) ? '金のひびから 大空洞へ' : '';
+  return onDun(o.x) ? `${floorOf(o.x, o.z).d.name}の おくへ` : onTower(o.x) ? (canEnter(s) ? '六灯の塔の中へ' : '') : onDeep(o.x) ? '金のひびから 大空洞へ' : '';
 }

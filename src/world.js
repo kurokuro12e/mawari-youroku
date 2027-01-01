@@ -6,6 +6,7 @@ import { toonMaterial, addOutline, seeThrough, throughWall, heroCut, litAtNight,
 
 import { onYoi } from './yoi.js';
 import { onKuro } from './kuro.js';
+import { onDun } from './dun.js';
 import { landAt, onSea, resolve as seaResolve } from './sea.js';
 import { indoors, onHome, resolve as inHome } from './homes.js';
 import { onTower } from './tower.js';
@@ -369,7 +370,7 @@ export class World {
     const n = Math.max(0, (o.n - 0.45) / 0.55); this.night.visible = n > 0; this.night.position.set(eye.x, 0, eye.z); this.stars.material.opacity = n * (0.85 + 0.15 * Math.sin(this.t * 1.3)); this.moon.material.opacity = n;
   }
   resolve(p, r = 0.36) {
-    if (onHome(p.x)) return inHome(p, r); if (onSea(p.x)) { const v = this.seas?.[landAt(p.x).id]; return v ? v.resolve(p, r) : seaResolve(p, r); } if (onKuro(p.x)) return this.kuro ? this.kuro.resolve(p, r) : p; if (onYoi(p.x)) return this.yoi ? this.yoi.resolve(p, r) : p;
+    if (onHome(p.x)) return inHome(p, r); if (onDun(p.x)) return this.dun ? this.dun.resolve(p, r) : p; if (onSea(p.x)) { const v = this.seas?.[landAt(p.x).id]; return v ? v.resolve(p, r) : seaResolve(p, r); } if (onKuro(p.x)) return this.kuro ? this.kuro.resolve(p, r) : p; if (onYoi(p.x)) return this.yoi ? this.yoi.resolve(p, r) : p;
     if (onDeep(p.x)) return this.deep ? this.deep.resolve(p, r) : p; if (onTower(p.x)) return this.tower ? this.tower.resolve(p, r) : p;
     for (let k = 0; k < 2; k++) {
       for (const c of this.around(p.x, p.z)) {

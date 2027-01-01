@@ -244,6 +244,7 @@ export class Arena {
       if (w) { const m = new THREE.Mesh(w, new THREE.MeshBasicMaterial({ color: ruin.light })); m.position.z = SHIFT; this.obj.add(m); }
       for (const [r0, r1, c, y] of [[1.52, 1.98, GROUND[theme].rim, 0.045], [1.6, 1.9, GROUND[theme].ring, 0.05]]) { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c })); m.position.set(0, y, 2.75); this.obj.add(m); }
     }
+    if (/cave/.test(theme)) for (const [name, list] of Object.entries(PROPS[theme])) { const e = parts[name.replace('dm_', 'dng_')]; if (e && e !== parts[name]) for (const [x, z, k] of list) { const m = new THREE.Mesh(e, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); m.position.set(x, 0, z); m.scale.setScalar(k); m.rotation.y = x; this.obj.add(m); } }
     for (const [name, list] of Object.entries(PROPS[theme] || {})) { const geo = parts[name]; if (!geo) continue; for (const [x, z, k] of list) { const m = new THREE.Mesh(geo, /tree|grass|flower|bush/.test(name) ? leafy() : theme === 'kuro' && parts.rust ? parts.rust : wmat), a = geo.attributes.color; m.position.set(x, 0, z); m.scale.setScalar(k); m.rotation.y = ['fence', 'tower', 'lighthouse', 'windmill'].includes(name) ? 0 : x; m.castShadow = true; addOutline(m, 1.8, a && ((i) => a.getW(i))); this.obj.add(m); } }
   }
   dispose() { this.obj.removeFromParent(); for (const m of this.own) { m.material.map?.dispose(); m.material.dispose(); m.geometry.dispose(); } }

@@ -3,6 +3,7 @@ import { RUINS } from './ruins.js';
 import { LANDS } from './isle.js';
 import { WILDS } from './kuro.js';
 import { WILDS as SEAS } from './sea.js';
+import { WILDS as DUNWILDS } from './dun.js';
 // 物語・人・品物のデータ。文章はすべてオリジナル
 export const ITEMS = {
   kizu: { name: 'きずぐすり', kind: 'use', price: 12, heal: 20, text: '仲間ひとりのHPを20かいふく。' },
@@ -458,6 +459,7 @@ export const SPAWNS = [
   { id: 'v5', kind: 'kozenigani', x: 986, z: 42, lv: 9, move: 'chase', foes: ['kozenigani', 'kozenigani'] },
   ...WILDS,                                                          // くろがね村の、さびた妖。組の番号がずれないよう、いつも最後に足す
   ...SEAS,                                                           // 章ごとの島の妖
+  ...DUNWILDS,                                                       // ダンジョンの妖
 ];
 
 // ねている妖の、起きかけぐあい（0〜1で目をさます）。走る足音は遠くまでひびき、ゆっくりなら気づかれない

@@ -6,6 +6,7 @@ import * as K from './kuro.js';
 import * as Y from './yoigame.js';
 import * as U from './deep.js';
 import * as W from './tower.js';
+import { onDun } from './dun.js';
 import { MARKS } from './land.js';
 import { onIsle } from './isle.js';
 import { LORDS, RUINS, TOWN_START } from './warpdata.js';
@@ -30,13 +31,13 @@ export const landOf = (x) => LANDS.find((l) => l.on(x));
 const been = (s, id) => (s.been || []).includes(id);
 // 歩いている時に呼ぶ。新しく着いた所を おぼえる（名所は s.seen のほうに のこる）
 export function visit(s, p) {
-  if (W.onTower(p.x) || U.onDeep(p.x)) return null; const l = landOf(p.x); if (!l || l.id === 'meguri' || l.id === 'isle') return null;
+  if (W.onTower(p.x) || U.onDeep(p.x) || onDun(p.x)) return null; const l = landOf(p.x); if (!l || l.id === 'meguri' || l.id === 'isle') return null;
   for (const q of l.stops) if (!been(s, q.id) && (q.first || Math.hypot(q.x - p.x, q.z - p.z) < 7.5)) { (s.been ??= []).push(q.id); return q; } return null;
 }
 export const canGo = (s, l, q) => (q.mark ? (s.seen || []).includes(q.id) : q.id === 'town' || q.first ? true : been(s, q.id) || (!!q.by && past(s, q.by)));       // by=この場面のあとなら、もう通っている
 // 画面に出す一覧。見えない所は「？？？」。まだ気配だけの遺跡は 出さない
 export function list(s, p, goals = []) {
-  const now = W.onTower(p.x) || U.onDeep(p.x) ? null : landOf(p.x), out = [];
+  const now = W.onTower(p.x) || U.onDeep(p.x) || onDun(p.x) ? null : landOf(p.x), out = [];
   for (const l of LANDS) {
     const here = l === now; if (!here && !(l.ok(s) || been(s, l.id))) continue;
     const g = goals.filter((o) => l.on(o.x)), stops = l.stops.filter((q) => canGo(s, l, q) || !LORDS(s, q.id)).map((q) => ({ ...q, open: canGo(s, l, q), goal: false }));
