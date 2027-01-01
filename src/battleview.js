@@ -38,7 +38,7 @@ const LOOK = {
   kakiguma: { face: [[0.62, 3.0], [1.20, 2.9]] },
   dongurin: { face: [[0.52, 2.9], [1.18, 2.9]] },
   kozenigani: { face: [[0.50, 2.7], [0.7, 3.3]] },
-  kagitcho: { face: [[0.58, 2.6], [1.13, 2.6]] }, kakashimaru: { face: [[0.84, 2.3], [1.16, 2.9]] }, momoguruma: { face: [[0.70, 2.5], [1.06, 2.9]] }, yuokegame: { face: [[0.46, 2.6], [0.84, 2.9]] }, kamaimori: { face: [[0.44, 2.4], [1.06, 2.9]] }, kamakurashi: { face: [[0.36, 2.5], [1.0, 2.9]] }, andokojo: { face: [[0.74, 2.5], [1.17, 2.4]] },
+  kagitcho: { face: [[0.58, 2.6], [1.13, 2.6]] }, kakashimaru: { face: [[0.84, 2.3], [1.16, 2.9]] }, momoguruma: { face: [[0.70, 2.5], [1.06, 2.9]] }, yuokegame: { face: [[0.46, 2.6], [0.84, 2.9]] }, kamaimori: { face: [[0.44, 2.4], [1.06, 2.9]] }, kamakurashi: { face: [[0.36, 2.5], [1.0, 2.9]] }, andokojo: { face: [[0.74, 2.5], [1.17, 2.4]] }, yozorayagi: { face: [[0.76, 2.5], [1.245, 2.6]] }, hoshimoguri: { face: [[0.58, 2.6], [1.10, 2.7]] },
   gouga: { face: [[0.54, 2.9]] },
   suiryu: { face: [[0.62, 2.7]] },
   rengesou: { face: [[0.98, 2.7]] },

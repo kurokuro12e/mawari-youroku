@@ -744,7 +744,7 @@ kuro.setup(globals())
 import bellhall  # noqa: E402
 
 bellhall.setup(globals())
-SEAS = ("sea_kaze", "sea_hono", "sea_yuki", "sea_door")
+SEAS = ("sea_kaze", "sea_hono", "sea_yuki", "sea_hoshi", "sea_door")
 for m in SEAS:
     __import__(m).setup(globals())
 

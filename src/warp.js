@@ -11,7 +11,7 @@ import { onIsle } from './isle.js';
 import { LORDS, RUINS, TOWN_START } from './warpdata.js';
 
 // 海の地図での 置き場所 [横%, 縦%, 大きさ%]。船着き場は南なので、島々は南の海にならぶ
-export const CHART = { meguri: [50, 20.5, 50], hono: [13.5, 26, 24], yuki: [86.5, 26, 24], isle: [80, 56, 36], kaze: [19, 56, 32], kuro: [50, 82, 31], yoi: [84, 84, 19] };
+export const CHART = { meguri: [50, 20.5, 50], hono: [13.5, 26, 24], yuki: [86.5, 26, 24], hoshi: [50, 52, 27], isle: [80, 56, 36], kaze: [19, 56, 32], kuro: [50, 82, 31], yoi: [84, 84, 19] };
 const IDX = Object.fromEntries(St.STEPS.map((q, i) => [q.id, i])), past = (s, id) => St.index(s) > IDX[id];
 const away = (id, name, x, z, rot = Math.PI) => ({ id, name, x, z, rot });
 // 名所の前に立つ。大きな物は、すこし はなれて

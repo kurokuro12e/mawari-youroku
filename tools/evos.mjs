@@ -10,7 +10,7 @@ const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode
 const tap = () => G(() => { const t = document.getElementById('talk'); if (!t.hidden) t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
 const until = async (f, n = 400, a) => { for (let i = 0; i < n; i++) { if (await G(f, a)) return true; await tap(); await idle(70); } return false; };
 const ready = () => p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')));
-await p.goto(`http://localhost:${port}/`); await ready(); await begin(p, 'chochiko', 'c6-end'); await G(() => { game.foes.calm(1e9); game.quiet(); });
+await p.goto(`http://localhost:${port}/`); await ready(); await begin(p, 'chochiko', 'c6-end'); await p.evaluate(() => { game.natural = true; }); await G(() => { game.foes.calm(1e9); game.quiet(); });
 for (const id of ids) {
   const e = await G((id) => { const u = game.units[id], s = game.s; s.party.order = [id, null, null, null, null, null]; s.party.hp = { [id]: 1 }; s.party.form = {}; s.partner = id; game.setLv(u.evo[0].lv - 1); game.refresh(); return { ...u.evo[0], old: u.name, was: u.rank }; }, id); await idle(400); ok(await G(() => game.mode === 'walk'), `${e.old} レベル${e.lv - 1}では まだ進化しない`);
   await p.locator('#menu').click(); await p.getByRole('button', { name: 'いちらん', exact: true }).click(); await idle(1100); await shot(id + '-list'); ok((await p.locator('#unit').textContent()).includes(`レベル${e.lv}で${e.name}`), `つぎの進化が 読める: レベル${e.lv}で${e.name}`); await p.getByRole('button', { name: 'とじる', exact: true }).last().click(); await p.waitForFunction(() => game.mode === 'walk');

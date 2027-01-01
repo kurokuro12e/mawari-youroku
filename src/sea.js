@@ -3,8 +3,9 @@
 import { kaze } from './lands/kaze.js';
 import { hono } from './lands/hono.js';
 import { yuki } from './lands/yuki.js';
+import { hoshi } from './lands/hoshi.js';
 
-export const LANDS = { kaze, hono, yuki };
+export const LANDS = { kaze, hono, yuki, hoshi };
 export const SEA = -0.7, DECK = -0.05, PIER = { z0: 41, z1: 58 }, START = { x: 0, z: 53, rot: Math.PI };
 export const landAt = (x) => { if (x > -3200) return null; for (const l of Object.values(LANDS)) if (Math.abs(x - l.x) < 240) return l; return null; };
 export const onSea = (x) => x < -3200 && !!landAt(x), at = (id, x, z) => ({ x: LANDS[id].x + x, z });

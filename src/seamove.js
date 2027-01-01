@@ -46,5 +46,16 @@ export const MOVES = {
     v.tick.push((dt, t) => { glow.forEach(([o, k], i) => { o.material.opacity = k * (0.88 + 0.12 * Math.sin(t * 2.2 + i * 1.7)); }); });
     motes(v, { n: 340, size: 0.17, color: 0xffffff, fall: 0.75, drift: 0.35, opacity: 0.95 }); motes(v, { n: 70, size: 0.34, color: 0xe8f4ff, fall: 0.5, drift: 0.5, opacity: 0.6 });
   },
+  // ほしふり台: 流れ星、まわる星の輪、草から のぼる光のつぶ
+  hoshi(v) {
+    const gate = child(v, v.g, 'gate', [-0.5, v.Y(-0.5, 35), 35], 2); if (gate) { gate.scale.setScalar(0.94); const e = v.p.hsl_gate; if (e) gate.add(new THREE.Mesh(e, v.lit)); } const glow = [];
+    for (const [x, z, a] of v.props.lamp || []) glow.push([v.halo(x + 0.72 * Math.cos(a), v.Y(x, z) + 1.95, z - 0.72 * Math.sin(a), 2.9, 0xffd86a, 0.55), 0.55]); for (const [x, z, , s] of v.props.star || []) glow.push([v.halo(x, v.Y(x, z) + 0.8 * s, z, 4.6, 0xffe08a, 0.6), 0.6]); for (const [x, z, , s] of v.props.crystal || []) glow.push([v.halo(x, v.Y(x, z) + 1.5 * s, z, 4.4 * s, 0x8a8aff, 0.36), 0.36]); for (const [x, z] of v.l.trees) glow.push([v.halo(x, v.Y(x, z) + 1.9, z, 3.6, 0xffe08a, 0.20), 0.20]);
+    for (const [id, x, z, ro] of v.l.build) { const y = v.Y(x, z); if (id === 'house') glow.push([v.halo(x + Math.sin(ro) * 2.5, y + 1.7, z + Math.cos(ro) * 2.5, 4.6, 0xffc868, 0.34), 0.34]); if (id === 'great') { glow.push([v.halo(x, y + 13.5, z + 5.5, 12, 0xa8d8ff, 0.5), 0.5]); glow.push([v.halo(x, y + 3, z + 5.6, 10, 0xffc868, 0.32), 0.32]); } }
+    const ring = child(v, v.at.great?.[0], 'gring', [0, 6.0, 0], 1.8); if (ring) { ring.rotation.order = 'XYZ'; ring.rotation.set(0.20, 0, 0.10); v.tick.push((dt) => ring.rotateY(dt * 0.16)); }
+    v.tick.push((dt, t) => { glow.forEach(([o, k], i) => { o.material.opacity = k * (0.84 + 0.16 * Math.sin(t * 1.9 + i * 1.7)); }); });
+    // 流れ星。尾を引いて、ななめに おちて 消える
+    const r = rnd(11); for (let i = 0; i < 7; i++) { const a = new Float32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array([1, 0.95, 0.7, 1, 0.95, 0.7, 0.1, 0.05, 0.3, 0.1, 0.05, 0.3]), 3)); g.setIndex([0, 1, 2, 1, 3, 2]); const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); o.frustumCulled = false; v.g.add(o); const q = { t: -r() * 6, w: 0 }; v.tick.push((dt, t, px, pz) => { q.t += dt; if (q.t > 1.3 || !q.w) { q.w = 1; q.t = -0.6 - Math.random() * 5; q.x = px - 10 + Math.random() * 60; q.y = 26 + Math.random() * 26; q.z = pz - 60 - Math.random() * 40; q.l = 9 + Math.random() * 10; } const u = q.t / 1.3; o.material.opacity = u > 0 ? Math.sin(Math.PI * u) : 0; if (u <= 0) return; const x = q.x - 34 * u, y = q.y - 15 * u, h = 0.26; a.set([x, y + h, q.z, x, y - h, q.z, x + q.l, y + q.l * 0.44 + 0.02, q.z, x + q.l, y + q.l * 0.44 - 0.02, q.z]); g.attributes.position.needsUpdate = true; }); }
+    motes(v, { n: 210, size: 0.18, color: 0xffe89a, fall: -0.32, drift: 0.25, opacity: 0.95, add: true, tall: 8 }); motes(v, { n: 90, size: 0.22, color: 0x9ad8ff, fall: 0.5, drift: 0.5, opacity: 0.9, add: true });
+  },
 };
 export { gusts, motes, child, rnd, tau };

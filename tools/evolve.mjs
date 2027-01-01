@@ -16,7 +16,7 @@ await until(word); await idle(1200); await shot('evo-1'); ok(await G((id) => gam
 await p.waitForFunction(() => /進化した/.test(document.getElementById('line').textContent)); await idle(1300); await shot('evo-3'); ok(await G((id) => game.s.party.form[id] === 1, id) && (await p.locator('#unit').textContent()).includes(n2), n2 + 'に進化し、名前とランクBが出る');
 await finish(); ok(await G(() => game.mode === 'walk' && !document.getElementById('play').hidden && !document.getElementById('unit')), '野へもどって歩ける');
 } else {
-await G((id) => { game.setLv(15); game.s.party.form[id] = 1; }, id);
+await G((id) => { game.natural = [id]; game.setLv(15); game.s.party.form[id] = 1; }, id);
 await G(() => { game.fight(game.foes.list[0], false); }); await p.waitForFunction(() => game.mode === 'battle' && game.view.time > 3); await shot('evo-battle'); ok((await p.locator('#fronts').textContent()).includes(n2), '戦闘でも進化した名前とランク'); await G(() => game.view.b.end('flee')); await p.waitForFunction(() => game.mode === 'walk');
 await G(() => { game.setLv(30); }); await until(new RegExp(n3 + '.*進化した')); await idle(1200); await shot('evo-4'); await finish(); ok(await G((id) => game.s.party.form[id] === 2, id), 'レベル30で' + n3);
 await p.reload(); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices'))); await p.getByRole('button', { name: 'つづきから' }).click(); await p.getByRole('button', { name: 'けってい' }).click(); await p.waitForFunction(() => game.mode === 'walk'); ok(await G((id) => game.s.party.form[id] === 2, id), '開き直しても姿が残る');
