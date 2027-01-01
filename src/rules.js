@@ -114,8 +114,7 @@ export function claim(s) {
   const r = QUEST.reward;
   s.gold += r.gold;
   add(s, r.item);
-  const up = gainExp(s, r.exp);
-  return { ok: true, up, msg: `${r.gold}ゴールドと「${ITEMS[r.item].name}」をもらった！` };
+  return { ok: true, up: [], msg: `${r.gold}ゴールドと「${ITEMS[r.item].name}」をもらった！` };
 }
 
 // 第一章の章ボス。玉さがしのあとに引き受け、勝つと一度だけ報酬を渡す
@@ -129,7 +128,7 @@ export function claimNushi(s) {
   if (q.claimed || q.step !== 1) return { ok: false };
   q.claimed = true; q.step = 2;
   s.gold += r.gold; add(s, r.item);
-  return { ok: true, up: gainExp(s, r.exp), msg: `${r.gold}ゴールドと「${ITEMS[r.item].name}」を手に入れた！` };
+  return { ok: true, up: [], msg: `${r.gold}ゴールドと「${ITEMS[r.item].name}」を手に入れた！` };
 }
 
 // ---- 成長と戦闘のあと
@@ -158,7 +157,7 @@ export function battleParty(s) {
   return s.party.order.map((id) => { if (!id) return null; const t = unitStats(s, id); return { id, u: unitOf(s, id), form: formOf(s, id), ...t, pal: id === s.partner, hp: Math.max(1, Math.round(t.max * s.party.hp[id])) }; });
 }
 // allies: 戦闘が終わったときの [{id, hp, max}]。1つの戦闘につき一度だけ呼ぶ（token で二重取得を防ぐ）
-export function finishBattle(s, { result, allies, foes, order, token, love = {}, lv = null, grade = 'usual', help = false }, rnd = Math.random) {
+export function finishBattle(s, { result, allies, foes, order, token, love = {}, lv = null, grade = 'usual', help = false, gain = 1 }, rnd = Math.random) {
   if (token.used) return { ok: false };
   token.used = true;
   if (order) s.party.order = [...order];
@@ -170,8 +169,8 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {},
   for (const a of allies) if (!a.empty) s.party.hp[a.id] = Math.max(0.3, a.hp / a.max);   // 戦いが終わると、たおれた子も起き上がる
   if (result !== 'win') return { ok: true };
   let gold = 0, exp = 0; const drops = [];
-  for (const id of foes) { const f = grown(id, FOES[id].guard || FOES[id].boss ? null : lv); gold += f.gold; exp += f.exp; if (rnd() < f.drop[1]) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
-  const q = GRADES[grade]; gold = Math.round(gold * q.gain); exp = Math.round(exp * q.gain); s.gold += gold; s.wins++;
+  for (const id of foes) { const f = grown(id, FOES[id].guard || FOES[id].boss ? null : lv); gold += f.gold; exp += f.exp; if (rnd() < f.drop[1] * gain) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
+  const q = GRADES[grade]; gold = Math.round(gold * q.gain * gain); exp = Math.round(exp * q.gain * gain); s.gold += gold; s.wins++;
   if (grade === 'honki' && !help) for (const id of foes) { s.honki ??= {}; s.honki[id] = (s.honki[id] || 0) + 1; }
   const all = Math.max(1e-6, ...allies.map((a) => a.out || 0)), share = Object.fromEntries(allies.filter((a) => !a.empty).map((a) => [a.id, all > 1e-3 ? 0.9 + 0.35 * (a.out || 0) / all : 1]));
   const up = gainExp(s, exp, share), friend = help ? null : befriend(s, foes, rnd, love, lv, q.heart);      // help: 自分の物語では まだ会えない相手の、てつだい
@@ -190,7 +189,7 @@ export const honkiWins = (s, id) => s.honki?.[id] || 0;
 // 巨大ヌシをしずめたごほうび。1体につき、1度だけ
 export function claimTitan(s, id) {
   const q = TITANS[id]; s.titans ??= {}; if (!q || s.titans[id]) return { ok: false };
-  s.titans[id] = true; s.gold += q.gold; add(s, q.item); return { ok: true, up: gainExp(s, q.exp), msg: `${q.gold}ゴールドと「${ITEMS[q.item].name}」を手に入れた！` };
+  s.titans[id] = true; s.gold += q.gold; add(s, q.item); return { ok: true, up: [], msg: `${q.gold}ゴールドと「${ITEMS[q.item].name}」を手に入れた！` };
 }
 
 // ---- 鍵と約束

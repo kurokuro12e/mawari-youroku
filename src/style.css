@@ -557,3 +557,18 @@ body.memory #view{filter:sepia(.32) saturate(1.12) brightness(1.04)}
 .mouth.love{background:var(--gold)}.mouth.love small{color:#b3203f;font-size:16px;font-weight:900}.mouth.love em{background:var(--red);color:#fff}.mouth:disabled{filter:none;opacity:.62}
 .head .gfood{margin-right:auto}.mt{min-width:0}.mt b{white-space:nowrap}.mt small{white-space:nowrap}
 @media (max-height:700px){.mouths{gap:10px}.gfood svg{width:28px;height:28px}.mouth{gap:8px;padding:3px 9px 5px 7px}.mouth>img{height:46px}.mt b{font-size:15px}.mt small{font-size:12px}.mouth.love small{font-size:14px}.mouth em{font-size:13px;padding:3px 7px}}
+
+/* ライバルの輪（右上の小さな輪）。下が前、上がうしろ */
+#rring{position:absolute;right:6px;top:max(9px,env(safe-area-inset-top));width:118px;height:118px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#4a2c5ce0 0 46%,#2a1636e6 62%);border:3px solid var(--ink);box-shadow:0 0 0 2.500px #ffffffb0,0 4px 0 2px #0003;z-index:2;scale:.9;transform-origin:100% 0}@media (max-width:375px){#rring{scale:.78}}#rring[hidden]{display:none}
+#rring::before{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(#0000 52%,color-mix(in srgb,var(--rk) 62%,#0000) 53%);opacity:.75}
+.vsring #warn{left:6px;right:130px;width:auto;max-width:none}.vsring #warn b,.vsring #warn span{font-size:13.500px;letter-spacing:-.05em;white-space:nowrap}
+.rrail{position:absolute;inset:16px;border:5px solid var(--rk);border-radius:50%;opacity:.9}
+.rhub{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px;border-radius:50%;border:2.500px solid var(--ink);background:#fff3d6;overflow:hidden}.rhub img{width:100%;height:100%;object-fit:cover;display:block}
+#rring .rdot{position:absolute;left:50%;top:50%;width:37px;height:37px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:conic-gradient(#ffd23c var(--g,0%),#5b3b6e 0)!important;box-shadow:0 0 0 2px var(--ink);transition:none}
+#rring .rdot img{position:absolute;inset:3.500px;width:30px;height:30px;border-radius:50%;object-fit:cover;pointer-events:none}#rring .rdot>i{position:absolute;inset:-3px;border-radius:50%;border:0 solid #fff;pointer-events:none}
+#rring .rdot u{position:absolute;left:4px;bottom:-3px;height:5px;max-width:29px;background:#ff5a4a;border-radius:3px;box-shadow:0 0 0 1.500px var(--ink);pointer-events:none}
+#rring .rdot.rear{scale:.86}#rring .rdot span{position:absolute;inset:3.500px;border-radius:50%;background:#2c1a3c;display:none}#rring .rdot span svg{width:100%;height:100%;fill:#a98fc4}#rring .rdot.rear img{display:none}#rring .rdot.rear span{display:block}#rring .rdot.rear u{display:none}#rring .rdot.rear:not(.full){background:#6d4b86!important}#rring .rdot.rear.full span svg{fill:#ffdf5a}#rring .rdot.down{filter:grayscale(1) brightness(.5)}#rring .rdot.down u{display:none}#rring .rdot.on>i{border-width:3px;border-color:#ff3b2e}
+#rring .rdot.full{animation:rfull .5s ease-in-out infinite alternate}@keyframes rfull{from{box-shadow:0 0 0 2px var(--ink),0 0 4px 3px #ffdf5a}to{box-shadow:0 0 0 2px var(--ink),0 0 10px 7px #ffdf5a}}
+#rring .rdot.next>i{border:3px dashed #7df0ff;animation:spin 1.2s linear infinite}#rring .rdot.fresh>i{border:3px solid #7df0ff}@keyframes spin{to{transform:rotate(360deg)}}
+.rarr{position:absolute;inset:-13px;opacity:0;pointer-events:none}.rarr svg{width:100%;height:100%;overflow:visible}.rarr path{fill:none;stroke:#ffe04a;stroke-width:7;stroke-linecap:round;paint-order:stroke;filter:drop-shadow(0 0 1px #24142e) drop-shadow(0 1px 1px #24142e)}.rarr .h{fill:#ffe04a;stroke:#24142e;stroke-width:2.500;stroke-linejoin:round}
+#rring.turn{animation:rbeat .36s ease-in-out infinite alternate}#rring.turn .rarr{opacity:1}#rring.l .rarr{transform:scaleX(-1)}@keyframes rbeat{to{scale:1.07}}

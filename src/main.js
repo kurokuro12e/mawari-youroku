@@ -16,6 +16,7 @@ import { podium, Winners } from './winners.js';
 import { Pick, Show } from './pick.js';
 import { plate } from './team.js';
 import { Battle, kitOf } from './battle.js';
+import { STYLE } from './circle.js';
 import { Stage, BattleView } from './battleview.js';
 import { kinOf, nth, wildLv, FOES, UNITS, ITEMS, KEYS, STARTERS, SPAWNS, LEGENDS, SEASON, legendOf } from './data.js';
 import { Giants, VIEWS, snowmen } from './giants.js';
@@ -171,7 +172,7 @@ async function boot() {
   renderer.setAnimationLoop((t) => { const dt = Math.min(0.05, (t - last) / 1000), jump = snap; last = t; tick(dt); const calm = mode === 'walk' || (mode === 'battle' && !won); renderer.shadowMap.autoUpdate = !calm; if (calm) renderer.shadowMap.needsUpdate = jump || had !== mode || !(half = !half); had = calm ? mode : '';      // 歩いている間と戦いの影は、1枚おきに作りなおす（その分を、地面の細かさに使う）
     if (document.body.classList.contains('flat') || $('play').classList.contains('big')) return;   // 大きい地図は全画面なので、うしろの景色は描かない
      covered() ? 0 : won ? renderer.render(won.scene, won.cam) : mode === 'pick' ? renderer.render(stage.scene, pick.cam) : show ? renderer.render(stage.scene, show.cam) : mode === 'battle' && view.b ? renderer.render(stage.scene, stage.cam) : renderer.render(scene, cam); });
-  Object.assign(window, { game: { refresh, get hero() { return hero; }, get deep() { return world.deep; }, openDeep, yoi: Y, kuro: K, openKuro, book: () => Y.book(s), foxComes, cam: camState, weather, giants, npcs, homes: H, get pals() { return pals; }, assist, get coop() { return coop; }, get link() { return link; }, get mate() { return mate; }, spot: (x, z) => spotOf($('map'), x, z), day: D, tower: W, climb, openTower, touch, omens, omen: O, sign(k) { signT = 1e9; const q = O.sign(s, O.lords.indexOf(k), onIsle(hero.p.x)); omens.fire(q.kind, hero.p, camState.yaw); ui.toast(q.text, 'omen'); }, quiet() { signT = 1e9; }, get signs() { return signs; }, hurry() { signT = 0; }, marks: MARKS, legends: LEGENDS, units: UNITS, spots: SPOTS, stateOf: (id) => stateOf(s, id), get seek() { return seek; }, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, music, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, get hero() { return hero; }, get rival() { return rival; }, story: St, side: Side, world, npcs, camState, renderer, openIsle, sail, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, cast.boy, cast.girl); }, ready: true } });
+  Object.assign(window, { game: { refresh, duel: (id) => { const q = id === 'free' ? St.again(s) : St.STEPS.find((x) => x.id === id); return duel(q, St.levelOf(s, q), rival.d.name); }, get hero() { return hero; }, get deep() { return world.deep; }, openDeep, yoi: Y, kuro: K, openKuro, book: () => Y.book(s), foxComes, cam: camState, weather, giants, npcs, homes: H, get pals() { return pals; }, assist, get coop() { return coop; }, get link() { return link; }, get mate() { return mate; }, spot: (x, z) => spotOf($('map'), x, z), day: D, tower: W, climb, openTower, touch, omens, omen: O, sign(k) { signT = 1e9; const q = O.sign(s, O.lords.indexOf(k), onIsle(hero.p.x)); omens.fire(q.kind, hero.p, camState.yaw); ui.toast(q.text, 'omen'); }, quiet() { signT = 1e9; }, get signs() { return signs; }, hurry() { signT = 0; }, marks: MARKS, legends: LEGENDS, units: UNITS, spots: SPOTS, stateOf: (id) => stateOf(s, id), get seek() { return seek; }, setLv: (n, id) => R.setLv(s, n, id), lvOf: (id) => R.lvOf(s, id), wet, music, musicState, foes, view, stage, fight, get s() { return s; }, get mode() { return mode; }, get show() { return show; }, get hero() { return hero; }, get rival() { return rival; }, story: St, side: Side, world, npcs, camState, renderer, openIsle, sail, go(x, z, rot = Math.PI) { place({ x, z, rot }); snap = true; }, loaded, faces: async () => { await ready(allKeys()); return stage.faces(renderer, cast.boy, cast.girl); }, ready: true } });
 }
 
 function place(p) {
@@ -244,20 +245,21 @@ async function tell(q, lines, n) {
   const cut = SCENES[q.scene] && (q.kind !== 'boss' || lines === q.win) ? SCENES[q.scene] : null; if (cut) await openScene(q);
   if (q.kind === 'go') sfx('quest'); await readOut(St.read(s, lines), cut?.line || kuroLines(q, lines), maki); if (maki) { if (n?.d.kuro) shotOf = null; await makiOff(); } const r = St.finish(s, q.id); if (q.lamp) sfx('orb'); if (cut) await closeScene(); deepSet(); kuroSet(); if (kuroLines(q, lines)) { $('fade').className = 'on quick'; await wait(260); reunite(q, true); $('fade').className = 'quick'; } if (n) { n.play('idle'); }
   if (r.ok) {
-    const got = [r.gold && `${r.gold}ゴールド`, r.gift && `${ITEMS[r.gift[0]].name}×${r.gift[1]}`, r.exp && `けいけん ${r.exp}`].filter(Boolean); if (got.length) { sfx('clear'); await ui.say('', `${got.join('、')}を もらった！`); if (r.up.length) await ui.say('', R.upText(s, r.up)); }
+    const got = [r.gold && `${r.gold}ゴールド`, r.gift && `${ITEMS[r.gift[0]].name}×${r.gift[1]}`].filter(Boolean); if (got.length) { sfx('clear'); await ui.say('', `${got.join('、')}を もらった！`); }
     if (q.end) { ui.talkEnd(); sfx('clear'); const c = St.CHAPTERS[q.end - 1]; await ui.chapterEnd(St.chapterName(c.n), c.title, q.next ? St.read(s, ['|' + q.next])[0][1] : null, q.clear); }
   }
   if (n) n.busy = false; if (n === rival && !St.stand(s)?.step && !St.cleared(s) || (n === rival && St.stand(s)?.step !== q)) { $('fade').className = 'on quick'; await wait(260); seat(); $('fade').className = 'quick'; }
   unlead(); refresh(); save(true);
 }
 // ライバルに話しかける（近づくと、むこうから声をかけてくる）
+const duel = (m, lv, name) => fight({ d: { kind: m.foes[0], foes: m.foes, lv, rival: name, gain: 0.6, tough: m.tough, ring: { name, style: m.style }, look: { face: ui.art.faces[St.rivalOf(s).model], color: 0xff8a3c }, song: ['r5', 'r6', 'r7', 'r8', 'free'].includes(m.id) ? 'boss' : 'battle' }, p: { ...hero.p }, y: { obj: {} } }, false);
 async function rivalTalk() {
   const at = St.stand(s), q = at?.step, free = !q; if (!at || mode !== 'walk') return; if (q?.kind === 'meet') { await tell(q, q.lines, rival); return; }
   const m = free ? St.again(s) : q, lv = St.levelOf(s, m), name = rival.d.name; lead(); rival.busy = true; rival.play('talk'); focus = rival; badge(); if (!free) sfx('meet');
   await readOut(free ? [[name, 'また、勝負する？ こんどこそ、負けないからね！']] : St.intro(s, q)); if (!free) s.story.met = q.id; ui.sheet();
   const go = R.teamSize(s) && await ui.choose(`${name}との勝負（めやす レベル${lv}）`, [['勝負する！', true, true], ['したくしてくる', false]]); ui.closeSheet(); rival.play('idle');
   if (!go) { await ui.say(name, 'じゃあ、待ってる。にげたら、ゆるさないよ！'); rival.busy = false; unlead(); save(); return; }
-  rival.busy = false; unlead(); save(true); const r = await fight({ d: { kind: m.foes[0], foes: m.foes, lv, rival: name, song: ['r5', 'r6', 'r7', 'r8', 'free'].includes(m.id) ? 'boss' : 'battle' }, p: { ...hero.p }, y: { obj: {} } }, false);
+  rival.busy = false; unlead(); save(true); const r = await duel(m, lv, name);
   if (r === 'lose') s.story.lost++; if (r !== 'win') return;
   if (!free) { await tell(q, q.win, rival); return; } lead(); focus = rival; s.gold += lv * 15; await ui.say(name, 'くうっ、やっぱり強い！ ……でも、たのしかった！'); await ui.say('', `${lv * 15}ゴールドをもらった！`); unlead(); refresh(); save(true);
 }
@@ -313,7 +315,7 @@ async function memory(d) {
   const r = Side.finish(s, d);
   if (d.kind === 'each') { sfx('orb'); await ui.say('', `寄り道「${d.t.title}」　思い出 ${d.n}／${d.all}${d.n === d.all ? '　ぜんぶ そろった！' : ''}`); }
   if (d.kind === 'after') { sfx('clear'); await ui.say('', `${UNITS[d.t.id].name}と、心が近づいた。もういちど戦えば、仲間になってくれるかもしれない。`); }
-  if (r.gold) { sfx('clear'); await ui.say('', `${r.gold}ゴールド、${ITEMS[r.gift[0]].name}×${r.gift[1]}、けいけん ${r.exp}を もらった！`); if (r.up.length) await ui.say('', R.upText(s, r.up)); ui.talkEnd(); await ui.chapterEnd('寄り道の物語', d.t.title, St.read(s, ['|' + d.t.sum])[0][1]); }
+  if (r.gold) { sfx('clear'); await ui.say('', `${r.gold}ゴールド、${ITEMS[r.gift[0]].name}×${r.gift[1]}を もらった！`); ui.talkEnd(); await ui.chapterEnd('寄り道の物語', d.t.title, St.read(s, ['|' + d.t.sum])[0][1]); }
   await cineOff(); document.body.classList.remove('memory'); save(true);
   if (d.kind === 'each' && d.n === d.all) { lead(); await makiOn(d.t.past); await readOut(St.read(s, d.t.gather), null, d.t.past); await makiOff(); unlead(); refresh(); }      // ぜんぶそろうと、五百年前の夜が見える
   note([]);
@@ -430,9 +432,9 @@ async function favor(n) {
     if (!yes) { await ui.say(n.d.name, 'また、気が向いたらね。'); return; }
     result(take(s, q.id), 'quest'); save(true); if (stateOf(s, n.d.id) !== 'done') { await ui.say(n.d.name, q.wait); return; }
   }
-  const r = deliver(s, q.id, R.add, R.gainExp); if (!r.ok) return; save(true);
+  const r = deliver(s, q.id, R.add); if (!r.ok) return; save(true);
   for (const l of q.done) await ui.say(n.d.name, l);
-  sfx('clear'); hero.play('cheer'); hero.mood = 2; refresh(); await ui.say('', `やくそく「${q.name}」をはたした！ ${r.msg}`); if (r.up.length) await ui.say('', R.upText(s, r.up)); hero.mood = 0; hero.play('idle');
+  sfx('clear'); hero.play('cheer'); hero.mood = 2; refresh(); await ui.say('', `やくそく「${q.name}」をはたした！ ${r.msg}`); hero.mood = 0; hero.play('idle');
 }
 const note = (l) => { if (l.length) ui.toast(l.map((q) => `${q.name}　${progress(s, q)}／${q.n}`).join('　')); };   // やくそくの進み具合
 // ---- めぐり灯で、かくれた妖をさがす
@@ -490,12 +492,12 @@ async function fight(f, first, wild = false, help = null) {                    /
   const now = help && await coop?.ask(help);
   if (help && !now) { tidy(); now === null && ui.toast('戦いは、もう おわっていた'); $('fade').className = 'quick'; $('menu').disabled = false; input.enabled = true; mode = 'walk'; return; }
   const lv = help ? help.lv : wildLv(f.d), song = help?.song || songOf(f), theme = help?.theme || f.theme || (f.d.titan && 'hill') || (f.d.season && THEME[f.d.kind]) || (K.onKuro(hero.p.x) && 'kuro') || (f.d.foes[0] === 'wasure' && 'omen') || (W.onTower(hero.p.x) ? (boss ? 'roof' : 'tower') : f.d.lord ? ruinOf(f.d.kind).part : themeOf(areaName(hero.p.x, hero.p.z), boss)); music(song);
-  const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, lv, first, grade, team: help ? help.team : R.teamLv(s) }), fresh = !s.wins;
-  if (help) { if (coop) { coop.began(b, help); b.adopt(now, coop.name); } } else coop?.began(b, { i: foes.list.indexOf(f), x: hero.p.x, z: hero.p.z, kind: f.d.kind, foes: f.d.foes, lv, grade, team: R.teamLv(s), theme, song });
-  mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1), theme, waza: (a) => coop?.waza(a), mates: () => coop?.units || [] }); $('fade').className = 'quick';
-  if (f.d.rival) view.say(`${f.d.rival}が、勝負をしかけてきた！`); else if (fresh && !first) view.say('輪をまわして、鍵をえらぼう'); else if (boss || f.d.titan) view.say(kitOf(b.foes[0]).hint);
+  const b = new Battle({ allies: R.battleParty(s), foes: f.d.foes, lv, first, grade, team: help ? help.team : R.teamLv(s), ring: help ? help.st && { style: help.st, name: '相手' } : f.d.ring, tough: (help ? help.tough : f.d.tough) || undefined }), fresh = !s.wins;
+  if (help) { if (coop) { coop.began(b, help); b.adopt(now, coop.name); } } else coop?.began(b, { i: foes.list.indexOf(f), x: hero.p.x, z: hero.p.z, kind: f.d.kind, foes: f.d.foes, lv, grade, team: R.teamLv(s), theme, song, ...(f.d.ring ? { st: f.d.ring.style } : {}), ...(f.d.tough ? { tough: f.d.tough } : {}) });
+  mode = 'battle'; const end = view.start(b, s, { spend: (id) => R.add(s, id, -1), theme, rival: f.d.look, waza: (a) => coop?.waza(a), mates: () => coop?.units || [] }); $('fade').className = 'quick';
+  if (f.d.rival) view.say(`${f.d.rival}が、勝負をしかけてきた！`); else if (b.ring) view.say(STYLE[b.ring.style].say); else if (fresh && !first) view.say('輪をまわして、鍵をえらぼう'); else if (boss || f.d.titan) view.say(kitOf(b.foes[0]).hint);
   const result = await end; coop?.ended(result);
-  const was = s.party.order.map((id) => id && { id, form: R.formOf(s, id), xp: R.xpOf(s, id) }), r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token, grade, lv, help: !!f.d.aid || !!f.d.rival, love: f.d.found ? { ...b.love, [f.d.kind]: Math.max(0.5, b.love[f.d.kind] || 0) } : b.love });   // 見つけた妖とは、心が通いやすい
+  const was = s.party.order.map((id) => id && { id, form: R.formOf(s, id), xp: R.xpOf(s, id) }), r = R.finishBattle(s, { result, allies: b.allies, foes: f.d.foes, token: b.token, grade, lv, help: !!f.d.aid || !!f.d.ring, gain: f.d.gain, love: f.d.found ? { ...b.love, [f.d.kind]: Math.max(0.5, b.love[f.d.kind] || 0) } : b.love });   // 見つけた妖とは、心が通いやすい
   const moved = result === 'win' && !f.d.aid ? [...new Set(f.d.foes.flatMap((k) => tally(s, 'beat', k)))] : [];
   if (result === 'win' && boss) {
     foes.beaten(f); foes.calm(4); await victory(r, was, b.allies); if (grade === 'honki') await ui.say('', `本気の「${NUSHI.name}」に、うちかった！`); const c = R.claimNushi(s);

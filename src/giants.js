@@ -6,7 +6,7 @@ import { heightAt } from './world.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const SIZE = 2.0, OUT = 5.7, HIT_AT = 4.0, KISS = 4.15, ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const DUEL = ['n-h', 'n-j', 'n-k', 'n-l1', 'n-l2', 'n-l3', 'n-l4', 'n-m', 'n-n', 'n-o'], CAST = { duel: 2, shade: 2, calm: 3, rise: 3, held: 3 }, LORD = { z: -8.2, size: 2.75, deep: 11 };
+const DUEL = ['n-h', 'n-j', 'n-r', 'n-k', 'n-l1', 'n-l2', 'n-l3', 'n-l4', 'n-m', 'n-n', 'n-o'], CAST = { duel: 2, shade: 2, calm: 3, rise: 3, held: 3 }, LORD = { z: -8.2, size: 2.75, deep: 11 };
 export const RIFT = { x: 18, z: -61 };                                // ふたつの主が ぶつかる所
 export class Giants {
   constructor(scene, boom) { this.scene = scene; this.boom = boom; this.key = null; this.list = []; this.t = 0; this.shot = null; this.form = 0; }

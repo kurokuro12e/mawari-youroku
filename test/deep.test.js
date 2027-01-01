@@ -23,7 +23,7 @@ test('柱が4つともるまで、門の先へは行けない。ふちの外へ�
 test('物語が進むと、口がひらき、柱がともり、主が目ざめる。品と記録ものこる', () => {
   const see = (last) => { const s = from(last); return [St.deepOpen(s), St.deepIn(s), St.pillars(s), St.asleep(s), St.woken(s)]; };
   assert.deepEqual(see('n-g'), [false, false, 0, true, false]); assert.deepEqual(see('n-h'), [true, false, 0, true, false]); assert.deepEqual(see('n-k'), [true, true, 0, true, false]); assert.deepEqual(see('n-l2'), [true, true, 2, true, false]); assert.deepEqual(see('n-l4'), [true, true, 4, true, false]); assert.deepEqual(see('n-m'), [true, true, 4, true, true]); assert.deepEqual(see('n-n'), [true, true, 4, false, true]);
-  let s = from('n-h'); for (const id of ['n-j', 'n-k', 'n-l1', 'n-l2', 'n-l3', 'n-l4', 'n-m', 'n-n', 'n-o']) { assert.equal(St.current(s).id, id); assert.ok(St.finish(s, id).ok); assert.ok(!St.finish(s, id).ok, 'ごほうびは一度だけ'); s = decode(encode(s)); }
+  let s = from('n-h'); for (const id of ['n-j', 'n-r', 'n-k', 'n-l1', 'n-l2', 'n-l3', 'n-l4', 'n-m', 'n-n', 'n-o']) { assert.equal(St.current(s).id, id); assert.ok(St.finish(s, id).ok); assert.ok(!St.finish(s, id).ok, 'ごほうびは一度だけ'); s = decode(encode(s)); }
   assert.equal(s.items.dorei, 1); assert.equal(St.current(s).id, 'n-i');
   const old = from('c6-end'); delete old.items.dorei; St.fix(old); assert.equal(old.items.dorei, 1, '前の版の記録にも、品をわたす');
 });

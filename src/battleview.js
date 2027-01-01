@@ -5,6 +5,7 @@ import { toonLights, toonMaterial, addOutline } from './toon.js';
 import { modelKey, Youkai, extent, faceKey } from './youkai.js';
 import { BELLY, FRONT, HEAD, kitOf } from './battle.js';
 import { Fx } from './fx.js';
+import { CircleView } from './circleview.js';
 import { BANG, HIT } from './motions.js';
 import { byKind, isFood, kind, BIGS, FOES, ITEMS, UNITS, KEYS } from './data.js';
 import { FOOD_ART, ITEM_ART } from './foods.js';
@@ -149,8 +150,8 @@ export class BattleView {
     for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); }
     const first = b.foes.filter((f) => f.lord === undefined && f.form === undefined), n = first.length; this.gates = []; this.show = null; this.awe = null; $('form').className = $('peak').className = ''; $('bPeak').hidden = true;
     this.st.foes = b.foes.map((f, i) => { const y = new Youkai(f.id, 0, false); y.plain = true; if (f.f.rust) y.rust(); y.wake(); y.home = new THREE.Vector3(n > 1 && f.i < n ? (i - (n - 1) / 2) * 2.45 : 0, 0, -2.6); if (f.form !== undefined) y.home.set(0, 0, -2.9); if (f.lord !== undefined) { const w = b.foes[f.lord].waves.find((q) => q.who.includes(i)).who, k = w.indexOf(i), hand = f.id === 'wasurete'; y.home.set(w.length > 1 ? (k ? 1 : -1) * (hand ? 1.72 : 1.62) : 1.32, 0, hand ? -1.1 : f.gate ? -1.2 : -1.0); }
-      y.size = f.lord !== undefined ? (f.id === 'wasurete' ? 1.15 : (!f.gate ? 1.32 : b.foes[f.lord].waves.find((q) => q.who.includes(i)).who.length > 1 ? 1.5 : 2.15) / (extent(modelKey(f.id))?.h || 1.4)) : f.id.startsWith('wasure') ? 1.75 : f.f.season ? (f.f.peak ? 3.15 : 2.95) / (extent(modelKey(f.id))?.h || 2.5) : f.f.rust && f.f.boss ? 2.9 / (extent(modelKey(f.id))?.h || 1.5) : f.f.titan ? TITAN.size[0] : f.f.boss ? 4.15 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(modelKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(modelKey(f.id))?.h || 1.5)) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; y.obj.visible = !f.away; y.up = f.away ? 0 : 1; this.st.scene.add(y.obj); if (f.parts) { y.sky(!!f.f.titan); y.home.z = f.f.titan ? TITAN.z[0] : -5; y.obj.position.copy(y.home); } return y; });
-    this.partTags();
+      y.size = f.lord !== undefined ? (f.id === 'wasurete' ? 1.15 : (!f.gate ? 1.32 : b.foes[f.lord].waves.find((q) => q.who.includes(i)).who.length > 1 ? 1.5 : 2.15) / (extent(modelKey(f.id))?.h || 1.4)) : f.id.startsWith('wasure') ? 1.75 : f.f.season ? (f.f.peak ? 3.15 : 2.95) / (extent(modelKey(f.id))?.h || 2.5) : f.f.rust && f.f.boss ? 2.9 / (extent(modelKey(f.id))?.h || 1.5) : f.f.titan ? TITAN.size[0] : f.f.boss ? 4.15 : f.f.rage ? 1.38 : f.f.lord ? 2.75 / (extent(modelKey(f.id))?.h || 1.8) : f.f.guard ? Math.min(2.2, 2.4 / (extent(modelKey(f.id))?.h || 1.5)) : b.ring ? 1.95 / Math.max(0.9, (extent(modelKey(f.id))?.h || 1.3) / 1.35) : n > 1 ? 2.0 : 2.4; y.obj.position.copy(y.home); y.obj.rotation.y = -y.home.x * 0.12; y.obj.visible = !f.away; y.up = f.away ? 0 : 1; this.st.scene.add(y.obj); if (f.parts) { y.sky(!!f.f.titan); y.home.z = f.f.titan ? TITAN.z[0] : -5; y.obj.position.copy(y.home); } return y; });
+    this.partTags(); this.ringView?.close(); this.ringView = b.ring ? new CircleView(this, api.rival || {}) : null;
     this.aimOff();
     this.hud.classList.toggle('big', b.foes.some((f) => f.f.boss || f.f.lord)); $('pals').hidden = true; this.palKey = '';
     $('foecards').replaceChildren(...b.foes.map((f, i) => { const d = el('button', f.f.boss || f.f.lord ? 'foe boss' : 'foe'); const nm = el('b', '', f.name), lv = el('span', 'lvb', 'Lv'); lv.append(el('b', '', f.lv ? String(f.lv) : '？')); nm.append(lv); if (b.grade !== 'usual') nm.append(el('em', `gtag g-${b.grade}`, GRADES[b.grade].name)); d.append(nm, el('i')); d.lastChild.append(el('u')); d.insertAdjacentHTML('beforeend', rankSvg(f.f.rank)); const fav = b.likes(f); if (fav) { const q = el('span', 'fav'); q.innerHTML = FOOD_ART[fav]; q.title = `大好物は ${ITEMS[fav].name}`; d.append(q); } d.onclick = () => { if (this.giving) return; if (b.aim(i)) { sfx('ok'); this.aimOff(); } }; return d; }));
@@ -236,7 +237,7 @@ export class BattleView {
   no(t, quiet) { if (!quiet) sfx('no'); this.say(t); }
 
   // ---- ねらう。押すと、ねらえる所に しるしが出る。上の画面の、見えている所にふれて えらぶ。戦いは止まらない
-  spots() { const b = this.b, f = this.nushi(); return [...(f ? kitOf(f).parts.map((p, k) => ({ k, part: true, off: b.hidden(f, k), at: () => this.st.foes[f.i].part(k), on: b.foe === f && f.part === k })) : []), ...b.foes.map((q, k) => ({ k, off: false, at: () => this.fspot(k, 0.5), on: b.foe === q, dead: q.hp <= 0 || q === f })).filter((q) => !q.dead)]; }
+  spots() { const b = this.b, f = this.nushi(); return [...(f ? kitOf(f).parts.map((p, k) => ({ k, part: true, off: b.hidden(f, k), at: () => this.st.foes[f.i].part(k), on: b.foe === f && f.part === k })) : []), ...b.foes.map((q, k) => ({ k, off: false, at: () => this.fspot(k, 0.5), on: b.foe === q, dead: q.hp <= 0 || q === f || q.rear })).filter((q) => !q.dead)]; }
   nushi() { return this.b.foes.find((f) => f.parts && f.hp > 0); }           // 部位のある相手
   aimOn() {
     const b = this.b; if (!b.foe) return; if (!this.nushi() && b.foes.filter((f) => f.hp > 0).length < 2) { sfx('ok'); this.say(`相手は、${b.foe.name}だけ！`); return; }
@@ -251,7 +252,7 @@ export class BattleView {
   // ふれた所の体を調べて、部位（または相手）をえらぶ。体から すこし外れても、近い所をえらぶ
   touch(e) {
     const b = this.b, r = this.hud.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(x / r.width * 2 - 1, 1 - y / r.height * 2), this.st.cam);
-    const hit = this.st.foes.map((f, i) => ({ i, h: b.foes[i].hp > 0 ? f.touch(ray) : null })).filter((q) => q.h).sort((p, q) => p.h.d - q.h.d)[0]; let part = !!hit && !!b.foes[hit.i].parts, k = hit ? (part ? hit.h.k : hit.i) : -1;
+    const hit = this.st.foes.map((f, i) => ({ i, h: b.foes[i].hp > 0 && !b.foes[i].rear ? f.touch(ray) : null })).filter((q) => q.h).sort((p, q) => p.h.d - q.h.d)[0]; let part = !!hit && !!b.foes[hit.i].parts, k = hit ? (part ? hit.h.k : hit.i) : -1;
     if (part) for (const q of this.spots()) if (!q.part) { const v = q.at().project(this.st.cam); if (Math.hypot(x - (v.x + 1) / 2 * r.width, y - (1 - v.y) / 2 * r.height) < 48) { part = false; k = q.k; } }   // ヌシの手前にいる仲間が先
     if (k < 0) { let best = hit ? 1e9 : this.aiming ? 110 : 80; for (const q of this.spots()) { const v = q.at().project(this.st.cam), d = Math.hypot(x - (v.x + 1) / 2 * r.width, y - (1 - v.y) / 2 * r.height); if (d < best) { best = d; k = q.k; part = !!q.part; } } }
     if (k < 0) { if (this.aiming) { const q = $('aims'); sfx('no'); q.classList.remove('miss'); void q.offsetWidth; q.classList.add('miss'); } return; }
@@ -291,7 +292,7 @@ export class BattleView {
   }
 
   // 食べものをあげる相手をえらぶ。敵1体ごとに大きなカード。上の画面の敵に、じかにふれてもよい
-  mouths() { return this.b.foes.map((f, i) => ({ f, i })).filter(({ f }) => f.hp > 0 && !f.away); }
+  mouths() { return this.b.foes.map((f, i) => ({ f, i })).filter(({ f }) => f.hp > 0 && !f.away && !f.rear).sort((p, q) => this.st.foes[p.i].home.x - this.st.foes[q.i].home.x); }
   place(i) { const l = this.mouths().filter(({ f }) => !f.f.boss && !f.f.lord); return l.length < 2 || !l.some((q) => q.i === i) ? '' : i === l[0].i ? '左の ' : i === l.at(-1).i ? '右の ' : 'まん中の '; }
   give(id) {
     const g = $('bag'), h = el('div', 'head'), c = el('button', '', 'もどる'), l = el('div', 'mouths'), b = this.b, left = this.s.items[id] || 0; this.giving = id; this.givenAt = performance.now();
@@ -446,6 +447,7 @@ export class BattleView {
     const b = this.b, st = this.st; this.big = undefined;
     for (const e of b.ev.splice(0)) {
       const fr = e.a !== undefined && b.isFront(b.allies[e.a]);
+      if (this.ringView?.event(e)) continue;
       if (e.type === 'rotate') { sfx('turn', e.n); }
       else if (e.type === 'attack') { this.aimAt(e.a, b.foes[e.f]); this.act(e.a, 'attack'); }
       else if (e.type === 'cast') this.act(e.a, 'cheer');
@@ -518,7 +520,7 @@ export class BattleView {
     this.say(r === 'win' ? 'しょうり！' : r === 'lose' ? 'みんな、たおれてしまった…' : 'うまく逃げきった！', r === 'lose'); await wait(r === 'win' ? 900 : 1200); this.done(r);
   }
   close() {
-    for (const g of this.gates) this.gateEnd(g); this.gates = []; this.letGo(); this.held = false;
+    this.ringView?.close(); this.ringView = null; for (const g of this.gates) this.gateEnd(g); this.gates = []; this.letGo(); this.held = false;
     this.st.setArena(null); this.st.fx.clear(); this.later = []; $('cutin').className = '';
     for (const y of Object.values(this.st.allies)) { y.mo = null; y.sleep(); } for (const y of this.st.foes) { this.st.scene.remove(y.obj); y.sleep(); } this.st.foes = [];
     this.root.hidden = this.hud.hidden = true; document.body.classList.remove('fight'); $('play').hidden = false; this.unask(); for (const e of this.hud.querySelectorAll('.num')) e.remove(); this.b = null; this.fleeAt = 0;
@@ -570,6 +572,7 @@ export class BattleView {
       if (this.awe?.i === i) { const t = this.awe.t, k = Math.min(1, t / 0.55) * (1 - Math.max(0, Math.min(1, (t - 2.35) / 0.5))), e = k * k * (3 - 2 * k); o.rotation.y = Math.PI * (1 - e) + x * 0.22 * (1 - e) - 0.42 * e; o.position.y = 0.5 * Math.sin(Math.min(1, Math.max(0, (t - 0.6) / 0.6)) * Math.PI); }
       this.body(i).down = a.down; this.body(i).update(dt);
     });
+    this.ringView?.tick(dt);
     st.foes.forEach((y, i) => { const f = b.foes[i]; if (f.away || !y.obj.visible) return; if (y.up < 1 && !this.gates.some((g) => g.i === i)) y.up = Math.min(1, y.up + dt * 2.2); if (f.wind && f.wind.t < BANG && !y.mo && !this.halted()) { this.foeAim(i, b.at(1).i ?? 0); y.waza(BANG - f.wind.t, this.own(f, f.wind.kind)); } if (f.wind && f.wind.t < 1.6 && f.hp > 0) st.fx.charge(f.id, this.fspot(i, 0.5), dt * 0.7, 1.6); if (y.air) this.partTick(f, y, dt); y.update(dt); if (f.wind) y.body.position.x += Math.sin(this.time * 40) * 0.025; y.puff = (y.puff || 0) + ((f.wind?.kind === 'gale' ? 1 - f.wind.spun / f.wind.need * 0.7 : f.stun > 0 && f.f.boss ? -0.7 : 0) - (y.puff || 0)) * Math.min(1, dt * 5); y.obj.scale.setScalar(y.size * (1 - (1 - y.up) ** 3) * (f.hp > 0 || !y.down ? 1 : Math.max(0.001, 1 - (y.gone = this.show?.a === y ? 0 : (y.gone || 0) + dt * 1.3)))); });
     st.mark.visible = w?.slot !== undefined; if (st.mark.visible) { const t = ang(w.slot); st.mark.position.set(Math.cos(t) * 1.6, 0.03, lane(Math.sin(t))); st.mark.scale.setScalar(1.1 + 0.15 * Math.sin(this.time * 10)); }
     // 文字
@@ -579,12 +582,12 @@ export class BattleView {
     const pt = $('point'); pt.hidden = w?.slot === undefined; if (w?.slot !== undefined) { const t = ang(w.slot); pt.style.transform = `translate(${this.cx + Math.cos(t) * this.R}px,${this.cy + Math.sin(t) * this.R}px)`; }
     [...$('fronts').children].forEach((d, k) => { const a = b.at(k); cls(d, 'none', !!a.empty); if (a.empty) return; const q = this.sel?.info(a).name || ''; if (d.children[2].textContent !== q) d.children[2].textContent = q; if (d.dataset.n !== a.id) { d.dataset.n = a.id; d.children[0].textContent = a.peak > 0 ? a.u.name.split('・')[0] : a.u.name; cls(d, 'peak', a.peak > 0); d.children[3].replaceChildren('Lv', el('b', '', String(lvOf(this.s, a.id)))); cls(d.children[0], 'long', a.u.name.length > 7); d.lastChild.innerHTML = rankSvg(a.u.rank); d.style.setProperty('--key', KEYS[a.id].color); } d.children[1].firstChild.style.width = a.hp / a.max * 100 + '%'; cls(d.children[1].firstChild, 'low', a.hp < a.max * 0.35); cls(d, 'down', a.down); });
     const r = this.hud.getBoundingClientRect(), v = new THREE.Vector3();
-    const plates = []; $('foecards').classList.toggle('three', b.foes.length > 2 && !b.foes.some((f) => f.f.boss || f.f.lord)); [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0; if (d.hidden) return; cls(d, 'ate', !!f.love); cls(d, 'yum', !!this.giving && !f.love && b.likes(f) === this.giving); v.copy(this.fspot(i, Math.max(1.16, (st.foes[i].high ??= extent(modelKey(f.id))?.h || 1) + 0.10))).project(st.cam); if (!f.f.boss && !f.f.lord) plates.push({ d, h: d.halfW ||= d.offsetWidth / 2, x: (v.x + 1) / 2 * r.width, y: Math.max(122, (1 - v.y) / 2 * r.height) }); d.children[1].firstChild.style[f.f.boss || f.f.lord ? 'height' : 'width'] = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
+    const plates = []; $('foecards').classList.toggle('three', b.foes.length > 2 && !b.foes.some((f) => f.f.boss || f.f.lord)); [...$('foecards').children].forEach((d, i) => { const f = b.foes[i]; d.hidden = f.hp <= 0 || !!f.rear; if (d.hidden) return; cls(d, 'ate', !!f.love); cls(d, 'yum', !!this.giving && !f.love && b.likes(f) === this.giving); v.copy(this.fspot(i, Math.max(1.16, (st.foes[i].high ??= extent(modelKey(f.id))?.h || 1) + 0.10))).project(st.cam); if (!f.f.boss && !f.f.lord) plates.push({ d, h: d.halfW ||= d.offsetWidth / 2, x: (v.x + 1) / 2 * r.width, y: b.ring ? (1 - v.copy(this.fspot(i, 0)).project(st.cam).y) / 2 * r.height + 36 : Math.max(122, (1 - v.y) / 2 * r.height) }); d.children[1].firstChild.style[f.f.boss || f.f.lord ? 'height' : 'width'] = f.hp / f.max * 100 + '%'; cls(d, 'aim', b.foes.length > 1 && b.foe === f); });
     apart(plates, r.width); for (const q of plates) q.d.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,-100%)`;
     
     $('bWaza').classList.toggle('glow', b.allies.some((a) => b.can(a.i))); $('bSeal').classList.toggle('glow', b.allies.some((a) => b.sealed(a.i)));
     st.kick = Math.max(0, st.kick - dt * 3); const k = st.kick * 0.09;
     const up2 = b.foes[0].parts ? 1 : 0, fov = up2 ? 48 : 36; if (st.cam.fov !== fov) { st.cam.fov = fov; st.cam.updateProjectionMatrix(); }   // ヌシは大きいので、下から見上げる
-    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, (up2 ? 3.2 : 3.9) - 0.35 * this.zoom + (Math.random() - 0.5) * k, 9.6 - 0.9 * this.zoom); if (cy) this.zx = cy.obj.position.x; st.cam.userData.h = r.height * (devicePixelRatio || 1); st.cam.lookAt((this.zx || 0) * 0.3 * Math.min(3, this.zoom) * (this.awe ? 1 : 0.6), up2 ? (st.cam.aspect > 0.9 ? 2.15 : 2.6) + (b.foes[0].f.titan ? 0.25 + (st.foes[0]?.air?.near || 0) * (st.cam.aspect > 0.9 ? 0.95 : 0.7) : 0) : 1.13, 0);
+    st.cam.position.set(Math.sin(this.time * 0.25) * 0.25 + (Math.random() - 0.5) * k, (up2 ? 3.2 : b.ring ? 4.7 : 3.9) - 0.35 * this.zoom + (Math.random() - 0.5) * k, (b.ring ? 10.2 : 9.6) - 0.9 * this.zoom); if (cy) this.zx = cy.obj.position.x; st.cam.userData.h = r.height * (devicePixelRatio || 1); st.cam.lookAt((this.zx || 0) * 0.3 * Math.min(3, this.zoom) * (this.awe ? 1 : 0.6), up2 ? (st.cam.aspect > 0.9 ? 2.15 : 2.6) + (b.foes[0].f.titan ? 0.25 + (st.foes[0]?.air?.near || 0) * (st.cam.aspect > 0.9 ? 0.95 : 0.7) : 0) : b.ring ? 0.98 : 1.13, 0);
   }
 }

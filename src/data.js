@@ -36,7 +36,7 @@ export const INN_PRICE = 8;
 export const QUEST = {
   id: 'orbs',
   name: '六つ輪の玉さがし',
-  reward: { gold: 120, exp: 12, item: 'udewa' },
+  reward: { gold: 120, item: 'udewa' },
   orbs: [
     { id: 'hana', x: 23, z: -40, where: '東の花の丘' },
     { id: 'mori', x: -24, z: -63, where: '西の森のあき地' },
@@ -47,12 +47,12 @@ export const QUEST = {
 // 第一章のしめくくり。報酬は一度きり
 // 巨大ヌシ: 山のような大きさの敵。大地そのものを なわばりにする者で、約束の鍵を持たないので、仲間にはならない
 export const TITANS = {
-  iwato: { name: 'ヤマクジラ', item: 'iwajo', gold: 800, exp: 60,
+  iwato: { name: 'ヤマクジラ', item: 'iwajo', gold: 800,
     sleep: ['青く光る、つるりとした山だ。……手をあてると、ほんのり あたたかい。', 'ずっと おくのほうで、ドクン、と音がした気がする。'],
     wake: ['山が、ゆっくりと 息をしている……！', '……ちがう。山じゃない。クジラだ！', 'ゴゴゴゴ……。「……チイサイ、ノニ、オオキナ、ニオイ。」'], ask: '巨大ヌシに いどみますか？', again: ['ゴゴ……。「……マタ、キタカ。ドント、ブツカッテ、コイ。」'],
     done: ['ゴゴゴ……。「……ハハ。ヒサシブリニ、ヨク、ユレタ。」', '「ワレノ、ナワバリハ、大地ゼンブ。ヤクソクノ、カギハ、モタヌ。トモニハ、ユケヌ。……ダガ、ココニ、イル。」'], bye: ['ゴゴゴ……。「……ヨイ、風ダッタ。」'] },
 };
-export const NUSHI = { id: 'nushi', name: '大風のヌシ', reward: { gold: 300, exp: 40, item: 'soyokaze' }, ...at(4, 0, -3.4) };
+export const NUSHI = { id: 'nushi', name: '大風のヌシ', reward: { gold: 300, item: 'soyokaze' }, ...at(4, 0, -3.4) };
 
 // anim は待っているときの動き
 export const NPCS = [
@@ -250,9 +250,9 @@ export const FOES = {
   denchi2: { of: 'denchi', form: 1, name: 'ボルトデンデン', rank: 'S', hp: 245, atk: 9.5, def: 2, spd: 0.9, exp: 14, gold: 0, drop: ['kizu', 0], big: ['lock', 'slam', 'lock'], curse: 0.1 },
   // さいごの敵。名前をわすれられた妖
   // 本編の さびた妖。rust=さび色の姿で出る
-  sabi2: { of: 'kakiguma', form: 1, rust: true, name: 'さびた 雪の妖', rank: 'A', boss: true, lv: 11, hp: 3700, atk: 27, def: 6, spd: 0.8, exp: 130, gold: 120, drop: ['kizu', 1], big: ['slam', 'fog', 'slam', 'lock'], curse: 0.08, call: [[0.68, 'kazekomori', 'karebaku'], [0.34, 'kakiguma', 'kakiguma']], big2: ['slam', 'still', 'fog', 'twin'], cry: 'サムイ……。ミンナ、サビロ……。' },
-  sabi3: { of: 'denchi', form: 1, rust: true, name: 'さびた 鐘つき', rank: 'S', boss: true, lv: 17, hp: 5800, atk: 43, def: 9, spd: 0.95, exp: 220, gold: 220, drop: ['kizu', 1], big: ['lock', 'slam', 'fog', 'lock'], curse: 0.1, call: [[0.7, 'denchi', 'denchi'], [0.36, 'kazekomori2', 'denchi']], big2: ['charge', 'lock', 'still', 'twin'], cry: 'ビリリ……。アサハ、コナイ……。' },
-  sabi4: { of: 'kazekomori', form: 1, rust: true, name: 'さびた つばさ', rank: 'S', boss: true, lv: 23, hp: 7800, atk: 60, def: 14, spd: 1.1, exp: 330, gold: 350, drop: ['kizu', 1], big: ['fog', 'lock', 'gale', 'slam'], curse: 0.15, call: [[0.72, 'kazekomori2', 'kazekomori2'], [0.38, 'kakiguma2', 'kazekomori2']], big2: ['twin', 'gale', 'still', 'lock'], cry: 'イトヲ……ダレカ……！' },
+  sabi2: { of: 'kakiguma', form: 1, rust: true, name: 'さびた 雪の妖', rank: 'A', boss: true, lv: 12, hp: 3700, atk: 33, def: 6, spd: 0.8, exp: 200, gold: 120, drop: ['kizu', 1], big: ['slam', 'fog', 'slam', 'lock'], curse: 0.08, call: [[0.68, 'kazekomori', 'karebaku'], [0.34, 'kakiguma', 'kakiguma']], big2: ['slam', 'still', 'fog', 'twin'], cry: 'サムイ……。ミンナ、サビロ……。' },
+  sabi3: { of: 'denchi', form: 1, rust: true, name: 'さびた 鐘つき', rank: 'S', boss: true, lv: 19, hp: 7000, atk: 43, def: 9, spd: 0.95, exp: 360, gold: 220, drop: ['kizu', 1], big: ['lock', 'slam', 'fog', 'lock'], curse: 0.1, call: [[0.7, 'denchi', 'denchi'], [0.36, 'kazekomori2', 'denchi']], big2: ['charge', 'lock', 'still', 'twin'], cry: 'ビリリ……。アサハ、コナイ……。' },
+  sabi4: { of: 'kazekomori', form: 1, rust: true, name: 'さびた つばさ', rank: 'S', boss: true, lv: 26, hp: 10500, atk: 70, def: 14, spd: 1.1, exp: 560, gold: 350, drop: ['kizu', 1], big: ['fog', 'lock', 'gale', 'slam'], curse: 0.15, call: [[0.72, 'kazekomori2', 'kazekomori2'], [0.38, 'kakiguma2', 'kazekomori2']], big2: ['twin', 'gale', 'still', 'lock'], cry: 'イトヲ……ダレカ……！' },
   // くろがね村に うろつく、さびた小さな妖。勝つと さびが落ち、もとの妖として 仲間になることもある
   sabik: { of: 'karebaku', form: 0, rust: true, name: 'さびた カレバク', rank: 'D', hp: 300, atk: 10.5, def: 3, spd: 0.6, exp: 9, gold: 18, drop: ['dango', 0.5], big: ['fog', 'slam'], curse: 0.2 },
   sabig: { of: 'kakiguma', form: 0, rust: true, name: 'さびた カキグマ', rank: 'D', hp: 250, atk: 11.5, def: 3, spd: 0.62, exp: 10, gold: 17, drop: ['kizu', 0.35], big: ['slam', 'fog'], curse: 0.1 },
@@ -261,15 +261,15 @@ export const FOES = {
   enten: { name: 'エンテンカブト', rank: 'SS', guard: true, season: true, lv: 36, hp: 13200, atk: 128, def: 24, spd: 0.95, exp: 420, gold: 420, drop: ['kizu', 1], big: ['slam', 'charge', 'lock', 'twin', 'still'], curse: 0 },
   kouten: { name: 'コウテンジシ', rank: 'SS', guard: true, season: true, lv: 38, hp: 15600, atk: 126, def: 28, spd: 0.85, exp: 480, gold: 480, drop: ['kizu', 1], big: ['slam', 'still', 'swap', 'twin', 'lock'], curse: 0 },
   touten: { name: 'トウテンギュウ', rank: 'SS', guard: true, season: true, lv: 36, hp: 14400, atk: 118, def: 28, spd: 0.8, exp: 420, gold: 420, drop: ['kizu', 1], big: ['fog', 'slam', 'still', 'lock', 'charge'], curse: 0.1 },
-  natsu: { of: 'enten', form: 0, name: '夏の主', rank: 'SS', boss: true, season: true, lv: 24, hp: 8000, atk: 64, def: 15, spd: 0.95, exp: 340, gold: 360, drop: ['kizu', 1], big: ['slam', 'lock', 'charge', 'slam'], curse: 0.05, call: [[0.62, 'karebaku', 'chochiko2']], big2: ['charge', 'twin', 'lock', 'still'], cry: 'アツク、ナレ……！' },
-  fuyu: { of: 'touten', form: 0, name: '冬の主', rank: 'SS', boss: true, season: true, lv: 25, hp: 8600, atk: 62, def: 17, spd: 0.85, exp: 360, gold: 380, drop: ['kizu', 1], big: ['fog', 'slam', 'still', 'lock'], curse: 0.12, call: [[0.62, 'kakiguma', 'kakiguma2']], big2: ['still', 'fog', 'twin', 'lock'], cry: 'シズカニ、ネムレ……。' },
+  natsu: { of: 'enten', form: 0, name: '夏の主', rank: 'SS', boss: true, season: true, lv: 30, hp: 14400, atk: 113, def: 15, spd: 0.95, exp: 700, gold: 360, drop: ['kizu', 1], big: ['slam', 'lock', 'charge', 'slam'], curse: 0.05, call: [[0.62, 'karebaku', 'chochiko2']], big2: ['charge', 'twin', 'lock', 'still'], cry: 'アツク、ナレ……！' },
+  fuyu: { of: 'touten', form: 0, name: '冬の主', rank: 'SS', boss: true, season: true, lv: 32, hp: 15500, atk: 134, def: 17, spd: 0.85, exp: 760, gold: 380, drop: ['kizu', 1], big: ['fog', 'slam', 'still', 'lock'], curse: 0.12, call: [[0.62, 'kakiguma', 'kakiguma2']], big2: ['still', 'fog', 'twin', 'lock'], cry: 'シズカニ、ネムレ……。' },
   // ぶつかり合って、いちばん深い姿になった2体。夏をしずめると、冬が前に出る
-  taisho: { of: 'enten', form: 1, name: '夏の主・大暑', rank: 'SS', boss: true, season: true, peak: true, lv: 27, hp: 6400, atk: 74, def: 17, spd: 1, exp: 260, gold: 300, drop: ['kizu', 1], big: ['slam', 'charge', 'twin', 'lock'], curse: 0.05, next: 'daikan', turn: { word: '大寒', arena: 'winter', say: 'こんどは、冬の主だ！ しずめて、思い出させよう！' } },
-  awai: { of: 'kouten', form: 0, name: '大地の主', rank: 'SS', boss: true, season: true, lv: 26, hp: 10600, atk: 72, def: 20, spd: 0.82, exp: 420, gold: 420, drop: ['kizu', 2], big: ['slam', 'still', 'twin', 'lock'], curse: 0, big2: ['slam', 'swap', 'twin', 'still'], cry: 'ソノ手デ、ツナイデ ミセヨ……！' },
-  daikan: { of: 'touten', form: 1, name: '冬の主・大寒', rank: 'SS', boss: true, season: true, peak: true, lv: 27, hp: 6800, atk: 72, def: 19, spd: 0.9, exp: 260, gold: 300, drop: ['kizu', 1], big: ['fog', 'still', 'twin', 'swap'], curse: 0.12 },
-  wasure: { name: 'ワスレ', rank: 'SS', boss: true, lv: 33, hp: 12500, atk: 122, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['fog', 'lock', 'slam', 'fog', 'lock', 'twin'], curse: 0.3, call: [[0.8, 'kakiguma2', 'denchi2'], [0.54, 'raizuku', 'koga'], [0.27, 'tenshou']], keys: true, strong: 1.45, cry: '鍵ヨ、ヒラケ', next: 'wasure2' },
+  taisho: { of: 'enten', form: 1, name: '夏の主・大暑', rank: 'SS', boss: true, season: true, peak: true, lv: 40, hp: 15600, atk: 170, def: 17, spd: 1, exp: 650, gold: 300, drop: ['kizu', 1], big: ['slam', 'charge', 'twin', 'lock'], curse: 0.05, next: 'daikan', turn: { word: '大寒', arena: 'winter', say: 'こんどは、冬の主だ！ しずめて、思い出させよう！' } },
+  awai: { of: 'kouten', form: 0, name: '大地の主', rank: 'SS', boss: true, season: true, lv: 37, hp: 19500, atk: 146, def: 20, spd: 0.82, exp: 1000, gold: 420, drop: ['kizu', 2], big: ['slam', 'still', 'twin', 'lock'], curse: 0, big2: ['slam', 'swap', 'twin', 'still'], cry: 'ソノ手デ、ツナイデ ミセヨ……！' },
+  daikan: { of: 'touten', form: 1, name: '冬の主・大寒', rank: 'SS', boss: true, season: true, peak: true, lv: 40, hp: 16400, atk: 165, def: 19, spd: 0.9, exp: 650, gold: 300, drop: ['kizu', 1], big: ['fog', 'still', 'twin', 'swap'], curse: 0.12 },
+  wasure: { name: 'ワスレ', rank: 'SS', boss: true, lv: 46, hp: 17000, atk: 164, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['fog', 'lock', 'slam', 'fog', 'lock', 'twin'], curse: 0.3, call: [[0.8, 'kakiguma2', 'denchi2'], [0.54, 'raizuku', 'koga'], [0.27, 'tenshou']], keys: true, strong: 1.45, cry: '鍵ヨ、ヒラケ', next: 'wasure2' },
   // 第2形態。手が本体を守り、大技も「むき・まつ・わざ」で切りぬける物に変わる
-  wasure2: { name: 'ワスレ・開眼', rank: 'SS', boss: true, lv: 33, hp: 14000, atk: 128, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['order', 'still', 'doom', 'order', 'swap', 'still'], curse: 0.2, call: [[1, 'wasurete', 'wasurete'], [0.74, 'houou'], [0.48, 'wasurete', 'wasurete'], [0.22, 'quadra']], keys: true, strong: 1.45, cry: 'スベテ、ワスレヨ' },
+  wasure2: { name: 'ワスレ・開眼', rank: 'SS', boss: true, lv: 46, hp: 19000, atk: 170, def: 23, spd: 1.05, exp: 0, gold: 0, drop: ['kizu', 0], big: ['order', 'still', 'doom', 'order', 'swap', 'still'], curse: 0.2, call: [[1, 'wasurete', 'wasurete'], [0.74, 'houou'], [0.48, 'wasurete', 'wasurete'], [0.22, 'quadra']], keys: true, strong: 1.45, cry: 'スベテ、ワスレヨ' },
   wasurete: { name: '忘却の手', rank: 'S', guard: true, hand: true, hp: 600, atk: 40, def: 12, spd: 0.8, exp: 0, gold: 0, drop: ['kizu', 0], big: ['lock'], curse: 0.2 },
   // 巨大ヌシ。大地を およぐ、山のような よろいクジラ。鍵を持たないので仲間にはならない（boss なので、心の通う判定もない）
   iwato: { name: 'ヤマクジラ', rank: 'SS', boss: true, titan: true, lv: 22, hp: 11500, parts: 'giant', atk: 84, def: 14, spd: 0.7, exp: 420, gold: 700, drop: ['kizu', 2], big: ['press', 'sweep', 'inhale', 'press', 'sweep', 'still'], curse: 0, rise: 0.5, big2: ['sweep', 'press', 'still', 'inhale', 'press', 'twin'], roar: 'モット……ユラスゾ……！' },

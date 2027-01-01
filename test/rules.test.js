@@ -48,7 +48,7 @@ test('クエスト: 引き受ける前は拾えず、報酬は一度だけ', () 
   assert.ok(!R.pickOrb(s, 'nai').ok);
   const g = s.gold;
   assert.ok(R.claim(s).ok);
-  assert.equal(s.gold, g + 120); assert.equal(s.items.udewa, 1); assert.equal(R.lvOf(s, s.party.order[1]), 2);
+  assert.equal(s.gold, g + 120); assert.equal(s.items.udewa, 1); assert.equal(R.lvOf(s, s.party.order[1]), 1, '経験値は戦いだけ');
   const t = decode(encode(s));                       // 保存して読み直しても二重に受け取れない
   assert.ok(!R.claim(t).ok); assert.equal(t.gold, s.gold);
 });

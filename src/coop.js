@@ -2,9 +2,10 @@
 // 届いた物は信用せず、かならず check を通す。画面は持たない（テストからも使う）
 import { FOES, kind, SPAWNS, UNITS } from './data.js';
 import { GRADES } from './honki.js';
+import { STYLE } from './circle.js';
 export const CALLS = ['こっち！', 'まって！', 'いくよ！', 'ありがとう！', 'たすけて！', 'やったね！'];
 const num = (v, a, b) => (Number.isFinite(v) && v >= a && v <= b ? v : null), int = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : null), r2 = (v) => Math.round(v * 100) / 100;
-const list = (v, n, f) => { if (!Array.isArray(v) || v.length > n) return null; const o = v.map(f); return o.includes(null) ? null : o; }, FAR = 3000, HP = 1e7;
+const list = (v, n, f) => { if (!Array.isArray(v) || v.length > n) return null; const o = v.map(f); return o.includes(null) ? null : o; }, FAR = 8000, HP = 1e7;
 const THEMES = /^[a-z_]{1,16}$/;
 const FMAX = 16;                                                // ひとつの戦いに出る相手の数（あとから来る仲間もふくむ）
 const four = (v) => { const l = Array.isArray(v) && v.length === 4 ? list(v, 4, (n) => num(n, 0, HP)) : null; return l; };   // 部位の傷（左の羽・頭・右の羽・お腹）
@@ -17,9 +18,9 @@ export function check(m) {
   if (m.k === 'arm') { const v = int(m.v, 0, 3); return v === null ? null : { k: 'arm', v }; }
   if (m.k === 'e') { const n = int(m.n, 0, CALLS.length - 1); return n === null ? null : { k: 'e', n }; }
   if (m.k === 'f') {
-    const p = pos(), foes = list(m.foes, 3, (q) => (typeof q === 'string' && Object.hasOwn(FOES, q) ? q : null)), i = int(m.i, -1, SPAWNS.length - 1), lv = m.lv === null ? null : int(m.lv, 1, 99), team = int(m.team, 0, 99);
+    const p = pos(), foes = list(m.foes, 6, (q) => (typeof q === 'string' && Object.hasOwn(FOES, q) ? q : null)), i = int(m.i, -1, SPAWNS.length - 1), lv = m.lv === null ? null : int(m.lv, 1, 99), team = int(m.team, 0, 99);
     if (!p || !id || !foes?.length || i === null || (m.lv !== null && lv === null) || team === null || !Object.hasOwn(FOES, m.kind) || !Object.hasOwn(GRADES, m.grade) || !THEMES.test(m.theme) || !THEMES.test(m.song)) return null;
-    if (i >= 0 && (SPAWNS[i].kind !== m.kind || SPAWNS[i].foes.join() !== foes.join())) return null; return { k: 'f', id, i, ...p, foes, lv, team, kind: m.kind, grade: m.grade, theme: m.theme, song: m.song };
+    if (i >= 0 && (SPAWNS[i].kind !== m.kind || SPAWNS[i].foes.join() !== foes.join())) return null; return { k: 'f', id, i, ...p, foes, lv, team, kind: m.kind, grade: m.grade, theme: m.theme, song: m.song, ...(Object.hasOwn(STYLE, m.st || '') ? { st: m.st } : {}), ...(Array.isArray(m.tough) && m.tough.length === 2 && m.tough.every((v) => num(v, 0.1, 20) !== null) ? { tough: [...m.tough] } : {}) };
   }
   if (m.k === 'j') return id && { k: 'j', id };
   if (m.k === 's') { const max = list(m.max, FMAX, (v) => num(v, 1, HP)), hp = list(m.hp, FMAX, (v) => num(v, 0, HP)); const p = four(m.p), w = Array.isArray(m.w) ? list(m.w, FMAX, (v) => int(v, 0, 1)) : null; return id && max && hp && max.length === hp.length ? { k: 's', id, max, hp, ...(p ? { p } : {}), ...(w?.length === max.length ? { w } : {}) } : null; }

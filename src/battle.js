@@ -1,6 +1,7 @@
 // サークル回転戦闘の決まり。画面も時計も持たず、tick(秒) で進み、起きたことを ev にためる
 import { grown, UNITS, FOES, BIGS, LIKES, kind } from './data.js';
 import { GRADES, HONKI, honkiLv } from './honki.js';
+import { Circle } from './circle.js';
 
 // 枠 0=前左 1=前中 2=前右 3=後右 4=後中 5=後左（時計回り）
 export const FRONT = [0, 1, 2];
@@ -27,7 +28,7 @@ const KIN = 0.075, COVER = 0.35;                                 // よばれた
 export const DUO = 1.7;                                          // ふたりの時の、敵の体力
 export const PEAK = 28;                                         // 特別な姿でいられる秒数
 export class Battle {
-  constructor({ allies, foes, lv = null, rnd = Math.random, first = false, grade = 'usual', team: near = 0 }) {   // grade: 再戦の強さ。team: 隊のレベル（本気の相手が追いついてくる）
+  constructor({ allies, foes, lv = null, rnd = Math.random, first = false, grade = 'usual', team: near = 0, ring = null, tough = [1, 1] }) {   // grade: 再戦の強さ。team: 隊のレベル（本気の相手が追いついてくる）。ring: ライバルの輪 { name, style }。tough: 敵の体力と攻めの倍率
     this.grade = grade;
     this.rnd = rnd; this.ev = []; this.result = null; this.time = 0; this.rot = 0; this.spin = 0; this.token = { used: false };
     this.allies = allies.map((a, i) => (!a ? { ...EMPTY, i, gauge: 0, act: 9, curse: false, down: true, cheer: 0, shield: 0 } : { ...a, u: a.u || UNITS[a.id], i, gauge: 15 + 10 * (i % 3), act: 0.4 + i * 0.17, curse: false, down: false, cheer: 0, shield: 0 }));
@@ -35,8 +36,9 @@ export class Battle {
     // ひとりきりの時は、その子の攻めの力に合わせる。たて役・いやし役を選んでも、長引かないように
     const solo = size === 1 ? Math.min(1, (team[0].u.atk * 1.5 - 2) * team[0].u.spd / 9.5) : 1;
     this.foes = foes.map((id, i) => { const k = SCALE[FOES[id].lord ? Math.max(5, size) : FOES[id].boss ? Math.max(3, size) : size], g = grown(id, FOES[id].guard || FOES[id].boss ? null : lv), q = GRADES[grade], own = grade === 'honki' && HONKI[id], up = own ? honkiLv(g.lv, near) - g.lv : 0, f = { ...g, hp: Math.round(g.hp * k.hp * solo * q.hp * (1 + (own ? own[3] * 1.5 : 0) * up)), atk: g.atk * k.atk * q.atk * (own ? own[2] * (1 + own[3] * up) : 1), ...(own ? { habit: own[0], big: own[1] } : {}) }; return { id, f, honki: !!own, phase: 0, chain: -1, open: 0, lv: g.lv && g.lv + up, i, name: f.name, hp: f.hp, max: f.hp, act: 1.4 + i * 0.8, big: 7 + i * 5, bigs: i, wind: null, stun: first === 'nap' ? 6 : first ? 4 : 0, ...(f.parts ? { parts: kitOf({ f }).hp.map((k) => ({ hp: Math.round(f.hp * k), max: Math.round(f.hp * k), broken: 0 })), part: 0, veil: 0, hide: 8, dealt: [0, 0, 0, 0], heard: [0, 0, 0, 0] } : {}) }; });
+    for (const f of this.foes) { f.hp = f.max = Math.round(f.max * tough[0]); f.f.atk *= tough[1]; if (f.parts) for (const p of f.parts) p.hp = p.max = Math.round(p.max * tough[0]); }
     for (const f of [...this.foes]) this.muster(f);
-    this.rest = 0; this.target = 0; this.cool = { item: 0 }; this.co = null; this.bench = false; this.combo = 0; this.mine = this.foes.map(() => 0); this.theirs = this.foes.map(() => 0); this.settle(true);
+    this.rest = 0; this.target = 0; this.cool = { item: 0 }; this.co = null; this.bench = false; this.combo = 0; this.mine = this.foes.map(() => 0); this.theirs = this.foes.map(() => 0); this.settle(true); this.ring = ring ? new Circle(this, ring) : null;
     if (first) this.push('text', { text: first === 'nap' ? 'ねているすきに、先手をとった！' : '先手をとった！' });
   }
   // ボスが とちゅうで呼ぶ仲間と、つぎの姿を、はじめから数に入れておく（ふたりの時も、番号がずれない）
@@ -71,7 +73,7 @@ export class Battle {
   at(slot) { return this.allies[(((slot - this.rot) % 6) + 6) % 6]; }
   isFront(a) { return this.slotOf(a.i) < 3; }
   get front() { return FRONT.map((k) => this.at(k)); }
-  get foe() { const t = this.foes[this.target]; return t?.hp > 0 ? t : this.foes.find((f) => f.hp > 0); }
+  get foe() { const t = this.foes[this.target]; return t?.hp > 0 && !t.rear ? t : this.foes.find((f) => f.hp > 0 && !f.rear) || this.foes.find((f) => f.hp > 0); }
 
   // その向きにした時、前衛で戦える数
   force(rot) { return this.allies.filter((a) => !a.down && (((a.i + rot) % 6) + 6) % 6 < 3).length; }
@@ -93,7 +95,7 @@ export class Battle {
     for (const f of this.foes) if (f.wind?.kind === 'fog') { f.wind.spun += Math.abs(n); if (f.wind.spun >= 3) { this.push('dodge', { text: '霧を吹きはらった！' }); this.cancel(f, true); } }
     this.push('rotate', { n });
   }
-  aim(i) { if (this.foes[i]?.hp > 0) { this.target = i; this.push('aim', { i }); return true; } return false; }
+  aim(i) { if (this.foes[i]?.hp > 0 && !this.foes[i].rear) { this.target = i; this.push('aim', { i }); return true; } return false; }
 
   // ---- 部位。羽を傷つけると風が弱まる。頭は大きく効くが、ふつうの攻撃は はずれやすく、羽でかくされると ねらえない
   hidden(f, k) { return !!f.parts && k === HEAD && f.veil > 0; }
@@ -136,14 +138,15 @@ export class Battle {
     if (a.down) { this.settle(); for (const f of this.foes) if (f.wind?.kind === 'lock' && this.alone && f.wind.slot === undefined) { const x = this.allies.find((q) => !q.down); Object.assign(f.wind, { unit: x.i, slot: this.slotOf(x.i) }); } }
   }
   hit(f, dmg, a, waza) {
-    if (!f || f.hp <= 0) return;
+    if (!f || f.hp <= 0 || f.rear) return;
     const k = f.part, head = f.parts && k === HEAD;
     if (head && !waza && f.stun <= 0 && this.rnd() < 0.4) { this.push('miss', { f: f.i, a: a.i, k }); return; }   // 頭は高い所にあって、ふつうの攻撃は はずれやすい
     dmg = Math.max(1, Math.round(dmg * (f.stun > 0 && (f.f.boss || f.waves?.length) ? 1.5 : 1) * (head ? 1.5 : k === BELLY ? (this.swollen(f) ? 1.6 : 0.6) : f.stuck && f.stuck.k === k ? 1.6 : f.parts?.[k].broken ? 0.7 : 1)));      // しぼんだヌシには、よく効く。もう傷ついた羽には、効きにくい
+    if (this.ring) { if (f.fresh > 0) { dmg = Math.round(dmg * 1.5); if (!f.caught) { f.caught = true; this.push('caught', { f: f.i }); } } if (!waza && this.ring.cover(f)) dmg = Math.max(1, Math.round(dmg * 0.72)); }   // 入れかわりの すき・たて役の かばい
     if (f.f.habit === 'wall') { if (waza) { if (f.open <= 0) this.push('text', { text: '守りがくずれた！ いまだ！' }); f.open = 9; } else if (f.open <= 0) dmg = Math.max(1, Math.round(dmg * 0.45)); }
     if (this.kin(f).length) dmg = Math.max(1, Math.round(dmg * COVER)); const low = this.floor(f); if (low && dmg < f.max) dmg = Math.max(0, Math.min(dmg, f.hp - low));   // 仲間がかばう。つぎの仲間がくるまでは、ふんばる
     this.mine[f.i] += Math.min(f.hp, dmg); a.dealt = (a.dealt || 0) + Math.min(f.hp, dmg); f.hp = Math.max(0, f.hp - dmg); this.push('hit', { f: f.i, dmg, a: a.i, waza, k }); if (k === BELLY && f.hp > 0) this.wound(f, k, dmg);      // ふくらんだお腹がやぶれると、大風は止まる
-    this.after(f, dmg);
+    this.after(f, dmg); if (!f.hp) this.ring?.retarget();
     if (f.parts) { f.dealt[k] += dmg; if (k !== BELLY) this.wound(f, k, dmg); }
   }
   // 体力がへったあとの変わり目。自分の攻撃でも、ともだちの攻撃でも同じ
@@ -178,7 +181,7 @@ export class Battle {
     this.push('attack', { a: a.i, f: this.foe.i });
     this.hit(this.foe, this.dmg(a.atk, this.foe.f.def, pw), a); a.gauge = clamp(a.gauge + 7, 0, 100);
   }
-  cancel(f, ok) { f.wind = null; f.big = ((f.f.boss || f.f.rage) && f.hp < f.max * 0.4 ? 5 : 9) + this.rnd() * (f.f.boss ? 2 : 4);   // ヌシは弱ると、大技がふえる
+  cancel(f, ok) { f.wind = null; f.light = 0; f.big = ((f.f.boss || f.f.rage) && f.hp < f.max * 0.4 ? 5 : 9) + this.rnd() * (f.f.boss ? 2 : 4);   // ヌシは弱ると、大技がふえる
     f.act = 1.6;
     if (f.honki) { f.big = [7, 5.6, 4.4][f.phase] + this.rnd() * 1.5; if (f.chain > 0) { f.chain--; f.big = 0.9; f.linked = true; } else { f.linked = false; f.chain = -1; } }   // 弱るほど、大技が つづけて来る
     else if (this.grade === 'easy') f.big += 3;
@@ -280,17 +283,18 @@ export class Battle {
         if (!a.curse) a.hp = Math.min(a.max, a.hp + a.max * 0.022 * dt);
       }
     }
+    this.ring?.tick(dt);
     for (const f of this.foes) {
-      if (f.hp <= 0) continue;
+      if (f.hp <= 0 || f.rear) continue;
       if (f.open > 0) { f.open -= dt; if (f.open <= 0 && f.f.habit === 'wall') this.push('text', { text: `${f.name}が、守りをかためた！` }); }
       if (f.parts) this.tickParts(f, dt); if (f.waves?.length) this.beckon(f, dt);
       if (f.stun > 0) { f.stun -= dt; continue; }
       if (f.wind) { f.wind.t -= dt; if (f.wind.kind === 'swap' && !f.wind.done && f.wind.t < f.wind.max * 0.55) { f.wind.done = true; const c = this.front.filter((x) => !x.down && x.i !== f.wind.unit); if (c.length) { f.wind.unit = c[Math.floor(this.rnd() * c.length)].i; f.wind.t = Math.max(f.wind.t, 2.3); this.push('swap', { f: f.i, a: f.wind.unit }); } } if (f.wind.t <= 0) this.strike(f); if (this.result) return; continue; }
-      f.big -= dt;
+      if (this.ring) f.big = this.ring.hot(f) ? 0 : 1; else f.big -= dt;
       if (f.big <= 0 && !this.foes.some((x) => x.wind)) { this.windUp(f); continue; }  // 予告は同時に1つまで
       f.act -= dt * f.f.spd * (f.honki ? 1 + 0.18 * f.phase : 1) * (this.sky('touten') ? 0.68 : 1);   // 大寒の風の中では、相手の手が にぶる
       if (f.act <= 0) {
-        f.act = 2.0 + this.rnd() * 0.5;
+        f.act = 2.0 + this.rnd() * 0.5; if (this.ring?.act(f)) continue;
         const pool = this.front.filter((x) => !x.down);          // 前衛には、いつも だれかがいる
         const guard = pool.find((x) => x.u.role === 'guard');
         const a = guard && this.rnd() < 0.4 ? guard : pool[Math.floor(this.rnd() * pool.length)];
@@ -336,7 +340,7 @@ export class Battle {
     this.allies[i].curse = false; this.push('clean', { a: i }); return true;
   }
   // 食べものを、えらんだ敵にあげる（えらばなければ、ねらっている敵）。1体に1回。大好物なら夢中になって、しばらく手が止まる
-  eats(f) { return !!f && !f.away && f.hp > 0 && !f.love && !f.f.boss && !f.f.guard; }
+  eats(f) { return !!f && !f.away && !f.rear && f.hp > 0 && !f.love && !f.f.boss && !f.f.guard; }
   likes(f) { return !f || f.f.boss || f.f.guard ? null : LIKES[f.f.of || f.id] || null; }   // 大好物。食べない相手は null
   feed(food, f = this.foe) {
     if (this.result || !this.eats(f)) return false;
