@@ -152,6 +152,20 @@ def wing(P, s):
     return o, r, rs, q
 
 
+def eyes(p, tr):
+    """目玉（白目・ひとみ・光）を、片目ずつにまとめる"""
+    l, _, _ = parts(p, tr)
+    box = [[p[l == i].min(0), p[l == i].max(0), [i]] for i in range(l.max() + 1)]
+    while True:
+        hit = next(((a, b) for a in range(len(box)) for b in range(a) if (box[a][0] <= box[b][1] + .004).all() and (box[b][0] <= box[a][1] + .004).all()), None)
+        if not hit:
+            break
+        a = box.pop(hit[0])
+        b = box[hit[1]]
+        box[hit[1]] = [np.minimum(a[0], b[0]), np.maximum(a[1], b[1]), a[2] + b[2]]
+    return [(p[np.isin(l, q)], q) for _, _, q in box]
+
+
 def rig(path, show=None):
     import bpy  # noqa: F401  mathutils を使えるようにする
     from mathutils.kdtree import KDTree
@@ -239,12 +253,24 @@ def rig(path, show=None):
             d = np.where([j[0][:-1] == m for j in J], ds[v], 9.)
             z = np.exp(-((d - d.min(1, keepdims=True)) / .09) ** 2)
             W[v] = z / z.sum(1, keepdims=True)
-    W[W < .02] = 0
-    W /= W.sum(1, keepdims=True)
     kd = KDTree(len(P))
     for i, p in enumerate(P):
         kd.insert(p, i)
     kd.balance()
+    for q, vs in eyes(*(M[f"{k}@eye"][i] for i in (0, 3))) if f"{k}@eye" in M else []:      # 目: 目玉と、まわりの肌を、ひとつのかたまりで動かす。うつむいても、ふちが欠けない
+        nr_ = np.array([kd.find(x)[1] for x in q])
+        one = W[nr_].mean(0)
+        e = KDTree(len(q))
+        for i, x in enumerate(q):
+            e.insert(x, i)
+        e.balance()
+        r = (q.max(0) - q.min(0)).max() / 2
+        on = np.flatnonzero(np.isin(L, np.unique(L[nr_])) & (np.abs(P - q.mean(0)).max(1) < r * 3))
+        u = np.clip(1.35 - np.array([e.find(x)[2] for x in P[on]]) / (r * .9), 0, 1)
+        u = (u * u * (3 - 2 * u))[:, None]
+        W[on] = W[on] * (1 - u) + one * u
+    W[W < .02] = 0
+    W /= W.sum(1, keepdims=True)
     w = Writer()
     mat = w.material("toon", pbrMetallicRoughness={"metallicFactor": 0, "roughnessFactor": 1})
     for i, (nm, par, a, _) in enumerate(J):
