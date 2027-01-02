@@ -4,20 +4,20 @@ import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'n
 const code = readFileSync('src/audio.js', 'utf8').match(/^const BGM = (\{.*?\});/m)[1], BGM = new Function(`return ${code}`)();
 const LIST = [
   ['main', 'メインテーマ', 'はじまりの画面', '#f2b638'], ['town', '里', 'めぐり里を歩いている時', '#ff8f5a'], ['field', '野', '野や塔を歩いている時', '#5fc454'], ['yoi', '宵あかり島', '夜の あそび場「宵あかり島」を歩いている時', '#b06ad8'], ['kuro', 'くろがね村', 'さびた村の島「くろがね村」を歩いている時', '#c8825a'], ['kaze', 'かざおり島', '砂漠の島「かざおり島」を歩いている時', '#f0a848'], ['hono', 'ほむら谷', '火の谷「ほむら谷」を歩いている時', '#e8603a'], ['yuki', 'しろあかり峰', '雪の峰「しろあかり峰」を歩いている時', '#7fc4e8'], ['battle', '通常戦闘', '野の妖・ランクAとの戦い', '#4b9be0'],
-  ['boss', 'ボス戦', '大風のヌシとの戦い', '#7d8bd8'], ['rival', 'ライバル戦', 'ライバルとの勝負（6体の入れかえ戦も）', '#2fb8a6'], ['master', '輪守戦', '島の強者「輪守」との勝負', '#f07a4a'], ['quadra', 'クアドラ戦', '機神斬鬼クアドラとの戦い', '#d8324a'], ['houou', '鳳凰戦', '鳳凰との戦い', '#ff9a2e'], ['tenshou', '悟空戦', 'ゴクウテンセイとの戦い', '#ff6a2a'],
+  ['boss', 'ボス戦', '大風のヌシ・巨大ヌシ・物語のボスとの戦い', '#7d8bd8'], ['rival', 'ライバル戦', 'ライバルとの勝負（6体の入れかえ戦も）', '#2fb8a6'], ['master', '輪守戦', '島の強者「輪守」との勝負', '#f07a4a'], ['quadra', 'クアドラ戦', '機神斬鬼クアドラとの戦い', '#d8324a'], ['houou', '鳳凰戦', '鳳凰との戦い', '#ff9a2e'], ['tenshou', '悟空戦', 'ゴクウテンセイとの戦い', '#ff6a2a'],
 ];
 const files = readdirSync('public/bgm').map((f) => f.replace('.mp3', '')), lost = files.filter((f) => !LIST.some((l) => l[0] === f)); if (lost.length || LIST.some((l) => !files.includes(l[0]) || !BGM[l[0]])) throw new Error('一覧と曲のファイルが合わない: ' + lost);
 const songs = LIST.map(([id, name, where, color]) => ({ id, name, where, color, loop: BGM[id].loop, db: BGM[id].db }));
 const cards = songs.map((s) => `<li class="song" id="s-${s.id}" style="--c:${s.color}"><button class="play" aria-label="${s.name}を再生"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4.2v15.6a1 1 0 0 0 1.5.9l12.6-7.8a1 1 0 0 0 0-1.8L8.5 3.3A1 1 0 0 0 7 4.2z"/><path class="i-stop" d="M6 4h4.4v16H6zM13.6 4H18v16h-4.4z"/></svg></button><div class="text"><h2>${s.name}</h2><p>${s.where}</p></div><div class="more"><div class="line"><input type="range" min="0" max="1000" value="0" aria-label="${s.name}の再生位置"><i class="mark"></i></div><div class="row"><span class="time">0:00</span><button class="seam">つなぎ目を聴く</button></div></div></li>`).join('\n');
 const data = songs.map((s) => `<script type="text/plain" id="d-${s.id}">${readFileSync(`public/bgm/${s.id}.mp3`, 'base64')}</script>`).join('\n');
-mkdirSync('play', { recursive: true });
+mkdirSync('play', { recursive: true }); const d = new Date(Date.now() + 9 * 3600e3), two = (n) => String(n).padStart(2, '0'), ver = `${d.getUTCMonth() + 1}月${d.getUTCDate()}日 ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} の版・全${songs.length}曲`;      // 日本時間。ゲームの はじまりの画面と同じ書き方
 writeFileSync('play/bgm.html', `<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#1d1b45"><title>カギキングの里 BGM試聴</title>
 <style>
 *{box-sizing:border-box;margin:0}html{background:#1d1b45;-webkit-text-size-adjust:100%}
 body{font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;color:#2a1626;max-width:520px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
 header{color:#fff8e6;padding:0 4px 16px}h1{font-size:24px;font-weight:800;line-height:1.3}header p{font-size:14px;line-height:1.6;margin-top:6px;color:#d9d6f5}
-ul{list-style:none;padding:0;display:grid;gap:10px}
+#ver{font-weight:800;color:#ffe08a}ul{list-style:none;padding:0;display:grid;gap:10px}
 .song{display:grid;grid-template-columns:56px 1fr;gap:0 14px;align-items:center;background:#fffaf0;border:3px solid #2a1626;border-radius:18px;padding:10px 12px}
 .song.on{border-color:#f2b638}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -32,7 +32,7 @@ h2{font-size:19px;font-weight:800;line-height:1.3}.text p{font-size:13px;color:#
 button:focus-visible,input:focus-visible{outline:3px solid #4b9be0;outline-offset:2px}
 footer{color:#d9d6f5;font-size:13px;line-height:1.7;padding:16px 4px 0}#err{color:#ffd0c8;font-size:14px;padding:0 4px 10px}#err:empty{display:none}
 </style></head><body>
-<header><h1>カギキングの里<br>BGM試聴</h1><p>ゲームと同じ音量・同じくり返しで流れます。1曲を再生すると、ほかの曲は止まります。</p></header>
+<header><h1>カギキングの里<br>BGM試聴</h1><p>ゲームと同じ音量・同じくり返しで流れます。1曲を再生すると、ほかの曲は止まります。</p><p id="ver">${ver}</p></header>
 <p id="err" role="status"></p>
 <ul>
 ${cards}

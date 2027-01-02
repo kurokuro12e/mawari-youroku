@@ -881,3 +881,7 @@ python3.13 -m venv .venv && .venv/bin/pip install -r tools/blender/requirements.
 - カグラホウオウ「五彩の舞」: 前衛の たおれた子を 体力半分で起こし、ほかのみんなを回復。うしろの子は起きない。対戦では体力35%で起こし、相手の画面にも「ふっかつした！」が出る。
 - セーブの形は変えていない。
 - 確認の道具: `tools/cine.mjs`（`FOE=` `RING=1` `PEAK=1` `check`）、`tools/raise.mjs`。
+
+### 公開中のページを最新に（2027-01-02）
+- `play/mawari-youroku.html`（遊ぶ用）と `play/bgm.html`（試聴）は、作業ブランチへpushすると公開側も入れかわる。試聴ページにも版の日付と曲数を出すようにした。
+- `kagiking-no-sato`（まだ非公開）の中身も最新にした。公開の切りかえは作者の操作待ち。
