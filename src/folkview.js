@@ -5,6 +5,7 @@ import { UNITS } from './data.js';
 import { Youkai } from './youkai.js';
 import { formOf } from './rules.js';
 import { guests } from './folks.js';
+import { addOutline } from './toon.js';
 
 const ang = (a) => Math.atan2(Math.sin(a), Math.cos(a)), rand = (a, b) => a + Math.random() * (b - a);
 // 服と髪の色をかえる。from は、モデルの頂点の色（#6きざみ）
@@ -18,7 +19,15 @@ export function redye(root, map) {
   });
 }
 // 氷の影。もとの明るさを のこして、青い氷の色に そめる
-export function icy(root) { const lo = rgb('1c4a9a'), hi = rgb('c8ecff'); root.traverse((o) => { const c = o.isMesh && o.geometry.attributes.color; if (!c) return; const n = c.clone(); for (let i = 0; i < c.count; i++) { const k = Math.min(1, (0.3 * c.getX(i) + 0.59 * c.getY(i) + 0.11 * c.getZ(i)) ** 0.8); n.setXYZ(i, ...lo.map((v, j) => v + (hi[j] - v) * k)); } o.geometry = o.geometry.clone(); o.geometry.setAttribute('color', n); }); }
+export const METAL = ['4a2410', 'ffdf9a'];   // からくりの 真ちゅう色
+// 人の体を からくりにする: 頭を 時計の顔に つけかえ、背中に ぜんまいを つける。返り値は 毎コマ よぶ関数（ぜんまいが まわる）
+export function clockwork(root, parts, mat) {
+  const bone = (n) => { let b = null; root.traverse((o) => { if (o.isBone && o.name.replace(/[^a-z0-9]/gi, '').endsWith(n)) b ??= o; }); return b; }, head = bone('Head'), neck = bone('Neck'), back = bone('Spine2'), wind = []; root.updateWorldMatrix(true, true); if (!head || !neck || !back) return () => {};
+  const inv = root.matrixWorld.clone().invert(), put = (id, to, x, y, z, s, glow) => { const geo = parts[id]; if (!geo) return null; const o = new THREE.Mesh(geo, glow ? new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }) : mat); if (!glow) { o.castShadow = true; addOutline(o, 1.6, (i) => geo.attributes.color.getW(i)); } const m = inv.clone().multiply(to.matrixWorld).invert().multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(s, s, s))); m.decompose(o.position, o.quaternion, o.scale); to.add(o); return o; };
+  const h = new THREE.Vector3().setFromMatrixPosition(inv.clone().multiply(head.matrixWorld)); put('ds_head', neck, h.x, h.y - 0.015, h.z + 0.01, 1.0); put('dsl_head', neck, h.x, h.y - 0.015, h.z + 0.01, 1.0, true); const k = put('ds_key', back, 0, h.y - 0.24, h.z - 0.06, 1.25); if (k) wind.push(k);
+  return (dt) => { head.scale.setScalar(0.001); for (const o of wind) o.rotateZ(dt * 1.3); };
+}
+export function icy(root, [dark, light] = ['1c4a9a', 'c8ecff']) { const lo = rgb(dark), hi = rgb(light); root.traverse((o) => { const c = o.isMesh && o.geometry.attributes.color; if (!c) return; const n = c.clone(); for (let i = 0; i < c.count; i++) { const k = Math.min(1, (0.3 * c.getX(i) + 0.59 * c.getY(i) + 0.11 * c.getZ(i)) ** 0.8); n.setXYZ(i, ...lo.map((v, j) => v + (hi[j] - v) * k)); } o.geometry = o.geometry.clone(); o.geometry.setAttribute('color', n); }); }
 // 1人分の1こま。p は main.js の Person（p.d に folks.js の決まり）
 export function stroll(p, dt, hero, world, night) {
   const d = p.d; p.w ??= { i: 0, wait: rand(0, 3), hail: rand(2, 7) }; const w = p.w, dx = hero.x - d.x, dz = hero.z - d.z, l = Math.hypot(dx, dz);

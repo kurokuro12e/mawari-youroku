@@ -24,6 +24,7 @@ export function solve(f, cap = 400000) {
       if (o.t === 'pad' && area.has([o.q, o.r].join())) { const e = D.fly(a.st, f, o); if (e) go((b) => { b.at = [e.q, e.r]; }); }
       if (o.t === 'cart' && area.has([o.q, o.r].join())) { const r = D.ride(a.st, f, o); assert.ok(r.path.length > 1 && r.path[0][0] === o.q, `${f.name} ${o.c} の線路`); go((b) => { b.at = [r.to.q, r.to.r]; }); }
     }
+    if (D.starry(f) && !D.tied(a.st, f)) { const u = f.things.find((o) => o.t === 'up'), b = structuredClone(a.st); let at = D.isleAt(f, u.q, u.r); for (let k = 0; k < 40 && !D.tied(b, f); k++) { const i = D.plan(b, f, at); assert.ok(i >= 0, `${f.name} 一筆で わたれない`); at = f.spans[i].ends.find((e) => e.isle !== at).isle; D.cross(b, f, i); } go((c) => { c.st = b; }); }
     for (const w of foes) if (!a.st.flag[`${f.i}${w}`] && f.things.some((o) => o.t === 'foe' && o.c === 'w' && near(o))) go((b) => { b.st.flag[`${f.i}${w}`] = true; });
     for (const [i, x, y, hx, hy] of pushes) go((b) => { const rs = wrap(b), r = D.push(b.st, f, rs, rs[i], x, y); if (r) { b.rocks = rs.map((k) => [k.q, k.r]); b.at = [hx, hy]; } });
   }
@@ -33,9 +34,9 @@ for (const d of D.duns) test(`${d.name}: どの階も、さいごまで 行け�
   d.floors.forEach((f, i) => {
     for (const r of f.map) assert.equal(r.length, f.w, `${f.name} の横はば「${r}」`);
     assert.ok([...f.map[0], ...f.map.at(-1)].every((c) => c === '#') && f.map.every((r) => r[0] === '#' && r.at(-1) === '#'), `${f.name} の まわりは岩`);
-    for (const row of f.map) for (const c of row) assert.ok((D.wet(f) ? '#.~;,^-' : '#.~+=%_').includes(c) || f.at[c], `${f.name} の知らない字「${c}」`);
+    for (const row of f.map) for (const c of row) assert.ok((D.wet(f) ? '#.~;,^-' : D.starry(f) ? '#.~*$' : '#.~+=%_').includes(c) || f.at[c], `${f.name} の知らない字「${c}」`);
     const r = solve(f); assert.ok(!r.full, `${f.name} が大きすぎる`); assert.ok(r.out || i === d.floors.length - 1, `${f.name} の出口へ 行けない`);
-    for (const o of f.things) if (!['foe', 'rock', 'plate', 'prop', 'mill', 'big', 'pole', 'wdoor', 'pillar', 'chime', 'bigbell'].includes(o.t)) assert.ok(r.got.has(o.c), `${f.name} の ${o.c}（${o.t}）へ 行けない`);
+    for (const o of f.things) if (!['foe', 'rock', 'plate', 'prop', 'mill', 'big', 'pole', 'wdoor', 'pillar', 'chime', 'bigbell', 'bench'].includes(o.t)) assert.ok(r.got.has(o.c), `${f.name} の ${o.c}（${o.t}）へ 行けない`);
   });
   for (const c of D.allChests(d.id)) if (c.item) assert.ok(ITEMS[c.item], c.item);
   assert.equal(new Set(d.floors.flatMap((f) => f.things.map((o) => o.id))).size, d.floors.flatMap((f) => f.things).length);
@@ -55,7 +56,7 @@ test('宝箱は 一度だけ。鍵は 1本で 1つの とびら', () => {
 test('ダンジョンの妖は、歩ける床の上に いる', () => { for (const d of SPAWNS.filter((q) => q.dun)) { for (const k of d.foes) assert.ok(k in FOES, `${d.id} ${k}`); const f = D.floorOf(d.x, d.z); assert.ok(f, d.id); assert.ok(D.walkAt(f, d.x, d.z) > 0.7, d.id); } });
 
 test('おなじ仕掛けを、2つの階で くりかえさない。灯りをともす仕掛けは 塔だけ', () => {
-  const where = {}; for (const d of D.duns) for (const f of d.floors) { const k = new Set(f.things.map((o) => o.t).filter((t) => !['up', 'down', 'chest', 'sign', 'spring', 'foe', 'mark', 'gate', 'lift', 'reset', 'plate', 'prop', 'mill', 'big', 'pole', 'wdoor', 'pillar', 'bigbell'].includes(t))); if (f.cells.includes('_')) k.add('ice'); const one = (t) => ['valve', 'vane', 'pad', 'horn', 'mirror', 'chime'].includes(t); for (const t of k) if (!one(t) || !where[t]?.includes(d.name)) (where[t] ??= []).push(one(t) ? d.name : f.name); }
+  const where = {}; for (const d of D.duns) for (const f of d.floors) { const k = new Set(f.things.map((o) => o.t).filter((t) => !['up', 'down', 'chest', 'sign', 'spring', 'foe', 'mark', 'gate', 'lift', 'reset', 'plate', 'prop', 'mill', 'big', 'pole', 'wdoor', 'pillar', 'bigbell', 'bench'].includes(t))); if (D.starry(f)) k.add('skyway'); if (f.cells.includes('_')) k.add('ice'); const one = (t) => ['valve', 'vane', 'pad', 'horn', 'mirror', 'chime', 'skyway'].includes(t); for (const t of k) if (!one(t) || !where[t]?.includes(d.name)) (where[t] ??= []).push(one(t) ? d.name : f.name); }
   for (const [t, l] of Object.entries(where)) assert.equal(l.length, 1, `${t}: ${l}`); assert.ok(!where.lamp, '灯りは 六灯の塔だけ');
 });
 test('ふき出す湯は、かならず しずまる間があり、ふき出す前に ゴボゴボと 知らせる', () => {
@@ -102,4 +103,18 @@ test('こだまの氷穴: 鏡を どう むけても、どこにいても、出�
     for (const m of ms) assert.ok(D.fix({ dun: {} }, 'kodama') && [0, 1].includes(D.faceOf({ flag: {} }, m)));
   }
   const f = D.dunOf('kodama').floors[2], u = f.things.find((o) => o.t === 'horn'), m = f.things.find((o) => o.id === 'kodama2m3'); assert.ok(m); assert.equal(D.shout({ got: [], flag: { [`${m.id}m`]: 1 } }, f, u).end, 'gate', 'とじた戸は、声を とおさない');
+});
+
+test('星の迷い路: どの順に わたっても、むすばれるか はじめへ もどれる。橋は わたると きえ、むすべば ずっと のこる', () => {
+  let trap = 0; for (const f of D.dunOf('hoshimichi').floors) {
+    const up = f.things.find((o) => o.t === 'up'), home = D.isleAt(f, up.q, up.r), gate = f.things.find((o) => o.t === 'gate' && o.flag === 'main'), seen = new Set(); assert.ok(home >= 0);
+    for (const s of f.spans) { assert.equal(s.ends.length, 2); assert.notEqual(s.ends[0].isle, s.ends[1].isle); }
+    const list = [[home, {}]]; let good = 0, bad = 0; for (const [at, flag] of list) {
+      const st = { got: [], keys: 0, flag }, u = D.trod(st, f), live = f.spans.filter((s) => u[s.i] < s.n && s.ends.some((e) => e.isle === at)), key = `${at}:${u}`; if (seen.has(key)) continue; seen.add(key);
+      if (!live.length) { bad++; assert.ok(D.stranded(st, f, at)); D.mend(st, f); assert.ok(!D.stranded(st, f, home)); assert.ok(D.plan(st, f, home) >= 0); continue; } assert.ok(!D.stranded(st, f, at));
+      for (const s of live) { const b = { got: [], keys: 0, flag: { ...flag } }, r = D.cross(b, f, s.i), to = s.ends.find((e) => e.isle !== at).isle; if (r.done) { good++; assert.equal(to, D.isleAt(f, gate.q, gate.r + 1), '戸のある星で おわる'); assert.ok(D.isOpenGate(b, f, gate)); for (const [q, e] of f.spans.flatMap((k) => k.cells)) assert.ok(!D.blocked(b, f, [], q, e)); } else { assert.equal(D.blocked(b, f, [], ...s.cells[0]), r.gone); list.push([to, b.flag]); } }
+    }
+    assert.ok(good > 0); trap += bad > 0; for (const v of [3, 'x', '9', '', null]) assert.deepEqual(D.trod({ flag: { [`${f.i}sky`]: v } }, f), f.spans.map(() => 0));
+  }
+  assert.ok(trap >= 3, 'かんがえる所が ある');
 });

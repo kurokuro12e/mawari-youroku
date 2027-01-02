@@ -4,7 +4,7 @@ import { Dungeon } from './dunview.js';
 import { ITEMS } from './data.js';
 
 export function dunPlay(g) {
-  let pushT = 0, slide = null, moved = 0, safe = null, den = null, wind = null, ice = null; const S = () => g.s(), hero = () => g.hero(), view = () => g.world().dun;
+  let trail = null, busy = false, stars = null, pushT = 0, slide = null, moved = 0, safe = null, den = null, wind = null, ice = null; const S = () => g.s(), hero = () => g.hero(), view = () => g.world().dun;
   const here = () => D.floorOf(hero().p.x, hero().p.z), stOf = (f) => D.fix(S(), f.d.id);
   const say = async (...l) => { g.hush(true); for (const t of l) await g.ui.say('', t); g.ui.talkEnd(); g.hush(false); };
   // 部品を読み、その階を出す
@@ -14,6 +14,7 @@ export function dunPlay(g) {
     if (!den && (f.d.air || f.d.look === 'magma')) { den = {}; g.loading.open(); g.loading.paint(0.4); try { const m = await g.glb('den'); m.scene.traverse((q) => { if (q.isMesh) den[q.name] = q.geometry; }); } catch { den = null; g.ui.toast('ここの絵を読み込めませんでした。かんたんな形で表示しています', true); } Object.assign(w.dun.a, den); g.parts(den || {}); g.loading.paint(1); await g.wait(60); g.loading.close(); }
     if (D.windy(f) && !wind) { wind = {}; g.loading.open(); g.loading.paint(0.4); try { const m = await g.glb('windcave'); m.scene.traverse((q) => { if (q.isMesh) wind[q.name] = q.geometry; }); } catch { wind = null; g.ui.toast('風穴の絵を読み込めませんでした。かんたんな形で表示しています', true); } Object.assign(w.dun.a, wind); g.parts(wind || {}); g.loading.paint(1); await g.wait(60); g.loading.close(); }
     if (D.noisy(f) && !ice) { ice = {}; g.loading.open(); g.loading.paint(0.4); try { const m = await g.glb('echocave'); m.scene.traverse((q) => { if (q.isMesh) ice[q.name] = q.geometry; }); } catch { ice = null; g.ui.toast('氷穴の絵を読み込めませんでした。かんたんな形で表示しています', true); } Object.assign(w.dun.a, ice); g.parts(ice || {}); g.loading.paint(1); await g.wait(60); g.loading.close(); }
+    if (D.starry(f) && !stars) { stars = {}; g.loading.open(); g.loading.paint(0.4); try { const m = await g.glb('starpath'); m.scene.traverse((q) => { if (q.isMesh) stars[q.name] = q.geometry; }); } catch { stars = null; g.ui.toast('星の道の絵を読み込めませんでした。かんたんな形で表示しています', true); } Object.assign(w.dun.a, stars); g.parts(stars || {}); g.loading.paint(1); await g.wait(60); g.loading.close(); } trail = null;
     if (D.wet(f)) for (const k in w.a) if (/^dwl?_/.test(k)) w.dun.a[k] = w.a[k];
     w.dun.show(f, S()); w.dun.near(p); const st = stOf(f); if (g.won(f.d)) st.boss = true; if (f.i > st.deep) st.deep = f.i;
   }
@@ -70,6 +71,7 @@ export function dunPlay(g) {
   // 歩いている間の しごと。氷の上では true を返し、ふつうの歩きを止める。dx,dz=進みたい向き
   function walk(dt, dx, dz, m) {
     const f = here(), h = hero(); if (!f || !view()) return false; const v = view(), st = stOf(f), rocks = v.now.rocks; if (!st.boss && g.won(f.d)) st.boss = true; if (st.boss && f.flood !== undefined && D.tideOf(st, f) !== f.flood) { st.flag[`${f.i}tide`] = f.flood; g.sfx('quake'); g.sfx('splash'); v.flow(); g.ui.toast('ゴゴゴゴ……！ 大水門が ひらいて、水が かけぬけていく！'); g.save(true); }
+    if (D.starry(f)) constellation(f, st, h);
     if (slide && Math.hypot(slide.x - h.p.x, slide.z - h.p.z) > slide.l + 2) slide = null;                                   // べつの所へ うつされた時は、すべるのを やめる
     if (slide) { const ex = slide.x - h.p.x, ez = slide.z - h.p.z, l = Math.hypot(ex, ez), q = Math.min(l, 9.5 * dt); moved += q; if (l < 0.05) { h.p.x = slide.x; h.p.z = slide.z; slide = null; return true; } const side = slide.dq ? 'z' : 'x', fw = slide.dq ? 'x' : 'z', a = slide[side] - h.p[side]; h.p[side] += Math.sign(a) * Math.min(Math.abs(a), 7 * dt); h.p[fw] += Math.sign(slide[fw] - h.p[fw]) * Math.min(Math.abs(slide[fw] - h.p[fw]), q); h.rot = Math.atan2(slide.dq, slide.dr); return true; }
     const [q, r] = D.cellOf(f, h.p.x, h.p.z); if (m < 0.05) { pushT = 0; return D.cellAt(f, q, r) === '_' && false; }
@@ -78,6 +80,28 @@ export function dunPlay(g) {
     const k = rocks.find((o) => { const p = D.posOf(f, o.q, o.r), u = a[0] ? (p.x - h.p.x) * a[0] : (p.z - h.p.z) * a[1], w = a[0] ? p.z - h.p.z : p.x - h.p.x; return u > 0 && u < 1.68 && Math.abs(w) < 0.95; });
     if (!k) { pushT = 0; return false; } if ((pushT += dt) < 0.3) return false; pushT = -0.55; const t = D.push(st, f, rocks, k, ...a); if (!t) { g.sfx('hit'); return false; }
     g.sfx('quake'); if (t.plate) setTimeout(() => { g.sfx('smash'); if (!t.done) g.ui.toast('ゴトン！ 岩が 床板に はまった'); }, 700); if (t.done) { opened(f, f.things.find((o) => o.t === 'plate' && o.q === k.q && o.r === k.r).flag); g.save(true); } return false;
+  }
+  // 星の橋を わたる。むこうの島に 足がついたら、うしろの橋が きえる
+  function constellation(f, st, h) {
+    if (busy || D.tied(st, f)) return; const i = D.spanAt(f, ...D.cellOf(f, h.p.x, h.p.z)), over = () => { const e = D.endNear(f, trail.i, h.p), c = f.spans[trail.i].ends[e], p = D.posOf(f, c.q, c.r); return [e, Math.hypot(p.x - h.p.x, p.z - h.p.z)]; }; if (trail && trail.f !== f) trail = null;
+    if (trail && i !== trail.i) { const [e, d] = over(), at = e === trail.from ? null : trail.i; if (at === null) { if (d < 1.4 || i >= 0) trail = null; } else if (i >= 0 || D.isleAt(f, ...D.cellOf(f, h.p.x, h.p.z)) === f.spans[at].ends[e].isle && inside(f, at, e, h.p) > 0.65) { trail = null; step(f, st, at, f.spans[at].ends[e].isle); } }
+    if (!trail && i >= 0) trail = { f, i, from: D.endNear(f, i, h.p) };
+  }
+  // 橋の はしから、島の中へ どれだけ 入ったか
+  function inside(f, i, e, p) { const o = f.spans[i].ends[e], c = f.spans[i].cells.find(([q, r]) => Math.abs(q - o.q) + Math.abs(r - o.r) === 1), a = D.posOf(f, o.q, o.r); return (p.x - a.x) * (o.q - c[0]) + (p.z - a.z) * (o.r - c[1]) + D.CELL / 2; }
+  async function step(f, st, i, isle) {
+    const r = D.cross(st, f, i), v = view(); v.link(i, r.done); g.sfx('rin', Math.min(7, f.spans.reduce((a, s) => a + s.n, 0) - r.left)); g.refresh(); g.save();
+    if (r.done) return bond(f); if (D.stranded(st, f, isle)) return carry(f, st); g.ui.toast(r.gone ? `星が ひとつ むすばれた。のこりの橋 ${r.left}` : 'ふたごの星が、ひとつ 光った。あと 1回 わたれる');
+  }
+  // 星座が むすばれた。引いて ぜんたいを見せ、戸が ひらく
+  async function bond(f) {
+    busy = true; g.hush(true); const l = f.spans.flatMap((s) => s.ends.map((e) => D.posOf(f, e.q, e.r))), x = l.map((p) => p.x), z = l.map((p) => p.z), d = f.things.find((o) => o.t === 'gate' && o.flag === 'main'), cam = { x: (Math.min(...x) + Math.max(...x)) / 2, z: (Math.min(...z) + Math.max(...z)) / 2 + 3, far: 2.5 }; await g.wait(420); g.shot(cam); g.sfx('orb'); await g.wait(2300); g.sfx('clear'); await g.wait(900); Object.assign(cam, { x: d.x, z: d.z + 1, far: 1 }); await g.wait(350); g.sfx('door'); g.sfx('quake'); await g.wait(1000); g.ui.toast('星座が むすばれた！ とじた戸が ひらいた！'); await g.wait(500); g.shot(null); g.hush(false); busy = false; g.refresh(); g.save(true);
+  }
+  // もう わたれる橋がない。流れ星が はじめの所へ はこんでくれる
+  async function carry(f, st) {
+    busy = true; g.hush(true); const h = hero(), v = view(), a = { ...h.p }, e = D.spot(f, 'up'), n0 = (st.flag[`${f.i}miss`] || 0) + 1; g.ui.toast('わたれる橋が もう ない……。流れ星が むかえに 来た！'); g.sfx('ping'); await g.wait(900); g.sfx('door'); h.rot = Math.atan2(e.x - a.x, e.z - a.z); h.hang = true;
+    await new Promise((ok) => { let t0 = performance.now(); const T = 900 + Math.hypot(e.x - a.x, e.z - a.z) * 28, fly = () => { const u = Math.min(1, (performance.now() - t0) / T), k = u * u * (3 - 2 * u), y = Math.sin(Math.PI * u) ** 0.8 * 2.6; h.p.x = a.x + (e.x - a.x) * k; h.p.z = a.z + (e.z - a.z) * k; g.lift(y - D.groundY(f, h.p.x, h.p.z)); v.comet(h.p.x, y + 2.15, h.p.z); if (u < 1) { setTimeout(fly, 16); return; } ok(); }; fly(); });
+    h.hang = false; g.lift(0); v.comet(); h.rot = e.rot; D.mend(st, f); v.link(-1); g.sfx('rin', 2); await g.wait(500); g.hush(false); busy = false; g.ui.toast(n0 === 2 ? '橋が もとに もどった。地図の星が、つぎの橋を おしえてくれる' : '橋が もとに もどった。わたる順を かえてみよう'); g.refresh(); g.save();
   }
   // ふき出す湯に あたると、さっき立っていた 安全な所へ とばされる（傷は つかない）
   function jets() {

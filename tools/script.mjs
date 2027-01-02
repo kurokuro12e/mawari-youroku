@@ -13,7 +13,7 @@ const order = {}; St.STEPS.forEach((q, i) => { order[q.id] = i; }); let ch = 0, 
 for (const q of St.STEPS) {
   if (q.ch !== ch) { ch = q.ch; n = 0; place = ''; put('h2', `${St.chapterName(ch)}「${St.CHAPTERS[ch - 1].title}」`); put('sum', say(['|' + St.SUM[ch]])[0][1]); }
   const at = PLACE[q.id]; if (!at) throw new Error('場所がない: ' + q.id); if (at !== place) { place = at; put('h3', at); }
-  const goal = typeof q.goal === 'function' ? q.goal(s).replace(/ ?0／\d+$/, '') : q.goal; put('h4', `${ch}-${++n}　${q.twin ? '氷の影との勝負' : KIND[q.kind]}${goal ? '　' + say(['|' + goal])[0][1] : ''}`, q.id); if (DO[q.id]) put('act', DO[q.id]);
+  const goal = typeof q.goal === 'function' ? q.goal(s).replace(/ ?0／\d+$/, '') : q.goal; put('h4', `${ch}-${++n}　${q.twin ? '氷の影との勝負' : q.lone ? '留守番からくりとの勝負' : KIND[q.kind]}${goal ? '　' + say(['|' + goal])[0][1] : ''}`, q.id); if (DO[q.id]) put('act', DO[q.id]);
   if (q.first) lines(q.first); if (q.spots) for (const o of q.spots) { put('act', '（ひとつ 見つける）'); lines(o.lines); } if (q.first) put('act', '（前に会っている時は、ここから）'); if (q.lines) lines(q.lines, q.maki); if (q.after) { put('act', '（色が うまく できると）'); lines(q.after); }
   if (q.foes || q.boss) put('fight', q.boss ? `決戦: ${nm(q.boss)}` : `相手の仲間: ${q.foes.map(nm).join('、')}`); if (q.win) { put('act', '（勝つと）'); lines(q.win); }
   if (q.gift || q.gold) put('gain', [item(q.gift), q.gold ? `${q.gold}G` : ''].filter(Boolean).join('、')); if (WORD[q.id]) put('word', WORD[q.id]); if (q.next) put('act', `次の章へ: ${say(['|' + q.next])[0][1]}`); for (const t of NOTE[q.id] || []) put('note', say(['|' + t])[0][1]);

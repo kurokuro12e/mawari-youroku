@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { toonLights, outlineUniforms } from './toon.js';
+import { toonLights, outlineUniforms, toonMaterial } from './toon.js';
 import { dressCharacter } from './chara.js';
+import { clockwork, icy, METAL } from './folkview.js';
 
 const q = new URLSearchParams(location.search);
 const r = new THREE.WebGLRenderer({ antialias: true });
@@ -35,6 +36,7 @@ oc.update();
 const g = await new GLTFLoader().loadAsync(q.get('m') || 'models/hero.glb');
 const raw = q.has('raw');
 if (!raw) dressCharacter(g.scene);
+if (q.has('metal')) { icy(g.scene, METAL); const a = {}; (await new GLTFLoader().loadAsync('models/starpath.glb')).scene.traverse((o) => { if (o.isMesh) a[o.name] = o.geometry; }); clockwork(g.scene, a, toonMaterial({ vertexColors: true }))(0); }
 // 妖の一覧: &row=1 で横に並べる
 if (q.has('row')) g.scene.children.filter((o) => !o.name.includes('@')).forEach((o, i) => o.position.set((i % 4 - 1.5) * 1.15, i < 4 ? 1.3 : 0, 0));
 // 1体だけ見る: &only=chochiko

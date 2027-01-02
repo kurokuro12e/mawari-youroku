@@ -773,6 +773,9 @@ bellhall.setup(globals())
 SEAS = ("sea_kaze", "sea_hono", "sea_yuki", "sea_hoshi")
 for m in SEAS:
     __import__(m).setup(globals())
+import starpath  # noqa: E402  sea_hoshi の星を 使う
+
+starpath.setup(globals())
 
 
 def main(path, only=None):
@@ -780,7 +783,7 @@ def main(path, only=None):
     w = Writer()
     mat = w.material("toon", pbrMetallicRoughness={"metallicFactor": 0, "roughnessFactor": 1})
     for name, f in ASSETS.items():
-        if (f.__module__ if f.__module__ in ("ruins", "tower", "home", "deep", "yoi", "kuro", "dungeon", "town", "gang", "den", "lair", "goshiki", "wind", "echo", *SEAS) else None) != only:
+        if (f.__module__ if f.__module__ in ("ruins", "tower", "home", "deep", "yoi", "kuro", "dungeon", "town", "gang", "den", "lair", "goshiki", "wind", "echo", "starpath", *SEAS) else None) != only:
             continue
         a = Asm(name)
         f(a)

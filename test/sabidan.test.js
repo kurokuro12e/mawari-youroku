@@ -9,7 +9,7 @@ import * as R from '../src/rules.js';
 import { UNITS, FOES, ITEMS } from '../src/data.js';
 const at = (id) => St.STEPS.findIndex((q) => q.id === id);
 test('サビ団: 人の姿・顔の絵・置いていく物が そろっている', () => {
-  for (const m of Object.values(GANG)) { assert.ok(existsSync(`public/models/${m.model}.glb`), m.model); assert.ok(existsSync(`public/faces/${m.model}.webp`), m.model); }
+  for (const m of Object.values(GANG)) { assert.ok(existsSync(`public/models/${m.model}.glb`), m.model); assert.ok(existsSync(`public/faces/${m.face || m.model}.webp`), m.model); }
   assert.ok(existsSync('public/models/gang.glb'));
 });
 test('サビ団: 全場面が物語に1回ずつ入り、勝負の妖・ごほうびが本物', () => {

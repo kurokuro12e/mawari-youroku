@@ -6,7 +6,7 @@ export const CELL = 3, FAR = 150, DX = -7000, DGAP = 300;
 export const onDun = (x) => x < -6800 && x > -9800;
 const LIST = Object.entries(DUNS).map(([id, d], k) => Object.assign(d, { id, k, x: DX - k * DGAP }));
 // ---- 図面を読む。階 f = { d, i, w, h, x0, z0, cells, things }
-//  #=岩 .=床 ~=深いあな +=床の線路 ==あなの上の線路 %=板の橋 _=氷 文字=things の物（床の上）
+//  *=一回だけの星の橋 $=二回の星の橋  #=岩 .=床 ~=深いあな +=床の線路 ==あなの上の線路 %=板の橋 _=氷 文字=things の物（床の上）
 for (const d of LIST) d.floors.forEach((f, i) => {
   f.d = d; f.i = i; f.h = f.map.length; f.w = f.map[0].length; f.x0 = d.x - f.w * CELL / 2; f.z0 = -i * FAR - f.h * CELL / 2; f.cells = []; f.things = [];
   f.map.forEach((row, r) => [...row].forEach((c, q) => { const t = f.at?.[c]; f.cells.push(t ? t.on || '.' : c); if (c === 'B') f.seat = { x: f.x0 + (q + 0.5) * CELL, z: f.z0 + (r + 0.5) * CELL }; if (t) f.things.push({ ...t, c, id: `${d.id}${i}${c}${f.map.slice(0, r + 1).join('').slice(0, r * f.w + q).split(c).length}`, q, r, x: f.x0 + (q + 0.5) * CELL, z: f.z0 + (r + 0.5) * CELL }); }));
@@ -16,7 +16,7 @@ export const floorOf = (x, z) => { if (!onDun(x)) return null; const d = LIST[Ma
 export const cellAt = (f, q, r) => (q < 0 || r < 0 || q >= f.w || r >= f.h ? '#' : f.cells[r * f.w + q]);
 export const posOf = (f, q, r) => ({ x: f.x0 + (q + 0.5) * CELL, z: f.z0 + (r + 0.5) * CELL });
 export const cellOf = (f, x, z) => [Math.floor((x - f.x0) / CELL), Math.floor((z - f.z0) / CELL)];
-const WALK = new Set(['.', '+', '%', '_']), HOLE = new Set(['~', '=', '^', '-']);
+const WALK = new Set(['.', '+', '%', '_', '*', '$']), HOLE = new Set(['~', '=', '^', '-']), DECK = '%=*$';
 // ---- 水かさ（f.tide のある階だけ）。0=低い 1=まん中 2=高い。図面: ;=浅い段 ,=川底 ^=高い水の浮き橋 -=まん中の水の浮き橋 ~=深い水（いつも わたれない）
 export const LEVELS = [-2.45, -1.25, -0.22], RAFT = 0.2;
 const DRY = { ';': (n) => n < 2, ',': (n) => n === 0, '^': (n) => n === 2, '-': (n) => n === 1 }, WETS = new Set([';', ',']);
@@ -24,7 +24,7 @@ export const wet = (f) => f.tide !== undefined;
 export const tideOf = (st, f) => { const v = st.flag[`${f.i}tide`]; return v === 0 || v === 1 || v === 2 ? v : f.tide; };
 export const rafty = (c) => c === '^' || c === '-';
 // この階の歩ける所を、いまの水かさに あわせる
-const settle = (st, f) => { if (wet(f)) f.now = tideOf(st, f); };
+const settle = (st, f) => { if (wet(f)) f.now = tideOf(st, f); else if (f.sky) fade(st, f); };
 // ---- 風むき（f.wind のある階だけ）。0=北 1=東 2=南 3=西 へ ふく。風見をまわすと 時計まわりに かわる。舞い台から、風のふくほうの あなを とびこえる
 export const WINDS = [[0, -1], [1, 0], [0, 1], [-1, 0]], WINDNAME = ['北', '東', '南', '西'];
 export const windy = (f) => f.wind !== undefined;
@@ -45,6 +45,30 @@ export function shout(st, f, o) {
   }
   return { path, hits, turns, end };
 }
+// ---- 星の橋（f.sky の階だけ）。島と島を むすぶ橋は、わたると きえる。ぜんぶ わたりおえると 星座が むすばれ、橋は ずっと のこる
+// f.spans = [{ cells, n: わたれる回数, ends: [{ q, r, isle }, …] }]、f.isle = マスごとの 島の番号
+export const starry = (f) => !!f.sky;
+for (const d of LIST) for (const f of d.floors) if (f.sky) {
+  const at = (q, r) => f.cells[r * f.w + q], br = (c) => c === '*' || c === '$', seen = new Set(); f.spans = []; f.spanOf = {}; f.isle = {}; let n = 0;
+  const flood = (q, r, yes, put) => { const l = [[q, r]]; seen.add(r * f.w + q); for (const [x, y] of l) { put(x, y); for (const [a, b] of WINDS) { const k = (y + b) * f.w + x + a; if (!seen.has(k) && yes(at(x + a, y + b))) { seen.add(k); l.push([x + a, y + b]); } } } return l; };
+  f.cells.forEach((c, k) => { if (!seen.has(k) && c !== '#' && c !== '~' && !br(c)) { flood(k % f.w, Math.floor(k / f.w), (v) => v !== '#' && v !== '~' && !br(v), (x, y) => { f.isle[y * f.w + x] = n; }); n++; } });
+  f.cells.forEach((c, k) => { if (seen.has(k) || !br(c)) return; const i = f.spans.length, cells = flood(k % f.w, Math.floor(k / f.w), (v) => v === c, (x, y) => { f.spanOf[y * f.w + x] = i; }), ends = cells.flatMap(([x, y]) => WINDS.map(([a, b]) => ({ q: x + a, r: y + b, isle: f.isle[(y + b) * f.w + x + a] })).filter((e) => e.isle !== undefined)); f.spans.push({ i, c, n: c === '$' ? 2 : 1, cells, ends }); });
+}
+// 橋ごとの、わたった回数
+export const trod = (st, f) => { const v = st.flag[`${f.i}sky`]; return typeof v === 'string' && v.length === f.spans.length && /^[0-2]+$/.test(v) ? [...v].map(Number) : f.spans.map(() => 0); };
+export const tied = (st, f) => !!st.flag[`${f.i}main`];
+function fade(st, f) { const u = tied(st, f) ? null : trod(st, f); for (const s of f.spans) { const c = u && u[s.i] >= s.n ? '~' : s.c; if (f.cells[s.cells[0][1] * f.w + s.cells[0][0]] !== c) for (const [q, r] of s.cells) f.cells[r * f.w + q] = c; } }
+export const spanAt = (f, q, r) => f.spanOf?.[r * f.w + q] ?? -1, isleAt = (f, q, r) => f.isle?.[r * f.w + q] ?? -1;
+// 橋 i の、どちらの はしに近いか（0か1）
+export const endNear = (f, i, p) => { const [a, b] = f.spans[i].ends.map((e) => { const c = posOf(f, e.q, e.r); return Math.hypot(c.x - p.x, c.z - p.z); }); return b < a ? 1 : 0; };
+// 橋 i を わたりきった。done: 星座が むすばれた / gone: 橋が きえた
+export function cross(st, f, i) { if (tied(st, f)) return {}; const u = trod(st, f); if (u[i] >= f.spans[i].n) return {}; u[i]++; st.flag[`${f.i}sky`] = u.join(''); const done = u.every((v, k) => v >= f.spans[k].n); if (done) { st.flag[`${f.i}main`] = true; delete st.flag[`${f.i}sky`]; } settle(st, f); return { done, gone: u[i] >= f.spans[i].n, left: u.reduce((a, v, k) => a + f.spans[k].n - v, 0) }; }
+// いまの島から、もう わたれる橋がない
+export const stranded = (st, f, isle) => { if (tied(st, f) || isle < 0) return false; const u = trod(st, f); return u.some((v) => v) && !f.spans.some((s) => u[s.i] < s.n && s.ends.some((e) => e.isle === isle)); };
+// 橋を もとにもどす（まちがえた回数も おぼえる）
+export function mend(st, f) { delete st.flag[`${f.i}sky`]; st.flag[`${f.i}miss`] = (st.flag[`${f.i}miss`] || 0) + 1; settle(st, f); }
+// この島から のこりを ぜんぶ わたりきれる、つぎの橋。むりなら -1
+export function plan(st, f, isle, u = trod(st, f)) { const left = f.spans.reduce((a, s) => a + s.n - u[s.i], 0), goal = isleAt(f, ...(({ q, r }) => [q, r + 1])(f.things.find((o) => o.t === 'gate' && o.flag === 'main'))); if (!left) return isle === goal ? -2 : -1; for (const s of f.spans) { if (u[s.i] >= s.n) continue; const k = s.ends.findIndex((e) => e.isle === isle); if (k < 0) continue; u[s.i]++; const r = plan(st, f, s.ends[1 - k].isle, u); u[s.i]--; if (r !== -1) return s.i; } return -1; }
 const canWalk = (f, c) => WALK.has(c) || (wet(f) && !!DRY[c]?.(f.now ?? f.tide));
 // まわりのマスを ぼかして、なめらかな値にする（1=ひらけている 0=ふさがっている）
 const S = 0.36, erf = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x < 0 ? -y : y; };
@@ -56,7 +80,7 @@ function blur(f, x, z, yes) {
   return n;
 }
 const isOpen = (c) => c !== '#', isHole = (c) => HOLE.has(c);
-export const openAt = (f, x, z) => blur(f, x, z, isOpen), walkAt = (f, x, z) => blur(f, x, z, (c) => canWalk(f, c)), iceAt = (f, x, z) => blur(f, x, z, (c) => c === '_'), holeAt = (f, x, z) => blur(f, x, z, (c) => isHole(c) || c === '%');
+export const openAt = (f, x, z) => blur(f, x, z, isOpen), walkAt = (f, x, z) => blur(f, x, z, (c) => canWalk(f, c)), iceAt = (f, x, z) => blur(f, x, z, (c) => c === '_'), holeAt = (f, x, z) => blur(f, x, z, (c) => isHole(c) || c === '%' || c === '*' || c === '$');
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const WALLH = 4.3;
 // 床の高さ。岩かべは なめらかに立ちあがり、上はでこぼこ。あなは深く落ちる。deck: 板の橋の上も床とみる（人が歩く高さ）
@@ -68,7 +92,8 @@ export function groundY(f, x, z, deck = true) {
     const c = deck ? cellAt(f, ...cellOf(f, x, z)) : ''; if (rafty(c) && canWalk(f, c)) return LEVELS[f.now ?? f.tide] + RAFT;
     const d = blur(f, x, z, isHole), e = d + blur(f, x, z, (q) => q === ','), a = e + blur(f, x, z, (q) => q === ';'); return o < 0.5 ? y - 2.2 * sm(0.3, 0.5, o) * sm(0.2, 0.5, d) : y - 1.0 * sm(0.5, 0.92, a / o) - 1.1 * sm(0.5, 0.92, e / o) - 2.2 * sm(0.5, 0.92, d / o);
   }
-  const h = holeAt(f, x, z); if (h > 0.42 && !(deck && '%='.includes(cellAt(f, ...cellOf(f, x, z))))) y -= 7 * sm(0.42, 0.72, h); return y;
+  if (f.sky && deck) return y - 7 * sm(0.42, 0.72, blur(f, x, z, (c) => c === '~'));
+  const h = holeAt(f, x, z); if (h > 0.42 && !(deck && DECK.includes(cellAt(f, ...cellOf(f, x, z))))) y -= 7 * sm(0.42, 0.72, h); return y;
 }
 export const dunY = (x, z) => { const f = floorOf(x, z); return f ? groundY(f, x, z) : 0; };
 
@@ -93,7 +118,7 @@ export const flagOn = (st, f, name) => { const k = `${f.i}${name}`; return !!st.
 export const isOpenGate = (st, f, o) => (o.dir !== undefined ? windOf(st, f) === o.dir : o.lv !== undefined ? tideOf(st, f) === o.lv : o.t === 'lock' ? st.got.includes(o.id) : o.inv ? !flagOn(st, f, o.flag) : flagOn(st, f, o.flag));
 // 岩の いまの場所。とけた仕掛けの岩は、床板の上に のったまま
 export function rocksOf(st, f) { const r = named(f, 'rock').map((o) => ({ q: o.q, r: o.r, o })); for (const name of new Set(named(f, 'plate').map((p) => p.flag))) if (flagOn(st, f, name)) { const ps = named(f, 'plate').filter((p) => p.flag === name); r.filter((k) => k.o.flag === name).forEach((k, i) => { if (ps[i]) { k.q = ps[i].q; k.r = ps[i].r; } }); } return r; }
-const SOLID = new Set(['chest', 'lever', 'lamp', 'spring', 'sign', 'reset', 'post', 'valve', 'plug', 'vane', 'horn', 'mirror', 'chime', 'pillar']);
+const SOLID = new Set(['chest', 'lever', 'lamp', 'spring', 'sign', 'reset', 'post', 'valve', 'plug', 'vane', 'horn', 'mirror', 'chime', 'pillar', 'bench']);
 // そのマスに、物があって通れないか
 export function blocked(st, f, rocks, q, r) { settle(st, f); if (!canWalk(f, cellAt(f, q, r))) return true; if (rocks.some((k) => k.q === q && k.r === r)) return true; return f.things.some((o) => o.q === q && o.r === r && (SOLID.has(o.t) || ((o.t === 'gate' || o.t === 'lock') && !isOpenGate(st, f, o)))); }
 // 岩をおす。すすめたら true。床板が ぜんぶ ふまれたら、そのしるしを のこす
@@ -182,9 +207,12 @@ export function route(st, f, from, target, max = 4000) {
   }
   return done(undefined);
 }
+// 星の橋の階: 二回 まちがえたら、つぎに わたる橋を さす
+const starAim = (st, f, p, go) => { if (!tied(st, f) && (st.flag[`${f.i}miss`] || 0) > 1) { const at = cellOf(f, p.x, p.z), on = spanAt(f, ...at), isle = on < 0 ? isleAt(f, ...at) : -1, i = isle < 0 ? -1 : plan(st, f, isle); if (i >= 0) { const s = f.spans[i], e = s.cells[Math.floor(s.cells.length / 2)]; return posOf(f, ...e); } } const g = f.things.find((o) => o.main && o.ward && !isOpenGate(st, f, o)); return tied(st, f) && g && go !== g && p.z > g.z ? { x: g.x, z: g.z } : { x: go.x, z: go.z }; };
 // 地図の星: 物語のボスが待つ階へ。鍵・灯り・番人など、いま道をふさぐ物が わかれば それを指す
 export function aim(s, p, goal) {
   const f = floorOf(p.x, p.z), st = fix(s, f.d.id), home = () => (st.boss && f.things.find((o) => o.t === 'lift')) || f.things.find((o) => o.t === 'up');
+  if (starry(f)) { const g = goal && floorOf(goal.x, goal.z); return starAim(st, f, p, g === f ? goal : g && g.d === f.d && g.i > f.i ? f.things.find((o) => o.t === 'down') : home()); }
   if (wet(f) || windy(f) || noisy(f)) { const g = goal && floorOf(goal.x, goal.z), at = cellOf(f, p.x, p.z), on = canWalk(f, cellAt(f, ...at)) ? at : cellOf(f, ...Object.values(near(f, p.x, p.z))), gate = f.things.find((o) => o.main && o.ward && !isOpenGate(st, f, o)), go = g === f ? null : g && g.d === f.d && g.i > f.i ? f.things.find((o) => o.t === 'down') : home(); if (!go) return { x: goal.x, z: goal.z }; let w = route(st, f, on, go); if (w === undefined && gate) w = route(st, f, on, gate) || gate; const o = w || go; return { x: o.x, z: o.z }; }
   if (goal) { const g = floorOf(goal.x, goal.z); if (g === f) return { x: goal.x, z: goal.z }; if (!g || g.d !== f.d || g.i < f.i) { const u = f.things.find((o) => o.t === 'up'); return { x: u.x, z: u.z }; } } else { const u = f.things.find((o) => o.t === 'up'); return { x: u.x, z: u.z }; }
   const shut = f.things.filter((o) => o.main && (o.t === 'gate' || o.t === 'lock') && !isOpenGate(st, f, o));
