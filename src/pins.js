@@ -12,13 +12,14 @@ import { teamLv } from './rules.js';
 import { onDeep, HOLE } from './deep.js';
 import { GATE, canEnter, onTower } from './tower.js';
 import { onKuro, PEOPLE } from './kuro.js';
+import { PEOPLE as ISLERS } from './goshiki.js';
 import { floorOf, onDun } from './dun.js';
 import * as SL from './sea.js';
 import * as St from './story.js';
 import * as Side from './side.js';
 import * as Warp from './warp.js';
 
-const has = (s, id) => id in s.party.hp, ALL = [...NPCS, ...FOLKS, ...FAMILY, ...PEOPLE], spot = (o) => ({ x: o.x ?? o.route[0][0], z: o.z ?? o.route[0][1] });
+const has = (s, id) => id in s.party.hp, ALL = [...NPCS, ...FOLKS, ...FAMILY, ...PEOPLE, ...ISLERS], spot = (o) => ({ x: o.x ?? o.route[0][0], z: o.z ?? o.route[0][1] });
 const person = (id, who) => { const n = who?.(id) || ALL.find((q) => q.id === id); return n ? [spot(n)] : []; };
 // 土地の名前と、その中の場所の名前
 export const landName = (x) => (onDun(x) ? floorOf(x, 0).d.name : onTower(x) ? '六灯の塔' : onDeep(x) ? 'あわいの大空洞' : Warp.landOf(x)?.name || 'めぐり島');

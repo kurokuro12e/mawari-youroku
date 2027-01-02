@@ -15,6 +15,8 @@ import { RUINS, ruinNear } from './ruins.js';
 import { paintIsland } from './mapart.js';
 import { G, GRID, WATER, TOWN, TOWER, TREE, RING, CAPE, LAKE, ROCKS, MILL, FLOWER, BRIDGE, PATHS, sm, rng, streamZ, streamDist, inTown, coast, woods, ground, heightAt, shore, STAIR } from './land.js';
 import { PIERS, DECK } from './land.js';
+import { onIsle } from './isle.js';
+import { resolve as inCanal } from './goshiki.js';
 import { clearOf } from './townview.js';
 import { Scatter } from './scatter.js';
 export { heightAt, areaName, wet, inTown } from './land.js';
@@ -375,6 +377,7 @@ export class World {
   resolve(p, r = 0.36) {
     if (onHome(p.x)) return inHome(p, r); if (onDun(p.x)) return this.dun ? this.dun.resolve(p, r) : p; if (onSea(p.x)) { const v = this.seas?.[landAt(p.x).id]; return v ? v.resolve(p, r) : seaResolve(p, r); } if (onKuro(p.x)) return this.kuro ? this.kuro.resolve(p, r) : p; if (onYoi(p.x)) return this.yoi ? this.yoi.resolve(p, r) : p;
     if (onDeep(p.x)) return this.deep ? this.deep.resolve(p, r) : p; if (onTower(p.x)) return this.tower ? this.tower.resolve(p, r) : p;
+    if (onIsle(p.x)) inCanal(p, r);
     for (let k = 0; k < 2; k++) {
       for (const c of this.around(p.x, p.z)) {
         if (c.tower && Math.abs(p.x - STAIR.x) < STAIR.w && p.z > STAIR.door - 1) continue;      // 階段の上は通れる

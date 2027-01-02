@@ -3,6 +3,7 @@ import { areaOf as yoiArea, onYoi } from './yoi.js';
 import { areaOf as dunArea, dunY, onDun } from './dun.js';
 import { areaOf as kuroArea, kuroY, onKuro } from './kuro.js';
 import { areaOf as seaArea, onSea, seaY } from './sea.js';
+import { deck as isleDeck } from './goshiki.js';
 import { IG, ISLE_MARKS, ISLE_PIER, isleCoast, isleGrid, isleName, isleWoods, onIsle } from './isle.js';
 import { floorAt, onTower } from './tower.js';
 import { homeAt, indoors } from './homes.js';
@@ -55,7 +56,7 @@ export const onPier = (x, z) => PIERS.some((p) => Math.abs(x - p.x) < 1.15 && z 
 export const onBridge = (x, z) => Math.abs(x - BRIDGE.x) < BRIDGE.w / 2 + 0.15 && Math.abs(z - BRIDGE.z) < BRIDGE.len / 2;
 // 足もとの高さ。見えている地面のます目とぴったり同じ
 export function ground(x, z) {
-  if (indoors(x)) return 0; if (onIsle(x)) return isleGround(x, z);
+  if (indoors(x)) return 0; if (onIsle(x)) return isleDeck(x, z, isleGround(x, z));
   const u = Math.min(NX - 1.001, Math.max(0, (x - G.x0) / G.c)), v = Math.min(NZ - 1.001, Math.max(0, (z - G.z0) / G.c)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * NX + i;
   return a + b < 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + NX] - H[k]) * b : H[k + NX + 1] + (H[k + NX] - H[k + NX + 1]) * (1 - a) + (H[k + 1] - H[k + NX + 1]) * (1 - b);
 }

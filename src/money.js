@@ -9,13 +9,14 @@ export const GEAR = ['weapon', 'armor', 'charm'], isGear = (id) => GEAR.includes
 export const SHOPS = {
   sato: { name: 'ゴンゾの道具屋', bye: '店を出る', ids: SHOP },
   kuro: { name: '氷室のひえひえ売店', bye: '店を出る', ids: ['tetsusuzu', 'tetsuhimo', 'yakucha', 'joukizu', 'bento', 'niboshi'] },
+  isle: { name: 'アヤの 染めもの屋', bye: '店を出る', ids: ['mizusuzu', 'goshiki', 'yakucha', 'joukizu', 'tokukizu', 'bento', 'dango'] },
   kaze: { name: '風待ち酒場の売店', bye: '店を出る', ids: ['kazesuzu', 'nawahimo', 'nakayoshi', 'yakucha', 'tokukizu', 'bento', 'ringo'] },
   hono: { name: '湯もりの みやげ屋', bye: '店を出る', ids: ['hisuzu', 'hikaridama', 'yakucha', 'tokukizu', 'mantan', 'bento', 'imo'] },
   yuki: { name: '甘酒屋の たな', bye: '店を出る', ids: ['yukihimo', 'manabi', 'yakucha', 'hoshicha', 'mantan', 'bento', 'dango'] },
   hoshi: { name: '星ひろいの宝箱', bye: '店を出る', ids: ['hoshisuzu', 'hoshihimo', 'hoshicha', 'mantan', 'bento'] },
   market: { name: '旅の市', bye: 'もどる', ids: ['manekko', 'yakucha', 'bento'] },
 };
-export const KEEPERS = { yukine: 'kuro', kz_fumi: 'kaze', hn_yuno: 'hono', yk_kotsu: 'yuki', hs_hoshino: 'hoshi' };
+export const KEEPERS = { yukine: 'kuro', gs_aya: 'isle', kz_fumi: 'kaze', hn_yuno: 'hono', yk_kotsu: 'yuki', hs_hoshino: 'hoshi' };
 // 旅の市は、日がかわるごとに3品が2割引き。行ったことのある島の品だけが とどく
 export const OFF = 0.2;
 export function deals(s) {

@@ -37,6 +37,8 @@ export const ITEMS = {
   tetsusuzu: { name: 'くろがねの鈴', kind: 'weapon', price: 320, atk: 6, text: '輪につけると、隊みんなのこうげき+6。たたら場で打った、ひくく ひびく鈴。' },
   tetsuhimo: { name: 'くろがねの組ひも', kind: 'armor', price: 300, def: 5, text: '輪につけると、隊みんなのしゅび+5。鉄の糸を あみこんだ、じょうぶな ひも。' },
   kazesuzu: { name: '風切りの鈴', kind: 'weapon', price: 900, atk: 8, text: '輪につけると、隊みんなのこうげき+8。砂あらしの中でも、まっすぐ とどく音。' },
+  mizusuzu: { name: 'せせらぎの鈴', kind: 'weapon', price: 560, atk: 7, text: '輪につけると、隊みんなのこうげき+7。ふると、水のながれる音がする。' },
+  goshiki: { name: '五色の組ひも', kind: 'armor', price: 520, def: 6, text: '輪につけると、隊みんなのしゅび+6。そめいろ村の 五つの色で あんである。' },
   nawahimo: { name: '投げなわの組ひも', kind: 'armor', price: 850, def: 7, text: '輪につけると、隊みんなのしゅび+7。カウボーイたちの結び方で あんである。' },
   hisuzu: { name: '大窯の火鈴', kind: 'weapon', price: 1900, atk: 11, text: '輪につけると、隊みんなのこうげき+11。ふると、火の粉のような音が ちる。' },
   yukihimo: { name: '雪ばなの組ひも', kind: 'armor', price: 1800, def: 10, text: '輪につけると、隊みんなのしゅび+10。雪の結しょうが、とけずに のこっている。' },
@@ -468,11 +470,11 @@ export const SPAWNS = [
   ...RUINS.map((r, i) => ({ id: 'u' + i, kind: r.legend, ...markOf(denOf(r.legend).id), move: 'stay', foes: [r.legend], guard: true, lord: true, ...(LEGENDS.find((l) => l.id === r.legend).rage ? { rage: true } : {}) })),
   // 五彩の島
   ...LANDS.map((l, i) => ({ id: 'g' + i, kind: l.bird, x: l.x, z: l.z, move: 'stay', foes: [l.bird], guard: true })),
-  { id: 'v1', kind: 'karebaku', x: 1010, z: 40, lv: 8, move: 'roam', foes: ['karebaku', 'dongurin'], nap: true },
+  { id: 'v1', kind: 'karebaku', x: 1031, z: 45, lv: 8, move: 'roam', foes: ['karebaku', 'dongurin'], nap: true },
   { id: 'v2', kind: 'denchi', x: 1022, z: 4, lv: 9, move: 'chase', foes: ['denchi', 'denchi'] },
   { id: 'v3', kind: 'kakiguma', x: 1012, z: -26, lv: 10, move: 'chase', foes: ['kakiguma', 'kakiguma', 'kakiguma'] },
   { id: 'v4', kind: 'kagitcho', x: 976, z: -24, lv: 11, move: 'flee', foes: ['kagitcho', 'kazekomori'] },
-  { id: 'v5', kind: 'kozenigani', x: 986, z: 42, lv: 9, move: 'chase', foes: ['kozenigani', 'kozenigani'] },
+  { id: 'v5', kind: 'kozenigani', x: 966, z: 45, lv: 9, move: 'chase', foes: ['kozenigani', 'kozenigani'] },
   ...WILDS,                                                          // くろがね村の、さびた妖。組の番号がずれないよう、いつも最後に足す
   ...SEAS,                                                           // 章ごとの島の妖
   ...DUNWILDS,                                                       // ダンジョンの妖
