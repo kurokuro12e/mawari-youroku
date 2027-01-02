@@ -20,7 +20,8 @@ export function solve(f, cap = 400000) {
     const near = (o) => STEP.some(([i, j]) => area.has([o.q + i, o.r + j].join())) || area.has([o.q, o.r].join()), go = (fn) => { const b = structuredClone(a); fn(b); list.push(b); };
     for (const o of f.things) {
       if (!near(o)) continue; got.add(o.c); if (o.t === 'down') out = true;
-      if (['lever', 'lamp', 'lock', 'chest', 'valve', 'plug'].includes(o.t) && !(o.t === 'chest' && !o.key)) go((b) => { const s = { gold: 0, dun: { [f.d.id]: b.st } }; D.use(s, f, o, () => {}); if (o.t === 'valve') b.at = STEP.map(([i, j]) => [o.q + i, o.r + j]).find((c) => area.has(c.join())); });
+      if (['lever', 'lamp', 'lock', 'chest', 'valve', 'plug', 'vane'].includes(o.t) && !(o.t === 'chest' && !o.key)) go((b) => { const s = { gold: 0, dun: { [f.d.id]: b.st } }; D.use(s, f, o, () => {}); if (o.t === 'valve' || o.t === 'vane') b.at = STEP.map(([i, j]) => [o.q + i, o.r + j]).find((c) => area.has(c.join())); });
+      if (o.t === 'pad' && area.has([o.q, o.r].join())) { const e = D.fly(a.st, f, o); if (e) go((b) => { b.at = [e.q, e.r]; }); }
       if (o.t === 'cart' && area.has([o.q, o.r].join())) { const r = D.ride(a.st, f, o); assert.ok(r.path.length > 1 && r.path[0][0] === o.q, `${f.name} ${o.c} の線路`); go((b) => { b.at = [r.to.q, r.to.r]; }); }
     }
     for (const w of foes) if (!a.st.flag[`${f.i}${w}`] && f.things.some((o) => o.t === 'foe' && o.c === 'w' && near(o))) go((b) => { b.st.flag[`${f.i}${w}`] = true; });
@@ -34,7 +35,7 @@ for (const d of D.duns) test(`${d.name}: どの階も、さいごまで 行け�
     assert.ok([...f.map[0], ...f.map.at(-1)].every((c) => c === '#') && f.map.every((r) => r[0] === '#' && r.at(-1) === '#'), `${f.name} の まわりは岩`);
     for (const row of f.map) for (const c of row) assert.ok((D.wet(f) ? '#.~;,^-' : '#.~+=%_').includes(c) || f.at[c], `${f.name} の知らない字「${c}」`);
     const r = solve(f); assert.ok(!r.full, `${f.name} が大きすぎる`); assert.ok(r.out || i === d.floors.length - 1, `${f.name} の出口へ 行けない`);
-    for (const o of f.things) if (!['foe', 'rock', 'plate', 'prop', 'mill', 'big'].includes(o.t)) assert.ok(r.got.has(o.c), `${f.name} の ${o.c}（${o.t}）へ 行けない`);
+    for (const o of f.things) if (!['foe', 'rock', 'plate', 'prop', 'mill', 'big', 'pole', 'wdoor'].includes(o.t)) assert.ok(r.got.has(o.c), `${f.name} の ${o.c}（${o.t}）へ 行けない`);
   });
   for (const c of D.allChests(d.id)) if (c.item) assert.ok(ITEMS[c.item], c.item);
   assert.equal(new Set(d.floors.flatMap((f) => f.things.map((o) => o.id))).size, d.floors.flatMap((f) => f.things).length);
@@ -54,7 +55,7 @@ test('宝箱は 一度だけ。鍵は 1本で 1つの とびら', () => {
 test('ダンジョンの妖は、歩ける床の上に いる', () => { for (const d of SPAWNS.filter((q) => q.dun)) { for (const k of d.foes) assert.ok(k in FOES, `${d.id} ${k}`); const f = D.floorOf(d.x, d.z); assert.ok(f, d.id); assert.ok(D.walkAt(f, d.x, d.z) > 0.7, d.id); } });
 
 test('おなじ仕掛けを、2つの階で くりかえさない。灯りをともす仕掛けは 塔だけ', () => {
-  const where = {}; for (const d of D.duns) for (const f of d.floors) { const k = new Set(f.things.map((o) => o.t).filter((t) => !['up', 'down', 'chest', 'sign', 'spring', 'foe', 'mark', 'gate', 'lift', 'reset', 'plate', 'prop', 'mill', 'big'].includes(t))); if (f.cells.includes('_')) k.add('ice'); for (const t of k) if (t !== 'valve' || !where.valve?.includes(d.name)) (where[t] ??= []).push(t === 'valve' ? d.name : f.name); }
+  const where = {}; for (const d of D.duns) for (const f of d.floors) { const k = new Set(f.things.map((o) => o.t).filter((t) => !['up', 'down', 'chest', 'sign', 'spring', 'foe', 'mark', 'gate', 'lift', 'reset', 'plate', 'prop', 'mill', 'big', 'pole', 'wdoor'].includes(t))); if (f.cells.includes('_')) k.add('ice'); const one = (t) => ['valve', 'vane', 'pad'].includes(t); for (const t of k) if (!one(t) || !where[t]?.includes(d.name)) (where[t] ??= []).push(one(t) ? d.name : f.name); }
   for (const [t, l] of Object.entries(where)) assert.equal(l.length, 1, `${t}: ${l}`); assert.ok(!where.lamp, '灯りは 六灯の塔だけ');
 });
 test('ふき出す湯は、かならず しずまる間があり、ふき出す前に ゴボゴボと 知らせる', () => {
@@ -72,4 +73,18 @@ test('大水門: 水かさを どう動かしても、出口・階段・宝箱�
       for (const o of f.things) if (['valve', 'plug'].includes(o.t) && near(o)) { const b = structuredClone(a.st), r = D.use({ gold: 0, dun: { goshiki: b } }, f, o, () => {}); if (r) list.push({ st: b, at: STEP.map(([i, j]) => [o.q + i, o.r + j]).find((c) => area.has(c.join())) }); }
     }
     assert.ok(seen.size > 1 || f.flood); }
+});
+test('風穴: 風むきを どう かえても、どこにいても、出口・階段・宝箱へ かならず行ける。案内の星は つぎの手を さす', () => {
+  for (const f of D.dunOf('kazaana').floors) {
+    const up = f.things.find((o) => o.t === 'up'), list = [], seen = new Set(), goals = f.things.filter((o) => ['up', 'down', 'chest', 'spring', 'lift'].includes(o.t)); let hops = 0;
+    for (const t of [0, 1, 2, 3]) for (const w of [0, 1]) list.push({ st: { got: [], keys: 0, flag: { [`${f.i}wind`]: t, ...(w ? { [`${f.i}ward`]: true } : {}) } }, at: [up.q, up.r] }); const down = f.things.find((o) => o.t === 'down'); if (down) list.push({ st: { got: [], keys: 0, flag: { [`${f.i}ward`]: true, ...(f.things.some((o) => o.dir && o.main) ? { [`${f.i}wind`]: f.things.find((o) => o.main).dir } : {}) } }, at: [down.q, down.r] });
+    for (const a of list) {
+      const area = new Set([a.at.join()]), q = [a.at]; for (const [x, y] of q) for (const [i, j] of STEP) { const k = [x + i, y + j]; if (!area.has(k.join()) && !D.blocked(a.st, f, [], ...k)) { area.add(k.join()); q.push(k); } }
+      const key = JSON.stringify([q.map((c) => c[1] * f.w + c[0]).sort((u, v) => u - v)[0], a.st]); if (seen.has(key)) continue; seen.add(key); const near = (o) => STEP.some(([i, j]) => area.has([o.q + i, o.r + j].join())) || area.has([o.q, o.r].join());
+      const step = (b, o) => { if (o.t === 'pad') { const e = D.fly(b, f, o); assert.ok(e, `${f.name} ${o.id} から とべない`); return [e.q, e.r]; } assert.ok(D.use({ gold: 0, dun: { kazaana: b } }, f, o, () => {})); return STEP.map(([i, j]) => [o.q + i, o.r + j]).find((c) => !D.blocked(b, f, [], ...c)); };
+      if (a.st.flag[`${f.i}ward`] || !f.things.some((o) => o.ward)) for (const g of goals) { const b = structuredClone(a.st); let n = 0, at = a.at, w; while ((w = D.route(b, f, at, g))) { assert.ok(++n < 24, `${f.name} ${g.c} へ 手が かかりすぎる`); at = step(b, w); hops = Math.max(hops, n); } assert.equal(w, null, `${f.name}: 風${D.windOf(a.st, f)} (${a.at}) から ${g.c} へ 行けない`); }
+      for (const o of f.things) if (o.t === 'vane' ? near(o) : o.t === 'pad' && area.has([o.q, o.r].join()) && D.fly(a.st, f, o)) { const b = structuredClone(a.st), at = o.t === 'pad' ? step(b, o) : (step(b, o), STEP.map(([i, j]) => [o.q + i, o.r + j]).find((c) => area.has(c.join()))); list.push({ st: b, at }); }
+    }
+    assert.ok(seen.size > 3 && hops > 0);
+  }
 });

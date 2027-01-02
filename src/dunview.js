@@ -1,7 +1,7 @@
 // ダンジョンの見た目。はじめて入る時に作り、階ごとに組み立てる。図面と仕掛けの決まりは dun.js / dunmaps.js
 // 床・岩かべ・あなは 1枚のなめらかな面。主人公とカメラの間の岩かべは、ひくく しずんで 中が見える
 import * as THREE from 'three';
-import { CELL, FAR, LEVELS, RAFT, rafty, tideOf, wet, cellAt, fix, floorOf, groundY, geyserAt, holeAt, iceAt, isOpenGate, openAt, resolve, ride, rocksOf, flagOn } from './dun.js';
+import { CELL, FAR, LEVELS, WINDS, windy, windOf, fly, RAFT, rafty, tideOf, wet, cellAt, fix, floorOf, groundY, geyserAt, holeAt, iceAt, isOpenGate, openAt, resolve, ride, rocksOf, flagOn } from './dun.js';
 import { floorDetail, groundDetail } from './detail.js';
 import { addOutline, cutaway, toonMaterial } from './toon.js';
 
@@ -15,6 +15,7 @@ export const TINTS = {
 Object.assign(TINTS, {
   magma: { floor: '#7c5a58', edge: '#4a2c34', wall: '#5c3a46', rim: '#7e4c4e', top: '#2c1822', deep: '#e0480f', line: '#2a141c', slab: ['#6e4e4e', '#8e6a64', '#785654'], pool: ['#c8300e', '#ff7a1e', '#ffd24a'], dust: 0xff9a4a, mood: { sky: 0x1e0c12, fog: 0x43181c, near: 17, far: 48, key: 0xffcfa0, k: 1.6, hemi: 0xe0a0a0, low: 0xa03c20, h: 1.35 } },
   water: { floor: '#a9bcc8', edge: '#6d8898', wall: '#6f8ba0', rim: '#a4c4cc', top: '#2f4a66', deep: '#16385c', line: '#3a5468', shelf: '#6fa4a0', bed: '#4f7f8c', slab: ['#98aebc', '#bccdd6', '#a0b6c4'], dust: 0xbff4ff, mood: { sky: 0x10283e, fog: 0x1f5068, near: 18, far: 50, key: 0xf4fbff, k: 1.65, hemi: 0xb4e0f0, low: 0x3c7080, h: 1.4 } },
+  wind: { floor: '#e6b280', edge: '#b4694a', wall: '#c8704a', rim: '#f2b684', top: '#6e3440', deep: '#3d8f9c', line: '#8a4a38', slab: ['#dba270', '#f0c496', '#d49668'], mist: ['#2f7488', '#7ecfd0', '#e8fff6'], dust: 0xfff6d8, mood: { sky: 0x2f6c80, fog: 0x6cb4b8, near: 24, far: 62, key: 0xfff0d4, k: 1.85, hemi: 0xd8f0ec, low: 0xb87850, h: 1.45 } },
   // 大将の すみか。sky3=空の 上・中・地平 sea=下に ひろがる物の色 [かげ・おもて・ふち]
   sky: { floor: '#fbeac6', edge: '#ffffff', wall: '#fff6e0', rim: '#f4dcb4', top: '#3f8fdc', deep: '#e8c48c', line: '#e0c492', slab: ['#f4deb2', '#fff4dc', '#f0d8a8'], sky3: ['#1e62c8', '#7cc4f6', '#fff2c0'], sea: ['#f0b860', '#fff4d4', '#ffffff'], dust: 0xffe08a, mood: { sky: 0x7cc4f6, fog: 0xffeec4, near: 60, far: 200, key: 0xfff0cc, k: 1.75, hemi: 0xfff0d8, low: 0xffd890, h: 1.25 } },
   sun: { floor: '#e8955a', edge: '#ffd27a', wall: '#f0a050', rim: '#d8643a', top: '#8a2436', deep: '#a83a2a', line: '#a84a30', slab: ['#dd8448', '#f4a86a', '#d87a44'], sky3: ['#8a1e3a', '#f0662c', '#ffdf7a'], sea: ['#c83a24', '#ff9a3a', '#ffe88a'], sol: '#fff2b0', dust: 0xffd05a, mood: { sky: 0xf0662c, fog: 0xffb45a, near: 60, far: 200, key: 0xffe0a8, k: 2.05, hemi: 0xffd0a0, low: 0xff8a4a, h: 1.5 } },
@@ -71,7 +72,7 @@ export class Dungeon {
   build(f) {
     const g = this.g = new THREE.Group(), L = TINTS[f.tint || f.d.look], n = this.now = { g, halos: [], parts: [], stones: [], rocks: [], flames: [], tracks: [], jets: [], seas: [], spin: [], L }; this.f = f; this.floors.set(f, n); g.position.set(f.d.x, 0, -f.i * FAR); this.w.scene.add(g);
     this.land(f, L); const X = (o) => o.x - f.d.x, Z = (o) => o.z + f.i * FAR, st = { got: [], flag: {} }; void st;
-    for (const o of f.deco) { const q = this.mesh(o.k, X(o), Z(o), o.rot, { s: o.s || 1, line: 1.7 }), l = o.k.startsWith('dw_') ? this.a[o.k.replace('dw_', 'dwl_')] : this.a[o.k.replace('dm_', 'dng_')]; if (l) { const e = new THREE.Mesh(l, this.bright); q.add(e); } }
+    for (const o of f.deco) { const q = this.mesh(o.k, X(o), Z(o), o.rot, { s: o.s || 1, line: 1.7 }), l = o.k.startsWith('dw_') ? this.a[o.k.replace('dw_', 'dwl_')] : o.k.startsWith('dk_') ? this.a[o.k.replace('dk_', 'dkl_')] : this.a[o.k.replace('dm_', 'dng_')]; if (l) { const e = new THREE.Mesh(l, this.bright); q.add(e); } }
     for (const l of f.lights) { this.halo(X(l), l.y, Z(l), l.small ? 1.8 : 3.0, l.c); const q = this.pool(X(l), Z(l), l.small ? 4.5 : 9, l.c); if (f.d.air) q.material.opacity = f.d.stage === 'gear' ? 0.3 : 0.12; }
     const part = (o, obj, kind) => n.parts.push({ o, obj, kind, k: 0, v: 0 });
     for (const o of f.things) {
@@ -92,7 +93,7 @@ export class Dungeon {
     }
     for (const o of f.things) if (o.t === 'geyser') n.jets.push(this.jet(o, X(o), Z(o)));
     if (L.pool) { const W = f.w * CELL, q = new THREE.Mesh(new THREE.PlaneGeometry(W - 1, f.h * CELL - 1).rotateX(-Math.PI / 2), seaMat(L.pool, null, 0.42, 1.6)); q.position.y = -1.15; g.add(q); n.seas.push(q); for (const x of f.falls || []) { const z = -f.h * CELL / 2 + 6.2, e = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 7, 8, 14).rotateX(-Math.PI / 2), seaMat(L.pool, null, 0.8, -26)), a = e.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const v = a.getZ(i) / 7 + 0.5; a.setX(i, a.getX(i) * (0.55 + 0.5 * v * v) + 0.12 * Math.sin(v * 9 + a.getX(i))); a.setY(i, 0.9 * v * v * v); } e.rotation.x = Math.PI / 2 - 0.12; e.position.set(x, 2.1, z); g.add(e); n.seas.push(e); this.halo(x, 0.4, z + 1.2, 6.5, '#ff7a2a'); this.halo(x, 3.6, z + 0.8, 4.5, '#ff5a1a'); } }
-    if (f.d.air) this.stage(f, L); if (wet(f)) this.basin(f, n);
+    if (f.d.air) this.stage(f, L); if (wet(f)) this.basin(f, n); if (windy(f)) this.winds(f, n);
     this.track(f);
     { const c = 90, r = rng(7 + f.i), a = new Float32Array(c * 3); n.bits = [...Array(c)].map(() => [r() * 26, r() * 6, r() * 26, 0.3 + r() * 0.8, r() * 6]); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(a, 3)); n.dust = new THREE.Points(q, new THREE.PointsMaterial({ map: this.glow, size: f.tint === 'ice' ? 0.20 : 0.15, color: L.dust || (f.tint === 'ice' ? 0xe0f6ff : 0xffd89a), transparent: true, opacity: 0.75, depthWrite: false, fog: false })); n.dust.frustumCulled = false; g.add(n.dust); }
     n.map = this.paint(f, L);
@@ -110,6 +111,35 @@ export class Dungeon {
       if (o.t === 'prop') this.mesh(o.part, x, z, 0, { m: this.solid, line: 1.6 });
       if (o.t === 'mill') { const y = -0.45; this.mesh('dw_millbox', x, z, 0, { y: y - 1.25, m: this.solid, line: 1.7 }); n.mills.push({ o, w: this.mesh('dw_mill', x, z, 0, { y, m: this.solid, line: 1.7 }), v: 0 }); }
       if (o.t === 'big') { this.mesh('dw_big', x, z - 0.6, 0, { m: this.solid, line: 2 }); n.door = this.mesh('dw_bigdoor', x, z - 0.6, 0, { m: this.solid, line: 2 }); n.doorV = 0; } }
+  }
+  // 風穴の中: 風見・舞い台・ふき流し・風ぐるま・谷の底の もや・風の戸
+  winds(f, n) {
+    const W = f.w * CELL, H = f.h * CELL, g = this.g, S = { m: this.solid }, turn = (id, x, y, z, line = 1.7, to) => this.mesh(id, x, z, 0, { y, line, ...S, ...(to ? { to } : {}) }); n.vanes = []; n.pads = []; n.wheels = []; n.socks = []; n.leaves = []; n.ang = null;
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(W - 1, H - 1).rotateX(-Math.PI / 2), seaMat(n.L.mist, null, 0.16, 7)); q.position.y = -4.2; g.add(q); n.seas.push(q);
+    for (const o of f.things) { const x = o.x - f.d.x, z = o.z + f.i * FAR;
+      if (o.t === 'vane') { this.mesh('dk_vane', x, z, 0, { ...S, line: 1.7 }); if (this.a.dkl_vane) { const e = new THREE.Mesh(this.a.dkl_vane, this.bright); e.position.set(x, 0, z); g.add(e); } n.vanes.push(turn('dk_arrow', x, 2.06, z)); this.halo(x, 1.5, z, 3.0, '#a8f4ea'); }
+      if (o.t === 'pad') { const e = this.mesh('dk_pad', x, z, 0, { ...S, line: 1.3 }); e.castShadow = false; const k = this.a.dkl_pad ? new THREE.Mesh(this.a.dkl_pad, this.bright) : new THREE.Group(); k.position.set(x, 0, z); g.add(k); n.pads.push({ o, k, p: this.pool(x, z, 5.5, '#a8f4ea') }); }
+      if (o.t === 'pole') { this.mesh('dk_pole', x, z, 0, { ...S, line: 1.5 }); n.socks.push(turn('dk_sock', x, 2.5, z)); }
+      if (o.t === 'gate' && o.dir !== undefined) n.wheels.push({ o, w: this.mesh('dk_wheel', x, z + 0.72, 0, { y: 3.5, ...S, line: 1.6, s: 1.15 }), v: 0 });
+      if (o.t === 'wdoor') { const y = 0.1, e = this.mesh('dk_door', x, z, 0, { y, ...S, line: 2 }); void e; for (let i = 0; i < 6; i++) { const k = this.mesh('dk_leaf', x, z, 0, { y: y + 3.1, ...S, line: 1.5 }); k.rotation.z = i * Math.PI / 3; n.leaves.push(k); } n.seal = this.mesh('dk_lock', x, z + 0.55, 0, { y: y + 3.1, ...S, line: 1.7 }); n.doorV = 0; this.halo(x, 3.2, z + 0.5, 7, '#a8f4ea'); } }
+    { const c = 70, r = rng(19 + f.i), a = new Float32Array(c * 6), e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(a, 3)); n.lines = [...Array(c)].map(() => [r() * 34, 0.5 + r() * 3.6, r() * 34, 7 + r() * 7, 0.7 + r() * 1.5]); n.stream = new THREE.LineSegments(e, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, fog: false })); n.stream.frustumCulled = false; g.add(n.stream); }
+    this.sail ??= (() => { const o = new THREE.Mesh(this.a.dk_sail || new THREE.BoxGeometry(2.6, 0.1, 1).translate(0, 1.3, 0), this.solid); o.castShadow = true; if (this.a.dk_sail) addOutline(o, 1.8, (i) => this.a.dk_sail.attributes.color.getW(i)); return o; })();
+  }
+  gust() { this.sync(); this.now.puff = 1; }
+  // 風の向きに あわせて、矢・ふき流し・風の すじを うごかす
+  blow(dt, x, z) {
+    const n = this.now, f = this.f, t = this.t; if (!n.vanes) return; const st = fix(this.s, f.d.id), w = windOf(st, f), calm = !!n.leaves.length && st.boss, a = Math.atan2(WINDS[w][0], WINDS[w][1]); n.ang ??= a; n.ang += Math.atan2(Math.sin(a - n.ang), Math.cos(a - n.ang)) * Math.min(1, dt * 4); n.puff = Math.max(0, (n.puff || 0) - dt * 0.7);
+    for (const o of n.vanes) o.rotation.y = n.ang + 0.06 * Math.sin(t * 5); for (const [i, o] of n.socks.entries()) { o.rotation.y = n.ang + 0.13 * Math.sin(t * 4.2 + i); o.rotation.x = 0.07 * Math.sin(t * 6.1 + i * 2); }
+    for (const q of n.pads) { const on = !!fly(st, f, q.o); q.k.visible = on; q.k.rotation.y = a; q.p.visible = on; q.p.material.opacity = 0.42 + 0.16 * Math.sin(t * 4); q.k.position.y = 0.04 * Math.sin(t * 4); }
+    for (const q of n.wheels) { q.v += ((w === q.o.dir ? 4.2 : 0) - q.v) * Math.min(1, dt * 1.8); q.w.rotation.z -= q.v * dt; }
+    if (n.leaves.length) { n.doorV += ((st.boss ? 1 : 0) - n.doorV) * Math.min(1, dt * 1.1); n.leaves.forEach((o, i) => { const b = i * Math.PI / 3, k = n.doorV; o.scale.set(1 - 0.72 * k, 1, 1); o.position.z = (n.doorZ ??= o.position.z) - 0.25 * k; o.rotation.z = b + 0.9 * k; }); n.seal.visible = n.doorV < 0.05; }
+    const dx = Math.sin(n.ang), dz = Math.cos(n.ang), p = n.stream.geometry.attributes.position, k = (calm ? 0.5 : 1) * (1 + 1.6 * n.puff), m = (q, c) => ((q - c) % 34 + 51) % 34 - 17; n.stream.material.opacity = 0.34 + 0.4 * n.puff; n.lines.forEach((q, i) => { q[0] += dx * q[3] * dt * k; q[2] += dz * q[3] * dt * k; const X = x + m(q[0], x), Z = z + m(q[2], z), y = q[1] + 0.12 * Math.sin(t * 2 + i), l = q[4] * (1 + n.puff); p.setXYZ(i * 2, X, y, Z); p.setXYZ(i * 2 + 1, X - dx * l, y, Z - dz * l); }); p.needsUpdate = true;
+  }
+  // のり帆で とぶ。毎フレーム 位置を返し、着いたら done
+  glide(o, e, lift) { const [a, , b] = this.at(o), [c, , d] = this.at(e), l = Math.hypot(c - a, d - b); this.g.add(this.sail); return new Promise((done) => { this.air = { a, b, c, d, l, u: 0, rot: Math.atan2(c - a, d - b), lift, T: 0.75 + l / 9.5, done }; }); }
+  flying(dt) {
+    const r = this.air; if (!r) return null; r.u = Math.min(1, r.u + dt / r.T); const u = r.u, k = u * u * (3 - 2 * u), x = r.a + (r.c - r.a) * k, z = r.b + (r.d - r.b) * k, y = Math.sin(Math.PI * Math.min(1, u * 1.02)) ** 0.7 * (1.25 + 0.03 * r.l); r.lift(Math.max(0, y)); this.sail.position.set(x, Math.max(0, y) + 1.62, z); this.sail.rotation.set(0.10 * Math.sin(u * 9), r.rot, 0.07 * Math.sin(u * 13)); this.sail.scale.setScalar(Math.min(1, u * 9, (1 - u) * 12) || 0.001);
+    const out = { x: x + this.f.d.x, z: z - this.f.i * FAR, rot: r.rot }; if (u >= 1) { this.air = null; this.sail.removeFromParent(); r.done(); } return out;
   }
   // 輪を まわす / 水を うごかしはじめる
   turn(o) { const v = this.now.valves?.find((q) => q.o === o); if (v) v.v = 9; }
@@ -161,7 +191,7 @@ export class Dungeon {
       const im = g.createImageData(W * q0, H * q0), a = im.data, C = Object.fromEntries(Object.entries(L).filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, rgb(v)])), ic = ICEC.map(rgb), icy = f.cells.includes('_'); let o = 0;
       for (let j = 0; j < H * q0; j++) for (let i = 0; i < W * q0; i++, o += 4) {
         const x = f.x0 + (i + 0.5) / q0, z = f.z0 + (j + 0.5) / q0, k = openAt(f, x, z), h = holeAt(f, x, z), n = Math.sin(x * 0.7 + Math.sin(z * 0.5) * 2) * Math.cos(z * 0.6) * 0.5 + 0.5; let c;
-        if (k > 0.5) { c = mix(C.edge, C.floor, sm(0.5, 0.86, k + n * 0.06)); c = mix(c, c.map((v) => v * 1.1), n * 0.5); { const e = icy ? iceAt(f, x, z) : 0; if (e > 0.3) c = mix(c, e > 0.56 ? mix(ic[1], ic[0], sm(0.6, 0.95, e) * (0.35 + 0.65 * n)) : ic[2], sm(0.34, 0.44, e)); } if (C.shelf) { const y = groundY(f, x, z, false); c = mix(c, C.shelf, 0.85 * sm(-0.14, -0.5, y)); c = mix(c, C.bed, sm(-1.1, -1.8, y)); c = mix(c, C.deep, sm(-2.3, -3.6, y)); } else if (h > 0.3) c = mix(c, C.deep, sm(0.36, 0.60, h)); if (L.pool && h > 0.04) c = mix(c, [255, 138, 48], 0.62 * sm(0.04, 0.42, h)); }
+        if (k > 0.5) { c = mix(C.edge, C.floor, sm(0.5, 0.86, k + n * 0.06)); c = mix(c, c.map((v) => v * 1.1), n * 0.5); { const e = icy ? iceAt(f, x, z) : 0; if (e > 0.3) c = mix(c, e > 0.56 ? mix(ic[1], ic[0], sm(0.6, 0.95, e) * (0.35 + 0.65 * n)) : ic[2], sm(0.34, 0.44, e)); } if (C.shelf) { const y = groundY(f, x, z, false); c = mix(c, C.shelf, 0.85 * sm(-0.14, -0.5, y)); c = mix(c, C.bed, sm(-1.1, -1.8, y)); c = mix(c, C.deep, sm(-2.3, -3.6, y)); } else if (h > 0.3) c = mix(c, C.deep, sm(0.36, 0.60, h)); if (L.pool && h > 0.04) c = mix(c, [255, 138, 48], 0.62 * sm(0.04, 0.42, h)); if (L.mist && h > 0.1) c = mix(c, C.edge, 0.75 * sm(0.14, 0.36, h) * sm(0.62, 0.44, h)); }
         else { c = k > 0.3 ? mix(C.wall, C.edge, sm(0.34, 0.5, k) * 0.6) : k > 0.12 ? mix(C.rim, C.wall, sm(0.14, 0.27, k)) : mix(C.top, C.rim, sm(0.03, 0.13, k)); c = mix(c, C.deep, sm(0.05, 0.0, k)); }
         a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255;
       } g.putImageData(im, 0, 0);
@@ -199,7 +229,7 @@ export class Dungeon {
     for (const [o, s, a] of n.halos) o.scale.setScalar(s * (1 + 0.05 * Math.sin(t * 7 + a) + 0.04 * Math.sin(t * 11.3 + a * 2))); for (const [o, s, a] of n.flames) { const w = 1 + 0.10 * Math.sin(t * 13 + a), h = 1 + 0.16 * Math.sin(t * 9.1 + a * 2); o.scale.set(s * 0.95 * w, s * 1.3 * h, 1); }
     { const a = n.dust.geometry.attributes.position; n.bits.forEach(([u, v, w, k, e], i) => { const m = (q, c) => ((q - c) % 26 + 39) % 26 - 13; a.setXYZ(i, x + m(u + t * k * 0.35 + Math.sin(t * 0.5 + e), x), 0.3 + ((v + t * k * (f.tint === 'ice' ? -0.5 : 0.18)) % 6 + 6) % 6, z + m(w + Math.cos(t * 0.4 + e), z)); }); a.needsUpdate = true; }
     for (const q of n.seas) if (q.cloud) q.cloud.position.y = q.y + 0.5 * Math.sin(t * 0.35 + q.p); else q.material.uniforms.uT.value = t;
-    for (const [q, v] of n.spin) q.rotation.z += v * dt;
+    for (const [q, v] of n.spin) q.rotation.z += v * dt; this.blow(dt, x, z); { const r = this.flying(dt); if (r) return r; }
     for (const j of n.jets) { const w = geyserAt(j.o, t), up = w.k === 'blow'; j.col.forEach((m, i) => { m.visible = up; m.scale.set(1 + 0.07 * Math.sin(t * 31 + i), Math.max(0.01, w.v * (1 + 0.06 * Math.sin(t * 23 + i * 2))), 1 + 0.07 * Math.cos(t * 29)); m.rotation.y = t * (i ? 3 : -4); }); for (const m of j.balls) { const k = (t * (up ? 1.5 : 0.9) + m.userData.p) % 1, a = m.userData.p * 40; m.visible = w.k !== 'rest'; m.position.set(Math.sin(a) * (up ? 0.3 + k * 0.9 : 0.34), up ? 2.6 * w.v + k * 1.3 : 0.05 + k * 0.5, Math.cos(a) * (up ? 0.3 + k * 0.9 : 0.34)); m.scale.setScalar(up ? 1.1 + k : 0.5 * (1 - k) + 0.15); m.material.opacity = (1 - k) * 0.9; } }
     const r = this.run; if (!r) return null; const left = r.l - r.d; r.v += ((left < 3 ? 2.2 : 9) - r.v) * Math.min(1, dt * 2.6); r.d = Math.min(r.l, r.d + r.v * dt); const u = r.d / r.l, c = r.c.getPointAt(u), g = r.c.getTangentAt(u); n.cart.position.set(c.x, 0.2 + Math.abs(Math.sin(t * 17)) * 0.025 * r.v / 9, c.z); n.cart.rotation.y = Math.atan2(g.x, g.z);
     const out = { x: c.x + f.d.x, z: c.z - f.i * FAR, rot: Math.atan2(g.x, g.z), v: r.v }; if (r.d >= r.l) { this.run = null; n.cartAt = r.to; r.done(r.to); } return out;
@@ -208,7 +238,7 @@ export class Dungeon {
   paint(f, L) {
     const k = 16, W = f.w * CELL, H = f.h * CELL; return canvas(W * k / 2, H * k / 2, (g) => {
       const q = k / 2, im = g.createImageData(W * q, H * q), a = im.data, col = { '.': rgb('#f0dcb4'), '+': rgb('#f0dcb4'), _: rgb('#bfeaff'), '~': rgb('#f0dcb4'), '=': rgb('#2c2440'), '%': rgb('#c98a4a') }, now = wet(f) ? tideOf(fix(this.s, f.d.id), f) : 0, sea = { '~': rgb('#3f8fd8'), ';': rgb(now < 2 ? '#dcc79a' : '#5cb4e8'), ',': rgb(now < 1 ? '#c4ad84' : '#4a9fe0'), '^': rgb(now === 2 ? '#e0533a' : '#3f8fd8'), '-': rgb(now === 1 ? '#f4c63a' : '#3f8fd8') }, ink = rgb('#2a1626'), bg = rgb(L.top), rim = rgb(L.rim); let o = 0;
-      for (let j = 0; j < H * q; j++) for (let i = 0; i < W * q; i++, o += 4) { const x = f.x0 + (i + 0.5) / q, z = f.z0 + (j + 0.5) / q, v = openAt(f, x, z); if (wet(f)) { const s = cellAt(f, Math.floor((x - f.x0) / CELL), Math.floor((z - f.z0) / CELL)), c = v > 0.56 ? sea[s] || col['.'] : v > 0.40 ? ink : v > 0.2 ? rim : bg; a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255; continue; } let c = v > 0.56 ? col[cellAt(f, Math.floor((x - f.x0) / CELL), Math.floor((z - f.z0) / CELL))] || col['.'] : v > 0.40 ? ink : v > 0.2 ? rim : bg, hk = v > 0.56 && cellAt(f, Math.floor((x - f.x0) / CELL), Math.floor((z - f.z0) / CELL)) !== '=' ? holeAt(f, x, z) : 0; if (hk > 0.5 && cellAt(f, Math.floor((x - f.x0) / CELL), Math.floor((z - f.z0) / CELL)) !== '%') c = L.pool ? rgb('#f0642a') : rgb('#2c2440'); else if (hk > 0.42 && L.pool) c = ink; a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255; } g.putImageData(im, 0, 0);
+      for (let j = 0; j < H * q; j++) for (let i = 0; i < W * q; i++, o += 4) { const x = f.x0 + (i + 0.5) / q, z = f.z0 + (j + 0.5) / q, v = openAt(f, x, z); if (wet(f)) { const s = cellAt(f, Math.floor((x - f.x0) / CELL), Math.floor((z - f.z0) / CELL)), c = v > 0.56 ? sea[s] || col['.'] : v > 0.40 ? ink : v > 0.2 ? rim : bg; a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255; continue; } let c = v > 0.56 ? col[cellAt(f, Math.floor((x - f.x0) / CELL), Math.floor((z - f.z0) / CELL))] || col['.'] : v > 0.40 ? ink : v > 0.2 ? rim : bg, hk = v > 0.56 && cellAt(f, Math.floor((x - f.x0) / CELL), Math.floor((z - f.z0) / CELL)) !== '=' ? holeAt(f, x, z) : 0; if (hk > 0.5 && cellAt(f, Math.floor((x - f.x0) / CELL), Math.floor((z - f.z0) / CELL)) !== '%') c = L.pool ? rgb('#f0642a') : L.mist ? rgb('#5fb4bc') : rgb('#2c2440'); else if (hk > 0.42 && L.pool) c = ink; a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255; } g.putImageData(im, 0, 0);
       g.strokeStyle = '#8a5a34'; g.lineWidth = 4; g.setLineDash([3, 4]); for (let r = 0; r < f.h; r++) for (let c = 0; c < f.w; c++) for (const [u, v] of [[1, 0], [0, 1]]) if ('+='.includes(cellAt(f, c, r)) && '+='.includes(cellAt(f, c + u, r + v))) { g.beginPath(); g.moveTo((c + 0.5) * CELL * q, (r + 0.5) * CELL * q); g.lineTo((c + u + 0.5) * CELL * q, (r + v + 0.5) * CELL * q); g.stroke(); }
     });
   }

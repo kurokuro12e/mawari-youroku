@@ -25,6 +25,12 @@ export const tideOf = (st, f) => { const v = st.flag[`${f.i}tide`]; return v ===
 export const rafty = (c) => c === '^' || c === '-';
 // この階の歩ける所を、いまの水かさに あわせる
 const settle = (st, f) => { if (wet(f)) f.now = tideOf(st, f); };
+// ---- 風むき（f.wind のある階だけ）。0=北 1=東 2=南 3=西 へ ふく。風見をまわすと 時計まわりに かわる。舞い台から、風のふくほうの あなを とびこえる
+export const WINDS = [[0, -1], [1, 0], [0, 1], [-1, 0]], WINDNAME = ['北', '東', '南', '西'];
+export const windy = (f) => f.wind !== undefined;
+export const windOf = (st, f) => { const v = st.flag[`${f.i}wind`]; return Number.isInteger(v) && v >= 0 && v < 4 ? v : f.wind; };
+// 舞い台 o から とんだ時に おりるマス。とべない時は null
+export function fly(st, f, o, w = windOf(st, f)) { const [a, b] = WINDS[w]; let q = o.q + a, r = o.r + b, n = 0; while (cellAt(f, q, r) === '~' && n < 14) { q += a; r += b; n++; } return n && !blocked(st, f, [], q, r) ? { q, r, n } : null; }
 const canWalk = (f, c) => WALK.has(c) || (wet(f) && !!DRY[c]?.(f.now ?? f.tide));
 // まわりのマスを ぼかして、なめらかな値にする（1=ひらけている 0=ふさがっている）
 const S = 0.36, erf = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x < 0 ? -y : y; };
@@ -70,10 +76,10 @@ export function fix(s, id) { const a = ((s.dun && typeof s.dun === 'object' ? s.
 const named = (f, t) => f.things.filter((o) => o.t === t);
 export const flagOn = (st, f, name) => { const k = `${f.i}${name}`; return !!st.flag[k]; };
 // とびら・こうし戸が ひらいているか
-export const isOpenGate = (st, f, o) => (o.lv !== undefined ? tideOf(st, f) === o.lv : o.t === 'lock' ? st.got.includes(o.id) : o.inv ? !flagOn(st, f, o.flag) : flagOn(st, f, o.flag));
+export const isOpenGate = (st, f, o) => (o.dir !== undefined ? windOf(st, f) === o.dir : o.lv !== undefined ? tideOf(st, f) === o.lv : o.t === 'lock' ? st.got.includes(o.id) : o.inv ? !flagOn(st, f, o.flag) : flagOn(st, f, o.flag));
 // 岩の いまの場所。とけた仕掛けの岩は、床板の上に のったまま
 export function rocksOf(st, f) { const r = named(f, 'rock').map((o) => ({ q: o.q, r: o.r, o })); for (const name of new Set(named(f, 'plate').map((p) => p.flag))) if (flagOn(st, f, name)) { const ps = named(f, 'plate').filter((p) => p.flag === name); r.filter((k) => k.o.flag === name).forEach((k, i) => { if (ps[i]) { k.q = ps[i].q; k.r = ps[i].r; } }); } return r; }
-const SOLID = new Set(['chest', 'lever', 'lamp', 'spring', 'sign', 'reset', 'post', 'valve', 'plug']);
+const SOLID = new Set(['chest', 'lever', 'lamp', 'spring', 'sign', 'reset', 'post', 'valve', 'plug', 'vane']);
 // そのマスに、物があって通れないか
 export function blocked(st, f, rocks, q, r) { settle(st, f); if (!canWalk(f, cellAt(f, q, r))) return true; if (rocks.some((k) => k.q === q && k.r === r)) return true; return f.things.some((o) => o.q === q && o.r === r && (SOLID.has(o.t) || ((o.t === 'gate' || o.t === 'lock') && !isOpenGate(st, f, o)))); }
 // 岩をおす。すすめたら true。床板が ぜんぶ ふまれたら、そのしるしを のこす
@@ -98,6 +104,7 @@ export function use(s, f, o, add) {
   if (o.t === 'lever') { const k = `${f.i}${o.flag}`; if (o.once && st.flag[k]) return null; st.flag[k] = !st.flag[k]; return { kind: 'lever', on: st.flag[k], o }; }
   if (o.t === 'plug') { const k = `${f.i}${o.flag}`; if (st.flag[k]) return null; st.flag[k] = true; return { kind: 'plug', o }; }
   if (o.t === 'valve') { const was = tideOf(st, f); if (was === o.to) return null; st.flag[`${f.i}tide`] = o.to; settle(st, f); return { kind: 'tide', was, to: o.to, o }; }
+  if (o.t === 'vane') { const to = (windOf(st, f) + 1) % 4; st.flag[`${f.i}wind`] = to; return { kind: 'wind', to, o }; }
   if (o.t === 'lamp') { if (st.got.includes(o.id)) return null; st.got.push(o.id); const l = named(f, 'lamp').filter((q) => q.flag === o.flag), n = l.filter((q) => st.got.includes(q.id)).length; if (n === l.length) st.flag[`${f.i}${o.flag}`] = true; return { kind: 'lamp', n, all: l.length, o }; }
   if (o.t === 'lock') { if (st.got.includes(o.id)) return null; if (!st.keys) return { kind: 'locked', o }; st.keys--; st.got.push(o.id); return { kind: 'unlock', o }; }
   return null;
@@ -127,7 +134,7 @@ function near(f, x, z) { let b = null, m = 1e9; for (let r = 0; r < f.h; r++) fo
 // 中にいる妖（data.js の SPAWNS に足す）。ward: 番人。たおすと、その名の戸がひらく
 export const WILDS = LIST.flatMap((d) => d.floors.flatMap((f) => f.things.filter((o) => o.t === 'foe').map((o) => ({ id: o.id, kind: o.foes[0], x: o.x, z: o.z, move: o.move || 'roam', lv: o.lv, foes: o.foes, dun: d.id, floor: f.i, ...(o.ward ? { warden: o.ward, move: 'stay', tough: o.tough, say: o.say, done: o.done } : {}) }))));
 export const markOf = (id, name = 'B') => { const o = DUNS[id].floors.flatMap((f) => f.things).find((q) => q.c === name && q.t === 'mark'); return { x: o.x, z: o.z }; };
-const TEXT = { chest: 'あける', lever: 'うごかす', lamp: 'ともす', lock: 'あける', sign: 'しらべる', reset: '鳴らす', spring: 'のむ', cart: 'のる', down: 'すすむ', up: 'もどる', lift: 'のる', find: 'しらべる', valve: 'まわす', plug: '栓を ぬく' };
+const TEXT = { chest: 'あける', lever: 'うごかす', lamp: 'ともす', lock: 'あける', sign: 'しらべる', reset: '鳴らす', spring: 'のむ', cart: 'のる', down: 'すすむ', up: 'もどる', lift: 'のる', find: 'しらべる', valve: 'まわす', plug: '栓を ぬく', vane: '風見を まわす', pad: 'とぶ' };
 // ふき出す湯の穴。t=秒。しずか → ゴボゴボ → ふき出す
 export const GEYSER = 4.4;
 export const geyserAt = (o, t) => { const u = ((t / GEYSER + o.at) % 1 + 1) % 1; return u < 0.5 ? { k: 'rest', v: 0 } : u < 0.66 ? { k: 'warn', v: 0.14 } : { k: 'blow', v: Math.min(1, (u - 0.66) * 14, (1 - u) * 9) }; };
@@ -135,7 +142,7 @@ export const geyserAt = (o, t) => { const u = ((t / GEYSER + o.at) % 1 + 1) % 1;
 export function reach(s, p) {
   const f = floorOf(p.x, p.z); if (!f) return null; const st = fix(s, f.d.id); let b = null;
   for (const o of f.things) {
-    if (!TEXT[o.t]) continue; const d = Math.hypot(o.x - p.x, o.z - p.z), m = o.t === 'chest' && cellAt(f, ...cellOf(f, p.x, p.z)) === '_' ? 3.2 : o.t === 'lock' || o.t === 'plug' ? 2.7 : o.t === 'spring' ? 2.9 : 2.0; if (d > m || (b && b.d < d)) continue;
+    if (!TEXT[o.t]) continue; const d = Math.hypot(o.x - p.x, o.z - p.z), m = o.t === 'chest' && cellAt(f, ...cellOf(f, p.x, p.z)) === '_' ? 3.2 : o.t === 'lock' || o.t === 'plug' ? 2.7 : o.t === 'spring' ? 2.9 : o.t === 'pad' ? 1.45 : 2.0; if (d > m || (b && b.d < d)) continue;
     if ((o.t === 'chest' || o.t === 'lamp' || o.t === 'lock') && st.got.includes(o.id)) continue; if ((o.t === 'valve' && tideOf(st, f) === o.to) || (o.t === 'plug' && flagOn(st, f, o.flag))) continue; if (o.t === 'lever' && o.once && flagOn(st, f, o.flag)) continue; if (o.t === 'reset' && flagOn(st, f, o.flag)) continue; if (o.t === 'lift' && !st.boss && !o.free) continue;
     b = { kind: 'dun', f, o, d: Math.min(d, 1), text: o.text || (o.t === 'valve' ? (o.to > tideOf(st, f) ? '水を ふやす' : '水を へらす') : TEXT[o.t]) };
   }
@@ -154,15 +161,15 @@ export function route(st, f, from, target, max = 4000) {
   const done = (v) => { f.now = keep; return v; };
   for (const a of list) {
     if (seen.size > max) break; const area = new Map([[a.at.join(), 1]]), q = [a.at]; for (const [x, y] of q) for (const [i, j] of WAYS) { const k = `${x + i},${y + j}`; if (!area.has(k) && !blocked(a.st, f, [], x + i, y + j)) { area.set(k, 1); q.push([x + i, y + j]); } }
-    const near = (o) => area.has(`${o.q},${o.r}`) || WAYS.some(([i, j]) => area.has(`${o.q + i},${o.r + j}`)), key = JSON.stringify([q.map(([x, y]) => y * f.w + x).sort((u, v) => u - v)[0], tideOf(a.st, f), a.st.flag]); if (seen.has(key)) continue; seen.add(key); if (near(target)) return done(a.first);
-    for (const o of f.things) { if (!(o.t === 'valve' || o.t === 'plug') || !near(o)) continue; const b = copy(a.st), r = use({ gold: 0, dun: { [f.d.id]: b } }, f, o, () => {}); if (r) list.push({ st: b, at: WAYS.map(([i, j]) => [o.q + i, o.r + j]).find(([x, y]) => area.has(`${x},${y}`)) || a.at, first: a.first || o }); }
+    const near = (o) => area.has(`${o.q},${o.r}`) || o.t !== 'pad' && WAYS.some(([i, j]) => area.has(`${o.q + i},${o.r + j}`)), key = JSON.stringify([q.map(([x, y]) => y * f.w + x).sort((u, v) => u - v)[0], tideOf(a.st, f), a.st.flag]); if (seen.has(key)) continue; seen.add(key); if (near(target)) return done(a.first);
+    for (const o of f.things) { if (o.t === 'pad' && near(o)) { const e = fly(a.st, f, o); if (e && !area.has(`${e.q},${e.r}`)) list.push({ st: copy(a.st), at: [e.q, e.r], first: a.first || o }); } if (!(o.t === 'valve' || o.t === 'plug' || o.t === 'vane') || !near(o)) continue; const b = copy(a.st), r = use({ gold: 0, dun: { [f.d.id]: b } }, f, o, () => {}); if (r) list.push({ st: b, at: WAYS.map(([i, j]) => [o.q + i, o.r + j]).find(([x, y]) => area.has(`${x},${y}`)) || a.at, first: a.first || o }); }
   }
   return done(undefined);
 }
 // 地図の星: 物語のボスが待つ階へ。鍵・灯り・番人など、いま道をふさぐ物が わかれば それを指す
 export function aim(s, p, goal) {
   const f = floorOf(p.x, p.z), st = fix(s, f.d.id), home = () => (st.boss && f.things.find((o) => o.t === 'lift')) || f.things.find((o) => o.t === 'up');
-  if (wet(f)) { const g = goal && floorOf(goal.x, goal.z), at = cellOf(f, p.x, p.z), on = canWalk(f, cellAt(f, ...at)) ? at : cellOf(f, ...Object.values(near(f, p.x, p.z))), gate = f.things.find((o) => o.main && o.ward && !isOpenGate(st, f, o)), go = g === f ? null : g && g.d === f.d && g.i > f.i ? f.things.find((o) => o.t === 'down') : home(); if (!go) return { x: goal.x, z: goal.z }; let w = route(st, f, on, go); if (w === undefined && gate) w = route(st, f, on, gate) || gate; const o = w || go; return { x: o.x, z: o.z }; }
+  if (wet(f) || windy(f)) { const g = goal && floorOf(goal.x, goal.z), at = cellOf(f, p.x, p.z), on = canWalk(f, cellAt(f, ...at)) ? at : cellOf(f, ...Object.values(near(f, p.x, p.z))), gate = f.things.find((o) => o.main && o.ward && !isOpenGate(st, f, o)), go = g === f ? null : g && g.d === f.d && g.i > f.i ? f.things.find((o) => o.t === 'down') : home(); if (!go) return { x: goal.x, z: goal.z }; let w = route(st, f, on, go); if (w === undefined && gate) w = route(st, f, on, gate) || gate; const o = w || go; return { x: o.x, z: o.z }; }
   if (goal) { const g = floorOf(goal.x, goal.z); if (g === f) return { x: goal.x, z: goal.z }; if (!g || g.d !== f.d || g.i < f.i) { const u = f.things.find((o) => o.t === 'up'); return { x: u.x, z: u.z }; } } else { const u = f.things.find((o) => o.t === 'up'); return { x: u.x, z: u.z }; }
   const shut = f.things.filter((o) => o.main && (o.t === 'gate' || o.t === 'lock') && !isOpenGate(st, f, o));
   if (shut.length) { const g = shut[0]; if (g.t === 'lock' && !st.keys) { const k = f.things.find((o) => o.key && !st.got.includes(o.id)); if (k) return { x: k.x, z: k.z }; } const l = f.things.find((o) => o.flag === g.flag && (o.t === 'lamp' || o.t === 'lever' || o.t === 'plate') && !st.got.includes(o.id)); if (l) return { x: l.x, z: l.z }; return { x: g.x, z: g.z }; }

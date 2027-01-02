@@ -4,7 +4,7 @@ import { Dungeon } from './dunview.js';
 import { ITEMS } from './data.js';
 
 export function dunPlay(g) {
-  let pushT = 0, slide = null, moved = 0, safe = null, den = null; const S = () => g.s(), hero = () => g.hero(), view = () => g.world().dun;
+  let pushT = 0, slide = null, moved = 0, safe = null, den = null, wind = null; const S = () => g.s(), hero = () => g.hero(), view = () => g.world().dun;
   const here = () => D.floorOf(hero().p.x, hero().p.z), stOf = (f) => D.fix(S(), f.d.id);
   const say = async (...l) => { g.hush(true); for (const t of l) await g.ui.say('', t); g.ui.talkEnd(); g.hush(false); };
   // 部品を読み、その階を出す
@@ -12,6 +12,7 @@ export function dunPlay(g) {
     const w = g.world(), f = D.floorOf(p.x, p.z); slide = null; pushT = 0;
     if (!w.dun) { g.loading.open(); g.loading.paint(0.2); const a = {}; for (const n of ['dungeon', 'tower']) try { const m = await g.glb(n); m.scene.traverse((q) => { if (q.isMesh && (n !== 'tower' || q.name === 'tw_spring')) a[q.name] = q.geometry; }); } catch { g.ui.toast('ダンジョンの絵を読み込めませんでした。かんたんな形で表示しています', true); } g.loading.paint(0.7); await g.wait(40); w.dun = new Dungeon(w, a); g.parts(a); g.loading.paint(1); await g.wait(80); g.loading.close(); }
     if (!den && (f.d.air || f.d.look === 'magma')) { den = {}; g.loading.open(); g.loading.paint(0.4); try { const m = await g.glb('den'); m.scene.traverse((q) => { if (q.isMesh) den[q.name] = q.geometry; }); } catch { den = null; g.ui.toast('ここの絵を読み込めませんでした。かんたんな形で表示しています', true); } Object.assign(w.dun.a, den); g.parts(den || {}); g.loading.paint(1); await g.wait(60); g.loading.close(); }
+    if (D.windy(f) && !wind) { wind = {}; g.loading.open(); g.loading.paint(0.4); try { const m = await g.glb('windcave'); m.scene.traverse((q) => { if (q.isMesh) wind[q.name] = q.geometry; }); } catch { wind = null; g.ui.toast('風穴の絵を読み込めませんでした。かんたんな形で表示しています', true); } Object.assign(w.dun.a, wind); g.parts(wind || {}); g.loading.paint(1); await g.wait(60); g.loading.close(); }
     if (D.wet(f)) for (const k in w.a) if (/^dwl?_/.test(k)) w.dun.a[k] = w.a[k];
     w.dun.show(f, S()); w.dun.near(p); const st = stOf(f); if (g.won(f.d)) st.boss = true; if (f.i > st.deep) st.deep = f.i;
   }
@@ -28,12 +29,13 @@ export function dunPlay(g) {
     if (o.t === 'up') return g.climb(f.i ? D.spot(f.d.floors[f.i - 1], 'down') : D.leave(f.d.id)); if (o.t === 'lift') return g.climb(D.leave(f.d.id)); if (o.t === 'down') return g.climb(D.enter(f.d.id, f.i + 1), true);
     if (o.t === 'sign' || o.t === 'find') { face(); await say(...o.lines); return; } if (o.t === 'spring') { g.heal(); return; }
     if (o.t === 'reset') { face(); g.sfx('kane', 0.5); st.rocks = undefined; delete st.rocks; view().reset(s); g.ui.toast('鐘の音で、岩が もとの所へ もどった'); return; }
-    if (o.t === 'cart') return trolley(f, o);
+    if (o.t === 'cart') return trolley(f, o); if (o.t === 'pad') return glide(f, o);
     face(); const r = D.use(s, f, o, g.add); if (!r) return; view().sync();
     if (r.kind === 'chest') { g.sfx('buy'); if (o.key) { g.sfx('clear'); await say('宝箱から「坑道の鍵」を 見つけた！　鍵のかかった とびらを、1つ あけられる。'.replace('坑道', f.d.keyname || 'とびら')); } else g.ui.toast(o.gold ? `宝箱から ${o.gold}ゴールド！` : `宝箱から「${ITEMS[o.item].name}」×${o.n || 1}！`); }
     if (r.kind === 'plug') { g.sfx('splash'); g.sfx('lever'); g.ui.toast('スポンッ！ 大がめの 水が あふれて、北へ ながれていく……！'); opened(f, o.flag); }
     if (r.kind === 'lever') { g.sfx('lever'); g.ui.toast(o.say?.[+r.on] || (r.on ? 'ガコン！ 赤の線路に つながった' : 'ガコン！ 白の線路に つながった')); }
     if (r.kind === 'tide') return tide(r);
+    if (r.kind === 'wind') { g.sfx('lever'); g.sfx('wind', 0.9); view().gust(); g.ui.toast(`びゅうっ！ 風が ${D.WINDNAME[r.to]}へ ふきはじめた`); g.refresh(); g.save(); return; }
     if (r.kind === 'lamp') { g.sfx('orb'); g.ui.toast(`火が ともった！　${r.n}／${r.all}`); if (r.n === r.all) opened(f, o.flag); }
     if (r.kind === 'locked') { g.sfx('no'); await say('大きな錠前が かかっている。……この階の どこかに、鍵が あるはずだ。'); }
     if (r.kind === 'unlock') { g.sfx('door'); g.ui.toast('ガチャリ……！ とびらの鍵が ひらいた！'); }
@@ -48,6 +50,11 @@ export function dunPlay(g) {
   async function trolley(f, o) {
     const h = hero(), v = view(); g.hush(true); g.sfx('ok'); h.p.x = o.x; h.p.z = o.z; g.lift(0.62); await g.wait(250); g.sfx('lever'); const t = setInterval(() => g.sfx('step'), 130); const to = await v.go(o); clearInterval(t); g.sfx('hit'); await g.wait(200);
     const i = [[0, -1], [0, 1], [1, 0], [-1, 0]].find(([a, b]) => D.cellAt(f, to.q + a, to.r + b) === '.' && !f.things.some((q) => q.q === to.q + a && q.r === to.r + b)) || [0, 1]; g.lift(0); h.p.x = to.x + i[0] * 2; h.p.z = to.z + i[1] * 2; h.rot = Math.atan2(...i); g.hush(false); g.save();
+  }
+  // 舞い台から、のり帆で とぶ
+  async function glide(f, o) {
+    const h = hero(), v = view(), st = stOf(f), e = D.fly(st, f, o); if (!e) { g.sfx('no'); g.ui.toast(`いまは ${D.WINDNAME[D.windOf(st, f)]}むきの風。ここからは とべない`); return; }
+    g.hush(true); h.p.x = o.x; h.p.z = o.z; h.rot = Math.atan2(e.q - o.q, e.r - o.r); g.sfx('door'); g.sfx('wind', 1); await g.wait(180); await v.glide(o, e, g.lift); g.lift(0); g.sfx('step'); g.hush(false); g.refresh(); g.save();
   }
   // 歩いている間の しごと。氷の上では true を返し、ふつうの歩きを止める。dx,dz=進みたい向き
   function walk(dt, dx, dz, m) {
@@ -67,6 +74,6 @@ export function dunPlay(g) {
     if (d[0] < 1.25 && D.geyserAt(d[1], v.t).k === 'blow') { const a = { ...h.p }, b = safe; g.hush(true); g.sfx('splash'); let n = 0; const fly = () => { n = Math.min(1, n + 1 / 15); h.p.x = a.x + (b.x - a.x) * n; h.p.z = a.z + (b.z - a.z) * n; h.rot += 0.4; g.lift(1.9 * Math.sin(n * Math.PI)); if (n < 1) { setTimeout(fly, 33); return; } g.lift(0); h.rot = b.rot; g.sfx('hit'); g.hush(false); g.ui.toast('あちちっ！ 湯が しずまった すきに、わたろう'); }; fly(); }
   }
   // 地図にのせる しるし
-  function things() { const f = here(), st = stOf(f), K = { up: 'up', down: 'down', chest: 'chest', lamp: 'lamp', lever: 'lever', valve: 'lever', plug: 'lever', spring: 'spring', lift: 'lift', cart: 'lift' }; return f.things.filter((o) => K[o.t] && !(o.t === 'chest' && st.got.includes(o.id))).map((o) => ({ kind: K[o.t], x: o.x, z: o.z, off: o.t === 'valve' ? D.tideOf(st, f) === o.to : o.t === 'lamp' ? !st.got.includes(o.id) : o.t === 'lift' && !st.boss })); }
+  function things() { const f = here(), st = stOf(f), K = { up: 'up', down: 'down', chest: 'chest', lamp: 'lamp', lever: 'lever', valve: 'lever', plug: 'lever', spring: 'spring', lift: 'lift', cart: 'lift', vane: 'lever', pad: 'pad' }; return f.things.filter((o) => K[o.t] && !(o.t === 'chest' && st.got.includes(o.id))).map((o) => ({ kind: K[o.t], x: o.x, z: o.z, off: o.t === 'valve' ? D.tideOf(st, f) === o.to : o.t === 'lamp' ? !st.got.includes(o.id) : o.t === 'pad' ? !D.fly(st, f, o) : o.t === 'lift' && !st.boss })); }
   return { open, gate, touch, walk, things, jets, stop() { slide = null; }, get sliding() { return !!slide; } };
 }
