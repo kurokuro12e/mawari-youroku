@@ -13,7 +13,7 @@ await G(() => game.go(0, 51.2, 0)); await p.waitForFunction(() => /船にのる/
 await btn('やめる').click(); await p.waitForFunction(() => game.mode === 'walk'); ok(await G(() => game.hero.p.x < 5), 'やめると、そのまま');
 await idle(200); await p.locator('#act').click(); await btn(/五彩の島/).first().click(); await p.waitForFunction(() => game.hero.p.x > 900 && game.mode === 'walk' && game.s.seen.includes('port2')); await idle(1200); await shot('arrive');
 ok(await G(() => game.s.pos.x > 900), '着いた場所を記録する');
-r = await walk([[1000, 67], [1001, 50], [999, 34], [1000, 22], [1000, 11]]); ok(!r, '島の桟橋から、やしろまで歩ける ' + r);
+r = await walk([[1000, 67], [1001, 50], [998.4, 32.1], [999.3, 29.55], [1000.2, 27], [1000, 22], [1000, 11]]); ok(!r, '島の桟橋から、やしろまで歩ける ' + r);
 for (const [n, x, z, rot, yaw] of [['yashiro', 1000, 9, Math.PI, 0], ['aka', 1019, 27, 0.6, 3.6], ['ki', 1030, -10, 1.6, 4.6], ['shiro', 1000, -28, Math.PI, 0], ['kuro', 970, -10, -1.6, 1.6], ['ao', 982, 25, -0.6, 2.6]]) { await G(([x, z, rot, yaw]) => { game.go(x, z, rot); game.camState.yaw = yaw; }, [x, z, rot, yaw]); await idle(n === 'yashiro' ? 900 : 1100); await shot(n); ok(await G((n) => game.s.seen.includes(n), n) || n !== 'yashiro', '景色 ' + n); }
 await G(() => { game.go(1000, 9); game.camState.yaw = 0; game.s.seen = [...new Set([...game.s.seen, ...game.marks.map((m) => m.id)])]; }); await p.locator('#mapbox').click(); await idle(500); await shot('map');
 const at = await G(() => { const m = game.marks.find((q) => q.id === 'shiro'); return game.spot(m.x, m.z); }); await p.mouse.click(...at); await btn('とぶ').click(); await idle(1500); ok(await G(() => Math.hypot(game.hero.p.x - 1000, game.hero.p.z + 39) < 10), '地図から、ゆきの峰へひとっとび');

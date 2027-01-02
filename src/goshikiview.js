@@ -19,7 +19,7 @@ export class Village {
     const bright = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), glow = (k, m) => { const g = w.a[k.replace('gs_', 'gsl_')]; if (g && g !== w.a[k]) m.add(new THREE.Mesh(g, bright)); };
     for (const [k, x, z, r] of HOUSES) { const m = w.one(k, GATE.x + 16 + x, z, { r, line: 2, y: rim(0) - 0.08, round: 0.01 }); glow(k, m); }
     PROPS.forEach(([k, x, z, r], i) => { const m = w.one(k, GATE.x + 16 + x, z, { r, line: 1.8, round: 0.01 }); glow(k, m); if (/rack|banner/.test(k)) this.sway.push([m, r, i, k === 'gs_banner' ? 0.10 : 0.022]); });
-    for (const b of BRIDGES) w.one(b.part, b.x, b.z, { r: b.rot, line: 1.8, y: rim(b.z) - 0.04, round: 0.01 });
+    for (const b of BRIDGES) w.one(b.part, b.x, b.z, { r: b.rot, line: 1.8, y: rim(b.z) - 0.04 });
     w.one('dw_millbox', MILL.x, MILL.z, { r: MILL.rot, y: 0.0, line: 1.8, round: 0.01 }).scale.set(1.75, 1, 1); this.mill = w.one('dw_mill', MILL.x, MILL.z, { r: MILL.rot, y: 1.32, line: 1.8, round: 0.01 }); this.mill.rotation.order = 'YXZ';
     for (const o of SOLID) w.rounds.push({ ...o }); this.canal(w);
   }
