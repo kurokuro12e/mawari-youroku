@@ -28,7 +28,7 @@ export function toast(msg, bad = false) {
   clearTimeout(toastT); toastT = setTimeout(() => (t.className = ''), bad === 'omen' ? 3600 : bad ? 6000 : 2400);
 }
 let areaT;
-export function area(name) { const a = $('area'); a.textContent = name; a.className = 'on'; clearTimeout(areaT); areaT = setTimeout(() => (a.className = ''), 2600); }
+export function area(name) { const a = $('area'); a.textContent = name; a.className = name.length > 11 ? 'on long' : 'on'; clearTimeout(areaT); areaT = setTimeout(() => (a.className = ''), 2600); }
 
 export function hud(s, m, way) {                                  // m=ピンどめ中のミッション、way=行き方
   set('gold', String(s.gold)); const rb = $('rankb'), rk = rankOf(s); if (rb.dataset.n !== String(rk.n)) { rb.dataset.n = rk.n; rb.innerHTML = crest(rk); rb.append(el('span', '', rk.name)); }

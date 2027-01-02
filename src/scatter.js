@@ -40,7 +40,7 @@ export class Sift {
     const a = this.all, out = this.m.instanceMatrix.array; let n = 0;
     for (let i = 0; i < a.length; i += 16) {
       const dx = a[i + 12] - x, dz = a[i + 14] - z, d = Math.hypot(dx, dz), r = this.r * Math.hypot(a[i], a[i + 1], a[i + 2]);
-      if (d > 12 + r && dx * ax + dz * az < d * Math.cos(Math.min(3.1, half + Math.asin(Math.min(1, (r + 4) / d))))) continue;
+      if (half < 3 && d > 12 + r && dx * ax + dz * az < d * Math.cos(Math.min(3.1, half + Math.asin(Math.min(1, (r + 4) / d))))) continue;
       for (let j = 0; j < 16; j++) out[n * 16 + j] = a[i + j]; n++;
     }
     this.show(n); this.m.instanceMatrix.needsUpdate = true;

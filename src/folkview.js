@@ -31,7 +31,7 @@ export function icy(root, [dark, light] = ['1c4a9a', 'c8ecff']) { const lo = rgb
 // 1人分の1こま。p は main.js の Person（p.d に folks.js の決まり）
 export function stroll(p, dt, hero, world, night) {
   const d = p.d; p.w ??= { i: 0, wait: rand(0, 3), hail: rand(2, 7) }; const w = p.w, dx = hero.x - d.x, dz = hero.z - d.z, l = Math.hypot(dx, dz);
-  p.away = d.night ? !night : !!(d.home && night); if (p.busy || p.away) return;
+  p.away = p.unborn || (d.night ? !night : !!(d.home && night)); if (p.busy || p.away) return;
   if (w.hail > 0 && (w.hail -= dt) <= 0) { if (d.call && l < 9 && l > 2) { p.play('call'); w.show = 1.6; } w.hail = rand(5, 10); }
   if (w.show > 0) { if ((w.show -= dt) <= 0) p.play('idle'); return; }
   if (!d.route) { p.play('idle'); p.look = l < 3.2 ? Math.atan2(dx, dz) : null; return; }

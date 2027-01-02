@@ -196,6 +196,7 @@ export const STEPS = [
     again: ['natsu|マダ……マダダ！ ダレモ、カワッテ クレヌノダ！'],
     win: ['natsu|グ、ウ……。……カラン、カラン。……この音は、なんだ。', 'natsu|つのの先が、すずしい。……だれかに、もらったのだ。だいじな……だいじな、だれかに。', '|夏の主の目から、赤い光が うすれた。けれど、その時――', '|ゴオオオッ！ 天井の われ目から、雪の風が ふきこんだ！', 'natsu|……呼んでいる。おれを、呼んでいる声だ！', '|夏の主は 岩かべを つきやぶり、声のするほうへ 走りだした。', '|ゴウン……。とおく 里のほうで、ふたつめの扉が、鳴った。'] },
   T.hb3,
+  T.tm1, T.tm2, T.tm3,
   T.yk1,
   { id: 'n-f', ch: 5, kind: 'go', ...sea('yuki', -12, 2.4), goal: 'しろあかり峰の坂を のぼり、灯りを めざす', heal: true,
     lines: ['|まつげが こおる。音が、ぜんぶ 雪にすいこまれていく。', '|だれかが作った かまくらが ある。まわりには、大きなひづめの あと。中には、小さな灯り。', '|灯りは、ずっと 二人ぶん。……ひとつは、だれも すわらないまま、つもった雪に うもれていた。'] },
@@ -402,6 +403,8 @@ function got(s) { return Array.isArray(s.story?.got) ? s.story.got.length : 0; }
 export function finds(s) { const q = current(s); return q?.kind === 'find' && s.partner ? q.spots.filter((o) => !s.story?.got?.includes?.(o.id)) : []; }
 export function pick(s, id) { const q = current(s); if (!finds(s).some((o) => o.id === id)) return null; if (!Array.isArray(s.story.got)) s.story.got = []; s.story.got.push(id); const n = q.spots.length - finds(s).length; return { n, all: q.spots.length, done: n === q.spots.length }; }
 export function seek(s, p) { const o = finds(s).map((q) => [Math.hypot(q.x - p.x, q.z - p.z), q]).sort((a, b) => a[0] - b[0])[0]; return o && o[0] < 2.3 ? { kind: 'find', o: o[1], d: 0.5, text: 'しらべる' } : null; }
+// ともしび村で、もう たった家（焼けあと a b c の順）。tm-2 の さがしものを 見つけるたびに 1けん
+export const raised = (s) => ['a', 'b', 'c'].map((k) => done(s, 'tm-2') || (current(s)?.id === 'tm-2' && !!s.story?.got?.includes?.(k)));
 export const flowing = (s) => done(s, 'c3-m8'), someAt = (s) => (done(s, 'c3-d') ? 2 : flowing(s) ? 1 : 0);      // 五彩の島の水路に 水が来ているか・そめいろ村の せりふの段
 export const canKuro = (s) => index(s) > IDX['c2-b'], rustOff = (s) => ['c2-d', 'c3-d', 'c4-e'].map((k) => index(s) > IDX[k]);
 export const canSail = (s) => chapter(s) >= 3 || LEGENDS[1].need.some((k) => has(s, k));

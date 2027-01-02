@@ -15,7 +15,7 @@ def setup(ns):
     BRICK, BRICK2, BRICK3, CREAM, INK = C("c8694a"), C("b05238"), C("de8a62"), C("fff6e2"), C("2a1f34")
     LEAF, LEAF2, LEAF3, TRUNK, WATER = C("e8642c"), C("c8442a"), C("ffa83c"), C("4a3236"), C("58c8c8")
     GL = [C("ff8a7a"), C("7ad0f0"), C("ffd86a"), C("a8e08a"), C("c8a4f4")]
-    for f in (hn_house, hnl_house, hn_bath, hn_kiln, hnl_kiln, hn_rack, hn_bell, hn_lamp, hnl_lamp, hn_tree, hn_spike, hn_bridge, hn_vent, hnl_vent, hn_gate, hn_crate, hn_horn, hn_mouth, hnl_mouth, hn_ruin, hn_torii):
+    for f in (hn_house, hnl_house, hn_bath, hn_kiln, hnl_kiln, hn_rack, hn_bell, hn_lamp, hnl_lamp, hn_tree, hn_spike, hn_bridge, hn_vent, hnl_vent, hn_gate, hn_crate, hn_horn, hn_mouth, hnl_mouth, hn_ruin, hn_torii, hn_home, hnl_home):
         ns["asset"](f)
 
 
@@ -275,6 +275,44 @@ def hn_ruin(a):
         limb(a, [(x, y, 0), (x + .02, y, .3 * s), (x, y, .55 * s)], .035, .025, C("5aa84a"), n=6, line=.5)
         for d in (-1, 1):
             a.blob(.16 * s, C("7cc85a"), (x + d * .15 * s, y, .58 * s), (1.2, .8, .4), 0, 2, 1, line=.6)
+
+
+def hn_home(a):
+    """たてなおした ともしび村の家。新しい木に、もえのこった 黒い柱を 1本だけ つかう。前に 大きな まるい色ガラス"""
+    NEW, NEW2, PALE, SLATE, SLATE2 = C("e2a862"), C("c98a48"), C("fff2dc"), C("5a6488"), C("424a6c")
+    a.box((4.9, 3.7, .6), lambda P: stones(STONE, STONE2, STONE3, .4, .6)(P), (0, 0, .2), bevel=.12)
+    a.box((4.3, 3.1, 2.5), PALE, (0, 0, 1.65), bevel=.10)
+    for x, y in ((-2.1, -1.5), (2.1, -1.5), (2.1, 1.5), (-2.1, 1.5)):
+        old = x < 0 and y < 0
+        a.cyl(.19, .17, 2.9 if old else 2.6, C("3a3038") if old else NEW2, (x, y, .4), n=16, bevel=.05)
+    for z in (.62, 2.78):
+        a.box((4.5, 3.28, .18), NEW2, (0, 0, z), bevel=.05, line=.7)
+    for s in (-1, 1):                                                          # 屋根。前と うしろへ ながれる
+        sheet(a, lambda u, v: ((u - .5) * 6.0, s * v * 2.45, 2.95 + 1.75 * (1 - v) ** 1.3 + .16 * abs(2 * u - 1) ** 3), 26, 10, SLATE, angle=60, th=.17)
+        for i in range(7):
+            x = -2.7 + .9 * i
+            limb(a, [(x, s * v * 2.47, 3.04 + 1.75 * (1 - v) ** 1.3 + .16 * abs(x / 3) ** 3) for v in (.04, .3, .55, .8, 1.)], .055, .055, SLATE2, n=7, line=.5)
+        a.poly([(-1.5, 0), (0, 1.55), (1.5, 0)], .14, NEW, (s * 2.12, 0, 2.85), (0, 0, 90), bevel=.02, line=.5)
+    limb(a, [(-3.15, 0, 4.98), (-1.5, 0, 4.83), (0, 0, 4.80), (1.5, 0, 4.83), (3.15, 0, 4.98)], .16, .16, NEW2, n=12, m=10)
+    for s in (-1, 1):
+        a.blob(.21, GOLD, (s * 3.15, 0, 4.98), bump=0, sub=3, line=.7)
+    arch_door(a, -1.05, -1.60, .5, .95, 1.75, C("3a7a6a"), NEW2, GOLD)
+    a.box((1.2, .6, .22), STONE3, (-1.05, -2.05, .11), bevel=.06)
+    a.cyl(.72, .72, .14, NEW2, (.95, -1.46, 1.72), (90, 0, 0), n=44, bevel=.04)
+    for t in (0, 60, 120):
+        a.box((1.24, .05, .06), NEW2, (.95, -1.66, 1.72), (0, t, 0), .01, line=.4)
+    for i, x in enumerate((-.1, .25, 2.0)):                                    # のきの 風鈴
+        limb(a, [(x, -2.25, 2.95), (x, -2.25, 2.66)], .012, .012, WOODD, n=4, m=6, line=.3)
+        a.blob(.13, GL[i], (x, -2.25, 2.56), (1, 1, .85), 0, 3, line=.6)
+        a.box((.10, .015, .22), CREAM, (x, -2.25, 2.28), line=.4)
+    a.cyl(.27, .31, 1.3, BRICK, (1.3, .75, 3.8), n=18, bevel=.05)
+    a.cyl(.37, .37, .18, BRICK2, (1.3, .75, 5.05), n=18, bevel=.05)
+
+
+def hnl_home(a):
+    a.cyl(.63, .63, .03, C("ffffff"), (.95, -1.615, 1.72), (90, 0, 0), n=44, line=0)
+    for s in (-1, 1):
+        a.cyl(.34, .34, .03, C("ffffff"), (s * 2.15, 0, 1.85), (0, 90 * s, 0), n=32, line=0)
 
 
 def hn_torii(a):

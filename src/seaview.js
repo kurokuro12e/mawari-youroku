@@ -138,6 +138,13 @@ export class Sea {
     const rock = l.look.boulder ? tinted(a.boulder, l.look.boulder, l.id + 'b') : a.boulder; if (rock) { const r = rng(9), v = [...(l.rocks || []), ...grown(l).rocks].map(([x, z, s]) => [x, z, x, s, this.Y(x, z) - 0.5 * s]); for (const t of l.steps || []) for (let x = -44; x < 44; x += 2.6 + r() * 3) { const z = t.z(x) + 0.5 + r() * 0.5; if (coast(l, x, z) > 3 && Math.abs(x - t.gate) > t.w + 1.4) { const s = 0.34 + r() * 0.34; v.push([x, z, r() * 6, s, this.Y(x, z + 0.9) - 0.35 * s]); } } this.strew(null, rock, v, { line: 2, near: 30, far: 120 }); }
     this.pools(); if (l.wide?.afloat) { const v = l.wide.afloat.map(([x, h, z, s]) => [x, z, x, s, h]), e = this.p[l.part.slice(0, 2) + 'l_float']; this.strew('float', this.geo('float'), v, { near: 46, mid: 120, far: 300, shadow: false }); if (e) this.many(e, v, 0, this.lit); }
   }
+  // 焼けあとに 家がたつ（ほむら谷の ともしび村）。on = たった家。now = すぐに その姿にする
+  raise(on, now) {
+    const R = this.at?.ruin, g = this.geo('home'), e = this.p[this.l.part.slice(0, 2) + 'l_home']; if (!R || !g) return;
+    this.homes ??= R.map((r, i) => { const o = this.mesh(g); o.position.copy(r.position); o.rotation.y = r.rotation.y; o.visible = false; if (e) o.add(new THREE.Mesh(e, new THREE.MeshBasicMaterial({ color: [0xff6a5a, 0x5ab8ff, 0x7ae08a][i], fog: false }))); this.g.add(o); return { o, r, k: 0, on: false }; });
+    this.homes.forEach((h, i) => { h.on = !!on[i]; if (now) h.k = h.on ? 1 : 0; h.o.visible = h.k > 0; h.r.visible = h.k < 0.4; });
+  }
+  grow(dt) { for (const h of this.homes || []) if (h.on && h.k < 1) { h.k = Math.min(1, h.k + dt / 1.5); const u = h.k, y = u < 1 ? 1 - Math.cos(u * 14) * Math.exp(-u * 5) * (1 - u) : 1; h.o.visible = true; h.r.visible = u < 0.12; h.o.scale.set(1 + (1 - y) * 0.25, Math.max(0.02, y), 1 + (1 - y) * 0.25); } else if (h.k === 1) h.o.scale.setScalar(1); }
   // 水場。すんだ水に、空の色の さざなみ
   pools() {
     const { l } = this, k = l.look, m = this.pond = new THREE.ShaderMaterial({ uniforms: { uT: this.uT, uA: { value: rgb(k.pond?.[0] ?? 0x1f8fb0) }, uB: { value: rgb(k.pond?.[1] ?? 0x8fe8e0) } }, vertexShader: V(l.x), fragmentShader: `varying vec3 vP; varying vec2 vU; uniform float uT; uniform vec3 uA, uB; ${NOISE}
@@ -174,7 +181,7 @@ void main() { float d = length(vU - 0.5) * 2.0, n = ns(vP.xz * 0.9 + vec2(uT * 0
   }
   // p=見ている所（島の外にいる時は null で、とめる）
   update(dt, p, cam) {
-    this.g.visible = !!p; if (!p) return; const t = this.t += dt; this.uT.value = t; const x = cam.position.x - this.l.x, { z } = cam.position; this.wu.uC.value.set(x, 0, z); this.dome.position.set(x, 0, z); this.sea.position.set(x, SEA, z); this.pick(cam, x, z); if (this.ridge) this.ridge.position.set(x * 0.25, 0, -36 + z * 0.25);
+    this.g.visible = !!p; if (!p) return; this.grow(dt); const t = this.t += dt; this.uT.value = t; const x = cam.position.x - this.l.x, { z } = cam.position; this.wu.uC.value.set(x, 0, z); this.dome.position.set(x, 0, z); this.sea.position.set(x, SEA, z); this.pick(cam, x, z); if (this.ridge) this.ridge.position.set(x * 0.25, 0, -36 + z * 0.25);
     if (this.boat) { this.boat.position.y = SEA - 0.05 + 0.06 * Math.sin(t * 0.9); this.boat.rotation.z = 0.02 * Math.sin(t * 0.7); } for (const f of this.tick) f(dt, t, p.x - this.l.x, p.z);
   }
 }

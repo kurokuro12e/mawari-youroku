@@ -157,7 +157,7 @@ export function drawMap(c, img, p, rot, yaw, marks, big, t = 0) {
   }
   if (big) pin(g, ...me, u, t, marks.face);
   aims.forEach((o, i) => { const [x, z, off] = big ? [X(o.x), Z(o.z), false] : edge(o.x, o.z, 36 * u); if (!off) for (const k of [(t * 0.7) % 1]) { g.globalAlpha = 1 - k; g.strokeStyle = o.side ? '#19b8c9' : '#ff3b30'; g.lineWidth = 3 * u; g.beginPath(); g.arc(x, z, (9 + 15 * k) * u, 0, 7); g.stroke(); g.globalAlpha = 1; } star(g, x, z, (o.side ? 0.8 : 1) * (big ? 11 : off ? 10 : 12) * u, t, o.side);
-    if (!big && i === 0 && off) { g.font = `900 ${12 * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineWidth = 4 * u; g.strokeStyle = INK; const s = `${Math.round(Math.hypot(o.x - p.x, o.z - p.z))}m`, y = z + (z > H / 2 ? -17 : 26) * u; g.strokeText(s, x, y); g.fillStyle = '#fff'; g.fillText(s, x, y); } });
+    if (!big && i === 0 && off) { g.font = `900 ${12 * u}px Mawari, sans-serif`; g.textAlign = 'center'; g.lineWidth = 4 * u; g.strokeStyle = INK; const s = `${Math.round(Math.hypot(o.x - p.x, o.z - p.z))}m`, k = Math.hypot(me[0] - x, me[1] - z) < 62 * u, y = z + (k ? 5 : z > H / 2 ? -17 : 26) * u, q = k ? x + (x > W - 70 * u ? -32 : 32) * u : x; g.strokeText(s, q, y); g.fillStyle = '#fff'; g.fillText(s, q, y); } });
   if (!big) you(g, ...me, rot, yaw, u * 1.15);
   if (big) { legend(g, marks, A, W, H, u); compass(g, W - 28 * u, (HEAD + 40 + look.top) * u, 15 * u, u); }
   if (marks.clock) { g.save(); if (big) g.translate(6 * u, (6 + look.top) * u); clock(g, marks.clock, u); g.restore(); }

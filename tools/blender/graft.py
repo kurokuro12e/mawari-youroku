@@ -1,4 +1,4 @@
-"""部品を一つだけ 差しかえる。ほかの部品は 1バイトも変えない。python -I graft.py もと.glb 新しい.glb 部品名 出力.glb"""
+"""部品を一つだけ 差しかえる（もとに無い部品なら、うしろに足す）。ほかの部品は 1バイトも変えない。python -I graft.py もと.glb 新しい.glb 部品名 出力.glb"""
 import json
 import struct
 import sys
@@ -13,6 +13,17 @@ def read(f):
 def main(old, new, name, out):
     (j, b), (k, c) = read(old), read(new)
     views = [b[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]] for v in j["bufferViews"]]
+    if not any(m["name"] == name for m in j["meshes"]):                        # もとに無い: からの置き場を足してから 差しこむ
+        q = next(m for m in k["meshes"] if m["name"] == name)["primitives"][0]
+        n = len(j["accessors"])
+        for i in range(len(q["attributes"]) + 1):
+            j["accessors"].append({"bufferView": len(views)})
+            j["bufferViews"].append({"buffer": 0})
+            views.append(b"")
+        at = {a: n + i for i, a in enumerate(q["attributes"])}
+        j["meshes"].append({"name": name, "primitives": [{"attributes": at, "indices": n + len(at), "material": 0}]})
+        j["nodes"].append({"name": name, "mesh": len(j["meshes"]) - 1})
+        j["scenes"][0]["nodes"].append(len(j["nodes"]) - 1)
     p, q = (next(m for m in d["meshes"] if m["name"] == name)["primitives"][0] for d in (j, k))
     assert sorted(p["attributes"]) == sorted(q["attributes"])
     for x, y in [(p["attributes"][a], q["attributes"][a]) for a in p["attributes"]] + [(p["indices"], q["indices"])]:
