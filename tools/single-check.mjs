@@ -1,11 +1,12 @@
-// 1ファイル版を、通信を切った状態でファイルとして直接開き、通しで確かめる。node tools/single-check.mjs [出力先]
+// 通しの確認。node tools/single-check.mjs [出力先]   ふつう=1ファイル版を 通信を切って開く / PLAY=1=遊ぶ用のページ（play/）を配信して開く / URL=…=公開ページ
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright'), out = process.argv[2];
+import { files } from './serve.mjs'; const WEB = process.env.URL || (process.env.PLAY && (await files('.')) + '/play/mawari-youroku.html');
 const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const cx = await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, offline: true }), p = await cx.newPage(), errs = [], net = [];
-p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300))); p.on('request', (r) => /^https?:/.test(r.url()) && net.push(r.url()));
-const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, G = (f, a) => p.evaluate(f, a), open = async () => { const t = Date.now(); await p.goto(pathToFileURL('play/mawari-youroku.html').href); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')), null, { timeout: 60000 }); return Date.now() - t; };
+const cx = await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, offline: !WEB }), p = await cx.newPage(), errs = [], net = [];
+p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300))); p.on('request', (r) => /^https?:/.test(r.url()) && (!WEB || new URL(r.url()).host !== new URL(WEB).host) && net.push(r.url()));
+const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, G = (f, a) => p.evaluate(f, a), open = async () => { const t = Date.now(); await p.goto(WEB || pathToFileURL('single/mawari-youroku.html').href); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')), null, { timeout: 60000 }); return Date.now() - t; };
 console.log('起動', await open(), 'ms（この機械での値。スマホの値ではない）'); if (out) await p.screenshot({ path: `${out}/single-title.png` });
 await p.getByRole('button', { name: '冒険をはじめる' }).tap(); await p.getByRole('button', { name: '男の子' }).tap(); await p.getByRole('button', { name: 'この子にする' }).tap(); await p.getByRole('button', { name: 'この名前でいく' }).tap(); await p.waitForFunction(() => game.mode === 'walk'); await G(() => game.go(-7, 6.6)); await p.waitForFunction(() => !document.getElementById('act').disabled); await p.locator('#act').tap();
 const next = async (q) => { for (let i = 0; i < 80 && !await p.locator(q).isVisible(); i++) { if (await p.locator('#talk').isVisible()) await p.locator('#talk').dispatchEvent('pointerdown').catch(() => {}); await p.waitForTimeout(90); } };
@@ -19,4 +20,4 @@ await G(() => { game.fight(game.foes.list[0], false); }); await p.waitForFunctio
 const r = await G(() => game.view.b.rot); await p.locator('#turnR').tap(); ok(await G(() => game.view.b.rot) === r + 1, '戦闘で輪が回る');
 await G(() => { game.view.b.foes[0].hp = 1; }); for (let i = 0; i < 200 && await G(() => game.mode === 'battle'); i++) { await p.locator('#talk').dispatchEvent('pointerdown'); await p.waitForTimeout(100); } const g = await G(() => game.s.gold); ok(g > 60, '勝って報酬をもらう');
 await open(); await p.getByRole('button', { name: 'つづきから' }).tap(); await p.getByRole('button', { name: 'けってい' }).tap(); await p.waitForFunction(() => game.mode === 'walk'); ok(await G(() => game.s.gold) === g, '閉じて開き直しても、つづきから遊べる');
-ok(!net.length, '通信なし ' + net.slice(0, 2)); ok(!errs.length, 'エラーなし ' + errs.slice(0, 3).join(' | ')); await br.close();
+ok(!net.length, (WEB ? 'よそへの通信なし ' : '通信なし ') + net.slice(0, 2)); ok(!errs.length, 'エラーなし ' + errs.slice(0, 3).join(' | ')); await br.close();

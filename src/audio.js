@@ -3,7 +3,7 @@
 import { dec7 } from './b7.js';
 const BGM = { battle: { loop: [2936104 / 44100, 5708104 / 44100], db: -11 }, field: { loop: [3490000 / 44100, 6312400 / 44100], db: -14, keep: true }, yoi: { loop: [515014 / 44100, 4748614 / 44100], db: -13.2, keep: true, later: true, land: true }, kuro: { loop: [2684691 / 44100, 7447491 / 44100], db: -13.2, keep: true, later: true, land: true }, kaze: { loop: [1831971 / 44100, 4953481 / 44100], db: -13.2, keep: true, later: true, land: true }, hono: { loop: [790198 / 44100, 4089099 / 44100], db: -13.6, keep: true, later: true, land: true }, yuki: { loop: [1103611 / 44100, 7252144 / 44100], db: -13, keep: true, later: true, land: true }, town: { loop: [1222721 / 44100, 5456211 / 44100], db: -14, keep: true }, boss: { loop: [1071851 / 44100, 6069851 / 44100], db: -11, later: true }, tenshou: { loop: [1927978 / 44100, 4951978 / 44100], db: -12.3, later: true, once: true }, houou: { loop: [2907511 / 44100, 4600951 / 44100], db: -12.5, later: true, once: true }, quadra: { loop: [2854271 / 44100, 7310911 / 44100], db: -11.5, later: true, once: true }, master: { loop: [99225 / 44100, 5220646 / 44100], db: -11, later: true, once: true }, rival: { loop: [1120948 / 44100, 3629748 / 44100], db: -11, later: true, once: true }, main: { loop: [1674701 / 44100, 3384458 / 44100], db: -12.5, later: true, once: true } };   // keep=次は続きから鳴らす  later=いる時に読む（曲を広げるとメモリを使うため）  once=たまにしか鳴らない曲。鳴り終えたら手放す
 const songs = {}; let want = null, now = null;
-let T, bus, ready = false, vol = 0.8, starting;
+let T, bus, mus, ready = false, vol = 0.8, starting;
 const v = {};
 let stale = false, dead = false, checking = false;              // stale=画面を閉じたあと、鳴っているかまだ確かめていない  dead=戻しても鳴らなかった
 export async function startAudio() {
@@ -17,7 +17,7 @@ export async function startAudio() {
 }
 const raw = () => T.getContext().rawContext;
 function make() {
-  bus = new T.Volume(0).toDestination();
+  bus = new T.Volume(0).toDestination(); mus = new T.Volume(0).connect(bus);      // mus=曲だけの大きさ
   const rev = new T.Reverb({ decay: 1.6, wet: 0.22 }).connect(bus);
   v.blip = new T.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.002, decay: 0.05, sustain: 0, release: 0.03 }, volume: -20 }).connect(bus);
   v.ui = new T.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.002, decay: 0.07, sustain: 0, release: 0.04 }, volume: -22 }).connect(bus);
@@ -42,7 +42,7 @@ async function load(name) {
   } catch { delete songs[name]; }                                // 曲が読めなくても、効果音だけで遊べる。次に鳴らすとき読み直す
 }
 function hook(name) {
-  const { loop, db, keep } = BGM[name], p = (songs[name].p = new T.Player(new T.ToneAudioBuffer(songs[name].buf)).connect(bus));
+  const { loop, db, keep } = BGM[name], p = (songs[name].p = new T.Player(new T.ToneAudioBuffer(songs[name].buf)).connect(mus));
   p.volume.value = db; p.loop = true; p.setLoopPoints(...loop); p.fadeOut = 0.5; if (keep) p.fadeIn = 0.8;
 }
 // いまの曲がどこまで進んだかを覚える
@@ -94,6 +94,9 @@ function rebuild() {
   try { turnMusic(); } catch { now = null; }
   try { old.close()?.catch?.(() => {}); } catch { /* 閉じられなくても、新しいほうで鳴る */ }
 }
+// 技の音（wazase.js）のための土台と、その間だけ曲を少し下げる
+export const audioBase = () => (ready && vol > 0 && raw().state === 'running' ? { T, out: bus, ctx: raw() } : null);
+export function duck(sec) { if (!ready) return; const g = mus.volume, t = raw().currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(-5, t + 0.15); g.setValueAtTime(-5, t + Math.max(0.2, sec)); g.linearRampToValueAtTime(0, t + Math.max(0.2, sec) + 0.7); }
 export function setVolume(x) { vol = x; if (ready) { bus.mute = x <= 0; bus.volume.value = x > 0 ? 20 * Math.log10(x) : -60; } }
 const seq = (inst, notes, gap, len) => { const t = T.now() + 0.01; notes.forEach((n, i) => inst.triggerAttackRelease(n, len, t + i * gap)); };
 export function sfx(name, x = 0) {

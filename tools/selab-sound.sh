@@ -1,6 +1,6 @@
 #!/bin/bash
-# 技の効果音を作り直す: bash tools/selab-sound.sh python（numpy と ffmpeg を使う。約30秒）→ play/waza-se/se/*.mp3 と tools/selab/se.json
-set -e; PY=${1:-python3}; T=$(mktemp -d); export OPENBLAS_NUM_THREADS=1; mkdir -p play/waza-se/se
+# 技の効果音を作り直す: bash tools/selab-sound.sh python（numpy と ffmpeg を使う。約30秒）→ play/waza-se/se/*.mp3・public/se/*.mp3（本編）と tools/selab/se.json
+set -e; PY=${1:-python3}; T=$(mktemp -d); export OPENBLAS_NUM_THREADS=1; mkdir -p play/waza-se/se public/se; export GAME=public/se      # GAME=本編用（きれいな響き）
 T=$T node --input-type=module -e "
 import { UNITS } from './src/data.js'; import { ACTS } from './src/cine.js'; import { writeFileSync } from 'node:fs'; const o = [];
 for (const [id, u] of Object.entries(UNITS)) [u, ...(u.evo || []), ...(u.peak ? [{ waza: u.peak.waza || u.waza }] : [])].forEach((x, i) => { const k = i ? id + (i + 1) : id; o.push([k, x.waza.kind, ACTS[k]]); });

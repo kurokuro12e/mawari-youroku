@@ -1,4 +1,4 @@
-// 技の動きと効果音を合わせて見る試聴サイト。戦闘画面は本編と同じもの（src/battleview.js）を そのまま使い、音だけを ここで重ねる。本編には 何も足さない
+// 技の動きと効果音を合わせて見る試聴サイト。戦闘画面は本編と同じもの（src/battleview.js）を そのまま使い、音だけを ここで重ねる。本編には Bの音が入っている（public/se/）
 import * as THREE from 'three'; import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { toonMaterial, outlineUniforms, litAtNight } from '../../src/toon.js'; import { plantDetail } from '../../src/detail.js'; import { seasoned } from '../../src/weather.js'; import { ready, setFetcher, missing, modelKey, allKeys, trim } from '../../src/youkai.js'; import { Stage, BattleView } from '../../src/battleview.js'; import { Battle } from '../../src/battle.js'; import { CUE } from '../../src/cine.js'; import { effectOf } from '../../src/wazabg.js'; import * as R from '../../src/rules.js'; import { UNITS, FOES, kind } from '../../src/data.js';
 import META from './se.json'; import './lab.css';
@@ -10,12 +10,12 @@ const LIST = Object.entries(UNITS).flatMap(([id, u]) => [[id, 0, u], ...(u.evo |
 const KIND = { one: '1体', all: '全体', heal: '回復', shield: '守り', cheer: '応援' };
 let notes = {}; try { notes = JSON.parse(localStorage.getItem('waza-se2') || '{}') || {}; } catch { /* 覚えられなくても 聴ける */ }
 const keep = () => { try { localStorage.setItem('waza-se2', JSON.stringify(notes)); } catch { say('この端末では 印を保存できません。結果は コピーで のこしてください'); } };
-const TAG = (n) => (n.plan === 'g' ? 'Gemini' : n.plan.toUpperCase()), note = (k) => (notes[k] ||= { plan: 'a', ok: 0, memo: '' });
+const TAG = (n) => (n.plan === 'g' ? 'Gemini' : n.plan.toUpperCase()), note = (k) => (notes[k] ||= { plan: 'b', ok: 0, memo: '' });
 let at = 0, slow = false, loop = false, bgmOn = false, run = null, busy = 0, sayT = 0;
 const say = (t) => { $('lsay').textContent = t; $('lsay').className = 'on'; clearTimeout(sayT); sayT = setTimeout(() => { $('lsay').className = ''; }, 2600); };
 // ---- 画面（本編と同じ描き方）
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true;
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), glb = (n) => loader.loadAsync(`models/${n}.glb`), faces = Object.fromEntries(allKeys().map((k) => [k, `${PUB}faces/${k}.webp`])); setFetcher(glb);
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), glb = (n) => loader.loadAsync(`../models/${n}.glb`), faces = Object.fromEntries(allKeys().map((k) => [k, `${PUB}faces/${k}.webp`])); setFetcher(glb);
 let stage, view, last = 0;
 function resize() { const b = $('top').getBoundingClientRect(); if (!b.height || !stage) return; renderer.setSize(b.width, b.height, false); stage.cam.aspect = b.width / b.height; stage.cam.updateProjectionMatrix(); view.resize(); outlineUniforms.uRes.value.set(b.width, b.height); paint(); }
 // ---- 音
@@ -113,7 +113,7 @@ $('lok').onclick = () => change((n) => { n.ok = n.ok === 1 ? 0 : 1; }); $('lng')
 $('gclose').onclick = () => { $('lgem').hidden = true; }; $('gpick').onclick = () => $('ginput').click(); $('ginput').onchange = (e) => { take(e.target.files[0]); e.target.value = ''; }; $('gplay').onclick = () => { $('lgem').hidden = true; change((n) => { n.plan = 'g'; }); paint(); play(); };
 $('gcopy').onclick = async () => { try { await navigator.clipboard.writeText($('gask').textContent); say('お願い文を コピーしました。Geminiに はってください'); } catch { const r = document.createRange(); r.selectNodeContents($('gask')); getSelection().removeAllRanges(); getSelection().addRange(r); say('文を 長おしして コピーしてください'); } };
 $('gother').onclick = () => fix((g) => { g.at = g.hits[(g.hits.findIndex((h) => Math.abs(h - g.at) < 0.35) + 1) % g.hits.length]; }); $('gback').onclick = () => fix((g) => { g.at = Math.max(0, g.at - 0.03); }); $('gfore').onclick = () => fix((g) => { g.at += 0.03; }); $('gmix').onclick = () => fix((g) => { g.mix = !g.mix; });
-$('gdel').onclick = async () => { const k = LIST[at].key; clips.delete(k); fresh(k); await store('readwrite', (s) => s.delete(k)).catch(() => {}); change((n) => { if (n.plan === 'g') n.plan = 'a'; }); gem(); paint(); say('この技の Geminiの音を はずしました'); };
+$('gdel').onclick = async () => { const k = LIST[at].key; clips.delete(k); fresh(k); await store('readwrite', (s) => s.delete(k)).catch(() => {}); change((n) => { if (n.plan === 'g') n.plan = 'b'; }); gem(); paint(); say('この技の Geminiの音を はずしました'); };
 $('lopen').onclick = () => sheet(true); $('lclose').onclick = () => sheet(false); $('lcopy').onclick = copy; for (const [k, n] of [['', 'ぜんぶ'], ...Object.entries(KIND)]) { const e = el('button', '', n); e.dataset.k = k; e.onclick = () => list(k || null); $('lkind').append(e); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { ++busy; stop(); ctx?.suspend(); } else if (bgmOn) ctx?.resume(); }); document.addEventListener('touchend', () => { if (ctx && ctx.state !== 'running' && (run || bgmOn)) ctx.resume(); });
 $('view').addEventListener('webglcontextlost', (e) => { e.preventDefault(); say('画面の表示が止まりました。ページを読み込み直してください'); });

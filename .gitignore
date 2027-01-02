@@ -8,3 +8,5 @@ __pycache__/
 # Mixamo素材は再配布不可のため入れない
 /mixamo/
 *.fbm/
+# 1ファイル版の控え（大きいので入れない）
+/single/

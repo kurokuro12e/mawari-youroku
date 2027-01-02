@@ -229,4 +229,6 @@ if __name__ == '__main__':
     for i, (key, kind, acts) in enumerate(L0):
         if (only and key not in only) or i % b != a: continue
         o, marks = make(key, kind, acts); x = np.concatenate([o[k] for k in 'mhb'], 1); pcm = (np.clip(x.T, -1, 1) * 32767).astype('<i2').tobytes()
+        if os.environ.get('GAME'):        # 本編用: きれいな響きを1本にまとめ、本編の曲と同じ32kHzで小さくする
+            g = (np.clip((o['m'] + o['h'] + o['b']).T, -1, 1) * 32767).astype('<i2').tobytes(); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(SR), '-ac', '2', '-i', '-', '-ar', '32000', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-abr', '1', '-b:a', os.environ.get('KBPS', '72') + 'k', f"{os.environ['GAME']}/{key}.mp3"], input=g, check=True)
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-q:a', '2', f'{dst}/{key}.mp3'], input=pcm, check=True); json.dump({'say': SOUND[key]['say'], 'marks': marks}, open(f'{dst}/{key}.json', 'w'), ensure_ascii=False)

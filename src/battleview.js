@@ -14,7 +14,7 @@ import { Fall, seasonUniforms } from './weather.js';
 import { flyKey, keySvg, rankSvg, Door } from './keys.js';
 import { lvOf } from './rules.js';
 import { twin } from './team.js';
-import { sfx, music } from './audio.js';
+import { sfx, music } from './audio.js'; import { seKey, seNeed, seHas, sePlay, seFollow, seCut, seBusy } from './wazase.js';
 import { Lesson } from './lesson.js';
 import { CUE, showRate } from './cine.js';
 import { WazaStage, effectOf } from './wazabg.js';
@@ -146,6 +146,7 @@ export class BattleView {
   start(b, s, api) {
     this.st.setArena(api.theme || 'field'); this.letGo();
     this.b = b; this.s = s; this.api = api; this.vis = b.rot; this.off = this.spin = 0; this.held = false; this.lock = null; this.pause = 0; this.over = false; this.time = 0; this.sure = 0; this.play = 0; this.rate = 1; this.hop = -9; this.stop = null; this.bang = null; this.later = []; this.zoom = 0; this.st.fx.clear(); $('cutin').className = ''; this.unask(); $('bag').hidden = $('quiz').hidden = true;
+    seNeed([...b.allies.flatMap((a) => (a.empty ? [] : [seKey(a.id, a.form), a.u.peak && seKey(a.id, 1)])), ...b.foes.map((f) => f.look && seKey(f.look.id, f.look.form))]);
     $('play').hidden = true; this.root.hidden = this.hud.hidden = false; document.body.classList.add('fight'); document.body.classList.toggle('pvp', !!b.vs); $('flee').firstElementChild.textContent = b.vs ? 'こうさん' : 'にげる'; this.speed();
     this.slots.replaceChildren(); this.cards = b.allies.map((a) => {
       if (a.empty) { const e = el('div', 'slot none'); this.slots.append(e); return { e }; }
@@ -406,21 +407,22 @@ export class BattleView {
     await Promise.race([cut, new Promise((r) => { halt = act(kind, box, { clock: () => { const t = this.b === b ? this.play : 1e9; left.firstChild.style.width = Math.max(0, 1 - (t - t0) / limitOf(kind)) * 100 + '%'; return t; }, art: `<img src="${im.src}" alt="">`, sfx, done: (s) => { score = s; r(); } }); })]); halt(); left.remove();
     const fail = () => this.b !== b || !b.casting(a.i);
     if (!fail()) {
-      this.cutin(a, w.name); this.aimAt(a.i); if (b.vs || b.co) this.body(a.i).waza(); else this.stage(a); const hit = new Promise((r) => { this.bang = r; });   // 動きは、出来を見せている間に始まり、決まる瞬間に効き目が出る
+      const key = this.seOf(a.i); this.cutin(a, w.name, seHas(key)); this.aimAt(a.i); if (b.vs || b.co) { this.body(a.i).waza(); sePlay(key, CUE.bang - BANG); } else this.stage(a); const hit = new Promise((r) => { this.bang = r; });   // 動きは、出来を見せている間に始まり、決まる瞬間に効き目が出る
       box.classList.add('end'); box.append(el('strong', '', score > 0.92 ? 'さいこう！' : score > 0.6 ? 'いいぞ！' : 'もうすこし')); await Promise.race([cut, wait(420)]); q.hidden = true; await Promise.race([cut, hit]); this.bang = null;
     }
     q.hidden = true; this.stop = null; if (this.b !== b) return;
-    if (fail()) { if (!b.result) this.no(`${a.u.name}がたおれて、わざが出せなかった`); } else b.waza(a.i, score);
+    if (fail()) { seCut(); if (!b.result) this.no(`${a.u.name}がたおれて、わざが出せなかった`); } else b.waza(a.i, score);
   }
 
   // 見せ場。戦いを止め、カメラが よって、わざの動きを しっかり見せる（ふたりで遊ぶ時は、相手を待たせないので 止めない）
-  stage(a) { const y = this.body(a.i); const big = !!this.b.foe?.f.titan; y.show(a.u.waza.kind, big ? 0.3 : 1); this.cine = { i: a.i, y, big, help: !['one', 'all'].includes(a.u.waza.kind), side: y.obj.position.x > 0.3 ? 1 : -1, hurry: false, t: 0 }; document.body.classList.add('wazaon'); $('btext').className = ''; this.letGo(); this.let(0); for (const e of this.hud.querySelectorAll('.num')) e.remove(); this.st.waza.show(y.name, y.form, a.u.waza.kind); this.lens = 1; this.eyeAt = null; const s = el('small', '', effectOf(a.u.waza)); $('cutin').querySelector('small')?.remove(); $('cutin').append(s); }
+  seOf(i) { const y = this.body(i); return seKey(y.name, y.form); }      // 技の音の名前（きわみの姿は その姿の音）
+  stage(a) { const y = this.body(a.i); sePlay(this.seOf(a.i), 0, showRate(speedOf(this.s), false)); const big = !!this.b.foe?.f.titan; y.show(a.u.waza.kind, big ? 0.3 : 1); this.cine = { i: a.i, y, big, help: !['one', 'all'].includes(a.u.waza.kind), side: y.obj.position.x > 0.3 ? 1 : -1, hurry: false, t: 0 }; document.body.classList.add('wazaon'); $('btext').className = ''; this.letGo(); this.let(0); for (const e of this.hud.querySelectorAll('.num')) e.remove(); this.st.waza.show(y.name, y.form, a.u.waza.kind); this.lens = 1; this.eyeAt = null; const s = el('small', '', effectOf(a.u.waza)); $('cutin').querySelector('small')?.remove(); $('cutin').append(s); }
   // 当たる少し前に、戦闘画面へ もどる。ここから終わりまでも戦いは止まったまま（だれに・どれだけ入ったかを、体力と いっしょに見せる）
   comeBack(q) {
     if (q.back) return; q.back = true; this.lens = 0; this.eyeAt = null; this.zoom = 0; this.st.waza.hide(); for (const y of this.st.foes) if (y.body) y.body.visible = true; document.body.classList.remove('wazaon'); $('cutin').className = '';
     const f = el('i', 'wflash'); f.onanimationend = () => f.remove(); this.hud.append(f); setTimeout(() => f.remove(), 600);
   }
-  unstage() { if (!this.cine) return; this.comeBack(this.cine); this.cine = null; this.lens = 0; this.eyeAt = null; this.st.waza.hide(); for (const y of this.st.foes) if (y.body) y.body.visible = true; document.body.classList.remove('wazaon'); }
+  unstage() { if (!this.cine) return; seCut(); this.comeBack(this.cine); this.cine = null; this.lens = 0; this.eyeAt = null; this.st.waza.hide(); for (const y of this.st.foes) if (y.body) y.body.visible = true; document.body.classList.remove('wazaon'); }
   // カメラ。構えは 正面から近く → 動きは ななめ → 決めわざに入ったら、ふだんの戦闘画面へ（comeBack）
   film(dt) {
     const q = this.cine?.back ? null : this.cine, cam = this.st.cam; this.lens = (this.lens || 0) + ((q ? 1 : 0) - (this.lens || 0)) * Math.min(1, dt * (q ? 9 : 6)); if (!q && this.lens < 0.004) { this.lens = 0; this.eyeAt = null; return; }
@@ -437,8 +439,8 @@ export class BattleView {
   hideFoes() { for (const y of this.st.foes) if (y.body) y.body.visible = false; }
   // 見せ場の間の できごと。ふみきりの土けむり・風を切る音
   cineTick(dt) {
-    const q = this.cine; if (!q) return dt; if (!q.y.mo || q.y.mo.kind !== 'waza' || this.over) { this.unstage(); return dt; } const r = dt * showRate(speedOf(this.s), q.hurry && !q.back) * (q.y.mo.t > CUE.bang && q.y.mo.t < CUE.bang + 0.07 ? 0.3 : 1), was = q.t, on = (t) => was < t && q.t >= t; q.t = q.y.mo.t + r; if (q.t >= CUE.back) this.comeBack(q); else this.hideFoes();
-    const ring = (w, c) => { const o = q.y.obj.position; this.st.fx.ring(new THREE.Vector3(o.x, 0.06, o.z), c, w, true, 0.45); }; if (on(0.36)) { ring(1.1, 0xffffff); this.st.kick = Math.max(this.st.kick, 0.35); } if (on(CUE.move + 0.15)) { sfx('dodge'); ring(1.5, 0xffe2b0); } if (on(CUE.last)) { sfx('ready'); ring(1.3, 0xffffff); } return r;
+    const q = this.cine; if (!q) return dt; if (!q.y.mo || q.y.mo.kind !== 'waza' || this.over) { this.unstage(); return dt; } const r = dt * showRate(speedOf(this.s), q.hurry && !q.back) * (q.y.mo.t > CUE.bang && q.y.mo.t < CUE.bang + 0.07 ? 0.3 : 1), was = q.t, on = (t) => was < t && q.t >= t; q.t = q.y.mo.t + r; seFollow(q.t, showRate(speedOf(this.s), q.hurry && !q.back)); if (q.t >= CUE.back) this.comeBack(q); else this.hideFoes();
+    const ring = (w, c) => { const o = q.y.obj.position; this.st.fx.ring(new THREE.Vector3(o.x, 0.06, o.z), c, w, true, 0.45); }; if (on(0.36)) { ring(1.1, 0xffffff); this.st.kick = Math.max(this.st.kick, 0.35); } if (on(CUE.move + 0.15)) { if (!seBusy()) sfx('dodge'); ring(1.5, 0xffe2b0); } if (on(CUE.last)) { if (!seBusy()) sfx('ready'); ring(1.3, 0xffffff); } return r;
   }
 
   // かいふう。その子の約束の鍵を、指でぐるりと回す。右・左・右と3つの錠をはずすと、ふういんがとける。その間も戦いは進む
@@ -474,7 +476,7 @@ export class BattleView {
   lockTick() { const L = this.lock; if (L.done) return; if (L.b !== this.b || this.b.result) return this.shut(); if (!this.b.sealed(L.a.i)) { this.shut(); this.no(L.a.down ? `${L.a.u.name}がたおれて、かいふうできなかった` : `${L.a.u.name}が前へ出て、かいふうできなかった`); } }
 
   // 必殺技の名のり。顔と技の名が、画面を横ぎる
-  cutin(a, name) { const e = $('cutin'), im = el('img'); im.src = this.faces[faceKey(a.id, a.form)]; im.alt = ''; e.replaceChildren(im, el('b', '', name)); e.style.setProperty('--key', KEYS[a.id].color); e.className = ''; void e.offsetWidth; e.className = 'on'; sfx('ready'); }
+  cutin(a, name, quiet) { const e = $('cutin'), im = el('img'); im.src = this.faces[faceKey(a.id, a.form)]; im.alt = ''; e.replaceChildren(im, el('b', '', name)); e.style.setProperty('--key', KEYS[a.id].color); e.className = ''; void e.offsetWidth; e.className = 'on'; if (!quiet) sfx('ready'); }
   // 妖から見た、相手の場所
   aimAt(i, f = this.b.foe) { const y = this.body(i), k = Math.max(0, this.b.foes.indexOf(f)), g = this.st.foes[k]; if (g) this.point(y, g.home.x, g.home.z + 1.05); }
   point(y, x, z) { const o = y.obj; y.goal.set(x - o.position.x, 0, z - o.position.z).applyAxisAngle(UP, -o.rotation.y).divideScalar(Math.max(0.2, y.size || 1)); }
@@ -507,7 +509,7 @@ export class BattleView {
       if (e.type === 'rotate') { sfx('turn', e.n); }
       else if (e.type === 'attack') { this.aimAt(e.a, b.foes[e.f]); this.act(e.a, 'attack'); }
       else if (e.type === 'cast') this.act(e.a, 'cheer');
-      else if (e.type === 'hit') { const show = () => { const y = st.foes[e.f]; if (!y) return; y.hurt(); this.float(this.hitAt(e, e.waza && !b.foes[e.f].parts ? 0.58 : 0.8), e.dmg, e.waza ? 'big waza' : ''); sfx(e.waza ? 'smash' : 'hit'); st.fx.impact(b.allies[e.a]?.id, this.hitAt(e, 0.5), e.waza); if (b.foes[e.f].f.titan) { sfx('clink', e.waza ? 1 : 0); st.fx.clink(this.hitAt(e, 0.5), e.waza); } if (e.waza) st.kick = 1.1; }; e.waza ? show() : this.soon(show); }
+      else if (e.type === 'hit') { const show = () => { const y = st.foes[e.f]; if (!y) return; y.hurt(); this.float(this.hitAt(e, e.waza && !b.foes[e.f].parts ? 0.58 : 0.8), e.dmg, e.waza ? 'big waza' : ''); if (!e.waza || !seBusy()) sfx(e.waza ? 'smash' : 'hit'); st.fx.impact(b.allies[e.a]?.id, this.hitAt(e, 0.5), e.waza); if (b.foes[e.f].f.titan) { if (!e.waza || !seBusy()) sfx('clink', e.waza ? 1 : 0); st.fx.clink(this.hitAt(e, 0.5), e.waza); } if (e.waza) st.kick = 1.1; }; e.waza ? show() : this.soon(show); }
       else if (e.type === 'miss') this.soon(() => { if (!st.foes[e.f]) return; this.float(this.hitAt(e, 0.8), 'はずれ', 'miss'); sfx('dodge'); });
       else if (e.type === 'part') { const y = st.foes[e.f], at = y.part(e.k); if (e.state === 'stuck') { st.kick = 2.2; sfx('beat'); st.fx.ring(at.setY(0.08), 0xffd24a, 2.6, true, 0.6); } else if (e.state === 'break') { sfx('smash'); st.kick = 1.4; st.fx.ring(at, 0xc79bea, 1.6, false, 0.5); y.hurt(); } else if (e.state === 'fall') { st.kick = 2; sfx('beat'); this.soon(() => st.fx.ring(new THREE.Vector3(0, 0.06, y.home.z), 0xffffff, 4.4, true, 0.6), 0.25); } else if (e.state === 'hide') sfx('warn'); else if (e.state === 'heal') sfx('heal'); }
       else if (e.type === 'bite') { this.foeAim(e.f, e.a); st.foes[e.f].attack(); }
@@ -515,7 +517,7 @@ export class BattleView {
       else if (e.type === 'rear') { const y = st.foes[e.f]; this.aimOff(); this.say(`${b.foes[e.f].name}が、身をのりだした！`); this.shout(e.text); sfx('omen'); st.kick = 2.6; y.waza(0); this.soon(() => { st.kick = 2.8; sfx('smash'); st.fx.ring(new THREE.Vector3(0, 0.06, y.home.z + 2), 0xff9a2e, 5, true, 0.8); }, BANG); }
       else if (e.type === 'strike') { const g = b.foes[e.f].f.titan; if (st.foes[e.f].mo?.kind !== 'waza') st.foes[e.f].waza(BANG - 0.05, this.own(b.foes[e.f], e.kind)); if (g) this.stomp(e); st.fx.ring(new THREE.Vector3(0, 0.06, 1.6), 0xffffff, 3.2, true, 0.5); this.big = e.f; st.kick = g ? 2.4 : e.kind === 'gale' ? 1.8 : 1; sfx('smash'); }
       else if (e.type === 'hurt') { const big = this.big, who = (b.foes[big ?? this.bit] || b.foe)?.id; const show = () => { this.act(e.a, 'hurt'); if (fr) { this.float(this.spot(e.a), e.dmg, 'red'); st.fx.impact(who, this.spot(e.a, 0.6), false); } sfx('hurt'); cls(this.cards[e.a].e, 'jolt', true); setTimeout(() => this.cards[e.a]?.e.classList.remove('jolt'), 260); }; big !== undefined ? show() : this.soon(show); }
-      else if (e.type === 'heal') { if (fr && this.caster !== undefined && this.shine > this.time) st.fx.bless(b.allies[this.caster].id, this.spot(e.a), 0x7bf08a); if (fr) this.float(this.spot(e.a), '+' + e.v, 'green'); sfx('heal'); }
+      else if (e.type === 'heal') { if (fr && this.caster !== undefined && this.shine > this.time) st.fx.bless(b.allies[this.caster].id, this.spot(e.a), 0x7bf08a); if (fr) this.float(this.spot(e.a), '+' + e.v, 'green'); if (!seBusy()) sfx('heal'); }
       else if (e.type === 'wind') { sfx('warn'); st.foes[e.f].cheer(); }
       else if (e.type === 'swap') { sfx('warn'); this.say('印が、うつった！'); }
       else if (e.type === 'phase') { const y = st.foes[e.f]; this.say(e.n === 1 ? `${b.foes[e.f].name}の目つきが かわった！` : `${b.foes[e.f].name}が、力をすべて出してきた！`); y.cheer(); st.kick = 1.5; st.fx.ring(new THREE.Vector3(0, 0.06, -1), 0xffd24a, 4.2, true, 0.7); sfx('warn'); $('foecards').children[e.f].dataset.phase = e.n; }
@@ -527,16 +529,16 @@ export class BattleView {
       else if (e.type === 'text') this.say(e.text);
       else if (e.type === 'mate') { const y = st.foes[e.f]; if (y) { y.hurt(); this.float(this.fspot(e.f, 0.95), e.dmg, 'ours'); st.fx.impact(b.allies.find((a) => !a.empty)?.id, this.fspot(e.f, 0.6), false); sfx('hit'); } }
       else if (e.type === 'bench') this.say(`みんな たおれた……。${b.co.name}に、まかせよう！`, true);
-      else if (e.type === 'waza') { this.say(e.duo ? `いきぴったり！ 合わせわざ「${e.name}」！` : `${b.allies[e.a].u.name}の「${e.name}」！`); this.api.waza?.(b.allies[e.a]); if (e.duo) { st.kick = 1.6; sfx('clear'); } if (this.body(e.a).mo?.kind !== 'waza') { this.aimAt(e.a); this.body(e.a).waza(BANG - 0.05); } this.caster = e.a; this.shine = this.time + 0.3; const u = b.allies[e.a].u.waza.kind; if (u === 'shield' || u === 'cheer') b.front.forEach((q) => !q.empty && !q.down && st.fx.bless(b.allies[e.a].id, this.spot(q.i), u === 'shield' ? 0x8fd0ff : 0xffe04a)); this.twist(e.a); }
+      else if (e.type === 'waza') { this.say(e.duo ? `いきぴったり！ 合わせわざ「${e.name}」！` : `${b.allies[e.a].u.name}の「${e.name}」！`); this.api.waza?.(b.allies[e.a]); if (this.body(e.a).mo?.kind !== 'waza') { this.aimAt(e.a); this.body(e.a).waza(BANG - 0.05); sePlay(this.seOf(e.a), CUE.bang - 0.05, 1, 0.9); } if (e.duo) { st.kick = 1.6; if (!seBusy()) sfx('clear'); } this.caster = e.a; this.shine = this.time + 0.3; const u = b.allies[e.a].u.waza.kind; if (u === 'shield' || u === 'cheer') b.front.forEach((q) => !q.empty && !q.down && st.fx.bless(b.allies[e.a].id, this.spot(q.i), u === 'shield' ? 0x8fd0ff : 0xffe04a)); this.twist(e.a); }
       else if (e.type === 'curse') { this.say(`${b.allies[e.a].u.name}が、ふういんされた！`, true); sfx('no'); }
       else if (e.type === 'clean') { this.say(`${b.allies[e.a].u.name}の ふういんがとけた！`); sfx('heal'); this.twist(e.a); if (fr) st.fx.bless(b.allies[e.a].id, this.spot(e.a), 0xd9b8ff); }
-      else if (e.type === 'raise') { this.say(`${b.allies[e.a].u.name}が、ふっかつした！`); sfx('clear'); const y = this.body(e.a); y.down = false; y.cheer(); if (fr) { st.fx.bless('houou', this.spot(e.a), 0xffc93a); st.fx.ring(this.spot(e.a, 0.06), 0xff7a2a, 1.8, true, 0.8); this.float(this.spot(e.a, 1.4), 'ふっかつ！', 'green'); } this.twist(e.a); }
+      else if (e.type === 'raise') { this.say(`${b.allies[e.a].u.name}が、ふっかつした！`); if (!seBusy()) sfx('clear'); const y = this.body(e.a); y.down = false; y.cheer(); if (fr) { st.fx.bless('houou', this.spot(e.a), 0xffc93a); st.fx.ring(this.spot(e.a, 0.06), 0xff7a2a, 1.8, true, 0.8); this.float(this.spot(e.a, 1.4), 'ふっかつ！', 'green'); } this.twist(e.a); }
       else if (e.type === 'down') { this.say(`${b.allies[e.a].u.name}がたおれた！`, true); sfx('no'); }
       else if (e.type === 'frise') { const y = st.foes[e.f]; this.say(`相手の${b.foes[e.f].name}が、ふっかつした！`, true); sfx('heal'); if (y) this.soon(() => { y.down = false; y.cheer(); }, 0.3); }
       else if (e.type === 'beat') this.soon(() => { if (st.foes[e.f]) st.foes[e.f].down = true; sfx('beat'); });
       else if (e.type === 'feed') { this.toss(e.f, e.food); sfx('ok'); setTimeout(() => { if (!this.b) return; st.foes[e.f]?.cheer(); sfx(e.like ? 'heal' : 'turn'); this.say(e.like ? `${b.foes[e.f].name}の大好物だ！ 夢中で食べている！` : `${b.foes[e.f].name}は、もぐもぐ食べた`); if (e.like) this.float(this.fspot(e.f, 0.9), '♪', 'green'); }, 520); }
       else if (e.type === 'fcast') { this.say(`${b.foes[e.f].name}が、わざの かまえ！`, true); sfx('warn'); st.foes[e.f].cheer(); }
-      else if (e.type === 'fwaza') { const f = b.foes[e.f]; this.say(`${f.name}の「${e.name}」！`, e.hard); if (this.caster === undefined || !b.casting(this.caster)) this.cutin(f.look, e.name); this.foeAim(e.f, b.at(1).empty ? b.front.find((q) => !q.empty)?.i ?? 0 : b.at(1).i); st.foes[e.f].waza(BANG - 0.05); sfx('smash'); st.kick = e.hard ? 1.4 : 0.5; if (e.hard) this.big = e.f; else st.fx.ring(new THREE.Vector3(st.foes[e.f].home.x, 0.06, st.foes[e.f].home.z), 0xffe04a, 1.6, true, 0.6); }
+      else if (e.type === 'fwaza') { const f = b.foes[e.f]; this.say(`${f.name}の「${e.name}」！`, e.hard); if (this.caster === undefined || !b.casting(this.caster)) this.cutin(f.look, e.name, seHas(f.look && seKey(f.look.id, f.look.form))); this.foeAim(e.f, b.at(1).empty ? b.front.find((q) => !q.empty)?.i ?? 0 : b.at(1).i); st.foes[e.f].waza(BANG - 0.05); if (seBusy() || !sePlay(f.look && seKey(f.look.id, f.look.form), CUE.bang - 0.05, 1, 0.8)) sfx('smash'); st.kick = e.hard ? 1.4 : 0.5; if (e.hard) this.big = e.f; else st.fx.ring(new THREE.Vector3(st.foes[e.f].home.x, 0.06, st.foes[e.f].home.z), 0xffe04a, 1.6, true, 0.6); }
       else if (e.type === 'waitend') { this.aimOff(); this.unask(); this.say('決着を たしかめています…'); }
       else if (e.type === 'end') this.finish(e.result);
     }

@@ -1,0 +1,4 @@
+M PLUS Rounded 1c (subset: mawari-bold.woff2, mawari-black.woff2)
+Copyright 2016 The Rounded M+ Project Authors.
+Licensed under the SIL Open Font License, Version 1.1: https://scripts.sil.org/OFL
+Source: https://github.com/google/fonts/tree/main/ofl/mplusrounded1c
