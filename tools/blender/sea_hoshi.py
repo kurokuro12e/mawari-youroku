@@ -12,7 +12,7 @@ def setup(ns):
     WALL, WALL2, ROOF, ROOF2 = C("f2ecff"), C("cfc4f0"), C("3a44a8"), C("5a4ac8")
     STONE, STONE2, STONE3, GOLD, GOLD2 = C("8f8cc8"), C("7572b4"), C("aaa8dc"), C("f4bf3c"), C("d8922a")
     WOOD, WOODD, MILK, VIO, TEAL, PINK, STAR, INK = C("8a5a78"), C("4a3568"), C("fff6e4"), C("9a7af0"), C("58d0e8"), C("ff9ac8"), C("ffe27a"), C("221a3c")
-    for f in (hs_house, hsl_house, hs_great, hsl_great, hs_gring, hs_scope, hs_lamp, hsl_lamp, hs_tree, hsl_tree, hs_crystal, hsl_crystal, hs_dial, hs_gate, hsl_gate, hs_bench, hs_star, hsl_star):
+    for f in (hs_house, hsl_house, hs_great, hsl_great, hs_gring, hs_scope, hs_lamp, hsl_lamp, hs_tree, hsl_tree, hs_crystal, hsl_crystal, hs_dial, hs_gate, hsl_gate, hs_bench, hs_star, hsl_star, hs_cave, hsl_cave, hs_float, hsl_float):
         ns["asset"](f)
 
 
@@ -239,3 +239,46 @@ def hs_star(a):
 
 def hsl_star(a):
     star(a, 0, 0, .72, .82, C("ffe27a"), (-14, 0, 12), .40, 0)
+
+
+# ---- 台の外まわり。星の迷い路の入り口と、うかぶ岩
+def hs_cave(a):
+    """大きな星の わくの門。まん中が 星空に つづいている"""
+    lathe(a, [(4.2, -.3), (4.2, .25), (3.9, .4), (3.7, .42)], stones(STONE, STONE2, STONE3, .3, .9), n=44)
+    for i in range(10):                                                        # 星の ふち
+        t, u = i * np.pi / 5, (i + 1) * np.pi / 5
+        r, q = (2.9, 1.55)[i % 2], (1.55, 2.9)[i % 2]
+        limb(a, [(r * np.sin(t), 0, 3.25 + r * np.cos(t)), (.5 * (r * np.sin(t) + q * np.sin(u)), 0, 3.25 + .5 * (r * np.cos(t) + q * np.cos(u))), (q * np.sin(u), 0, 3.25 + q * np.cos(u))], .30, .30, (GOLD, GOLD2)[i % 2], n=10, m=12)
+        a.blob(.40, GOLD if i % 2 == 0 else STAR, (r * np.sin(t), 0, 3.25 + r * np.cos(t)), bump=0, sub=3, line=.9)
+    for s in (-1, 1):
+        lathe(a, [(.85, .3), (.85, .7), (.62, .9), (.50, 2.0), (.62, 2.2)], stones(STONE, STONE2, STONE3, .4, .7), (s * 2.0, .1, 0), n=22)
+        lathe(a, [(.34, .4), (.30, 1.5), (.42, 1.7), (.05, 2.5)], VIO, (s * 3.3, -1.2, 0), n=6)
+    for i in range(3):
+        a.box((3.0 - .3 * i, .5, .16), (STONE3, STONE)[i % 2], (0, -3.0 + .5 * i, .30 + .07 * i), bevel=.05, line=.6)
+
+
+def hsl_cave(a):
+    for k, c, y in ((1., "3a2f9a", .04), (.78, "5a4ac8", .0), (.52, "9a8af0", -.04), (.26, "fff6c8", -.08)):
+        star(a, 0, y, 3.25, 2.75 * k, C(c), th=.03, line=0, k=.53)
+
+
+def _float(a, lit):
+    if lit:
+        for x, y, z, r in ((-.9, -.5, 1.55, .30), (1.2, .4, 1.5, .24)):
+            star(a, x, y, z, r, STAR, (-10, 0, 14), .14, 0)
+        return
+    lathe(a, [(.15, -3.6), (.7, -2.7), (1.35, -1.7), (2.0, -.8), (2.5, -.15), (2.55, .15), (2.2, .42)], lambda P: np.where(P[:, 2:3] > .0, C("5a6ad8"), np.where(np.floor(P[:, 2:3] * 1.9 + np.sin(np.arctan2(P[:, 1:2], P[:, 0:1]) * 3) * .4) % 2 < 1, STONE, STONE2)), n=34, wob=.16, seed=6)
+    a.blob(2.1, C("6a7ae8"), (0, 0, .3), (1, 1, .22), .05, 3, 3, top=C("7f92f4"))
+    for x, y, h, r in ((.3, .6, 2.2, .34), (.85, .9, 1.4, .26), (-.3, .95, 1.5, .25)):
+        a.cyl(r, r * .8, h, VIO, (x, y, .4), (-y * 6, x * 8, 0), n=6, bevel=.03)
+        a.cyl(r * .8, .02, r * 1.5, C("c8b4ff"), (x + h * np.sin(np.radians(x * 8)), y + h * np.sin(np.radians(y * 6)), .4 + h * .99), (-y * 6, x * 8, 0), n=6, line=.7)
+    for i, (x, y) in enumerate(((-.9, -.5), (1.2, .4))):
+        a.blob(.22, STONE3, (x, y, .78), (1, 1, 1.5), .08, 2, i, line=.7)
+
+
+def hs_float(a):
+    _float(a, 0)
+
+
+def hsl_float(a):
+    _float(a, 1)

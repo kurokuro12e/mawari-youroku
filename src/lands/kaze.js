@@ -56,6 +56,8 @@ export const kaze = {
     sky: [0x1f7fd8, 0xf6d49a, 0xfff4e0, 0xf0b888], sun: 0xfff0b0, cloud: 0.55, drift: 0.07, sea: [0x0c5f9a, 0x26a8c8, 0x8ae8d8], mood: { sky: 0xf4d4a4, fog: 0xf2c890, near: 46, far: 190, key: 0xffeccc, k: 2.3, hemi: 0xffeedc, low: 0xd8a070, h: 1.7 }, air: 'wind',
     far: { lo: 0xc8683f, hi: 0xe08c54, top: 0xf4b878, tall: 26, snow: 2, mesa: true },
     plants: { grass: 190, rock: 46, bush: 30, flower_r: 26, flower_w: 22 }, strata: true, tint: (c, y) => { const l = (c.r + c.g + c.b) / 3; if (Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 0.16) c.setRGB(Math.min(1, l * 1.3), l * 0.70, l * 0.44); else if (c.g > c.r * 1.05) c.setRGB(0.66 + 0.5 * l, 0.50 + 0.52 * l, 0.16 + 0.34 * l); }, boulder: (c) => { const l = (c.r + c.g + c.b) / 3; c.setRGB(Math.min(1, l * 1.32), l * 0.72, l * 0.46); },
+    pond: [0x1f8fb0, 0x9aeee0],
+    wild: (g, X, Z, k, r) => { g.save(); g.lineCap = 'round'; for (let i = 0; i < 900; i++) { const x = -112 + r() * 224, z = -132 + r() * 170, n = 3 + Math.floor(r() * 5); for (let q = 0; q < n; q++) { g.strokeStyle = q % 2 ? '#fff0c890' : '#c9803f66'; g.lineWidth = k * (0.14 + r() * 0.12); g.beginPath(); for (let j = 0; j <= 8; j++) g.lineTo(X(x + j * 0.62), Z(z + q * 0.5 + 0.22 * Math.sin(j * 0.9 + x))); g.stroke(); } } g.restore(); },
     // 風がつくった 砂の もよう（風紋）と、ひびわれた地面
     draw: (g, X, Z, k, r) => {
       g.save(); g.lineCap = 'round'; for (let i = 0; i < 240; i++) { const x = -46 + r() * 92, z = -46 + r() * 92, n = 3 + Math.floor(r() * 4); for (let q = 0; q < n; q++) { g.strokeStyle = q % 2 ? '#fff0c890' : '#c9803f66'; g.lineWidth = 2 + r() * 2; g.beginPath(); for (let j = 0; j <= 8; j++) g.lineTo(X(x + j * 0.42), Z(z + q * 0.34 + 0.16 * Math.sin(j * 0.9 + x))); g.stroke(); } }

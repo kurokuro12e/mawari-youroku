@@ -17,7 +17,7 @@ def setup(ns):
     global PLANK, PLANK2, BRICK, BRICK2, SAND, BONE, HAY, STEEL, SKIN1, SKIN2, MANE
     PLANK, PLANK2, BRICK, BRICK2, SAND, BONE, HAY, STEEL, SKIN1, SKIN2, MANE = C("c98a50"), C("b07440"), C("c8603c"), C("e08a54"), C("f2cc8c"), C("fff2d8"), C("f0c048"), C("9aa4b8"), C("a85a34"), C("e8b478"), C("4a2c2c")
     for f in (kz_mill, kz_sail, kz_great, kzl_great, kz_gsail, kz_house, kzl_house, kz_office, kzl_office, kz_hut, kzl_hut, kz_pin, kz_pinv, kz_rack, kz_reel, kz_bench, kz_cairn, kz_tree, kz_kite1, kz_kite2, kz_kite3, kz_gate, kz_sock,
-              kz_butte, kz_arch, kz_cactus, kz_dry, kz_wagon, kz_barrel, kz_hitch, kz_hay, kz_skull, kz_fence, kz_weed, kz_horse, kz_hlegf, kz_hlegb, kz_htail):
+              kz_butte, kz_arch, kz_cactus, kz_dry, kz_wagon, kz_barrel, kz_hitch, kz_hay, kz_skull, kz_fence, kz_weed, kz_horse, kz_hlegf, kz_hlegb, kz_htail, kz_cave, kz_palm, kz_ruin):
         ns["asset"](f)
 
 
@@ -584,3 +584,54 @@ def kz_htail(a):
     for i in range(5):
         x = (i - 2) * .03
         limb(a, [(0, 0, 0), (x, .22, .02), (x * 2.2, .42, -.28), (x * 3, .46, -.72)], .07, .012, MANE, n=14, m=8, line=.8)
+
+
+# ---- 島の外まわり（広い砂漠）の目印
+def kz_cave(a):
+    """風穴の谷の入り口。赤い岩の かべに、うずまきの ほら穴。風の ふきながしと、回る石のわ"""
+    for x, h, k in ((-4.3, 1.0, 1), (4.4, .92, 3)):
+        rock_tower(a, [(2.7, -.6), (2.5, .6), (2.05, 1.8), (1.85, 3.6), (2.0, 5.4 * h), (1.75, 6.6 * h), (1.3, 7.4 * h), (1.25, 7.5 * h)], (x, .6, 0), 34, k)
+    rock_tower(a, [(3.5, -.6), (3.4, 2.0), (3.2, 4.2), (2.9, 5.6), (2.0, 6.3), (1.9, 6.4)], (0, 3.0, 0), 36, 6)
+    for i in range(13):                                                        # 口をふちどる 石のわ
+        t = np.pi * (-.02 + 1.04 * i / 12)
+        x, z = 2.25 * np.cos(t), .2 + 2.75 * np.sin(t)
+        a.blob(.55, (STONE, STONE2, STONE3)[i % 3], (x, -.55, max(z, .25)), (1.05, .9, .95), .10, 2, i, line=.9)
+    a.poly([(2.0 * np.cos(t), 2.55 * np.sin(t)) for t in np.linspace(0, np.pi, 26)], .1, INK, (0, -.15, .1), bevel=0, line=0)
+    q = np.linspace(.4, 9.2, 46)                                              # おくの うずまき
+    limb(a, [(.17 * t * np.cos(t), -.28, 1.45 + .17 * t * np.sin(t) * .9) for t in q], .03, .11, C("f6d49a"), n=80, m=6, line=0)
+    for s in (-1, 1):
+        a.cyl(.12, .15, 4.6, WOODD, (s * 3.0, -2.0, 0), n=14, bevel=.03)
+        a.blob(.2, GOLD, (s * 3.0, -2.0, 4.7), bump=0, sub=3, line=.7)
+        cloth(a, (s * 3.0, -2.0, 4.4), (s * 1.9, -.2, -.35), (0, 0, -.75), lambda P: np.where(np.floor(np.abs(P[:, 0:1]) * 2.4) % 2 < 1, TEAL, CREAM), .18)
+    for i in range(4):
+        a.box((3.6 - .25 * i, .5, .14), (STONE3, STONE)[i % 2], (0, -2.3 + .42 * i, .04), bevel=.05, line=.6)
+
+
+def kz_palm(a):
+    """水べの ヤシ。葉は やわらかく たれる"""
+    pts = [(0, 0, -.1), (.12, 0, 1.3), (.42, .05, 2.7), (.95, .1, 4.1)]
+    limb(a, pts, .27, .17, lambda P: np.where(np.floor(P[:, 2:3] * 3.4) % 2 < 1, TRUNK, WOODD), n=24, m=14)
+    for i in range(9):
+        t = i / 9 * 2 * np.pi + .2
+        u, L = np.array([np.cos(t), np.sin(t)]), 2.1 + .25 * np.sin(i * 2.3)
+        def leaf(s, w, u=u, L=L):
+            b = .42 * np.sin(np.pi * min(1, s * .93 + .07)) * (w - .5) * 2
+            return (.95 + u[0] * L * s - u[1] * b, .1 + u[1] * L * s + u[0] * b, 4.15 + .75 * np.sin(s * 2.1) - 1.75 * s * s - .28 * abs(w - .5) * 2)
+        sheet(a, leaf, 9, 4, lambda P: np.where(np.sin(P[:, 0:1] * 7 + P[:, 1:2] * 5) > .1, LEAF, LEAF3), angle=70, th=.03, line=.7)
+    for i in range(3):
+        a.blob(.17, TRUNK, (.95 + .2 * np.cos(i * 2.1), .1 + .2 * np.sin(i * 2.1), 3.95), bump=0, sub=3, line=.7)
+
+
+def kz_ruin(a):
+    """むかしの 風車のあと。くずれた 丸い石の塔と、砂にささった 羽"""
+    g = np.random.default_rng(4)
+    for i in range(20):
+        t = i / 20 * 2 * np.pi
+        for k in range(int(2 + 4.2 * (.5 + .5 * np.sin(t * 1. + .6)) ** 1.3)):
+            a.box((.88, .52, .46), (STONE, STONE2, STONE3)[(i * 3 + k) % 3], (2.5 * np.cos(t + k * .15), 2.5 * np.sin(t + k * .15), .2 + .47 * k), (g.normal() * 2, g.normal() * 2, np.degrees(t + k * .15) + 90), .09, line=.7)
+    for (x, y, d, w) in ((3.6, -1.6, 32, 0), (-3.0, -2.6, -38, 8)):
+        limb(a, [(x, y, -.3), (x + 1.4 * np.sin(np.radians(d)), y, 1.9), (x + 3.0 * np.sin(np.radians(d)), y, 4.0)], .11, .07, WOODD, n=6)
+        for q in (.9, 1.7, 2.5, 3.3):
+            s = np.sin(np.radians(d)) * q * .8
+            a.box((1.1, .06, .08), WOOD, (x + s + .3, y, q), (0, d * .6, 0), .015, line=.5)
+        cloth(a, (x + 1.0 * np.sin(np.radians(d)), y - .05, 1.3), (.95, 0, .1), (.6 * np.sin(np.radians(d)), 0, 1.1), RED, .10)

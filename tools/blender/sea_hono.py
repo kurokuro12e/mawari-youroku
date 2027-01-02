@@ -15,7 +15,7 @@ def setup(ns):
     BRICK, BRICK2, BRICK3, CREAM, INK = C("c8694a"), C("b05238"), C("de8a62"), C("fff6e2"), C("2a1f34")
     LEAF, LEAF2, LEAF3, TRUNK, WATER = C("e8642c"), C("c8442a"), C("ffa83c"), C("4a3236"), C("58c8c8")
     GL = [C("ff8a7a"), C("7ad0f0"), C("ffd86a"), C("a8e08a"), C("c8a4f4")]
-    for f in (hn_house, hnl_house, hn_bath, hn_kiln, hnl_kiln, hn_rack, hn_bell, hn_lamp, hnl_lamp, hn_tree, hn_spike, hn_bridge, hn_vent, hnl_vent, hn_gate, hn_crate, hn_horn, hn_mouth, hnl_mouth):
+    for f in (hn_house, hnl_house, hn_bath, hn_kiln, hnl_kiln, hn_rack, hn_bell, hn_lamp, hnl_lamp, hn_tree, hn_spike, hn_bridge, hn_vent, hnl_vent, hn_gate, hn_crate, hn_horn, hn_mouth, hnl_mouth, hn_ruin, hn_torii):
         ns["asset"](f)
 
 
@@ -252,3 +252,37 @@ def hn_mouth(a):
 def hnl_mouth(a):
     a.poly([(1.05 * np.cos(t), 1.5 * np.sin(t)) for t in np.linspace(0, np.pi, 24)], .04, C("c8401e"), (0, .49, 0), bevel=0, line=0)
     a.poly([(.62 * np.cos(t), .85 * np.sin(t)) for t in np.linspace(0, np.pi, 24)], .04, C("ffb04a"), (0, .46, 0), bevel=0, line=0)
+
+
+# ---- 谷の外まわり。二十年前に もえた「ともしび村」のあと
+def hn_ruin(a):
+    """焼けのこった家。黒い柱と、くずれた壁。すきまから、あたらしい芽"""
+    COAL, COAL2, ASH = C("3a3038"), C("4c3f46"), C("a89a98")
+    g = np.random.default_rng(12)
+    for i, (x, y) in enumerate(((-2.0, -1.5), (2.0, -1.5), (-2.0, 1.5), (2.0, 1.5), (0, 1.5))):
+        h = (2.6, 1.3, 3.1, 2.2, 2.7)[i]
+        a.cyl(.19, .15, h, (COAL, COAL2)[i % 2], (x, y, -.1), (g.normal() * 3, g.normal() * 3, 0), n=12, bevel=.05)
+    limb(a, [(-2.0, 1.5, 2.95), (-.5, 1.5, 2.75), (1.0, 1.5, 2.4), (2.1, 1.5, 2.1)], .14, .12, COAL, n=8)
+    limb(a, [(-2.0, -1.5, 2.4), (-2.05, 0, 2.7), (-2.0, 1.5, 2.95)], .13, .12, COAL2, n=8)
+    limb(a, [(2.5, -2.1, .05), (1.0, -.6, .5), (-.6, .7, 1.25)], .14, .10, COAL, n=8)
+    for i in range(9):
+        k = [3, 4, 3, 2, 3, 2, 1, 1, 1][i]
+        for z in range(k):
+            a.box((.50, .30, .30), (BRICK2, STONE, ASH)[(i + z) % 3], (-1.75 + .44 * i, 1.72, .15 + .31 * z), (0, 0, g.normal() * 3), .05, line=.6)
+    for i in range(7):
+        a.blob(.20 + .1 * g.random(), (ASH, STONE, BRICK2)[i % 3], (g.uniform(-1.5, 1.6), g.uniform(-1.2, 1.1), .1), (1.2, 1, .7), .12, 2, i, line=.7)
+    for x, y, s in ((-.9, -.4, 1.), (.9, .5, .8), (-1.3, -2.0, .9), (1.6, -2.2, .7)):       # 芽
+        limb(a, [(x, y, 0), (x + .02, y, .3 * s), (x, y, .55 * s)], .035, .025, C("5aa84a"), n=6, line=.5)
+        for d in (-1, 1):
+            a.blob(.16 * s, C("7cc85a"), (x + d * .15 * s, y, .58 * s), (1.2, .8, .4), 0, 2, 1, line=.6)
+
+
+def hn_torii(a):
+    """村の北の門。石の柱に、かんぬき。上に 火よけの鈴"""
+    for s in (-1, 1):
+        lathe(a, [(.62, -.2), (.62, .35), (.46, .5), (.40, 3.6), (.52, 3.75), (.52, 4.0)], stones(STONE, STONE2, STONE3, .45, .7), (s * 2.5, 0, 0), n=22)
+    limb(a, [(-3.4, 0, 4.25), (-1.4, 0, 4.02), (1.4, 0, 4.02), (3.4, 0, 4.25)], .26, .26, WOODD, n=18, m=12)
+    limb(a, [(-2.5, 0, 3.2), (2.5, 0, 3.2)], .14, .14, WOOD, n=6, m=10)
+    for i, x in enumerate((-1.2, 0, 1.2)):
+        a.cyl(.02, .02, .4, CREAM, (x, 0, 2.8), n=6, line=0)
+        lathe(a, [(.30, 0), (.32, .1), (.24, .32), (.08, .42)], GL[i], (x, 0, 2.42), n=18, line=.7)

@@ -45,6 +45,8 @@ export const hoshi = {
     far: { lo: 0x2c2868, hi: 0x5a4aa0, top: 0x9a84d8, tall: 30, snow: 0.5, peak: { a: Math.PI + 0.6, h: 54, w: 0.3 } },
     plants: { grass: 190, rock: 24, bush: 26, flower_r: 46, flower_w: 60 }, tint: (c, y) => { const l = c.g; if (c.g > c.r * 1.12 && c.g > c.b * 1.12) c.setRGB(0.16 + 0.30 * l, 0.30 + 0.46 * l, 0.58 + 0.42 * l); else c.lerp({ r: 0.72, g: 0.62, b: 1.0 }, 0.25 + 0.25 * Math.min(1, Math.max(0, y * 1.6))); }, boulder: (c) => { const l = (c.r + c.g + c.b) / 3; c.setRGB(l * 0.62, l * 0.58, l * 1.05); },
     // 星座の輪（輪守の場所）と、草の中で光る 星のつぶ
+    pond: [0x3a2f9a, 0xa8c8ff],
+    wild: (g, X, Z, k, r) => { for (let i = 0; i < 3200; i++) { const x = X(-114 + r() * 228), z = Z(-134 + r() * 180); g.fillStyle = ['#ffe89a', '#9ae8ff', '#ffb4dc', '#ffffff'][i % 4] + (i % 3 ? '90' : 'd8'); g.beginPath(); g.arc(x, z, k * (0.08 + r() * 0.13), 0, 7); g.fill(); } },
     draw: (g, X, Z, k, r) => {
       const cx = X(-21), cz = Z(-1), R = 7.0 * k; g.save(); for (let i = 0; i < 900; i++) { const x = X(-46 + r() * 92), z = Z(-46 + r() * 92); g.fillStyle = ['#ffe89a', '#9ae8ff', '#ffb4dc', '#ffffff'][i % 4] + (i % 3 ? '90' : 'd8'); g.beginPath(); g.arc(x, z, 1 + r() * 2.2, 0, 7); g.fill(); }
       for (const [q, c] of [[1.06, '#d8a83a'], [1, '#1c1a54'], [0.93, '#28267a']]) { g.fillStyle = c; g.beginPath(); g.arc(cx, cz, R * q, 0, 7); g.fill(); } const m = g.createRadialGradient(cx, cz, 0, cx, cz, R * 0.9); m.addColorStop(0, '#7a5ae0c0'); m.addColorStop(1, '#7a5ae000'); g.fillStyle = m; g.beginPath(); g.arc(cx, cz, R * 0.9, 0, 7); g.fill();

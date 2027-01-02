@@ -14,7 +14,7 @@ def setup(ns):
     SNOW, SNOW2, ICE, ICE2, ICE3 = C("ffffff"), C("d4e4f8"), C("a8dcf8"), C("78b8ec"), C("dff6ff")
     STONE, STONE2, STONE3, GOLD, CREAM = C("9aa4c0"), C("7f8aaa"), C("b8c0d8"), C("f2b93c"), C("fff6e2")
     RED, LEAF, LEAF2, TRUNK, INK, BLUE = C("d8503c"), C("2f7a68"), C("3f9a80"), C("6a4c44"), C("2a1f34"), C("3f68a8")
-    for f in (yk_house, ykl_house, yk_kama, ykl_kama, yk_great, ykl_great, yk_lamp, ykl_lamp, yk_andon, ykl_andon, yk_tree, yk_ice, yk_man, yk_sled, yk_gate):
+    for f in (yk_house, ykl_house, yk_kama, ykl_kama, yk_great, ykl_great, yk_lamp, ykl_lamp, yk_andon, ykl_andon, yk_tree, yk_ice, yk_man, yk_sled, yk_gate, yk_cave, yk_pillar):
         ns["asset"](f)
 
 
@@ -219,3 +219,36 @@ def yk_gate(a):
         for k in range(3):
             a.box((.30, .03, .30), CREAM, (x + (-1) ** k * .10, -.2, z - .22 - k * .27), (0, 20 * (-1) ** k, 0), .01, line=.6)
     key(a, 0, -.34, 5.45, .62)
+
+
+# ---- 峰の外まわり。こだまの氷穴の入り口と、風がけずった 氷の柱
+def yk_cave(a):
+    """氷の結晶が かさなった ほら穴。口の上に、大きな音叉と 鈴"""
+    g = np.random.default_rng(5)
+    for i in range(15):
+        t = np.pi * (-.03 + 1.06 * i / 14)
+        r = 2.5 + .25 * (i % 2)
+        x, z = r * np.cos(t), .2 + 1.12 * r * np.sin(t)
+        h = 1.7 + .9 * abs(np.sin(i * 1.7))
+        d = np.degrees(np.pi / 2 - t)
+        a.cyl(.52, .40, h, (ICE, ICE2, ICE3)[i % 3], (x, .1 * g.normal(), max(z, .1)), (0, d, 0), n=6, bevel=.05)
+        e = np.array([np.sin(np.radians(d)), 0, np.cos(np.radians(d))]) * h
+        a.cyl(.40, .03, .75, ICE3, (x + e[0], 0, max(z, .1) + e[2]), (0, d, 0), n=6, line=.8)
+    for x, y, z, s in ((-3.4, 1.6, .9, 1.7), (3.5, 1.6, .9, 1.8), (0, 2.4, 2.4, 2.5), (-1.9, 2.0, 2.0, 1.9), (1.9, 2.0, 2.0, 1.9)):
+        a.blob(s, SNOW, (x, y, z), (1.1, 1, .95), .06, 3, int(s * 10), top=SNOW)
+    a.poly([(1.95 * np.cos(t), 2.5 * np.sin(t)) for t in np.linspace(0, np.pi, 26)], .1, C("16244c"), (0, .35, 0), bevel=0, line=0)
+    for i in range(9):                                                         # つらら
+        x = -1.6 + .4 * i
+        a.cyl(.13, .01, .5 + .35 * abs(np.sin(i * 2.2)), ICE3, (x, -.15, 2.55 * np.sqrt(max(0, 1 - (x / 2.0) ** 2)) + .05), (180, 0, 0), n=8, line=.6)
+    for s in (-1, 1):                                                          # 音叉の くい
+        limb(a, [(s * 3.2, -1.5, 0), (s * 3.2, -1.5, 1.3)], .10, .10, GOLD, n=4, m=10)
+        limb(a, [(s * 3.2 - .34, -1.5, 2.9), (s * 3.2 - .34, -1.5, 1.8), (s * 3.2, -1.5, 1.35), (s * 3.2 + .34, -1.5, 1.8), (s * 3.2 + .34, -1.5, 2.9)], .10, .10, GOLD, n=22, m=10)
+        a.cyl(.36, .42, .3, STONE2, (s * 3.2, -1.5, 0), n=16, bevel=.05)
+
+
+def yk_pillar(a):
+    """風がけずった 氷の柱。上に 雪の ぼうし"""
+    lathe(a, [(1.5, -.4), (1.35, .4), (.95, 1.3), (.72, 2.6), (.80, 3.6), (1.25, 4.5), (1.35, 4.9), (1.1, 5.2)], lambda P: np.where(np.sin(P[:, 2:3] * 4.2 + np.arctan2(P[:, 1:2], P[:, 0:1]) * 2) > .25, ICE2, np.where(P[:, 2:3] > 2.2, ICE, ICE3)), n=28, wob=.14, seed=3)
+    a.blob(1.45, SNOW, (0, 0, 5.15), (1, 1, .42), .05, 3, 2, top=SNOW)
+    for i, (x, y, r) in enumerate(((-1.5, -.7, .6), (1.3, -1.0, .5), (.7, 1.3, .55))):
+        a.blob(r, SNOW, (x, y, .1), (1.2, 1.1, .6), .05, 3, i, top=SNOW)
