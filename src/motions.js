@@ -154,7 +154,7 @@ const G0 = {
 };
 const flip = (m) => m.map(([t, o]) => [t, Object.fromEntries(Object.entries(o).map(([n, v]) => [/^[aowk][RL]$/.test(n) ? n[0] + (n[1] === 'R' ? 'L' : 'R') : n, ['tw', 'ry', 'rz', 'x', 'si'].includes(n) ? -v : v]))]);
 export const GIANT = { press0: G0.press, press2: flip(G0.press), sweep0: G0.sweep, sweep2: flip(G0.sweep), inhale: G0.inhale };
-export const KEYS = ['go', 'x', 'y', 'rx', 'ry', 'rz', 'fx', 'fz', 's', 'tw', 'be', 'si', 'aR', 'aL', 'oR', 'oL', 'wR', 'wL', 'kR', 'kL', 'kC', 're', 'fl', 'ja', 'hd', 'el'];
+export const KEYS = ['go', 'x', 'y', 'rx', 'ry', 'rz', 'fx', 'fz', 's', 'tw', 'be', 'si', 'aR', 'aL', 'oR', 'oL', 'wR', 'wL', 'kR', 'kL', 'kC', 're', 'fl', 'ja', 'hd', 'el', 'face'];
 export const spanOf = (m, kind) => Math.max(m.at(-1)[0], kind === 'waza' ? 1.4 : 0.56);
 // 時刻 t の姿勢。書いていない姿勢は 0。回転は、ひとまわりした向きのまま終わってよい
 export function poseAt(m, kind, t, out = {}) {

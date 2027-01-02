@@ -64,6 +64,7 @@ export class Versus extends Battle {
     f.hp = Math.max(1, f.hp - dmg); this.dirty = true; this.push('hit', { f: f.i, dmg, a: a.i, waza });      // たおれたかどうかは、相手の知らせで決まる
   }
   heal(a, v) { const n = super.heal(a, v * HEAL / this.heat()); if (n) this.dirty = true; return n; }
+  raise(a, v) { const ok = super.raise(a, v * 0.7); if (ok) this.dirty = true; return ok; }
   rotate(n) { const was = this.rot; super.rotate(n); if (this.rot !== was) this.dirty = true; }
   allyAct(a) { const f = this.foe; if (!f) return; const n = this.ev.length; super.allyAct(a); if (this.ev.slice(n).some((e) => e.type === 'attack')) this.out(a.i, f.at, 0); }
   begin(i) { const ok = super.begin(i); if (ok) this.dirty = true; return ok; }
@@ -88,7 +89,7 @@ export class Versus extends Battle {
     });
     for (const f of this.foes) {                                 // 相手の体力は、相手の言う値から、まだ届いていない傷を引いた分
       const hp = m.h[f.at], left = Math.max(0, this.sent[f.at] - m.g[f.at]), now = hp <= 0 ? 0 : Math.max(1, hp - left), was = f.hp, k = m.f[f.at];
-      if (now <= 0 && was > 0) { f.hp = 0; this.push('beat', { f: f.i }); } else if (was > 0) { f.hp = Math.min(f.max, now); if (!f.rear && now - was > f.max * 0.04) this.push('fheal', { f: f.i, to: f.i, v: Math.round(now - was) }); }
+      if (now <= 0 && was > 0) { f.hp = 0; this.push('beat', { f: f.i }); } else if (now > 0 && was <= 0) { f.hp = Math.min(f.max, now); this.push('frise', { f: f.i }); } else if (was > 0) { f.hp = Math.min(f.max, now); if (!f.rear && now - was > f.max * 0.04) this.push('fheal', { f: f.i, to: f.i, v: Math.round(now - was) }); }
       f.light = m.l[f.at]; f.curse = !!(k & 1); f.shield = !!(k & 2); f.cheer = !!(k & 8); const cast = !!(k & 4); if (cast && !f.cast) this.push('fcast', { f: f.i }); f.cast = cast && f.hp > 0;
     }
     this.ring.to(m.r); this.ring.retarget();

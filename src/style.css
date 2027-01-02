@@ -637,3 +637,8 @@ body.memory #view{filter:sepia(.32) saturate(1.12) brightness(1.04)}
 .here{animation:here .8s ease-in-out infinite alternate!important;z-index:5;outline:4px solid #fff6b0;outline-offset:1px}@keyframes here{from{filter:brightness(1);box-shadow:0 0 0 0 #ffe14a}to{filter:brightness(1.35);box-shadow:0 0 0 8px #ffe14acc}}
 @media (prefers-reduced-motion:reduce){.here,#coach.pop{animation:none!important}}
 #bFast#bFast.max{background:#ffb13c}
+/* わざの見せ場。戦いの札をかくし、上下に黒い帯を出す */
+.wazaon #foecards,.wazaon #fronts,.wazaon #pals,.wazaon #warn,.wazaon #parts,.wazaon #coach,.wazaon #rring,.wazaon #area{opacity:0!important;pointer-events:none}
+#bhud::before,#bhud::after{content:"";position:absolute;left:0;right:0;height:0;background:#150a1c;transition:height .18s;pointer-events:none;z-index:3}#bhud::before{top:0}#bhud::after{bottom:0}.wazaon #bhud::before,.wazaon #bhud::after{height:26px}
+.wazaon #cutin{top:auto;bottom:34px;height:64px}.wazaon #cutin.on{animation-duration:1.5s}.wazaon #cutin img{width:66px;height:66px}
+.wazaon #battle #ring,.wazaon #battle .corner{filter:brightness(.55)}

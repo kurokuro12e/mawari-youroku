@@ -35,7 +35,7 @@ export class Lesson {
   }
   get step() { return STEPS[this.n]; }
   // 時間を止めているか。わざ・かいふうの操作の間だけは 動かす
-  get halt() { return !this.over && (!this.step || (this.step.run === undefined && document.getElementById('quiz').hidden && !this.b.allies.some((a) => a.cast))); }
+  get halt() { return !this.over && (!this.step || (this.step.run === undefined && document.getElementById('quiz').hidden && !this.v.cine && !this.b.allies.some((a) => a.cast))); }
   // 押してよい所か
   bans(k) { if (this.over) return false; const s = this.step; return !s || !(s.ok || []).includes(k); }
   next() {

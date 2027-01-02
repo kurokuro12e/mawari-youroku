@@ -169,6 +169,8 @@ export class Battle {
     f.risen = true; f.wind = f.stuck = null; f.stun = 0; f.veil = 0; f.parts?.forEach((p) => { p.broken = 0; p.hp = p.max; }); if (f.f.big2) { f.f = { ...f.f, big: f.f.big2 }; f.bigs = 0; }
     f.big = 4; f.act = 1.6; this.rest = Math.max(this.rest, 3.2); this.push('rear', { f: f.i, text: f.f.roar });
   }
+  // たおれた子を、おき上がらせる（カグラホウオウのわざ。いま前にいる3体だけ）
+  raise(a, v) { if (!a.down || a.empty || this.result) return false; Object.assign(a, { down: false, cast: false, curse: false, bound: 0, gauge: 0, act: 1.2, hp: Math.max(1, Math.round(a.max * v)) }); this.push('raise', { a: a.i }); return true; }
   heal(a, v) { if (a.down) return 0; const n = Math.min(a.max - a.hp, Math.max(1, Math.round(v))); a.hp += n; if (n) this.push('heal', { a: a.i, v: Math.max(1, Math.round(n)) }); return n; }
   end(r) { if (!this.result) { this.result = r; this.push('end', { result: r }); } }
   dmg(atk, def, pow = 1) { return Math.max(1, (atk * 1.5 - def * 0.7) * pow * (0.9 + this.rnd() * 0.2)); }
@@ -325,7 +327,7 @@ export class Battle {
     a.gauge = 0; this.push('waza', { a: i, name: w.name, good: score > 0.75, duo }); if (duo) this.combo = 0;
     if (w.kind === 'all') for (const f of this.foes) this.hit(f, this.dmg(a.mag, f.f.def, w.power * k), a, true);
     else if (w.kind === 'one') this.hit(this.foe, this.dmg(a.mag, this.foe.f.def, w.power * k), a, true);
-    else if (w.kind === 'heal') for (const x of this.allies) a.cured = (a.cured || 0) + this.heal(x, x.max * w.power * k * (0.85 + a.mag * 0.015));
+    else if (w.kind === 'heal') { if (w.raise) for (const x of this.front) this.raise(x, w.raise * (0.6 + 0.4 * k)); for (const x of this.allies) a.cured = (a.cured || 0) + this.heal(x, x.max * w.power * k * (0.85 + a.mag * 0.015)); }
     else if (w.kind === 'shield') for (const x of this.allies) x.shield = 5.4 + 8 * k * w.power + a.mag * 0.15;
     else for (const x of this.allies) { x.cheer = 4.8 + 10 * k + a.mag * 0.13; if (x !== a && !x.down) x.gauge = clamp(x.gauge + 25 * k, 0, 100); }
     return true;

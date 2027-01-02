@@ -6,6 +6,7 @@ import { Bones, boneDef } from './bones.js';
 import { FOES, kind, UNITS } from './data.js';
 import { Aura, AURAS } from './aura.js';
 import { BANG, HIT, motionOf, poseAt, spanOf, GIANT } from './motions.js';
+import { CUE, cineOf } from './cine.js';
 
 const mat = toonMaterial({ vertexColors: true, gloss: 0.95 });
 // 機械の妖は、漆と鋼の照りを足す
@@ -121,9 +122,10 @@ export class Youkai {
   // 攻撃と必殺技。goal=相手の場所（自分から見て）、from=と中から始める時刻
   play(kind, from = 0, own) { if (this.down) return; this.mo = { kind, m: GIANT[own] || motionOf(kind, this.name, this.form), t: from }; }
   attack() { if (this.mo?.kind !== 'waza') this.play('attack'); }
+  show(kind) { if (this.down) return; this.mo = { kind: 'waza', m: cineOf(this.name, this.form, kind), t: 0, bang: CUE.bang }; }      // わざの見せ場（cine.js）
   waza(from, own) { this.play('waza', from, own); }
   length() { return this.mo ? spanOf(this.mo.m, this.mo.kind) : 0; }
-  get struck() { return !this.mo || this.mo.t >= (this.mo.kind === 'waza' ? BANG : HIT); }
+  get struck() { return !this.mo || this.mo.t >= (this.mo.bang || (this.mo.kind === 'waza' ? BANG : HIT)); }
   hurt() { this.shake = this.air?.giant ? 0.28 : 1; }   // 巨大ヌシは重いので、ほとんど ゆれない
   cheer() { this.pop = 1; }
   update(dt) {
@@ -132,7 +134,7 @@ export class Youkai {
     this.fall += ((this.down ? 1 : 0) - this.fall) * Math.min(1, dt * 7);
     if (this.mo && ((this.mo.t += dt) >= this.length() || this.down)) this.mo = null;
     if (!this.body) return;                                    // まだ読んでいる途中
-    const mo = this.mo, z = this.ps; let hot = 0; if (mo) { poseAt(mo.m, mo.kind, mo.t, z); const c = mo.kind === 'waza' ? BANG : HIT; hot = mo.t < c ? mo.t / c : Math.max(0, 1 - (mo.t - c) / (this.length() - c)); } else for (const n in z) z[n] = 0;
+    const mo = this.mo, z = this.ps; let hot = 0; if (mo) { poseAt(mo.m, mo.kind, mo.t, z); const c = mo.bang || (mo.kind === 'waza' ? BANG : HIT); hot = mo.t < c ? mo.t / c : Math.max(0, 1 - (mo.t - c) / (this.length() - c)); } else for (const n in z) z[n] = 0;
     if (this.air?.giant) this.loom(z, dt); else if (this.air) {                                            // 羽ばたいて うかぶ。傷んだ羽は下がり、かくす時は前へたたむ
       const q = this.air, m = 1 - q.fold; q.t += dt * (2.6 + 1.6 * Math.min(1, z.y || 0)); const w = Math.sin(q.t), l = q.lift * a0(this.fall); z.fo = 1.5 * q.fold; z.fe = 1.1; z.re = (z.re || 0) - 0.2 * q.fold; z.y = (z.y || 0) * 0.5 + 0.05 * Math.cos(q.t - 0.4) * l;
       for (const [d, k] of [['R', 0], ['L', 2]]) z['o' + d] = (z['o' + d] || 0) * m + (0.42 * w * l + 0.12) * m * (1 - 0.6 * q.hurt[k]) - 0.75 * q.hurt[k] * m - 0.25 * (1 - q.lift) - 0.5 * q.fold; z.kL = z.kR = -0.35 * l + 0.08 * Math.sin(q.t * 0.5) * l; z.be = (z.be || 0) + 0.12 * l * m + 0.35 * (1 - q.lift);
