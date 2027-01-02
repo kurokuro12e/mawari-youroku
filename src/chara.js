@@ -1,6 +1,6 @@
 // 人型キャラの見た目（セル影・輪郭線・表情の切り替え）
 import * as THREE from 'three';
-import { toonMaterial, addOutline } from './toon.js';
+import { toonMaterial, addOutline, roomy } from './toon.js';
 
 const q = new URLSearchParams(location.search), shared = toonMaterial({ vertexColors: true, ...(q.has('shot') && /^(quadra|hizan|koga|itoguri|hizuchi)$/.test(q.get('only')) ? { gloss: 1.1, lacquer: q.get('only') === 'quadra' ? 1 : 0.7 } : {}) });
 
@@ -10,7 +10,7 @@ export function dressCharacter(root, { px = 2.3, shadow = true } = {}) {
   const bodies = [];
   root.traverse((o) => o.isMesh && bodies.push(o));
   for (const o of bodies) {
-    o.frustumCulled = false;
+    if (o.isSkinnedMesh) roomy(o); else o.frustumCulled = false;
     if (o.name === 'facepaint') {
       const map = o.material.map.clone();
       map.repeat.set(1, 1);

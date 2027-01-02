@@ -1,7 +1,7 @@
 // 章ごとにわたる島の見た目。はじめて船でわたる時に作る。場所と決まりは sea.js と lands/*.js、島ごとの動く物は seamove.js
 import * as THREE from 'three';
 import { BOX, DECK, PIER, SEA, SOFT, brook, coast, core, grown, land, lift, people, resolve, seaY, wayDist } from './sea.js';
-import { Scatter } from './scatter.js';
+import { gaze, Scatter } from './scatter.js';
 import { MOVES } from './seamove.js';
 import { groundDetail } from './detail.js';
 import { addOutline, seeThrough, toonMaterial } from './toon.js';
@@ -119,7 +119,7 @@ export class Sea {
     const o = new Scatter(this.g, this.leaf, items, lods || [{ geo, far: near, line, shadow }, ...(m ? [{ geo: m, far: mid }] : []), { geo: f || m || geo, far }]); this.sets.push(o); return o;
   }
   // 少し動くか、向きが変わった時だけ、描く物を 選びなおす
-  pick(cam, x, z) { const e = cam.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, ax = -e[8] / l, az = -e[10] / l, a = Math.atan2(ax, az), o = this.seenAt, d = o && Math.atan2(Math.sin(a - o.a), Math.cos(a - o.a)); if (o && Math.hypot(x - o.x, z - o.z) < 2 && Math.abs(d) < 0.12) return; this.seenAt = { x, z, a }; const half = e[9] > 0.6 ? 3.2 : Math.min(1.1, Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.hypot(1, cam.aspect)) + 0.16); for (const q of this.sets) q.update(x, z, ax, az, half); }
+  pick(cam, x, z) { this.seenAt = gaze(this.seenAt, cam, x, z, this.sets); }
   // 岸をつつむ 雲のかたまり。まるい雲が、ゆっくり ふくらんだり しぼんだり
   bank() {
     const { l } = this, k = l.look, r = rng(77), n = l.lobes ? 260 : 150, geo = new THREE.SphereGeometry(1, 14, 10), m = new THREE.MeshToonMaterial({ color: k.sea[2], emissive: k.sea[0], emissiveIntensity: 0.25 }), o = new THREE.InstancedMesh(geo, m, n), q = new THREE.Matrix4(), id = new THREE.Quaternion(), at = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + r() * 0.1, far = r(), ox = l.lobes ? 0 : 0, oz = l.lobes ? -36 : 0; let d = 30; while (coast(l, ox + Math.cos(a) * d, oz + Math.sin(a) * d) > -2.5 - far * 9 && d < 170) d += 0.5; const x = ox + Math.cos(a) * d, z = oz + Math.sin(a) * d; if (Math.abs(x) < 7 && z > 30) continue; at.push([x, z, 1.9 + r() * 2.6, r() * 6]); } o.count = at.length; o.frustumCulled = false; this.g.add(o);

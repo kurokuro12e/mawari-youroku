@@ -2,6 +2,7 @@
 // 建物も地面も、さびる前の色で作ってある。さびは材質が上から重ね、妖をしずめると、その場所から 輪が広がるように 落ちていく
 import { place } from './mapart.js';
 import * as THREE from 'three';
+import { gaze, Sift } from './scatter.js';
 import { BROOK, DECK, GATE, HOUSES, KX, LAIRS, PALS, PIER, PROPS, SEA, STONE, TREES, brook, coast, kuroY, resolve } from './kuro.js';
 import { groundDetail } from './detail.js';
 import { Youkai } from './youkai.js';
@@ -78,7 +79,7 @@ export class Kuro {
   }
   mesh(geo, m = this.m, line = 2) { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; const c = geo.attributes.color; if (line) addOutline(o, line, (i) => c.getW(i)); return o; }
   put(id, x, z, rot, y = Y(x, z), s = 1) { const geo = this.p['kr_' + id], o = geo ? this.mesh(geo) : new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2).translate(0, 1, 0), this.plain), e = this.p['glow_' + id]; o.position.set(x, y, z); o.rotation.y = rot; o.scale.setScalar(s); if (e) o.add(new THREE.Mesh(e, this.lamps[zoneOf(x, z)])); this.g.add(o); return o; }
-  many(id, list, line = 1.8) { const geo = this.p['kr_' + id]; if (!geo) return null; const o = new THREE.InstancedMesh(geo, this.m, list.length), k = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); list.forEach(([x, z, a, s], i) => o.setMatrixAt(i, k.compose(new THREE.Vector3(x, Y(x, z), z), q.setFromAxisAngle(up, a), new THREE.Vector3(s, s, s)))); o.frustumCulled = false; o.castShadow = o.receiveShadow = true; const c = geo.attributes.color; if (line) addOutline(o, line, (i) => c.getW(i)); this.g.add(o); return o; }
+  many(id, list, line = 1.8) { const geo = this.p['kr_' + id]; if (!geo) return null; const o = new THREE.InstancedMesh(geo, this.m, list.length), k = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); list.forEach(([x, z, a, s], i) => o.setMatrixAt(i, k.compose(new THREE.Vector3(x, Y(x, z), z), q.setFromAxisAngle(up, a), new THREE.Vector3(s, s, s)))); o.frustumCulled = false; o.castShadow = o.receiveShadow = true; const c = geo.attributes.color; if (line) addOutline(o, line, (i) => c.getW(i)); this.g.add(o); (this.sets ??= []).push(new Sift(o)); return o; }
   halo(x, y, z, s, c, k, zone) { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 })); o.position.set(x, y, z); o.scale.setScalar(s); this.g.add(o); (this.halos ??= []).push([o, k, zone]); return o; }
   // 地面。さびる前の色の絵に、草の葉と小石の細かさを重ねる
   land() {
@@ -117,13 +118,13 @@ export class Kuro {
     const rocks = [[-27, -27, 2.6], [-20, -37, 2.3], [-33, -18, 1.9], [23, -36, 2.5], [31, -28, 2.1], [14, -45, 1.9], [-11, -45, 2.0], [-38, -8, 1.3], [39, -9, 1.4], [-36, 20, 1.0], [37, 19, 1.1], [-27, 31, 0.8], [29, 29, 0.9]]; if (a.boulder) for (const [x, z, s] of rocks) { const o = this.mesh(a.boulder, this.m, 2.2); o.position.set(x, Y(x, z) - 0.5 * s, z); o.scale.set(s, s * 1.35, s); o.rotation.y = x; this.g.add(o); }
   }
   plants() {
-    const r = rng(17); this.many('tree', TREES.map(([x, z, s]) => [x, z, x * 2, s])); this.leafed = TREES.map(([x, z, s]) => ({ x, z, s, y: Y(x, z), k: zoneOf(x, z) })); const geo = this.p.kr_leaf; if (geo) { const o = this.leaf = new THREE.InstancedMesh(geo, this.m, TREES.length); o.frustumCulled = false; o.castShadow = true; const c = geo.attributes.color; addOutline(o, 1.8, (i) => c.getW(i)); this.g.add(o); } this.leaves();
+    const r = rng(17); this.many('tree', TREES.map(([x, z, s]) => [x, z, x * 2, s])); this.leafed = TREES.map(([x, z, s]) => ({ x, z, s, y: Y(x, z), k: zoneOf(x, z) })); const geo = this.p.kr_leaf; if (geo) { const o = this.leaf = new THREE.InstancedMesh(geo, this.m, TREES.length); o.frustumCulled = false; o.castShadow = true; const c = geo.attributes.color; addOutline(o, 1.8, (i) => c.getW(i)); this.g.add(o); this.sets.push(this.leafs = new Sift(o)); } this.leaves();
     const a = this.w.a, spot = (n, f) => { const l = []; for (let i = 0; i < 9000 && l.length < n; i++) { const x = (r() - 0.5) * 88, z = -47 + r() * 88; if (coast(x, z) < 9 || brook(x, z) < 2 || Math.hypot(x, z - 6) < 7.4 || Math.abs(x) < 2.8 || (Math.abs(z + 1) < 2.4 && Math.abs(x) < 27) || HOUSES.some((h) => Math.hypot(x - h[1], z - h[2]) < (h[0] === 'forge' ? 9.5 : 4.4)) || (Math.abs(z + 28.5) < 4.6 && Math.abs(x) < 9.5)) continue; if (f && !f(x, z)) continue; l.push([x, z, r() * 6.3, 0.8 + r() * 0.7]); } return l; };
     const inst = (g, l, line) => { if (!g || !l.length) return; const was = this.p.kr_tmp; this.p.kr_tmp = g; const o = this.many('tmp', l, line); this.p.kr_tmp = was; if (o && !line) o.castShadow = false; return o; };
     inst(a.grass, spot(520), 0); inst(a.rock, spot(26), 1.6); inst(a.bush, spot(16), 1.8); const fl = (n, q) => { const o = inst(a[n], spot(q), 0); if (o) { o.visible = false; (this.blooms ??= []).push(o); } }; fl('flower_r', 46); fl('flower_w', 60);
   }
   // 木の葉。さびている間は 枝だけ。色がもどると、ふくらんで しげる
-  leaves() { const o = this.leaf; if (!o) return; const k = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), c = new THREE.Vector3(); this.leafed.forEach((e, i) => { const l = LAIRS[e.k], t = Math.min(1, Math.max(0, (this.r[e.k] - Math.hypot(e.x - l.x, e.z - l.z)) / 9)), s = e.s * (t ? 0.25 + 0.75 * t * (1 + 0.25 * Math.sin(t * 3.14)) : 0.001); o.setMatrixAt(i, k.compose(v.set(e.x, e.y + e.s * 3.4 * (1 - s / e.s), e.z), q.setFromAxisAngle(up, e.x * 2), c.set(s, s, s))); }); o.instanceMatrix.needsUpdate = true; }
+  leaves() { const o = this.leaf; if (!o) return; const k = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), c = new THREE.Vector3(); this.leafed.forEach((e, i) => { const l = LAIRS[e.k], t = Math.min(1, Math.max(0, (this.r[e.k] - Math.hypot(e.x - l.x, e.z - l.z)) / 9)), s = e.s * (t ? 0.25 + 0.75 * t * (1 + 0.25 * Math.sin(t * 3.14)) : 0.001); o.setMatrixAt(i, k.compose(v.set(e.x, e.y + e.s * 3.4 * (1 - s / e.s), e.z), q.setFromAxisAngle(up, e.x * 2), c.set(s, s, s))); }); o.instanceMatrix.needsUpdate = true; this.leafs.take(); this.seenAt = null; }
   // 風にまう さびの粉。もどった村では、花びらに かわる
   dust() { const n = 260, r = rng(5), a = new Float32Array(n * 3); this.bits = [...Array(n)].map(() => [r() * 40, r() * 11, r() * 40, 0.4 + r(), r() * 6]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); this.specks = new THREE.Points(g, new THREE.PointsMaterial({ map: this.glow, size: 0.20, transparent: true, depthWrite: false, fog: false })); this.specks.frustumCulled = false; this.g.add(this.specks); }
   // 煙突と たたら場の けむり
@@ -148,7 +149,7 @@ export class Kuro {
   }
   crowd(on) { for (const q of this.pals) { const show = on && this.off[q.q.zone] && this.r[q.q.zone] > 30; if (show === q.on) continue; q.on = show; q.y.obj.visible = show; show ? q.y.wake() : q.y.sleep(); } }
   update(dt, p, cam) {
-    this.g.visible = !!p; this.crowd(!!p); if (!p) return; const t = this.t += dt; uTime.value = t; this.wu.uC.value.set(cam.position.x - KX, 0, cam.position.z); this.dome.position.set(cam.position.x - KX, 0, cam.position.z);
+    this.g.visible = !!p; this.crowd(!!p); if (!p) return; this.seenAt = gaze(this.seenAt, cam, p.x - KX, p.z, this.sets); const t = this.t += dt; uTime.value = t; this.wu.uC.value.set(cam.position.x - KX, 0, cam.position.z); this.dome.position.set(cam.position.x - KX, 0, cam.position.z);
     if (this.busy) { uWave.value = 1; this.off.forEach((on, i) => { if (on && this.r[i] < FULL) this.r[i] = Math.min(FULL, this.r[i] + dt * (7 + this.r[i] * 0.42)); }); this.sync(); this.leaves(); if (!this.busy) this.paint(); } else if (uWave.value > 0) uWave.value = Math.max(0, uWave.value - dt);
     const lit = (k) => Math.min(1, this.r[k] / 30); for (const [o, k, z] of this.halos) o.material.opacity = k * lit(z) * (0.9 + 0.1 * Math.sin(t * 5 + o.position.x));
     const north = lit(2), dx = p.x - KX; if (this.wheel) this.wheel.rotation.x += dt * 0.7 * north; for (const [i, v] of (this.vanes || []).entries()) v.rotation.y = this.k > 0.2 ? Math.sin(t * 0.5 + i * 2) * 0.9 + 0.5 : 0.7 + i;

@@ -158,9 +158,15 @@ export function addOutline(mesh, px, widthOf) {
     o.instanceMatrix = mesh.instanceMatrix;
   } else o = new THREE.Mesh(mesh.geometry, outlineMaterial(px));
   o.name = 'line';
-  o.frustumCulled = mesh.frustumCulled;
+  o.frustumCulled = mesh.frustumCulled; if (mesh.boundingSphere) o.boundingSphere = mesh.boundingSphere;
   mesh.add(o);
   return o;
+}
+
+// 骨で動く体を、画面の外にいる時だけ描かない。腕や しっぽが のびても切れないよう、体より ずっと大きい球で しらべる（影は 光から見た 別の判定なので、のこる）
+export function roomy(mesh) {
+  const g = mesh.geometry; if (!mesh.isSkinnedMesh) return mesh; if (!g.boundingSphere) g.computeBoundingSphere();
+  const b = mesh.boundingSphere = g.boundingSphere.clone(); b.radius = b.radius * 2 + 1; mesh.frustumCulled = true; return mesh;
 }
 
 // 主人公の手前にかぶさる葉は、網目に抜いて姿を見せる

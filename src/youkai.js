@@ -1,7 +1,7 @@
 // 妖の見た目と動き。全員が骨を持ち（bones.js）、体ごと跳ねる・伸び縮みする動きと合わせて見せる
 // モデルは1体・1段階ごとに別のファイル。使うときに読み、使わなくなったら手放す
 import * as THREE from 'three';
-import { stoneMaterial, toonMaterial, partMaterial, shadeMaterial, rustMaterial, addOutline, unpack } from './toon.js';
+import { stoneMaterial, toonMaterial, partMaterial, shadeMaterial, rustMaterial, addOutline, unpack, roomy } from './toon.js';
 import { Bones, boneDef } from './bones.js';
 import { FOES, kind, UNITS } from './data.js';
 import { Aura, AURAS } from './aura.js';
@@ -50,7 +50,7 @@ export function extent(key) {
 export const faceAt = (key) => { const q = rigs[key]?.find((b) => b.name === 'head0'); return q ? q.at.y + 0.17 + 1.5 * (FLY[key.replace(/\d$/, '')] || 0) : 0; };
 // 骨のある部品は、その子の骨につないで作る
 function skin(id, rig) {
-  const g = base[id], c = g.attributes.color, m = new THREE.SkinnedMesh(g, matOf(id.split('@')[0])); m.bind(rig.skeleton, new THREE.Matrix4()); m.frustumCulled = false; addOutline(m, 2.3, (i) => c.getW(i)); m.castShadow = true; return m;
+  const g = base[id], c = g.attributes.color, m = new THREE.SkinnedMesh(g, matOf(id.split('@')[0])); m.bind(rig.skeleton, new THREE.Matrix4()); roomy(m); addOutline(m, 2.3, (i) => c.getW(i)); m.castShadow = true; return m;
 }
 function build(id) {
   let m;

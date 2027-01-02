@@ -36,6 +36,7 @@ import { covered, furl, unroll } from './emaki.js';
 import { Yoi } from './yoiview.js';
 import * as K from './kuro.js';
 import { Kuro } from './kuroview.js';
+import { Rest } from './rest.js';
 import * as SL from './sea.js';
 import { Sea } from './seaview.js';
 import { markSvg } from './marks.js';
@@ -1147,6 +1148,7 @@ function tick(dt) {
   world.yoi?.update(dt, mode !== 'title' && Y.onYoi(hero.p.x) ? hero.p : null, cam);
   world.deep?.update(dt, mode !== 'title' && U.onDeep(hero.p.x) ? hero.p : null, cam, renderer.domElement.height); if (world.hole) { world.hole.visible = !!s.partner && St.deepOpen(s); if (world.holeGlow) world.holeGlow.material.color.setHex(0xffc83a).multiplyScalar(0.85 + 0.25 * Math.sin(world.t * 1.6)); }
   world.street.update(dt, mode === 'title' ? 1e9 : shotOf ? cam.position.x : hero.p.x, mode === 'title' ? 1e9 : shotOf ? cam.position.z : hero.p.z); gang.tick(dt, mode === 'walk'); world.homes?.update(dt, mode !== 'title' && H.onHome(hero.p.x) ? hero.p : null);
+  world.rest ??= new Rest(scene); world.rest.tick(dt, [world.kuro, world.yoi, world.deep, world.isle, ...Object.values(world.seas)].map((v) => v?.g));
   const gone = omens.update(dt, mode === 'title' ? null : hero.p, mode === 'walk'); if (gone) { sfx('omen'); ui.toast(O.GONE[gone], 'omen'); }
   if (mode === 'walk') {
     s.time += dt; s.clock = (s.clock + dt) % D.LEN;
