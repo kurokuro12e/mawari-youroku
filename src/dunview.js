@@ -1,7 +1,7 @@
 // ダンジョンの見た目。はじめて入る時に作り、階ごとに組み立てる。図面と仕掛けの決まりは dun.js / dunmaps.js
 // 床・岩かべ・あなは 1枚のなめらかな面。主人公とカメラの間の岩かべは、ひくく しずんで 中が見える
 import * as THREE from 'three';
-import { CELL, FAR, LEVELS, WINDS, windy, windOf, fly, RAFT, rafty, tideOf, wet, cellAt, fix, floorOf, groundY, geyserAt, holeAt, iceAt, isOpenGate, openAt, resolve, ride, rocksOf, flagOn } from './dun.js';
+import { CELL, FAR, LEVELS, WINDS, windy, windOf, fly, RAFT, rafty, tideOf, wet, cellAt, fix, floorOf, groundY, geyserAt, holeAt, iceAt, isOpenGate, openAt, resolve, ride, rocksOf, flagOn, noisy, faceOf } from './dun.js';
 import { floorDetail, groundDetail } from './detail.js';
 import { addOutline, cutaway, toonMaterial } from './toon.js';
 
@@ -16,6 +16,7 @@ Object.assign(TINTS, {
   magma: { floor: '#7c5a58', edge: '#4a2c34', wall: '#5c3a46', rim: '#7e4c4e', top: '#2c1822', deep: '#e0480f', line: '#2a141c', slab: ['#6e4e4e', '#8e6a64', '#785654'], pool: ['#c8300e', '#ff7a1e', '#ffd24a'], sky3: ['#14070e', '#34101a', '#a63a1e'], dust: 0xff9a4a, mood: { sky: 0x1e0c12, fog: 0x43181c, near: 17, far: 48, key: 0xffcfa0, k: 1.6, hemi: 0xe0a0a0, low: 0xa03c20, h: 1.35 } },
   water: { floor: '#a9bcc8', edge: '#6d8898', wall: '#6f8ba0', rim: '#a4c4cc', top: '#2f4a66', deep: '#16385c', line: '#3a5468', shelf: '#6fa4a0', bed: '#4f7f8c', slab: ['#98aebc', '#bccdd6', '#a0b6c4'], dust: 0xbff4ff, mood: { sky: 0x10283e, fog: 0x1f5068, near: 18, far: 50, key: 0xf4fbff, k: 1.65, hemi: 0xb4e0f0, low: 0x3c7080, h: 1.4 } },
   wind: { floor: '#e6b280', edge: '#b4694a', wall: '#c8704a', rim: '#f2b684', top: '#6e3440', deep: '#3d8f9c', line: '#8a4a38', slab: ['#dba270', '#f0c496', '#d49668'], mist: ['#2f7488', '#7ecfd0', '#e8fff6'], dust: 0xfff6d8, mood: { sky: 0x2f6c80, fog: 0x6cb4b8, near: 24, far: 62, key: 0xfff0d4, k: 1.85, hemi: 0xd8f0ec, low: 0xb87850, h: 1.45 } },
+  echo: { floor: '#8aa9da', edge: '#4f74b4', wall: '#4c7cc4', rim: '#c4e8ff', top: '#2c4a86', deep: '#1d3f86', line: '#4668a4', slab: ['#7c9cd0', '#9cb9e4', '#86a6d8'], mist: ['#1f4a94', '#5a96dc', '#c4e8ff'], dust: 0xe0f6ff, mood: { sky: 0x17305e, fog: 0x3c69a8, near: 20, far: 54, key: 0xe8f4ff, k: 1.5, hemi: 0xa8c8ff, low: 0x4a68b8, h: 1.3 } },
   // 大将の すみか。sky3=空の 上・中・地平 sea=下に ひろがる物の色 [かげ・おもて・ふち]
   sky: { floor: '#fbeac6', edge: '#ffffff', wall: '#fff6e0', rim: '#f4dcb4', top: '#3f8fdc', deep: '#e8c48c', line: '#e0c492', slab: ['#f4deb2', '#fff4dc', '#f0d8a8'], sky3: ['#1e62c8', '#7cc4f6', '#fff2c0'], sea: ['#f0b860', '#fff4d4', '#ffffff'], dust: 0xffe08a, mood: { sky: 0x7cc4f6, fog: 0xffeec4, near: 60, far: 200, key: 0xfff0cc, k: 1.75, hemi: 0xfff0d8, low: 0xffd890, h: 1.25 } },
   sun: { floor: '#e8955a', edge: '#ffd27a', wall: '#f0a050', rim: '#d8643a', top: '#8a2436', deep: '#a83a2a', line: '#a84a30', slab: ['#dd8448', '#f4a86a', '#d87a44'], sky3: ['#8a1e3a', '#f0662c', '#ffdf7a'], sea: ['#c83a24', '#ff9a3a', '#ffe88a'], sol: '#fff2b0', dust: 0xffd05a, mood: { sky: 0xf0662c, fog: 0xffb45a, near: 60, far: 200, key: 0xffe0a8, k: 2.05, hemi: 0xffd0a0, low: 0xff8a4a, h: 1.5 } },
@@ -73,7 +74,7 @@ export class Dungeon {
   build(f) {
     const g = this.g = new THREE.Group(), L = TINTS[f.tint || f.d.look], n = this.now = { g, halos: [], parts: [], stones: [], rocks: [], flames: [], tracks: [], jets: [], seas: [], spin: [], L }; this.f = f; this.floors.set(f, n); g.position.set(f.d.x, 0, -f.i * FAR); this.w.scene.add(g);
     this.land(f, L); const X = (o) => o.x - f.d.x, Z = (o) => o.z + f.i * FAR, st = { got: [], flag: {} }; void st;
-    for (const o of f.deco) { const q = this.mesh(o.k, X(o), Z(o), o.rot, { s: o.s || 1, line: 1.7 }), l = o.k.startsWith('dw_') ? this.a[o.k.replace('dw_', 'dwl_')] : o.k.startsWith('dk_') ? this.a[o.k.replace('dk_', 'dkl_')] : this.a[o.k.replace('dm_', 'dng_')]; if (l) { const e = new THREE.Mesh(l, this.bright); q.add(e); } }
+    for (const o of f.deco) { const q = this.mesh(o.k, X(o), Z(o), o.rot, { s: o.s || 1, line: 1.7 }), l = o.k.startsWith('dw_') ? this.a[o.k.replace('dw_', 'dwl_')] : /^d[kh]_/.test(o.k) ? this.a[o.k.replace('_', 'l_')] : this.a[o.k.replace('dm_', 'dng_')]; if (l) { const e = new THREE.Mesh(l, this.bright); q.add(e); } }
     for (const l of f.lights) { this.halo(X(l), l.y, Z(l), l.small ? 1.8 : 3.0, l.c); const q = this.pool(X(l), Z(l), l.small ? 4.5 : 9, l.c); if (f.d.air) q.material.opacity = f.d.stage === 'gear' ? 0.3 : 0.12; }
     const part = (o, obj, kind) => n.parts.push({ o, obj, kind, k: 0, v: 0 });
     for (const o of f.things) {
@@ -95,7 +96,7 @@ export class Dungeon {
     for (const o of f.things) if (o.t === 'geyser') n.jets.push(this.jet(o, X(o), Z(o)));
     if (L.pool && f.seat && L.sky3) { const q = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 20), domeMat(L)); q.renderOrder = -5; q.position.y = -6; g.add(q); }      // 大広間は 奥まで見わたせるので、岩の天井の色で おおう
     if (L.pool) { const W = f.w * CELL, q = new THREE.Mesh(new THREE.PlaneGeometry(W - 1, f.h * CELL - 1).rotateX(-Math.PI / 2), seaMat(L.pool, null, 0.42, 1.6)); q.position.y = -1.15; g.add(q); n.seas.push(q); for (const x of f.falls || []) { const z = -f.h * CELL / 2 + 6.2, e = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 7, 8, 14).rotateX(-Math.PI / 2), seaMat(L.pool, null, 0.8, -26)), a = e.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const v = a.getZ(i) / 7 + 0.5; a.setX(i, a.getX(i) * (0.55 + 0.5 * v * v) + 0.12 * Math.sin(v * 9 + a.getX(i))); a.setY(i, 0.9 * v * v * v); } e.rotation.x = Math.PI / 2 - 0.12; e.position.set(x, 2.1, z); g.add(e); n.seas.push(e); this.halo(x, 0.4, z + 1.2, 6.5, '#ff7a2a'); this.halo(x, 3.6, z + 0.8, 4.5, '#ff5a1a'); } }
-    if (f.d.air) this.stage(f, L); if (wet(f)) this.basin(f, n); if (windy(f)) this.winds(f, n);
+    if (f.d.air) this.stage(f, L); if (wet(f)) this.basin(f, n); if (windy(f)) this.winds(f, n); if (noisy(f)) this.echoes(f, n);
     this.track(f);
     { const c = 90, r = rng(7 + f.i), a = new Float32Array(c * 3); n.bits = [...Array(c)].map(() => [r() * 26, r() * 6, r() * 26, 0.3 + r() * 0.8, r() * 6]); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(a, 3)); n.dust = new THREE.Points(q, new THREE.PointsMaterial({ map: this.glow, size: f.tint === 'ice' ? 0.20 : 0.15, color: L.dust || (f.tint === 'ice' ? 0xe0f6ff : 0xffd89a), transparent: true, opacity: 0.75, depthWrite: false, fog: false })); n.dust.frustumCulled = false; g.add(n.dust); }
     n.map = this.paint(f, L);
@@ -128,6 +129,41 @@ export class Dungeon {
     this.sail ??= (() => { const o = new THREE.Mesh(this.a.dk_sail || new THREE.BoxGeometry(2.6, 0.1, 1).translate(0, 1.3, 0), this.solid); o.castShadow = true; if (this.a.dk_sail) addOutline(o, 1.8, (i) => this.a.dk_sail.attributes.color.getW(i)); return o; })();
   }
   gust() { this.sync(); this.now.puff = 1; }
+  // こだまの氷穴: ラッパ・まわる鏡・鈴・声の わ。声の通った道は、つぎに 鏡を まわすまで うすく のこる
+  echoes(f, n) {
+    const g = this.g, S = { m: this.solid }, lit = (id, to) => { if (!this.a[id]) return null; const e = new THREE.Mesh(this.a[id], this.bright); to.add(e); return e; }; n.mirrors = []; n.bells = []; n.horns = []; n.trail = null;
+    if (f.cells.includes('~')) { const q = new THREE.Mesh(new THREE.PlaneGeometry(f.w * CELL - 1, f.h * CELL - 1).rotateX(-Math.PI / 2), seaMat(n.L.mist, null, 0.16, 4)); q.position.y = -4.2; g.add(q); n.seas.push(q); }
+    for (const o of f.things) { const x = o.x - f.d.x, z = o.z + f.i * FAR;
+      if (o.t === 'mirror') { const e = this.mesh('dh_base', x, z, 0, { ...S, line: 1.5 }); e.castShadow = false; const m = this.mesh('dh_mirror', x, z, 0, { ...S, line: 1.8 }); lit('dhl_mirror', m); n.mirrors.push({ o, m, v: null, k: 0, p: this.pool(x, z, 5, '#a8e4ff') }); }
+      if (o.t === 'horn') { const r = Math.atan2(...WINDS[o.to]), m = this.mesh('dh_horn', x, z, r, { ...S, line: 1.7 }); n.horns.push({ o, m, v: 0 }); this.halo(x, 1.4, z, 3.2, '#ffe6a8'); }
+      if (o.t === 'chime') { this.mesh('dh_post', x - 0.8, z, 0, { ...S, line: 1.5 }); const b = new THREE.Group(); b.position.set(x, 2.52, z); g.add(b); this.mesh('dh_bell', 0, 0, 0, { ...S, line: 1.6, to: b }); const l = lit('dhl_bell', b); n.bells.push({ o, b, l, v: 0, t: 9, h: this.halo(x, 1.75, z, 3.4, '#ffe27a') }); }
+      if (o.t === 'pillar') this.mesh('dh_pillar', x, z, o.q * 1.7, { line: 2 });
+      if (o.t === 'bigbell') { const m = this.mesh('dh_oomirror', x, z, 0, { ...S, line: 2 }); lit('dhl_oomirror', m); n.big = this.halo(x, 2.7, z + 0.6, 7.5, '#a8e4ff'); } }
+  }
+  // 声を 鳴らす。cam={x,z} を動かして、画面が 声を 追いかける。on={ bell(i), turn() }
+  shout(r, cam, on) {
+    const n = this.now, f = this.f, pts = r.path.map(([q, e]) => { const [x, , z] = this.at({ q, r: e }); return new THREE.Vector3(x, 1.25, z); }), L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + pts[i].distanceTo(pts[i - 1]));
+    this.hush(); const h = n.horns.find((q) => q.o === r.o); if (h) h.v = 1; this.ringMat ??= new THREE.MeshBasicMaterial({ color: '#ffe98a', transparent: true, opacity: 1, depthWrite: false, fog: false, toneMapped: false });
+    const geo = this.a.dh_coil || new THREE.TorusGeometry(0.5, 0.045, 10, 40), c = [0, 1, 2, 3].map((i) => { const m = new THREE.Mesh(geo, i ? this.ringMat.clone() : this.ringMat); if (i) m.material.opacity = 0.75 - i * 0.17; this.g.add(m); return m; });
+    const total = L[L.length - 1], dots = Math.max(1, Math.floor(total / 0.75)), tg = new THREE.BufferGeometry(), ta = new Float32Array(dots * 3); const at = (d) => { let i = 1; while (i < L.length - 1 && L[i] < d) i++; const k = Math.min(1, Math.max(0, (d - L[i - 1]) / Math.max(0.01, L[i] - L[i - 1]))); return [pts[i - 1].clone().lerp(pts[i], k), pts[i].clone().sub(pts[i - 1])]; };
+    for (let i = 0; i < dots; i++) { const [p] = at(1.1 + i * 0.75); ta.set([p.x, 0.55, p.z], i * 3); } tg.setAttribute('position', new THREE.BufferAttribute(ta, 3)); tg.setDrawRange(0, 0);
+    n.trail = new THREE.Points(tg, new THREE.PointsMaterial({ map: this.glow, size: 0.85, color: '#ffe9a0', transparent: true, opacity: 0.95, depthWrite: false, fog: false })); n.trail.frustumCulled = false; this.g.add(n.trail);
+    return new Promise((done) => { this.voice = { r, c, L, at, total, d: 0, cam, on, hit: 0, turn: 0, dots, v: Math.max(15, total / 4.2), done }; });
+  }
+  hush() { const n = this.now; if (n.trail) { n.trail.removeFromParent(); n.trail.geometry.dispose(); n.trail.material.dispose(); n.trail = null; } }
+  ringing(dt) {
+    const n = this.now, f = this.f, t = this.t; if (!n.mirrors) return; const st = fix(this.s, f.d.id);
+    for (const m of n.mirrors) { const to = faceOf(st, m.o) ? -Math.PI / 4 : Math.PI / 4; m.v ??= to; m.v += (to - m.v) * Math.min(1, dt * 6); m.m.rotation.y = m.v; m.k = Math.max(0, m.k - dt * 1.6); m.p.material.opacity = 0.34 + 0.08 * Math.sin(t * 2.4 + m.o.q) + 0.6 * m.k; m.m.scale.setScalar(1 + 0.05 * m.k * Math.sin(t * 40)); }
+    for (const b of n.bells) { const on = flagOn(st, f, b.o.flag); b.t += dt; const a = 0.55 * Math.exp(-b.t * 1.1); b.b.rotation.z = a * Math.sin(b.t * 9) + 0.025 * Math.sin(t * 1.7 + b.o.q); b.b.rotation.x = a * 0.5 * Math.sin(b.t * 7.3); const u = on || b.t < 2.2; if (b.l) b.l.visible = u; b.v += ((u ? 1 : 0) - b.v) * Math.min(1, dt * 6); b.h.material.opacity = 0.75 * b.v; }
+    for (const h of n.horns) { h.v = Math.max(0, h.v - dt * 1.3); const k = 0.13 * h.v * Math.sin(h.v * 22); h.m.scale.set(1 + k, 1 - k * 0.7, 1 + k); }
+    if (n.trail && !this.voice) n.trail.material.opacity = 0.42 + 0.14 * Math.sin(t * 3); if (n.big) n.big.material.opacity = 0.35 + 0.12 * Math.sin(t * 1.3) + (st.boss ? 0.3 : 0);
+    const V = this.voice; if (!V) return; V.d += V.v * dt; const { r, L } = V;
+    V.c.forEach((m, i) => { const d = V.d - i * 0.95; m.visible = d > 0.6 && V.d - i * 0.95 < V.total; if (!m.visible) return; const [p, g] = V.at(d); m.position.copy(p); m.rotation.y = Math.atan2(g.x, g.z); m.scale.setScalar(1.05 + Math.min(0.75, d * 0.05) + 0.10 * Math.sin(t * 24 - i)); });
+    n.trail.geometry.setDrawRange(0, Math.min(V.dots, Math.max(0, Math.floor((V.d - 1.1) / 0.75)))); { const [p] = V.at(Math.min(V.d, V.total)), k = Math.min(1, dt * 11), x = p.x + f.d.x, z = p.z - f.i * FAR; V.cam.x += (x - V.cam.x) * k; V.cam.z += (z - V.cam.z) * k; }
+    while (V.turn < r.turns.length && L[r.turns[V.turn].at] <= V.d) { const m = n.mirrors.find((q) => q.o === r.turns[V.turn].o); if (m) m.k = 1; V.on.turn?.(V.turn); V.turn++; }
+    while (V.hit < r.hits.length && L[r.hits[V.hit].at] <= V.d) { const b = n.bells.find((q) => q.o === r.hits[V.hit].o); if (b) b.t = 0; V.on.bell?.(V.hit); V.hit++; }
+    if (V.d > V.total + 2.9) { for (const m of V.c) { m.removeFromParent(); if (m.material !== this.ringMat) m.material.dispose(); } this.voice = null; V.done(); }
+  }
   // 風の向きに あわせて、矢・ふき流し・風の すじを うごかす
   blow(dt, x, z) {
     const n = this.now, f = this.f, t = this.t; if (!n.vanes) return; const st = fix(this.s, f.d.id), w = windOf(st, f), calm = !!n.leaves.length && st.boss, a = Math.atan2(WINDS[w][0], WINDS[w][1]); n.ang ??= a; n.ang += Math.atan2(Math.sin(a - n.ang), Math.cos(a - n.ang)) * Math.min(1, dt * 4); n.puff = Math.max(0, (n.puff || 0) - dt * 0.7);
@@ -231,7 +267,7 @@ export class Dungeon {
     for (const [o, s, a] of n.halos) o.scale.setScalar(s * (1 + 0.05 * Math.sin(t * 7 + a) + 0.04 * Math.sin(t * 11.3 + a * 2))); for (const [o, s, a] of n.flames) { const w = 1 + 0.10 * Math.sin(t * 13 + a), h = 1 + 0.16 * Math.sin(t * 9.1 + a * 2); o.scale.set(s * 0.95 * w, s * 1.3 * h, 1); }
     { const a = n.dust.geometry.attributes.position; n.bits.forEach(([u, v, w, k, e], i) => { const m = (q, c) => ((q - c) % 26 + 39) % 26 - 13; a.setXYZ(i, x + m(u + t * k * 0.35 + Math.sin(t * 0.5 + e), x), 0.3 + ((v + t * k * (f.tint === 'ice' ? -0.5 : 0.18)) % 6 + 6) % 6, z + m(w + Math.cos(t * 0.4 + e), z)); }); a.needsUpdate = true; }
     for (const q of n.seas) if (q.cloud) q.cloud.position.y = q.y + 0.5 * Math.sin(t * 0.35 + q.p); else q.material.uniforms.uT.value = t;
-    for (const [q, v] of n.spin) q.rotation.z += v * dt; this.blow(dt, x, z); { const r = this.flying(dt); if (r) return r; }
+    for (const [q, v] of n.spin) q.rotation.z += v * dt; this.blow(dt, x, z); this.ringing(dt); { const r = this.flying(dt); if (r) return r; }
     for (const j of n.jets) { const w = geyserAt(j.o, t), up = w.k === 'blow'; j.col.forEach((m, i) => { m.visible = up; m.scale.set(1 + 0.07 * Math.sin(t * 31 + i), Math.max(0.01, w.v * (1 + 0.06 * Math.sin(t * 23 + i * 2))), 1 + 0.07 * Math.cos(t * 29)); m.rotation.y = t * (i ? 3 : -4); }); for (const m of j.balls) { const k = (t * (up ? 1.5 : 0.9) + m.userData.p) % 1, a = m.userData.p * 40; m.visible = w.k !== 'rest'; m.position.set(Math.sin(a) * (up ? 0.3 + k * 0.9 : 0.34), up ? 2.6 * w.v + k * 1.3 : 0.05 + k * 0.5, Math.cos(a) * (up ? 0.3 + k * 0.9 : 0.34)); m.scale.setScalar(up ? 1.1 + k : 0.5 * (1 - k) + 0.15); m.material.opacity = (1 - k) * 0.9; } }
     const r = this.run; if (!r) return null; const left = r.l - r.d; r.v += ((left < 3 ? 2.2 : 9) - r.v) * Math.min(1, dt * 2.6); r.d = Math.min(r.l, r.d + r.v * dt); const u = r.d / r.l, c = r.c.getPointAt(u), g = r.c.getTangentAt(u); n.cart.position.set(c.x, 0.2 + Math.abs(Math.sin(t * 17)) * 0.025 * r.v / 9, c.z); n.cart.rotation.y = Math.atan2(g.x, g.z);
     const out = { x: c.x + f.d.x, z: c.z - f.i * FAR, rot: Math.atan2(g.x, g.z), v: r.v }; if (r.d >= r.l) { this.run = null; n.cartAt = r.to; r.done(r.to); } return out;

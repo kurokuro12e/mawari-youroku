@@ -31,6 +31,20 @@ export const windy = (f) => f.wind !== undefined;
 export const windOf = (st, f) => { const v = st.flag[`${f.i}wind`]; return Number.isInteger(v) && v >= 0 && v < 4 ? v : f.wind; };
 // 舞い台 o から とんだ時に おりるマス。とべない時は null
 export function fly(st, f, o, w = windOf(st, f)) { const [a, b] = WINDS[w]; let q = o.q + a, r = o.r + b, n = 0; while (cellAt(f, q, r) === '~' && n < 14) { q += a; r += b; n++; } return n && !blocked(st, f, [], q, r) ? { q, r, n } : null; }
+// ---- 声のこだま（f.echo の階だけ）。ラッパで よぶと 声が まっすぐ進み、氷の鏡で 直角に はねかえる。谷は こえ、かべ・とじた戸・つららの柱で止まる
+// 鏡のむき 0=／ 1=＼。ひと声で 同じ組の鈴が ぜんぶ鳴ると、戸がひらく
+export const noisy = (f) => !!f.echo;
+export const faceOf = (st, o) => { const v = st.flag[`${o.id}m`]; return v === 0 || v === 1 ? v : o.face || 0; };
+export function shout(st, f, o) {
+  let q = o.q, r = o.r, [a, b] = WINDS[o.to], end = 'wall'; const path = [[q, r]], hits = [], turns = [], seen = new Set();
+  for (let n = 0; n < 200; n++) {
+    q += a; r += b; if (cellAt(f, q, r) === '#') break; const t = f.things.filter((k) => k.q === q && k.r === r), k = `${q},${r},${a},${b}`; if (seen.has(k)) { end = 'loop'; break; } seen.add(k);
+    if (t.some((k) => k.t === 'pillar' || k.t === 'horn' || ((k.t === 'gate' || k.t === 'lock') && !isOpenGate(st, f, k)))) { end = t.some((k) => k.t === 'gate') ? 'gate' : 'stop'; path.push([q - a * 0.5, r - b * 0.5]); return { path, hits, turns, end }; }
+    path.push([q, r]); const c = t.find((k) => k.t === 'chime'); if (c && !hits.some((h) => h.o === c)) hits.push({ o: c, at: path.length - 1 });
+    const m = t.find((k) => k.t === 'mirror'); if (m) { [a, b] = faceOf(st, m) ? [b, a] : [-b, -a]; turns.push({ o: m, at: path.length - 1 }); }
+  }
+  return { path, hits, turns, end };
+}
 const canWalk = (f, c) => WALK.has(c) || (wet(f) && !!DRY[c]?.(f.now ?? f.tide));
 // まわりのマスを ぼかして、なめらかな値にする（1=ひらけている 0=ふさがっている）
 const S = 0.36, erf = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x < 0 ? -y : y; };
@@ -79,7 +93,7 @@ export const flagOn = (st, f, name) => { const k = `${f.i}${name}`; return !!st.
 export const isOpenGate = (st, f, o) => (o.dir !== undefined ? windOf(st, f) === o.dir : o.lv !== undefined ? tideOf(st, f) === o.lv : o.t === 'lock' ? st.got.includes(o.id) : o.inv ? !flagOn(st, f, o.flag) : flagOn(st, f, o.flag));
 // 岩の いまの場所。とけた仕掛けの岩は、床板の上に のったまま
 export function rocksOf(st, f) { const r = named(f, 'rock').map((o) => ({ q: o.q, r: o.r, o })); for (const name of new Set(named(f, 'plate').map((p) => p.flag))) if (flagOn(st, f, name)) { const ps = named(f, 'plate').filter((p) => p.flag === name); r.filter((k) => k.o.flag === name).forEach((k, i) => { if (ps[i]) { k.q = ps[i].q; k.r = ps[i].r; } }); } return r; }
-const SOLID = new Set(['chest', 'lever', 'lamp', 'spring', 'sign', 'reset', 'post', 'valve', 'plug', 'vane']);
+const SOLID = new Set(['chest', 'lever', 'lamp', 'spring', 'sign', 'reset', 'post', 'valve', 'plug', 'vane', 'horn', 'mirror', 'chime', 'pillar']);
 // そのマスに、物があって通れないか
 export function blocked(st, f, rocks, q, r) { settle(st, f); if (!canWalk(f, cellAt(f, q, r))) return true; if (rocks.some((k) => k.q === q && k.r === r)) return true; return f.things.some((o) => o.q === q && o.r === r && (SOLID.has(o.t) || ((o.t === 'gate' || o.t === 'lock') && !isOpenGate(st, f, o)))); }
 // 岩をおす。すすめたら true。床板が ぜんぶ ふまれたら、そのしるしを のこす
@@ -105,6 +119,8 @@ export function use(s, f, o, add) {
   if (o.t === 'plug') { const k = `${f.i}${o.flag}`; if (st.flag[k]) return null; st.flag[k] = true; return { kind: 'plug', o }; }
   if (o.t === 'valve') { const was = tideOf(st, f); if (was === o.to) return null; st.flag[`${f.i}tide`] = o.to; settle(st, f); return { kind: 'tide', was, to: o.to, o }; }
   if (o.t === 'vane') { const to = (windOf(st, f) + 1) % 4; st.flag[`${f.i}wind`] = to; return { kind: 'wind', to, o }; }
+  if (o.t === 'mirror') { const to = 1 - faceOf(st, o); st.flag[`${o.id}m`] = to; return { kind: 'mirror', to, o }; }
+  if (o.t === 'horn') { const e = shout(st, f, o), open = [...new Set(e.hits.map((h) => h.o.flag))].filter((k) => !st.flag[`${f.i}${k}`] && named(f, 'chime').filter((c) => c.flag === k).every((c) => e.hits.some((h) => h.o === c))); for (const k of open) st.flag[`${f.i}${k}`] = true; return { kind: 'shout', ...e, open, o }; }
   if (o.t === 'lamp') { if (st.got.includes(o.id)) return null; st.got.push(o.id); const l = named(f, 'lamp').filter((q) => q.flag === o.flag), n = l.filter((q) => st.got.includes(q.id)).length; if (n === l.length) st.flag[`${f.i}${o.flag}`] = true; return { kind: 'lamp', n, all: l.length, o }; }
   if (o.t === 'lock') { if (st.got.includes(o.id)) return null; if (!st.keys) return { kind: 'locked', o }; st.keys--; st.got.push(o.id); return { kind: 'unlock', o }; }
   return null;
@@ -134,7 +150,7 @@ function near(f, x, z) { let b = null, m = 1e9; for (let r = 0; r < f.h; r++) fo
 // 中にいる妖（data.js の SPAWNS に足す）。ward: 番人。たおすと、その名の戸がひらく
 export const WILDS = LIST.flatMap((d) => d.floors.flatMap((f) => f.things.filter((o) => o.t === 'foe').map((o) => ({ id: o.id, kind: o.foes[0], x: o.x, z: o.z, move: o.move || 'roam', lv: o.lv, foes: o.foes, dun: d.id, floor: f.i, ...(o.ward ? { warden: o.ward, move: 'stay', tough: o.tough, say: o.say, done: o.done } : {}) }))));
 export const markOf = (id, name = 'B') => { const o = DUNS[id].floors.flatMap((f) => f.things).find((q) => q.c === name && q.t === 'mark'); return { x: o.x, z: o.z }; };
-const TEXT = { chest: 'あける', lever: 'うごかす', lamp: 'ともす', lock: 'あける', sign: 'しらべる', reset: '鳴らす', spring: 'のむ', cart: 'のる', down: 'すすむ', up: 'もどる', lift: 'のる', find: 'しらべる', valve: 'まわす', plug: '栓を ぬく', vane: '風を かえる', pad: 'とぶ' };
+const TEXT = { chest: 'あける', lever: 'うごかす', lamp: 'ともす', lock: 'あける', sign: 'しらべる', reset: '鳴らす', spring: 'のむ', cart: 'のる', down: 'すすむ', up: 'もどる', lift: 'のる', find: 'しらべる', valve: 'まわす', plug: '栓を ぬく', vane: '風を かえる', pad: 'とぶ', horn: 'おーい！', mirror: '鏡を まわす' };
 // ふき出す湯の穴。t=秒。しずか → ゴボゴボ → ふき出す
 export const GEYSER = 4.4;
 export const geyserAt = (o, t) => { const u = ((t / GEYSER + o.at) % 1 + 1) % 1; return u < 0.5 ? { k: 'rest', v: 0 } : u < 0.66 ? { k: 'warn', v: 0.14 } : { k: 'blow', v: Math.min(1, (u - 0.66) * 14, (1 - u) * 9) }; };
@@ -162,14 +178,14 @@ export function route(st, f, from, target, max = 4000) {
   for (const a of list) {
     if (seen.size > max) break; const area = new Map([[a.at.join(), 1]]), q = [a.at]; for (const [x, y] of q) for (const [i, j] of WAYS) { const k = `${x + i},${y + j}`; if (!area.has(k) && !blocked(a.st, f, [], x + i, y + j)) { area.set(k, 1); q.push([x + i, y + j]); } }
     const near = (o) => area.has(`${o.q},${o.r}`) || o.t !== 'pad' && WAYS.some(([i, j]) => area.has(`${o.q + i},${o.r + j}`)), key = JSON.stringify([q.map(([x, y]) => y * f.w + x).sort((u, v) => u - v)[0], tideOf(a.st, f), a.st.flag]); if (seen.has(key)) continue; seen.add(key); if (near(target)) return done(a.first);
-    for (const o of f.things) { if (o.t === 'pad' && near(o)) { const e = fly(a.st, f, o); if (e && !area.has(`${e.q},${e.r}`)) list.push({ st: copy(a.st), at: [e.q, e.r], first: a.first || o }); } if (!(o.t === 'valve' || o.t === 'plug' || o.t === 'vane') || !near(o)) continue; const b = copy(a.st), r = use({ gold: 0, dun: { [f.d.id]: b } }, f, o, () => {}); if (r) list.push({ st: b, at: WAYS.map(([i, j]) => [o.q + i, o.r + j]).find(([x, y]) => area.has(`${x},${y}`)) || a.at, first: a.first || o }); }
+    for (const o of f.things) { if (o.t === 'pad' && near(o)) { const e = fly(a.st, f, o); if (e && !area.has(`${e.q},${e.r}`)) list.push({ st: copy(a.st), at: [e.q, e.r], first: a.first || o }); } if (!(o.t === 'valve' || o.t === 'plug' || o.t === 'vane' || o.t === 'mirror' || o.t === 'horn') || !near(o)) continue; const b = copy(a.st), r = use({ gold: 0, dun: { [f.d.id]: b } }, f, o, () => {}); if (r && !(r.kind === 'shout' && !r.open.length)) list.push({ st: b, at: WAYS.map(([i, j]) => [o.q + i, o.r + j]).find(([x, y]) => area.has(`${x},${y}`)) || a.at, first: a.first || o }); }
   }
   return done(undefined);
 }
 // 地図の星: 物語のボスが待つ階へ。鍵・灯り・番人など、いま道をふさぐ物が わかれば それを指す
 export function aim(s, p, goal) {
   const f = floorOf(p.x, p.z), st = fix(s, f.d.id), home = () => (st.boss && f.things.find((o) => o.t === 'lift')) || f.things.find((o) => o.t === 'up');
-  if (wet(f) || windy(f)) { const g = goal && floorOf(goal.x, goal.z), at = cellOf(f, p.x, p.z), on = canWalk(f, cellAt(f, ...at)) ? at : cellOf(f, ...Object.values(near(f, p.x, p.z))), gate = f.things.find((o) => o.main && o.ward && !isOpenGate(st, f, o)), go = g === f ? null : g && g.d === f.d && g.i > f.i ? f.things.find((o) => o.t === 'down') : home(); if (!go) return { x: goal.x, z: goal.z }; let w = route(st, f, on, go); if (w === undefined && gate) w = route(st, f, on, gate) || gate; const o = w || go; return { x: o.x, z: o.z }; }
+  if (wet(f) || windy(f) || noisy(f)) { const g = goal && floorOf(goal.x, goal.z), at = cellOf(f, p.x, p.z), on = canWalk(f, cellAt(f, ...at)) ? at : cellOf(f, ...Object.values(near(f, p.x, p.z))), gate = f.things.find((o) => o.main && o.ward && !isOpenGate(st, f, o)), go = g === f ? null : g && g.d === f.d && g.i > f.i ? f.things.find((o) => o.t === 'down') : home(); if (!go) return { x: goal.x, z: goal.z }; let w = route(st, f, on, go); if (w === undefined && gate) w = route(st, f, on, gate) || gate; const o = w || go; return { x: o.x, z: o.z }; }
   if (goal) { const g = floorOf(goal.x, goal.z); if (g === f) return { x: goal.x, z: goal.z }; if (!g || g.d !== f.d || g.i < f.i) { const u = f.things.find((o) => o.t === 'up'); return { x: u.x, z: u.z }; } } else { const u = f.things.find((o) => o.t === 'up'); return { x: u.x, z: u.z }; }
   const shut = f.things.filter((o) => o.main && (o.t === 'gate' || o.t === 'lock') && !isOpenGate(st, f, o));
   if (shut.length) { const g = shut[0]; if (g.t === 'lock' && !st.keys) { const k = f.things.find((o) => o.key && !st.got.includes(o.id)); if (k) return { x: k.x, z: k.z }; } const l = f.things.find((o) => o.flag === g.flag && (o.t === 'lamp' || o.t === 'lever' || o.t === 'plate') && !st.got.includes(o.id)); if (l) return { x: l.x, z: l.z }; return { x: g.x, z: g.z }; }

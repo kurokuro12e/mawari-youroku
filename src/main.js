@@ -68,7 +68,7 @@ import * as M from './money.js';
 import * as Mui from './moneyui.js';
 import { Street } from './townview.js';
 import { FOLKS, gift, isFolk, linesOf, petLine } from './folks.js';
-import { Guests, hearts, redye, stroll } from './folkview.js';
+import { Guests, hearts, icy, redye, stroll } from './folkview.js';
 import { requestOf, stateOf, take, tally, deliver, progress } from './requests.js';
 import { Saver } from './save.js';
 import { Link } from './link.js';
@@ -302,11 +302,11 @@ const gangView = (q) => {
   for (const n of m) n.rot = Math.atan2(hero.p.x - n.d.x, hero.p.z - n.d.z); return { t: 0, view: (l, e) => { for (const n of m) if (n.tag) n.tag.visible = false; l.set(x, y + 0.62, z); e.set(...e0); } };
 };
 async function gangTalk() {
-  const q = St.current(s); if (q?.kind !== 'gang' || mode !== 'walk') return; ui.gangClean(false); lead(); await gang.ready(q); const n = gang.lead(q), who = GANG[q.lead], name = shortOf(q.lead), lv = St.levelOf(s, q), chief = q.gang.length === 1 || q.lead === 'nejima', song = chief ? 'master' : undefined;
-  if (n) { n.busy = true; n.play('talk'); focus = n; } shotOf = gangView(q); snap = true; badge(); sfx('meet'); if (song) readySong(song); if (s.story.met !== q.id) await ui.gangCard(); await readOut(St.intro(s, q)); s.story.met = q.id; ui.sheet();
+  const q = St.current(s); if (q?.kind !== 'gang' || mode !== 'walk') return; ui.gangClean(false); lead(); await gang.ready(q); const n = gang.lead(q), who = q.twin ? { model: St.CAST[St.lookOf(s)].model, color: GANG[q.lead].color } : GANG[q.lead], team = q.twin ? St.twins(s, q) : q.foes, name = shortOf(q.lead), lv = St.levelOf(s, q), chief = q.gang.length === 1 || q.lead === 'nejima', song = chief ? 'master' : undefined;
+  if (n) { n.busy = true; n.play('talk'); focus = n; } shotOf = gangView(q); snap = true; badge(); sfx('meet'); if (song) readySong(song); if (s.story.met !== q.id && !q.twin) await ui.gangCard(); await readOut(St.intro(s, q)); s.story.met = q.id; ui.sheet();
   const go = R.teamSize(s) && await ui.choose(`${name}との勝負（相手は レベル${lv}）`, [['勝負する！', true, true], ['したくしてくる', false]]); ui.closeSheet(); n?.play('idle'); if (n) n.busy = false; shotOf = null; snap = true; unlead(); badge(); save(true); if (!go) { if (song) dropSong(song); return; }
-  await call(q.foes.map((k) => modelKey(k))); const r = await fight({ d: { kind: q.foes[0], foes: q.foes, lv, rival: name, gain: 0.6, tough: q.tough, ring: { name, style: q.style }, look: { face: ui.art.faces[who.model], color: who.color }, song }, p: { ...hero.p }, y: { obj: {} } }, false); if (r !== 'win') return;
-  await gang.ready(q); await tell(q, q.win, gang.lead(q)); await gang.flee(!chief); refresh(); save(true); if (q.on && St.current(s)?.kind === 'boss') { await finale(St.current(s)); }
+  await call(team.map((k) => modelKey(k))); const r = await fight({ d: { kind: team[0], foes: team, lv, rival: name, gain: 0.6, tough: q.tough, ring: { name, style: q.style }, look: { face: ui.art.faces[who.model], color: who.color }, song }, p: { ...hero.p }, y: { obj: {} } }, false); if (r !== 'win') return;
+  await gang.ready(q); await tell(q, q.win, gang.lead(q)); await (q.twin ? gang.melt() : gang.flee(!chief)); refresh(); save(true); if (q.on && St.current(s)?.kind === 'boss') { await finale(St.current(s)); }
 }
 // 物語の さがしもの。好きな順に見つける。ぜんぶ そろうと、場面が進む
 async function found(o) {
@@ -916,7 +916,7 @@ const LOSTSEA = ['おや、旅の人かい。この島は、はじめてかな�
 const glowTexture = () => (world.glowTex ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), o = q.createRadialGradient(64, 64, 2, 64, 64, 64); o.addColorStop(0, '#ffffffc0'); o.addColorStop(0.4, '#ffffff44'); o.addColorStop(1, '#ffffff00'); q.fillStyle = o; q.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })());
 let away = null;                                                                  // 主人公がいない島を 写している間の、その島
 const seaNow = () => { const l = mode === 'title' ? null : SL.landAt(hero.p.x); return l && world.seas[l.id]; };
-async function settlers(list, ends) { const made = await Promise.all(list.map((d) => glb(d.model, true).catch(() => null))); list.forEach((d, i) => { const m = made[i]; if (m && d.dye) redye(m.scene, d.dye); const p = new Person(m, m ? cast.boy.clips : [], 0x6c5aa8); p.d = { ...d }; p.rot = d.rot; p.obj.position.set(d.x, heightAt(d.x, d.z), d.z); p.obj.rotation.y = d.rot; p.play('idle'); npcs.push(p); ends?.push(p); }); }
+async function settlers(list, ends) { const made = await Promise.all(list.map((d) => glb(d.model, true).catch(() => null))); list.forEach((d, i) => { const m = made[i]; if (m && d.dye) redye(m.scene, d.dye); if (m && d.ice) icy(m.scene); const p = new Person(m, m ? cast.boy.clips : [], 0x6c5aa8); p.d = { ...d }; p.rot = d.rot; p.obj.position.set(d.x, heightAt(d.x, d.z), d.z); p.obj.rotation.y = d.rot; p.play('idle'); npcs.push(p); ends?.push(p); }); }
 async function openSea(id) {
   if (SL.LANDS[id].song) readySong(SL.LANDS[id].song);
   if (world.seas[id]) return; const l = SL.LANDS[id]; loading.open(); loading.paint(0.15); await wait(40); const a = {};
@@ -963,7 +963,7 @@ async function foxComes() {
   const g = $('keyget'); g.innerHTML = keySvg(id); g.hidden = false; sfx('quest'); await ui.say('', `「${KEYS[id].name}」を手に入れた！　${UNITS[id].name}が 仲間になった！`); await ui.say('', KEYS[id].promise); g.hidden = true; ui.talkEnd(); await cineOff(); stage.setArena(null); save(true);
 }
 // 島のダンジョン。島そのものも読んでおく（物語で、島の景色を写すため）
-let liftY = 0; const cave = dunPlay({ s: () => s, hero: () => hero, world: () => world, ui, sfx, wait, glb, loading, parts: (a) => Object.assign(stage.parts, a), add: R.add, climb: (p, up) => climb(p, up), refresh: () => refresh(), save, may: (d) => (d.season ? St.calmed(s) : d.legend ? R.risen(s).includes(d.legend) : St.done(s, d.open)), won: (d) => !d.legend && !d.season && St.done(s, d.last), lift: (y) => { liftY = y; }, shot: (o) => { snap = true; shotOf = o && { t: 0, view: (l, e, t) => { l.set(o.x, -0.6, o.z); e.set(o.x + 2.4, 15.5 - Math.min(1.5, t * 0.4), o.z + 10.5); } }; }, heal: () => { R.healParty(s); sfx('heal'); refresh(); save(true); ui.toast('つめたい水で、みんなの傷がなおった！'); }, hush: (on) => { mode = on ? 'talk' : 'walk'; input.enabled = !on; input.reset(); hero.speed = 0; hero.play('idle'); $('act').disabled = $('menu').disabled = on; } });
+let liftY = 0; const cave = dunPlay({ s: () => s, hero: () => hero, world: () => world, ui, sfx, wait, glb, loading, parts: (a) => Object.assign(stage.parts, a), add: R.add, climb: (p, up) => climb(p, up), refresh: () => refresh(), save, may: (d) => (d.season ? St.calmed(s) : d.legend ? R.risen(s).includes(d.legend) : St.done(s, d.open)), won: (d) => !d.legend && !d.season && St.done(s, d.last), lift: (y) => { liftY = y; }, shot: (o) => { snap = true; shotOf = o && { t: 0, view: (l, e, t) => { const k = o.far || 1; l.set(o.x, -0.6, o.z); e.set(o.x + 2.4 * k, (15.5 - Math.min(1.5, t * 0.4)) * k, o.z + 10.5 * k); } }; }, heal: () => { R.healParty(s); sfx('heal'); refresh(); save(true); ui.toast('つめたい水で、みんなの傷がなおった！'); }, hush: (on) => { mode = on ? 'talk' : 'walk'; input.enabled = !on; input.reset(); hero.speed = 0; hero.play('idle'); $('act').disabled = $('menu').disabled = on; } });
 async function openDun(p) { const d = DN.floorOf(p.x, p.z).d; if (d.land === 'kuro') await openKuro(); else if (SL.LANDS[d.land]) await openSea(d.land); else if (d.land === 'isle') await openIsle(); else if (d.land === 'yoi') await openYoi(); await cave.open(p); }
 // 階をうつる。p=行き先
 async function climb(p, up) {

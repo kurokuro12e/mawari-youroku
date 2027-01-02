@@ -8,7 +8,7 @@ import { LANDS, at as sea, people } from './sea.js';
 import { G } from './sabidan.js';
 import { T, WORDS, resting } from './tales.js';
 import { FOES, LEGENDS, NPCS, NUSHI, SPAWNS, UNITS, legendOf } from './data.js';
-import { teamLv, add } from './rules.js';
+import { teamLv, add, formOf } from './rules.js';
 import { at } from './tower.js';
 
 // 主人公は2人から選ぶ。選ばなかったほうがライバルになる
@@ -199,6 +199,13 @@ export const STEPS = [
   T.yk1,
   { id: 'n-f', ch: 5, kind: 'go', ...sea('yuki', -12, 2.4), goal: 'しろあかり峰の坂を のぼり、灯りを めざす', heal: true,
     lines: ['|まつげが こおる。音が、ぜんぶ 雪にすいこまれていく。', '|だれかが作った かまくらが ある。まわりには、大きなひづめの あと。中には、小さな灯り。', '|灯りは、ずっと 二人ぶん。……ひとつは、だれも すわらないまま、つもった雪に うもれていた。'] },
+  { id: 'kd-1', ch: 5, kind: 'go', ...sea('yuki', -2.5, -2.0), cast: [['yk_yukiha', 0.3, -2.3]], goal: '灯りを めざして、もっと 上へ のぼる',
+    lines: ['|ビュオオオッ！ 坂の上から まっ白な 吹雪。一歩も 前へ 進めない！', 'ユキハ|主さまが、ねぼけて あばれてるの。毎晩の 子守唄が、聞こえなくなったから。', 'ユキハ|峰の人が ねる前に 言う「おやすみ」はね、東の「こだまの氷穴」で ひびいて、峰じゅうに とどくんだ。', 'ユキハ|でも、みんな こわくて、ねむれなくなって。「おやすみ」を言う人が、いなくなったの。', 'ユキハ|だから 氷穴の鈴も、だまったまま こおっちゃった。……わたし、灯りから はなれられなくて。', 'ユキハ|{you}、おねがい。ラッパに むかって、大きな声で「おーい」って よんで。鈴が、目をさますから。', 'ユキハ|はずかしがっちゃ、だめだよ。……小さい声だと、とどかないの。'] },
+  { id: 'kd-2', ch: 5, kind: 'go', x: -4416, z: -27.6, goal: '雪原の東、こだまの氷穴へ はいる',
+    lines: ['|氷の結晶が かさなった ほら穴。入り口の 金色の音叉が、風に かすかに ふるえている。', '|ためしに「おーい」と よんでみる。おーい、おーい、と、声が おくへ かけていった。', '|しばらくして、声が かえってきた。「……おーい」。', '|……いまのは、ほんとうに じぶんの 声だった だろうか。'] },
+  G.kd3,
+  { id: 'kd-4', ch: 5, kind: 'go', ...sea('yuki', -2.5, -2.0), cast: [['yk_yukiha', 0.3, -2.3]], goal: 'ユキハに、鈴が 鳴ったと 知らせる', gift: ['tokukizu', 1], heal: true,
+    lines: ['ユキハ|きこえたよ！ 峰じゅうに、おやすみが いっぱい！ ほら、吹雪も やんだ！', 'ユキハ|……わたしの名前も、あった？ ううん、いいの。きっと、風の いたずらだよ。', 'ユキハ|あのね。いっぱい 聞いてて、気がついたの。……主さまへの「おやすみ」は、ひとつも なかった。', 'ユキハ|五百年も、みんなの ねむりを 守ってるのに。だれも、主さまには 言ってないんだ。', '|雲が われて、坂の上の灯りが 見えた。……さっきより、すこし さびしそうに ゆれている。'] },
   G.g5b,
   T.yk2,
   { id: 'n-g', ch: 5, kind: 'boss', ...sea('yuki', 0, -28.5), boss: 'fuyu', goal: '大あかり堂の前で、冬の主を しずめる', gold: 1300, ask: 'を、しずめますか？',
@@ -335,6 +342,8 @@ const NAMES = Object.fromEntries(NPCS.map((n) => [n.id, n.name]));
 export const read = (s, lines = []) => lines.map((l) => { const i = l.indexOf('|'), w = l.slice(0, i); return [w === 'r' ? rivalOf(s).name : NAMES[w] || UNITS[w]?.name || FOES[w]?.name || w, fill(s, l.slice(i + 1))]; });
 // 寄り道で心を通わせた大将は、さいごの戦いに かけつけてくれる
 const COME = { tenshou: 'tenshou|よう、助っ人に来たぜ。桃を分けあった相手を、わすれるかよ！', houou: 'houou|あなたの名は、六つの声に きざみました。……だから、消えません。', quadra: 'quadra|主命、実行。オマエヲ、ヒトリニ シナイ。' };
+// こだまの氷穴の影: いまの隊と おなじ顔ぶれ。大将や めずらしい子は うつらず、足りない分は 峰の妖
+export const twins = (s, q) => { const l = s.party.order.filter(Boolean).map((id) => { const f = formOf(s, id), k = f ? `${id}${f + 1}` : id; return !FOES[id] || ['A', 'S', 'SS'].includes(FOES[id].rank) || FOES[id].lord ? null : FOES[k] ? k : id; }).filter(Boolean); return [...new Set([...l, ...q.foes])].slice(0, Math.max(3, Math.min(6, s.party.order.filter(Boolean).length))); };
 export const intro = (s, q) => read(s, [...(q.seen ? q.again : s.story?.met === q.id ? q.again || q.lines : [...(q.first && !wins(s) ? q.first : []), ...q.lines]), ...(q.boss === 'wasure' ? Object.keys(COME).filter((k) => has(s, k)).map((k) => COME[k]) : [])]);
 // いまの目的と、地図の星。null なら、第一章のもとの決まりを使う
 export function goal(s) { const q = current(s); if (!q) return nushi(s) >= 2 ? `${rivalOf(s).name}と、また勝負する` : null; const g = typeof q.goal === 'function' ? q.goal(s) : q.goal; return g ? fill(s, g) : null; }

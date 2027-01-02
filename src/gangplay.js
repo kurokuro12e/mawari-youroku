@@ -18,7 +18,7 @@ export function gangPlay(g) {
   // 風馬。体・足・しっぽを 組み立てる
   function steed() { const o = new THREE.Group(), p = g.parts(), add = (k, x, y, z) => { if (!p[k]) return; const m = new THREE.Mesh(p[k], mat); m.position.set(x, y, z); m.castShadow = true; addOutline(m, 1.8, (i) => p[k].attributes.color.getW(i)); o.add(m); }; add('kz_horse', 0, 0, 0); for (const [k, x, z] of [['kz_hlegf', 0.18, 0.5], ['kz_hlegf', -0.18, 0.5], ['kz_hlegb', 0.2, -0.52], ['kz_hlegb', -0.2, -0.52]]) add(k, x, 1.16, z); add('kz_htail', 0, 1.42, -0.8); o.scale.setScalar(1.12); return o; }
   async function open(c) {
-    drop(); const me = { c, men: [], set: [], lent: [], beasts: [], steeds: [] }, [a] = await Promise.all([read(), g.settlers(c.who.filter((w) => personOf(w.id)).map((w) => ({ id: w.id, name: personOf(w.id).name, model: personOf(w.id).model, dye: w.clean ? { ...personOf(w.id).dye, ...CLEAN } : personOf(w.id).dye, x: w.x, z: w.z, rot: w.rot, stay: true, gang: !c.step?.cast, guest: !!c.step?.cast, words: w.lines })), me.men)]);
+    drop(); const me = { c, men: [], set: [], lent: [], beasts: [], steeds: [] }, [a] = await Promise.all([read(), g.settlers(c.who.filter((w) => personOf(w.id)).map((w) => ({ id: w.id, name: personOf(w.id).name, model: personOf(w.id).twin ? St.CAST[St.lookOf(S())].model : personOf(w.id).model, ice: personOf(w.id).twin, dye: w.clean ? { ...personOf(w.id).dye, ...CLEAN } : personOf(w.id).dye, x: w.x, z: w.z, rot: w.rot, stay: true, gang: !c.step?.cast, guest: !!c.step?.cast, words: w.lines })), me.men)]);
     mat ??= toonMaterial({ vertexColors: true });
     gather(c, me);
     for (const p of c.props) { if (p.part === 'kz_steed') { const o = steed(); o.position.set(p.x, g.heightAt(p.x, p.z), p.z); o.rotation.y = p.rot; g.scene.add(o); me.set.push(o); me.steeds.push(o); continue; } const geo = a[p.part], o = new THREE.Mesh(geo || new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), geo ? mat : toonMaterial({ color: 0xa8482c })); o.position.set(p.x, g.heightAt(p.x, p.z), p.z); o.rotation.y = p.rot; o.castShadow = o.receiveShadow = true; if (geo) addOutline(o, 2, (i) => geo.attributes.color.getW(i)); o.name = p.part; g.scene.add(o); me.set.push(o); }
@@ -34,5 +34,7 @@ export function gangPlay(g) {
     for (let i = 0; i < 40; i++) { await g.wait(33); for (const [n, a] of go) { const v = (run ? 5.2 : 2.1) / 30; n.d.x += Math.sin(a) * v; n.d.z += Math.cos(a) * v; n.rot = a; n.obj.rotation.y = a; n.obj.position.set(n.d.x, Math.max(g.heightAt(n.d.x, n.d.z), n.obj.position.y - 0.05), n.d.z); } }
     await g.blink(() => drop()); g.hush(false);
   }
-  return { tick, flee, sync, drop, get now() { return now; }, lead: (q) => now?.men.find((n) => n.d.id === q.lead), ready: async (q) => { for (let i = 0; i < 60 && now?.c.key !== q.id; i++) { await sync(); await g.wait(60); } } };
+  // 鏡の中へ きえる（こだまの氷穴の影）
+  async function melt() { if (!now) return; g.hush(true); await g.blink(() => drop()); g.hush(false); }
+  return { tick, flee, melt, sync, drop, get now() { return now; }, lead: (q) => now?.men.find((n) => n.d.id === q.lead), ready: async (q) => { for (let i = 0; i < 60 && now?.c.key !== q.id; i++) { await sync(); await g.wait(60); } } };
 }

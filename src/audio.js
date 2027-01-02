@@ -23,6 +23,7 @@ function make() {
   v.ui = new T.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.002, decay: 0.07, sustain: 0, release: 0.04 }, volume: -22 }).connect(bus);
   v.bell = new T.PolySynth(T.FMSynth, { harmonicity: 3.01, modulationIndex: 6, envelope: { attack: 0.002, decay: 0.5, sustain: 0, release: 0.4 }, volume: -15 }).connect(rev);
   v.kane = new T.PolySynth(T.FMSynth, { harmonicity: 1.47, modulationIndex: 3.2, envelope: { attack: 0.003, decay: 4.6, sustain: 0, release: 2.4 }, modulationEnvelope: { attack: 0.002, decay: 1.6, sustain: 0.1, release: 1 }, volume: -9 }).connect(rev);
+  v.horn = new T.PolySynth(T.Synth, { oscillator: { type: 'fatsawtooth', count: 3, spread: 16 }, envelope: { attack: 0.09, decay: 0.3, sustain: 0.75, release: 0.7 }, volume: -17 }).connect(new T.Filter(760, 'lowpass').connect(rev));
   v.pad = new T.PolySynth(T.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.02, decay: 0.3, sustain: 0.3, release: 0.6 }, volume: -14 }).connect(rev);
   v.galeF = new T.Filter({ frequency: 420, type: 'bandpass', Q: 1.1 }).connect(bus); v.gale = new T.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.22, decay: 1.0, sustain: 0 }, volume: -9 }).connect(v.galeF);      // 風
   v.step = new T.NoiseSynth({ noise: { type: 'brown' }, envelope: { attack: 0.002, decay: 0.05, sustain: 0 }, volume: -24 }).connect(bus);
@@ -121,6 +122,11 @@ export function sfx(name, x = 0) {
     else if (name === 'scoop') { v.step.triggerAttackRelease(0.07, t); seq(v.bell, ['A5', 'C6', 'E6', 'G6'].slice(0, Math.min(4, x + 1)), 0.05, 0.08); }
     else if (name === 'boom') { v.thud.triggerAttackRelease(x ? 'C2' : 'G1', 0.28, t); v.step.triggerAttackRelease(0.5, t + 0.04); }
     else if (name === 'kane') { const q = x || 1; v.kane.triggerAttackRelease('D3', 4, t, q); v.kane.triggerAttackRelease(['A3', 'F4'], 2.6, t + 0.01, q * 0.34); if (q > 0.6) v.thud.triggerAttackRelease('D2', 0.1, t); }   // 島の鐘。x=大きさ（遠いほど小さく）
+    // こだまの氷穴: 角ぶえ・鏡に はねる音・氷の鈴・鏡をまわす音
+    else if (name === 'horn') { v.horn.triggerAttackRelease(['D3', 'D4'], 0.34, t, 0.8); v.horn.triggerAttackRelease(['A3', 'A2'], 0.95, t + 0.30, 1); }
+    else if (name === 'ping') v.kane.triggerAttackRelease('D5', 1.2, t, 0.22);
+    else if (name === 'rin') v.kane.triggerAttackRelease([['A5', 'E6'], ['D6', 'A6'], ['E6', 'B6'], ['F#6', 'D7']][x % 4], 2.6, t, 0.34);
+    else if (name === 'mirror') { v.step.triggerAttackRelease(0.16, t); v.step.triggerAttackRelease(0.14, t + 0.14); v.kane.triggerAttackRelease('A6', 1, t + 0.24, 0.10); }
     else if (name === 'quest') { v.pad.triggerAttackRelease(['D4', 'A4'], 0.3, t); seq(v.bell, ['D5', 'E5', 'A5'], 0.12, 0.3); }
     else if (name === 'clear') { v.pad.triggerAttackRelease(['D4', 'A4', 'E5'], 0.9, t + 0.45); seq(v.bell, ['A4', 'D5', 'E5', 'A5', 'B5', 'E6'], 0.11, 0.4); }
     else if (name === 'inn') { v.pad.triggerAttackRelease(['G3', 'D4', 'B4'], 1.2, t); seq(v.bell, ['B5', 'G5', 'A5', 'D5'], 0.32, 0.6); }

@@ -4,7 +4,7 @@ import { Dungeon } from './dunview.js';
 import { ITEMS } from './data.js';
 
 export function dunPlay(g) {
-  let pushT = 0, slide = null, moved = 0, safe = null, den = null, wind = null; const S = () => g.s(), hero = () => g.hero(), view = () => g.world().dun;
+  let pushT = 0, slide = null, moved = 0, safe = null, den = null, wind = null, ice = null; const S = () => g.s(), hero = () => g.hero(), view = () => g.world().dun;
   const here = () => D.floorOf(hero().p.x, hero().p.z), stOf = (f) => D.fix(S(), f.d.id);
   const say = async (...l) => { g.hush(true); for (const t of l) await g.ui.say('', t); g.ui.talkEnd(); g.hush(false); };
   // 部品を読み、その階を出す
@@ -13,6 +13,7 @@ export function dunPlay(g) {
     if (!w.dun) { g.loading.open(); g.loading.paint(0.2); const a = {}; for (const n of ['dungeon', 'tower']) try { const m = await g.glb(n); m.scene.traverse((q) => { if (q.isMesh && (n !== 'tower' || q.name === 'tw_spring')) a[q.name] = q.geometry; }); } catch { g.ui.toast('ダンジョンの絵を読み込めませんでした。かんたんな形で表示しています', true); } g.loading.paint(0.7); await g.wait(40); w.dun = new Dungeon(w, a); g.parts(a); g.loading.paint(1); await g.wait(80); g.loading.close(); }
     if (!den && (f.d.air || f.d.look === 'magma')) { den = {}; g.loading.open(); g.loading.paint(0.4); try { const m = await g.glb('den'); m.scene.traverse((q) => { if (q.isMesh) den[q.name] = q.geometry; }); } catch { den = null; g.ui.toast('ここの絵を読み込めませんでした。かんたんな形で表示しています', true); } Object.assign(w.dun.a, den); g.parts(den || {}); g.loading.paint(1); await g.wait(60); g.loading.close(); }
     if (D.windy(f) && !wind) { wind = {}; g.loading.open(); g.loading.paint(0.4); try { const m = await g.glb('windcave'); m.scene.traverse((q) => { if (q.isMesh) wind[q.name] = q.geometry; }); } catch { wind = null; g.ui.toast('風穴の絵を読み込めませんでした。かんたんな形で表示しています', true); } Object.assign(w.dun.a, wind); g.parts(wind || {}); g.loading.paint(1); await g.wait(60); g.loading.close(); }
+    if (D.noisy(f) && !ice) { ice = {}; g.loading.open(); g.loading.paint(0.4); try { const m = await g.glb('echocave'); m.scene.traverse((q) => { if (q.isMesh) ice[q.name] = q.geometry; }); } catch { ice = null; g.ui.toast('氷穴の絵を読み込めませんでした。かんたんな形で表示しています', true); } Object.assign(w.dun.a, ice); g.parts(ice || {}); g.loading.paint(1); await g.wait(60); g.loading.close(); }
     if (D.wet(f)) for (const k in w.a) if (/^dwl?_/.test(k)) w.dun.a[k] = w.a[k];
     w.dun.show(f, S()); w.dun.near(p); const st = stOf(f); if (g.won(f.d)) st.boss = true; if (f.i > st.deep) st.deep = f.i;
   }
@@ -30,7 +31,9 @@ export function dunPlay(g) {
     if (o.t === 'sign' || o.t === 'find') { face(); await say(...o.lines); return; } if (o.t === 'spring') { g.heal(); return; }
     if (o.t === 'reset') { face(); g.sfx('kane', 0.5); st.rocks = undefined; delete st.rocks; view().reset(s); g.ui.toast('鐘の音で、岩が もとの所へ もどった'); return; }
     if (o.t === 'cart') return trolley(f, o); if (o.t === 'pad') return glide(f, o);
+    if (o.t === 'horn') return call(f, o);
     face(); const r = D.use(s, f, o, g.add); if (!r) return; view().sync();
+    if (r.kind === 'mirror') { g.sfx('mirror'); view().hush(); g.refresh(); g.save(); return; }
     if (r.kind === 'chest') { g.sfx('buy'); if (o.key) { g.sfx('clear'); await say('宝箱から「坑道の鍵」を 見つけた！　鍵のかかった とびらを、1つ あけられる。'.replace('坑道', f.d.keyname || 'とびら')); } else g.ui.toast(o.gold ? `宝箱から ${o.gold}ゴールド！` : `宝箱から「${ITEMS[o.item].name}」×${o.n || 1}！`); }
     if (r.kind === 'plug') { g.sfx('splash'); g.sfx('lever'); g.ui.toast('スポンッ！ 大がめの 水が あふれて、北へ ながれていく……！'); opened(f, o.flag); }
     if (r.kind === 'lever') { g.sfx('lever'); g.ui.toast(o.say?.[+r.on] || (r.on ? 'ガコン！ 赤の線路に つながった' : 'ガコン！ 白の線路に つながった')); }
@@ -45,6 +48,14 @@ export function dunPlay(g) {
   async function tide(r) {
     const v = view(), up = r.to > r.was; g.hush(true); g.sfx('lever'); v.turn(r.o); await g.wait(420); const f = here(), h = hero().p, mark = { 0: ',', 1: '-', 2: '^' }[r.to], c = f.cells.map((q, i) => (q === mark ? D.posOf(f, i % f.w, Math.floor(i / f.w)) : null)).filter(Boolean).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[1]; if (c) g.shot({ x: c.x * 0.7 + h.x * 0.3, z: c.z * 0.7 + h.z * 0.3 }); g.sfx('quake'); g.sfx('splash'); v.flow(); const n = setInterval(() => g.sfx('splash', 0.5), 800); await g.wait(2900); clearInterval(n); if (r.to === 1) g.sfx('door');
     g.ui.toast(r.to === 2 ? '水が 高くなった！ 赤い橋が うかんだ' : r.to === 0 ? '水が 低くなった！ 川底の道が あらわれた' : up ? '水が ふえた！ 黄色い橋が うかんだ' : '水が へった！ 黄色い橋が あらわれた'); await g.wait(350); g.shot(null); g.hush(false); g.refresh(); g.save(true);
+  }
+  // ラッパで「おーい」と よぶ。声が はねかえって いくのを、画面が 追いかける
+  async function call(f, o) {
+    const h = hero(), v = view(), s = S(), was = stOf(f), before = { ...was.flag }, [a, b] = D.WINDS[o.to]; g.hush(true); h.p.x = o.x - a * 1.35; h.p.z = o.z - b * 1.35; h.rot = Math.atan2(a, b); await g.wait(160); const r = D.use(s, f, o, g.add), cam = { x: o.x, z: o.z, far: 1.45 }; g.sfx('horn'); await g.wait(420); g.shot(cam); let n = 0;
+    await v.shout(r, cam, { bell: () => g.sfx('rin', n++), turn: () => g.sfx('ping') });
+    if (r.open.length) { const d = f.things.find((q) => q.t === 'gate' && q.flag === r.open[0]); await g.wait(250); cam.x = d.x; cam.z = d.z + 1; await g.wait(350); v.sync(); g.sfx('door'); g.sfx('quake'); await g.wait(1150); g.sfx('clear'); g.ui.toast('チリン……！ 鈴の音で、とじた戸が ひらいた！'); await g.wait(500); g.save(true); }
+    else { await g.wait(250); const near = r.hits.find((q) => !before[`${f.i}${q.o.flag}`]), all = near && f.things.filter((q) => q.t === 'chime' && q.flag === near.o.flag).length; g.ui.toast(near ? `鈴が ${r.hits.filter((q) => q.o.flag === near.o.flag).length}／${all} 鳴った。ひと声で ぜんぶ 鳴らそう` : r.hits.length ? 'チリン……。この鈴の戸は、もう ひらいている' : r.end === 'gate' ? 'とじた戸に さえぎられて、声が とまった' : r.end === 'stop' ? 'つららの柱に さえぎられて、声が とまった' : '声は だれにも とどかず、きえていった……。鏡の むきを かえてみよう'); }
+    g.shot(null); g.hush(false); g.refresh(); g.save();
   }
   const opened = (f, flag) => { view().sync(); setTimeout(() => { g.sfx('clear'); g.ui.toast(f.things.find((o) => o.flag === flag && o.ice) ? '氷のかべが、しゅうっと とけた！' : 'ゴゴゴ……！ とじた戸が ひらいた！'); }, 900); };
   async function trolley(f, o) {
@@ -74,6 +85,6 @@ export function dunPlay(g) {
     if (d[0] < 1.25 && D.geyserAt(d[1], v.t).k === 'blow') { const a = { ...h.p }, b = safe; g.hush(true); g.sfx('splash'); let n = 0; const fly = () => { n = Math.min(1, n + 1 / 15); h.p.x = a.x + (b.x - a.x) * n; h.p.z = a.z + (b.z - a.z) * n; h.rot += 0.4; g.lift(1.9 * Math.sin(n * Math.PI)); if (n < 1) { setTimeout(fly, 33); return; } g.lift(0); h.rot = b.rot; g.sfx('hit'); g.hush(false); g.ui.toast('あちちっ！ 湯が しずまった すきに、わたろう'); }; fly(); }
   }
   // 地図にのせる しるし
-  function things() { const f = here(), st = stOf(f), K = { up: 'up', down: 'down', chest: 'chest', lamp: 'lamp', lever: 'lever', valve: 'lever', plug: 'lever', spring: 'spring', lift: 'lift', cart: 'lift', vane: 'lever', pad: 'pad' }; return f.things.filter((o) => K[o.t] && !(o.t === 'chest' && st.got.includes(o.id))).map((o) => ({ kind: K[o.t], x: o.x, z: o.z, off: o.t === 'valve' ? D.tideOf(st, f) === o.to : o.t === 'lamp' ? !st.got.includes(o.id) : o.t === 'pad' ? !D.fly(st, f, o) : o.t === 'lift' && !st.boss })); }
+  function things() { const f = here(), st = stOf(f), K = { up: 'up', down: 'down', chest: 'chest', lamp: 'lamp', lever: 'lever', valve: 'lever', plug: 'lever', spring: 'spring', lift: 'lift', cart: 'lift', vane: 'lever', pad: 'pad', mirror: 'mirror', horn: 'horn', chime: 'bell' }; return f.things.filter((o) => K[o.t] && !(o.t === 'chest' && st.got.includes(o.id))).map((o) => ({ kind: K[o.t], x: o.x, z: o.z, off: o.t === 'valve' ? D.tideOf(st, f) === o.to : o.t === 'lamp' ? !st.got.includes(o.id) : o.t === 'pad' ? !D.fly(st, f, o) : o.t === 'chime' ? !D.flagOn(st, f, o.flag) : o.t === 'lift' && !st.boss })); }
   return { open, gate, touch, walk, things, jets, stop() { slide = null; }, get sliding() { return !!slide; } };
 }

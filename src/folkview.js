@@ -17,6 +17,8 @@ export function redye(root, map) {
     o.geometry = o.geometry.clone(); o.geometry.setAttribute('color', n);
   });
 }
+// 氷の影。もとの明るさを のこして、青い氷の色に そめる
+export function icy(root) { const lo = rgb('1c4a9a'), hi = rgb('c8ecff'); root.traverse((o) => { const c = o.isMesh && o.geometry.attributes.color; if (!c) return; const n = c.clone(); for (let i = 0; i < c.count; i++) { const k = Math.min(1, (0.3 * c.getX(i) + 0.59 * c.getY(i) + 0.11 * c.getZ(i)) ** 0.8); n.setXYZ(i, ...lo.map((v, j) => v + (hi[j] - v) * k)); } o.geometry = o.geometry.clone(); o.geometry.setAttribute('color', n); }); }
 // 1人分の1こま。p は main.js の Person（p.d に folks.js の決まり）
 export function stroll(p, dt, hero, world, night) {
   const d = p.d; p.w ??= { i: 0, wait: rand(0, 3), hail: rand(2, 7) }; const w = p.w, dx = hero.x - d.x, dz = hero.z - d.z, l = Math.hypot(dx, dz);
