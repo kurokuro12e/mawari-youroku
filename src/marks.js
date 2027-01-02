@@ -1,5 +1,6 @@
 // 輪守の「しるし」。六つの玉の輪の中に、島の絵。勝った時と、メニューの「ランク」で見せる
 import { MASTERS, beaten } from './sea.js';
+import { canSea, done } from './story.js';
 const I = '#2a1626';
 // まん中の絵（100×100 の中）
 const ART = {
@@ -16,4 +17,4 @@ export function markSvg(id, on = true) {
   const m = MASTERS.find((q) => q.id === id), c = on ? hex(m.color) : '#8d88a0', ball = [...Array(6)].map((_, k) => { const t = -Math.PI / 2 + k * Math.PI / 3; return `<circle cx="${(50 + 41 * Math.cos(t)).toFixed(1)}" cy="${(50 + 41 * Math.sin(t)).toFixed(1)}" r="7.500" fill="${on ? (k % 2 ? '#fff6da' : '#ffd75a') : '#b8b4c4'}" stroke="${I}" stroke-width="3"/>`; }).join('');
   return `<svg class="wmark${on ? '' : ' off'}" viewBox="0 0 100 100" role="img" aria-label="${on ? m.mark : 'まだ もらっていない しるし'}"><circle cx="50" cy="50" r="41" fill="none" stroke="${I}" stroke-width="10"/><circle cx="50" cy="50" r="41" fill="none" stroke="${on ? '#f2b93c' : '#a8a4b4'}" stroke-width="5"/><circle cx="50" cy="50" r="33" fill="${c}" stroke="${I}" stroke-width="3.500"/><path d="M24 40a28 28 0 0 1 52 0 34 20 0 0 0-52 0z" fill="#fff" opacity=".34"/>${on ? ART[id] || '' : '<text x="50" y="63" text-anchor="middle" font-size="36" font-weight="900" fill="#fff">？</text>'}${ball}</svg>`;
 }
-export const markRow = (s, seen = () => true) => MASTERS.filter((m) => seen(m)).map((m) => ({ id: m.id, name: m.name, mark: m.mark, land: m.place, n: beaten(s, m.id) }));
+export const markRow = (s, seen = () => true) => MASTERS.filter((m) => seen(m)).map((m) => ({ id: m.id, name: m.name, mark: m.mark, land: m.place, open: m.since ? done(s, m.since) : canSea(s, m.land), n: beaten(s, m.id) }));

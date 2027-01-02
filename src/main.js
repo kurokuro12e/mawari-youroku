@@ -721,7 +721,7 @@ $('mapx').onclick = () => $('mapbox').click();      // 名所の位置を持た�
 async function openIsle() {
   if (!world.isle) {
     loading.open(); loading.paint(0.3); const a = {}; try { const g = await glb('goshiki'); g.scene.traverse((q) => { if (q.isMesh) a[q.name] = q.geometry; }); } catch { ui.toast('そめいろ村の絵を読み込めませんでした。かんたんな形で表示しています', true); }
-    Object.assign(world.a, a); Object.assign(stage.parts, a); loading.paint(0.5); await wait(60); world.isle = new Isle(world); world.at = null; world.hash = null; world.isle.town.flow(St.flowing(s), true); await settlers(GS.PEOPLE); loading.paint(1); await wait(120); loading.close(); glow();
+    Object.assign(world.a, a); Object.assign(stage.parts, a); loading.paint(0.5); await wait(60); world.isle = new Isle(world); world.at = null; world.hash = null; world.isle.town.flow(St.flowing(s), true); await settlers([...GS.PEOPLE, ...SL.guards('isle')]); loading.paint(1); await wait(120); loading.close(); glow();
   } world.isle.town.flow(St.flowing(s), true); world.isle.light(s.party.hp); world.isle.hang(St.belled(s)); }
 const boatAt = (p) => PIERS.findIndex((d) => Math.hypot(d.x + 1 - p.x, d.z1 - 2.6 - p.z) < 3.4);
 // 渡し舟で、めぐり島と五彩の島を行き来する
@@ -886,7 +886,7 @@ async function openKuro() {
   await call(K.PALS.map((q) => modelKey(q.id, q.form))); if (world.kuro) { kuroSet(!world.kuro.busy); return; }
   loading.open(); loading.paint(0.2); const a = {}; try { const g = await glb('kuro'); g.scene.traverse((q) => { if (q.isMesh) a[q.name] = q.geometry; }); } catch { ui.toast('くろがね村の絵を読み込めませんでした。かんたんな形で表示しています', true); }
   loading.paint(0.6); await wait(40); world.kuro = new Kuro(world, a); Object.assign(stage.parts, a, { rust: world.kuro.arena });
-  const made = await Promise.all(K.PEOPLE.map((d) => glb(d.model, true).catch(() => null))); K.PEOPLE.forEach((d, i) => { const m = made[i]; if (m && d.dye) redye(m.scene, d.dye); const p = new Person(m, m ? cast.boy.clips : [], 0x6c5aa8); p.d = { ...d }; p.rot = d.rot; p.obj.position.set(d.x, heightAt(d.x, d.z), d.z); p.play('idle'); villagers.push(p); npcs.push(p); });
+  const made = await Promise.all(K.PEOPLE.map((d) => glb(d.model, true).catch(() => null))); K.PEOPLE.forEach((d, i) => { const m = made[i]; if (m && d.dye) redye(m.scene, d.dye); const p = new Person(m, m ? cast.boy.clips : [], 0x6c5aa8); p.d = { ...d }; p.rot = d.rot; p.obj.position.set(d.x, heightAt(d.x, d.z), d.z); p.play('idle'); villagers.push(p); npcs.push(p); }); await settlers(SL.guards('kuro'));
   kuroSet(true); loading.paint(1); await wait(120); loading.close();
 }
 // 物語の進みを、村の色・人の名前・野の妖へ うつす
@@ -919,18 +919,19 @@ let away = null;                                                                
 const seaNow = () => { const l = mode === 'title' ? null : SL.landAt(hero.p.x); return l && world.seas[l.id]; };
 async function settlers(list, ends) { const made = await Promise.all(list.map((d) => glb(d.model, true).catch(() => null))); list.forEach((d, i) => { const m = made[i]; if (m && d.dye) redye(m.scene, d.dye); if (m && d.ice) icy(m.scene); if (m && d.metal) icy(m.scene, METAL); const p = new Person(m, m ? cast.boy.clips : [], 0x6c5aa8); p.d = { ...d }; p.rot = d.rot; p.obj.position.set(d.x, heightAt(d.x, d.z), d.z); p.obj.rotation.y = d.rot; p.play('idle'); npcs.push(p); ends?.push(p); }); since(); }
 // 物語が進むと 島に やってくる人（since）と、たてなおした家
-function since(now) { for (const p of npcs) if (p.d.since) p.away = p.unborn = !St.done(s, p.d.since); world.seas?.hono?.raise(St.raised(s), now); }
+let keeper = false;
+function since(now) { if (!keeper && s.partner && St.done(s, 'c6-b')) { keeper = true; settlers(SL.guards('meguri')); } for (const p of npcs) if (p.d.since) p.away = p.unborn = !St.done(s, p.d.since); world.seas?.hono?.raise(St.raised(s), now); }
 async function openSea(id) {
   if (SL.LANDS[id].song) readySong(SL.LANDS[id].song);
   if (world.seas[id]) return; const l = SL.LANDS[id]; loading.open(); loading.paint(0.15); await wait(40); const a = {};
   try { const g = await glb(`sea_${l.file}`); g.scene.traverse((q) => { if (q.isMesh) a[q.name] = q.geometry; }); } catch { ui.toast(`${l.name}の絵を読み込めませんでした。かんたんな形で表示しています`, true); }
   loading.paint(0.55); await wait(40); world.seas[id] = new Sea(world, l, a); Object.assign(stage.parts, a); loading.paint(0.8);
-  await settlers([...SL.people(l), ...SL.MASTERS.filter((m) => m.land === id).map((m) => ({ ...m, master: true, stay: true }))]); loading.paint(1); await wait(120); loading.close();
+  await settlers([...SL.people(l), ...SL.guards(id)]); loading.paint(1); await wait(120); loading.close();
 }
 // 島の強者、輪守との 6体対6体。勝つと「しるし」がもらえる
 async function masterTalk(n) {
   const m = SL.masterOf(n.d.id), old = SL.beaten(s, m.id), lv = SL.rematch(s, m, R.teamLv(s)), say = async (l) => { for (const t of St.read(s, l.map((x) => '|' + x))) await ui.say(m.name, t[1]); };
-  lead(); n.busy = true; n.play('talk'); focus = n; badge(); if (St.forgot(s)) { await say([LOSTSEA[1], 'でも、きみの輪の音は いい。……それだけは、わかるよ。']); n.busy = false; n.play('idle'); unlead(); return; } if (!old) sfx('meet'); await say(old ? m.again : m.lines); ui.sheet();
+  lead(); n.busy = true; n.play('talk'); focus = n; badge(); if (St.forgot(s) && !m.keeps) { await say([LOSTSEA[1], 'でも、きみの輪の音は いい。……それだけは、わかるよ。']); n.busy = false; n.play('idle'); unlead(); return; } if (!old) sfx('meet'); await say(old ? m.again : m.lines); ui.sheet();
   const go = R.teamSize(s) && await ui.choose(`${m.name}と、6体どうしの勝負（相手は レベル${lv}）`, [['勝負する！', true, true], ['したくしてくる', false]]); ui.closeSheet(); n.play('idle'); if (!go) { n.busy = false; unlead(); return; }
   n.busy = false; unlead(); save(true); readySong('master'); await call(m.foes.map((k) => modelKey(k)));
   const r = await fight({ d: { kind: m.foes[0], foes: m.foes, lv, rival: m.name, gain: 0.6, tough: old ? [0.8, 0.8] : m.tough, ring: { name: m.name, style: m.style }, look: { face: ui.art.faces[m.model], color: m.color }, song: 'master' }, p: { ...hero.p }, y: { obj: {} } }, false);

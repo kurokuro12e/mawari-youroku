@@ -80,7 +80,23 @@ export function hides(x0, y0, z0, x1, y1, z1) {
 export const WILDS = Object.values(LANDS).flatMap((l) => l.wilds.map(([kind, x, z, lv, move, foes, more], i) => ({ id: `${l.id}${i}`, kind, ...at(l.id, x, z), lv, move, foes: foes || [kind], sea: l.id, ...more })));
 
 // ---- 輪守。島ごとの強者。6体の輪を、自分のくせで回す。勝つと「しるし」がもらえ、カギマスターランクの課題になる
-export const MASTERS = Object.values(LANDS).map((l) => ({ land: l.id, ...l.master, ...at(l.id, l.master.lx, l.master.z) }));
+// 船の土地ではない所の輪守。since = この場面が おわると やってくる（くろがね x=-2500、五彩 x=1000、めぐり島は そのまま）
+const NEAR = [
+  { land: 'isle', id: 'iroha', place: '五彩の島', name: '色の輪守イロハ', model: 'iroha', since: 'c3-m8', x: 1000 + 12.6, z: 33.0, rot: -0.5, lv: 19, style: 'first', gold: 600, mark: '色のしるし', tough: [0.72, 0.8], color: 0xe8709a,
+    foes: ['kakashimaru', 'karebaku', 'kazekomori', 'dongurin', 'kozenigani', 'denchi'],
+    lines: ['わあ、いい色！ ……あ、服じゃなくて、きみの鍵の輪の話ね。', 'わたしは 色の輪守、イロハ。輪は、六つの色を ならべる絵の具皿なの。', 'となりに どの色を おくかで、ぜんぜん ちがう絵に なるんだよ。', 'きみの絵、見せて！ わたしのは、はみ出すくらい 元気だよ！'],
+    win: ['あははっ、まけちゃった！ いちばん きれいな色を 見せてもらったから、いいんだ。', 'はい、「色のしるし」。この先の島にも、輪守は いるよ。みんな、色が ちがうの！'], lose: ['まぜすぎると、色は にごっちゃう。おちついて、もういちど！'], again: ['あ、来た来た！ きょうの きみは、どんな色？'] },
+  { land: 'kuro', id: 'hagane', place: 'くろがね島', name: '鋼の輪守ハガネ', model: 'hagane', since: 'c4-e', x: -2500 + 6.8, z: -15.5, rot: -0.35, lv: 27, style: 'keen', gold: 1000, mark: '鋼のしるし', tough: [0.72, 0.78], color: 0x5a6a86,
+    foes: ['kozenigani2', 'kagitcho', 'momoguruma', 'dongurin2', 'kakiguma', 'denchi'],
+    lines: ['……音で わかる。いい鍵を、いい手が まわしている音だ。', 'おれは 鋼の輪守、ハガネ。さびが 落ちて、やっと 自分の名前を 思いだした。', '鋼はな、たたかれた数だけ 強くなる。輪も、おんなじだ。', 'えんりょは いらん。……打ってこい！'],
+    win: ['……いい音だ。芯まで ひびいた。', '「鋼のしるし」だ。おれの打った中で、二番めに いい。……一番は、まだ これから打つ。'], lose: ['ひびが 入ったら、火に入れて また打つ。それだけだ。'], again: ['来たか。炉の火は、おとしてないぞ。'] },
+];
+const LAST = { land: 'meguri', id: 'itsuka', place: 'めぐり島', name: '忘れな草の輪守イツカ', model: 'itsuka', since: 'c6-b', keeps: true, x: -55.4, z: -66.4, rot: 0.3, lv: 45, style: 'deep', gold: 2400, mark: 'おもいでのしるし', tough: [0.84, 0.76], color: 0x6a8ae0,
+  foes: ['kamakurashi2', 'hoshimoguri2', 'andokojo2', 'momoguruma2', 'denchi2', 'yozorayagi2'],
+  lines: ['……{you}さん、ですね。はい。わたしは、おぼえています。', '忘れな草の輪守、イツカ。だれかが わすれた物を、かわりに おぼえている番人です。', 'あなたが 回した輪の音も、ぜんぶ。はじめての戦いの、あの ふるえた音から。', 'だから、さいごの ひとつを 聞かせてください。……いまの あなたの、輪の音を。'],
+  win: ['……ああ。とても、いい音。これは、ずっと わすれません。', '「おもいでのしるし」です。なくしても だいじょうぶ。わたしが、おぼえていますから。'], lose: ['いまの音も、ちゃんと おぼえました。また、来てくださいね。'], again: ['{you}さん。きょうの音を、ききに 来ました。'] };
+export const MASTERS = [...NEAR, ...Object.values(LANDS).map((l) => ({ land: l.id, place: l.name, ...l.master, ...at(l.id, l.master.lx, l.master.z) })), LAST];
+export const guards = (land) => MASTERS.filter((m) => m.land === land).map((m) => ({ ...m, master: true, stay: true }));
 export const masterOf = (id) => MASTERS.find((m) => m.id === id);
 export const beaten = (s, id) => s.masters?.[id] || 0;
 // 再戦は、こちらの隊に合わせて 強くなる（はじめの強さよりは下がらない）

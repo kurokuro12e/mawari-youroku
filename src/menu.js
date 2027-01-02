@@ -1,5 +1,6 @@
 // メニューの各ページ（もちもの・かぎ・やくそく・ちず・せってい）。隊編成と仲間の一覧は team.js。ゲームの状態は変えず、押されたことを act で伝える
 import { RANKS, crest, nextOf, rankOf, tasks } from './rank.js';
+import { markRow, markSvg } from './marks.js';
 import { FOOD_ART, ITEM_ART } from './foods.js';
 import { whom } from './whom.js';
 import * as St from './story.js';
@@ -101,6 +102,7 @@ export function talePage(s, st, act, draw) {
     const r = rankOf(s), x = nextOf(s), d = el('div', 'card rkcard'), p = el('span', 'rkart'), t = el('div'); d.style.setProperty('--rc', r.col[1]); p.innerHTML = crest(r, true); const road = el('div', 'rkroad'); for (const q of RANKS) road.append(el('i', q.n < r.n ? 'done' : q.n === r.n ? 'now' : '')); t.append(el('small', '', 'カギマスターランク'), el('b', '', r.name), road); d.append(p, t); l.append(d);
     if (x) { const c = el('div', 'card rknext'); c.append(el('small', '', `つぎのランク「${x.name}」の課題`)); for (const q of tasks(s)) { const e = el('div', q.ok ? 'ok' : ''), b = el('i'), u = el('u'); u.style.width = `${q.v / q.n * 100}%`; b.append(u); e.append(el('span', '', q.text), b, el('b', '', q.ok ? 'できた！' : `${q.v}／${q.n}`)); c.append(e); } const g = el('p', 'rkperk'); g.append(el('i', '', 'ごほうび'), x.perk.t); c.append(g); l.append(c); } else l.append(el('p', 'mnone', '王とおなじ、いちばん上のランクだ。'));
     if (r.n > 1) { const c = el('div', 'card rkhave', 'いま はたらいている力'), g = el('div'); for (const q of RANKS.slice(1, r.n).reverse()) { const e = el('p'); e.innerHTML = crest(q); e.append(q.perk.t); g.append(e); } c.append(g); l.append(c); }
+    { const c = el('div', 'card rkmarks'), g = el('div'); c.append(el('small', '', '輪守の しるし')); for (const m of markRow(s)) { const e = el('div', m.n ? 'got' : ''); e.innerHTML = markSvg(m.id, !!m.n); e.append(el('b', '', m.n ? m.mark : '？？？'), el('span', '', m.open ? m.land : '……')); g.append(e); } c.append(g); l.append(c); }
   } else if (st.part === 'あらすじ') {
     const kept = s.partner ? St.words(s) : []; if (kept.length) { const d = el('div', 'card mword', `あずかった ことば　${kept.length}／6`); for (const w of kept) { const e = el('details'), h = el('summary'); h.append(el('b', '', `「${w.word}」`), el('small', '', `${w.land}　${w.who}`)); e.append(h, el('p', '', w.sum)); d.append(e); } l.append(d); }
     const old = s.partner ? St.recap(s).reverse() : []; for (const c of old) { const [a, b] = c.name.split('「'), d = el('div', 'card mlog'); d.append(el('small', '', a), el('b', '', b.replace('」', '')), el('p', '', c.text)); l.append(d); } if (!old.length) l.append(el('p', 'mnone', '章をおえると、ここに あらすじが のこる。'));

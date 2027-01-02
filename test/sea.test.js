@@ -36,3 +36,7 @@ test('輪守: 勝った回数と しるしが のこり、ごほうびは 1度�
   const again = SL.winMaster(s, m.id); assert.ok(!again.first && again.gold < m.gold / 2, '2度めからは すこしだけ'); assert.equal(SL.beaten(s, m.id), 2); assert.ok(SL.rematch(s, m, 50) >= 50);
   const old = JSON.parse(JSON.stringify(R.newState())); delete old.masters; assert.equal(SL.beaten(old, m.id), 0); assert.ok(SL.winMaster(old, m.id).first);
 });
+test('輪守は7人。ランクの課題の人数だけ ちゃんと いる。やってくる場面は 本物', async () => {
+  const { RANKS } = await import('../src/rank.js'), { markRow } = await import('../src/marks.js'); const most = Math.max(...RANKS.flatMap((r) => r.need.filter(([k]) => k === 'master' || k === 'again').map(([, n]) => n))); assert.equal(SL.MASTERS.length, 7); assert.ok(most <= SL.MASTERS.length);
+  for (const m of SL.MASTERS) { assert.ok(!m.since || St.STEPS.some((q) => q.id === m.since), m.id); for (const t of [...m.lines, ...m.win, ...m.lose, ...m.again]) assert.ok(t.length <= 64, t); } assert.equal(new Set(SL.MASTERS.map((m) => m.mark)).size, 7); for (let i = 1; i < 7; i++) assert.ok(SL.MASTERS[i].lv > SL.MASTERS[i - 1].lv || SL.MASTERS[i].id === 'sorane'); assert.equal(markRow(R.newState()).length, 7);
+});
