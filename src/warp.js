@@ -42,7 +42,7 @@ export function list(s, p, goals = []) {
     const here = l === now; if (!here && !(l.ok(s) || been(s, l.id))) continue;
     const g = goals.filter((o) => l.on(o.x)), stops = l.stops.filter((q) => canGo(s, l, q) || !LORDS(s, q.id)).map((q) => ({ ...q, open: canGo(s, l, q), goal: false }));
     for (const o of g) { const c = stops.filter((q) => q.open).sort((a, b) => Math.hypot(a.x - o.x, a.z - o.z) - Math.hypot(b.x - o.x, b.z - o.z))[0]; if (c) c.goal = true; }
-    out.push({ id: l.id, knot: !!SL.LANDS[l.id]?.gate, rust: l.id === 'kuro' && !St.rustOff(s)[2], name: l.name, sub: l.sub, here, goal: g.length > 0, stops, got: stops.filter((q) => q.open).length });
+    out.push({ id: l.id, rust: l.id === 'kuro' && !St.rustOff(s)[2], name: l.name, sub: l.sub, here, goal: g.length > 0, stops, got: stops.filter((q) => q.open).length });
   }
   return out;
 }

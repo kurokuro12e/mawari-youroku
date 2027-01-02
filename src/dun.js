@@ -121,7 +121,7 @@ export function resolve(p, r = 0.36, s, rocks) {
   settle(st, f);
   for (let k = 0; k < 2; k++) {
     for (const q of rs) box(q.q, q.r, 1.16);
-    for (const o of f.things) { if ((o.t === 'gate' || o.t === 'lock') && !isOpenGate(st, f, o)) box(o.q, o.r, CELL / 2); else if (SOLID.has(o.t)) ball(o, o.t === 'spring' ? 1.2 : o.t === 'plug' ? 1.3 : 0.6); }
+    for (const o of f.things) { if ((o.t === 'gate' || o.t === 'lock') && !isOpenGate(st, f, o)) box(o.q, o.r, CELL / 2); else if (SOLID.has(o.t)) ball(o, o.t === 'spring' ? 1.2 : o.t === 'plug' ? 1.3 : o.wide || 0.6); }
     for (const o of f.deco) if (o.m) ball(o, o.m); if (f.d.air) onStage(f, p, r);
     for (let i = 0; i < 10; i++) { const w = walkAt(f, p.x, p.z); if (w >= thr) break; const gx = walkAt(f, p.x + 0.3, p.z) - walkAt(f, p.x - 0.3, p.z), gz = walkAt(f, p.x, p.z + 0.3) - walkAt(f, p.x, p.z - 0.3), g = Math.hypot(gx, gz); if (g < 1e-5) { const c = near(f, p.x, p.z); p.x += (c.x - p.x) * 0.5; p.z += (c.z - p.z) * 0.5; continue; } const m = Math.min(0.6, Math.max(0.02, (thr - w) / (g / 0.6))); p.x += gx / g * m; p.z += gz / g * m; }
   }

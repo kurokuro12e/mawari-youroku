@@ -77,8 +77,8 @@ export function pin(s, key) { if (!list(s).some((m) => m.key === key)) return fa
 // ---- 行き方。いまいる所から見て、つぎに むかう所の ひとこと（同じ土地なら空）
 export function way(s, from, o) {
   if (!o) return ''; const a = outside(o), here = Warp.landOf(from.x), to = Warp.landOf(a.x);
-  if (onDun(from.x)) { const f = floorOf(from.x, from.z), g = onDun(o.x) && floorOf(o.x, o.z); if (f.d.legend && !(f.d.legend in s.party.hp)) return '玉座へ 進もう'; if (f.d.legend && Math.hypot(o.x - f.d.door.x, o.z - f.d.door.z) < 12) return ''; return !g || g.d !== f.d ? `${f.d.name}の外へ 出よう` : g.i > f.i ? `${f.d.name}の おくへ 進もう` : ''; }
+  if (onDun(from.x)) { const f = floorOf(from.x, from.z), g = onDun(o.x) && floorOf(o.x, o.z); if (f.d.season || (f.d.legend && !(f.d.legend in s.party.hp))) return '玉座へ 進もう'; if (f.d.legend && Math.hypot(o.x - f.d.door.x, o.z - f.d.door.z) < 12) return ''; return !g || g.d !== f.d ? `${f.d.name}の外へ 出よう` : g.i > f.i ? `${f.d.name}の おくへ 進もう` : ''; }
   if (onHome(from.x)) return '家の外へ 出よう'; if (onTower(from.x)) return onTower(o.x) ? '' : '塔の外へ 出よう'; if (onDeep(from.x)) return onDeep(o.x) ? '' : '大空洞の外へ 出よう';
-  if (here !== to) { const gate = SL.LANDS[to?.id]?.gate, go = to?.ok(s) ? 'ワープか ' : ''; if (!gate) return `${go}船で ${to.name}へ`; return here.id === 'meguri' ? `${go}むすび扉で ${to.name}へ` : here.id === 'isle' || !go ? `${go}めぐり島の むすび扉で ${to.name}へ` : `ワープで ${to.name}へ`; }
+  if (here !== to) { return `${to?.ok(s) ? 'ワープか ' : ''}船で ${to.name}へ`; }
   return onDun(o.x) ? `${floorOf(o.x, o.z).d.name}の おくへ` : onTower(o.x) ? (canEnter(s) ? '六灯の塔の中へ' : '') : onDeep(o.x) ? '金のひびから 大空洞へ' : '';
 }

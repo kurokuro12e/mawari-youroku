@@ -15,13 +15,6 @@ const rgb = (h) => { const c = new THREE.Color(h).convertLinearToSRGB(); return 
 const dyed = new Map();
 export function tinted(geo, f, key) { const k = key + geo.uuid; if (dyed.has(k)) return dyed.get(k); const g = geo.clone(), a = g.attributes.color.clone(), c = new THREE.Color(); for (let i = 0; i < a.count; i++) { c.setRGB(a.getX(i), a.getY(i), a.getZ(i)); f(c, g.attributes.position.getY(i)); a.setXYZ(i, c.r, c.g, c.b); } g.setAttribute('color', a); dyed.set(k, g); return g; }
 
-// むすび扉。輪の中で 光のうずが まわる。parts=sea_door.glb
-export function knotDoor(parts, glow) {
-  if (!parts?.dr_door) return null; const g = new THREE.Group(), m = toonMaterial({ vertexColors: true }), o = new THREE.Mesh(parts.dr_door, m), c = parts.dr_door.attributes.color; o.castShadow = o.receiveShadow = true; addOutline(o, 2, (i) => c.getW(i)); const T = { value: 0 };
-  const pane = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.ShaderMaterial({ uniforms: { uT: T }, side: THREE.DoubleSide, vertexShader: 'varying vec2 vU; void main() { vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `varying vec2 vU; uniform float uT; void main() { float r = length(vU), a = atan(vU.y, vU.x), s = sin(a * 3.0 + r * 7.0 - uT * 1.6), q = sin(a * 5.0 - r * 11.0 + uT * 1.1); vec3 c = mix(vec3(0.30, 0.24, 0.72), vec3(0.42, 0.82, 0.98), smoothstep(-0.9, 0.9, s + q * 0.35)); c = mix(vec3(1.0, 0.98, 0.86), c, smoothstep(0.02, 0.55, r + 0.05 * sin(uT * 2.0))); c += 0.35 * smoothstep(0.86, 1.0, r); gl_FragColor = vec4(c, 1.0);
-  #include <colorspace_fragment>
-}` })); pane.position.set(0, 2.35, 0); const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0x9ad8ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0.45 })); h.scale.setScalar(6.5); h.position.set(0, 2.35, 0.3); g.add(o, pane, h); g.turn = (t) => { T.value = t; h.material.opacity = 0.36 + 0.10 * Math.sin(t * 2.1); }; g.clear = (c) => { const x = c.x - g.position.x - (g.parent?.position.x || 0), z = c.z - g.position.z; return Math.hypot(x, z) > 11 || x * Math.sin(g.rotation.y) + z * Math.cos(g.rotation.y) > 0.5; }; return g;      // カメラが扉のうしろへ回ったら、前が見えるように消す
-}
 // 地面の細かな草・岩の模様（detail.js）が読む、場所の値を わたす
 const placed = (m, x) => { const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW, vSN;').replace('#include <project_vertex>', `#include <project_vertex>\nvSW = (modelMatrix * vec4(transformed, 1.0)).xyz - vec3(${x.toFixed(1)}, 0.0, 0.0); vSN = mat3(modelMatrix) * objectNormal;`); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSW, vSN;'); }; m.customProgramCacheKey = () => 'sea' + x; return m; };
 const NOISE = `float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
@@ -141,7 +134,7 @@ export class Sea {
   }
   build() {
     const { l } = this, a = this.w.a; this.at = {}; for (const [id, x, z, r] of l.build) { const o = this.put(id, x, z, r, this.Y(x, z) - 0.1); (this.at[id] ??= []).push(o); } const by = {}; for (const [id, x, z, r, , s] of l.props || []) (by[id] ??= []).push([x, z, r, s || 1]); for (const [id, v] of Object.entries(by)) { this.strew(id, this.geo(id), v, id === 'butte' || id === 'arch' || id === 'pillar' ? { near: 44, mid: 110, far: 260 } : {}); const e = this.p[l.part.slice(0, 2) + 'l_' + id]; if (e) this.many(e, v, 0, this.lit); } this.props = by;
-    if (l.gate) this.knot(); else if (a.pier) { const z = (PIER.z0 + PIER.z1) / 2, k = new THREE.Box3().setFromBufferAttribute(a.pier.attributes.position), o = this.mesh(a.pier); o.scale.z = (PIER.z1 - PIER.z0 + 0.6) / (k.max.z - k.min.z); o.position.set(0, DECK, z); this.g.add(o); } if (a.boat && !l.gate) { const o = this.boat = this.mesh(a.boat); o.position.set(2.5, SEA - 0.05, PIER.z1 - 3); o.rotation.y = Math.PI; this.g.add(o); }
+    if (a.pier) { const z = (PIER.z0 + PIER.z1) / 2, k = new THREE.Box3().setFromBufferAttribute(a.pier.attributes.position), o = this.mesh(a.pier); o.scale.z = (PIER.z1 - PIER.z0 + 0.6) / (k.max.z - k.min.z); o.position.set(0, DECK, z); this.g.add(o); } if (a.boat) { const o = this.boat = this.mesh(a.boat); o.position.set(2.5, SEA - 0.05, PIER.z1 - 3); o.rotation.y = Math.PI; this.g.add(o); }
     const rock = l.look.boulder ? tinted(a.boulder, l.look.boulder, l.id + 'b') : a.boulder; if (rock) { const r = rng(9), v = [...(l.rocks || []), ...grown(l).rocks].map(([x, z, s]) => [x, z, x, s, this.Y(x, z) - 0.5 * s]); for (const t of l.steps || []) for (let x = -44; x < 44; x += 2.6 + r() * 3) { const z = t.z(x) + 0.5 + r() * 0.5; if (coast(l, x, z) > 3 && Math.abs(x - t.gate) > t.w + 1.4) { const s = 0.34 + r() * 0.34; v.push([x, z, r() * 6, s, this.Y(x, z + 0.9) - 0.35 * s]); } } this.strew(null, rock, v, { line: 2, near: 30, far: 120 }); }
     this.pools(); if (l.wide?.afloat) { const v = l.wide.afloat.map(([x, h, z, s]) => [x, z, x, s, h]), e = this.p[l.part.slice(0, 2) + 'l_float']; this.strew('float', this.geo('float'), v, { near: 46, mid: 120, far: 300, shadow: false }); if (e) this.many(e, v, 0, this.lit); }
   }
@@ -152,10 +145,6 @@ void main() { float d = length(vU - 0.5) * 2.0, n = ns(vP.xz * 0.9 + vec2(uT * 0
   #include <colorspace_fragment>
 }` });
     for (const [x, z, R] of l.pools || []) { const o = new THREE.Mesh(new THREE.CircleGeometry(R + 0.2, 40).rotateX(-Math.PI / 2), m); o.position.set(x, this.Y(x, z) + 0.72, z); this.g.add(o); }
-  }
-  // 着いた所。石の道の先に、帰りの「むすび扉」
-  knot() {
-    const { l } = this, k = l.look, s = k.slab || { way: k.stone }, n = 9, geo = new THREE.BoxGeometry(3.3, 0.5, (PIER.z1 - PIER.z0) / n - 0.06); for (let i = 0; i < n; i++) { const o = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ color: s.way[i % s.way.length] })); o.position.set(0, DECK - 0.27, PIER.z0 + (i + 0.5) * (PIER.z1 - PIER.z0) / n); o.receiveShadow = true; this.g.add(o); } const o = knotDoor(this.w.knot, this.glow); if (o) { o.position.set(0, DECK - 0.02, PIER.z1 + 0.9); o.rotation.y = Math.PI; this.g.add(o); this.tick.push((dt, t) => o.turn(t)); this.door = o; } const b = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 3.4, 1.6, 36), new THREE.MeshToonMaterial({ color: k.stone[1] })); b.position.set(0, DECK - 0.84, PIER.z1 + 1.0); b.receiveShadow = true; this.g.add(b);
   }
   plants() {
     const { l } = this, a = this.w.a, c = l.look, r = rng(17 + l.x), full = solidsOf(l), wood = grown(l).trees, turn = (x) => (l.look.lean ? (x % 3) * 0.2 : x * 2); const kinds = {}; for (const [x, z, s, k] of [...l.trees, ...wood]) (kinds[k || 'tree'] ??= []).push([x, z, turn(x), s]); for (const [k, v] of Object.entries(kinds)) this.strew(k, this.geo(k), v, { far: 210 });
@@ -185,7 +174,7 @@ void main() { float d = length(vU - 0.5) * 2.0, n = ns(vP.xz * 0.9 + vec2(uT * 0
   }
   // p=見ている所（島の外にいる時は null で、とめる）
   update(dt, p, cam) {
-    this.g.visible = !!p; if (!p) return; const t = this.t += dt; this.uT.value = t; const x = cam.position.x - this.l.x, { z } = cam.position; this.wu.uC.value.set(x, 0, z); this.dome.position.set(x, 0, z); this.sea.position.set(x, SEA, z); this.pick(cam, x, z); if (this.door) this.door.visible = this.door.clear(cam.position); if (this.ridge) this.ridge.position.set(x * 0.25, 0, -36 + z * 0.25);
+    this.g.visible = !!p; if (!p) return; const t = this.t += dt; this.uT.value = t; const x = cam.position.x - this.l.x, { z } = cam.position; this.wu.uC.value.set(x, 0, z); this.dome.position.set(x, 0, z); this.sea.position.set(x, SEA, z); this.pick(cam, x, z); if (this.ridge) this.ridge.position.set(x * 0.25, 0, -36 + z * 0.25);
     if (this.boat) { this.boat.position.y = SEA - 0.05 + 0.06 * Math.sin(t * 0.9); this.boat.rotation.z = 0.02 * Math.sin(t * 0.7); } for (const f of this.tick) f(dt, t, p.x - this.l.x, p.z);
   }
 }

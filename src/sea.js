@@ -67,13 +67,10 @@ export function resolve(p, r = 0.36) {
 export const areaOf = (wx, z) => { const l = landAt(wx); return l.area(wx - l.x, z); };
 // さわれる物。船・しらべる所・休み所（heal）
 export function reach(p) {
-  const l = landAt(p.x), x = p.x - l.x, { z } = p, d = (q) => Math.hypot(x - q.x, z - q.z); if (Math.hypot(x, z - 55.5) < 2.4) return l.gate ? { kind: 'knot', text: '扉を くぐる', d: 1 } : { kind: 'boat', text: '船にのる', d: 1 };
+  const l = landAt(p.x), x = p.x - l.x, { z } = p, d = (q) => Math.hypot(x - q.x, z - q.z); if (Math.hypot(x, z - 55.5) < 2.4) return { kind: 'boat', text: '船にのる', d: 1 };
   if (l.rest && d(l.rest) < (l.rest.r || 1.6)) return { kind: 'searest', text: l.rest.act, d: d(l.rest) };
   const q = l.looks.find((o) => d(o) < (o.r || 1.7)); return q ? { kind: 'tell', lines: q.lines, text: 'しらべる', d: d(q) } : null;
 }
-// 本島の野に立つ「むすび扉」。くぐると、遠い土地へ着く。扉の前へ もどる時は front
-export const GATES = Object.values(LANDS).filter((l) => l.gate).map((l) => ({ id: l.id, name: l.name, ...l.gate }));
-export const front = (id) => { const g = LANDS[id].gate; return { x: g.x + Math.sin(g.rot) * 2.6, z: g.z + Math.cos(g.rot) * 2.6, rot: g.rot }; };
 // カメラと主人公の間に、大きな建物や がけがあるか
 export function hides(x0, y0, z0, x1, y1, z1) {
   const l = landAt(x0), t = (l.tall ??= l.build.flatMap(([, x, z, r, s, top]) => s.map(([a, b, m]) => [...turned(x, z, r, a, b), m + 0.7, top || 5.2])));

@@ -1,8 +1,7 @@
-// しろあかり峰。第五章の場所。「むすび扉」をくぐって着く、雲の海の上の 雪の峰。夜空に極光、道に かまくらと行灯
+// しろあかり峰。第五章の場所。南の船着き場から 船でわたる、北の海の 雪の峰。夜空に極光、道に かまくらと行灯
 const W = [[-1.4, 0, 2.3], [1.4, 0, 2.3]];
 export const yuki = {
   id: 'yuki', x: -4500, name: 'しろあかり峰', sub: 'かまくらと極光の峰', part: 'yk_', file: 'yuki', song: 'yuki', theme: 'winter', size: [45, 49], wave: [0.065, 0.3, 0.04, 1.9], steep: 5,
-  gate: { x: 42, z: -38, rot: -0.73, open: 'n-e' },
   steps: [{ z: (x) => 13 + 1.8 * Math.sin(x * 0.11 + 2), h: 3.6, gate: -7, w: 3.0 }, { z: (x) => -14 + 1.6 * Math.sin(x * 0.12 + 0.5), h: 5.0, gate: 7, w: 3.0 }],
   hills: [[32, 24, 2.0, 90], [-32, 22, 1.8, 90], [-32, -4, 2.0, 80]], flat: [[0, 28, 7], [0, -29, 9], [21, 0, 7], [-16, 1, 6]],
   ways: [[[[0, 45], [0.5, 36], [0, 28], [-4, 21], [-7, 13], [-5, 5], [0, 0], [5, -6], [7, -14], [4.5, -22], [0, -29]], 3.2], [[[0, 28], [8, 27], [15, 25.5]], 2.2], [[[0, 28], [-8, 29], [-16, 27]], 2.2], [[[0, 0], [10, 0.5], [21, 0]], 2.4], [[[-1, 0.5], [-8, 2], [-14.5, 2.5]], 2.2]],
@@ -27,7 +26,7 @@ export const yuki = {
   ],
   rest: { x: 14.8, z: 29.8, r: 1.8, act: '甘酒をのむ', lines: 'あたたかい甘酒で、ほっと ひといき。みんなの傷が なおった！' },
   came: 'n-f', stops: [['sato', 'かまくらの里', 0, 32.5, Math.PI, 'n-f'], ['futari', 'ふたりのかまくら', -11.6, 2.6, -Math.PI / 2, 'n-f'], ['ike', '輪守の氷池', 15.8, 0.4, Math.PI / 2], ['dou', '大あかり堂', 1.6, -24.4, Math.PI, 'n-g']],
-  area: (x, z) => (z > 39 ? 'むすび扉の道' : z < -15 ? '大あかり堂' : z < 12 ? (x > 12 ? '輪守の氷池' : 'かまくらの原') : 'かまくらの里'),
+  area: (x, z) => (z > 39 ? '船着き場の道' : z < -15 ? '大あかり堂' : z < 12 ? (x > 12 ? '輪守の氷池' : 'かまくらの原') : 'かまくらの里'),
   wilds: [
     ['kamakurashi', -22, 17.5, 30, 'roam', ['kamakurashi', 'kakiguma']], ['kasakura2', 24, 15, 30, 'flee', ['kasakura2']], ['andokojo', 4, 8.5, 31, 'flee', ['andokojo']], ['haniusa2', -25, 3.5, 31, 'roam', ['haniusa2', 'kakiguma']],
     ['kamakurashi', 8, -3.5 - 6, 32, 'chase', ['kamakurashi', 'kakiguma', 'kamakurashi']], ['andokojo', -19, -9, 33, 'roam', ['andokojo', 'kamakurashi']], ['haniusa3', 19, -18.5, 34, 'roam', ['haniusa3']], ['kasakura3', -18, -19, 34, 'chase', ['kasakura3', 'kakiguma']], ['andokojo', 26, -22, 34, 'chase', ['andokojo', 'kamakurashi', 'andokojo']],
@@ -39,9 +38,9 @@ export const yuki = {
     win: ['……まけました。……ふふ。くやしいのに、あたたかい。ふしぎですね。', 'この「雪のしるし」を。……とけませんから、ポケットに入れても だいじょうぶです。'], lose: ['……だいじょうぶ。雪は、ころんでも いたくないですから。'], again: ['……お待ちしていました。お茶が、ちょうど はいったところです。'],
   },
   look: {
-    icons: { great: ['yuki:dou', 1.5], house: ['yuki:ie', 0.78], kama: ['yuki:futari', 0.72] }, mapTree: 'snow', water: 'cloud',
+    icons: { great: ['yuki:dou', 1.5], house: ['yuki:ie', 0.78], kama: ['yuki:futari', 0.72] }, mapTree: 'snow',
     grass: ['#eef5ff', '#dfeafa', '#ffffff', '#e4eefc'], sand: [226, 236, 250], wet: [176, 196, 228], rock: [[136, 150, 186], [112, 126, 166], [162, 176, 208]], way: ['#a8b8da', '#d2dcf0', '#e6ecf8'], stone: ['#b8c2dc', '#a4b0ce', '#ccd4e8', '#96a2c4'], ring: ['#5a9ae0', '#ffe6a8'],
-    sky: [0x04061e, 0x1e3a72, 0x8aa0cc, 0x1c2650], sun: 0x000000, cloud: 0.12, drift: 0.015, star: 0.9, aurora: 1.5, sea: [0x5a72ac, 0xa8bce4, 0xf0f4ff], mood: { sky: 0x4a62a4, fog: 0x8aa4d4, near: 58, far: 240, key: 0xdce8ff, k: 1.95, hemi: 0xc8d8ff, low: 0x8a9cd0, h: 1.75 }, lamp: 0xffffff,
+    sky: [0x04061e, 0x1e3a72, 0x8aa0cc, 0x1c2650], sun: 0x000000, cloud: 0.12, drift: 0.015, star: 0.9, aurora: 1.5, sea: [0x16305e, 0x3f74ac, 0xd4ecff], mood: { sky: 0x4a62a4, fog: 0x8aa4d4, near: 58, far: 240, key: 0xdce8ff, k: 1.95, hemi: 0xc8d8ff, low: 0x8a9cd0, h: 1.75 }, lamp: 0xffffff,
     far: { lo: 0x5a6a9c, hi: 0x93a8d4, top: 0xf4f8ff, tall: 44, snow: 0.34, peak: { a: Math.PI - 0.5, h: 72, w: 0.34 } },
     plants: { grass: 0, rock: 34, bush: 26, flower_r: 0, flower_w: 0 }, tint: (c, y) => { const l = c.g; if (c.g > c.r * 1.12 && c.g > c.b * 1.12) c.setRGB(0.62 + 0.36 * l, 0.76 + 0.24 * l, 0.92 + 0.08 * l); else c.lerp({ r: 0.74, g: 0.82, b: 0.98 }, 0.45 + 0.4 * Math.min(1, Math.max(0, y * 1.6))); }, boulder: (c, y) => { const l = (c.r + c.g + c.b) / 3, k = Math.min(1, Math.max(0, (y - 1.5) * 1.2)); c.setRGB(l * 0.62 * (1 - k) + 0.96 * k, l * 0.72 * (1 - k) + 0.98 * k, l * 1.0 * (1 - k) + k); },
     // こおった池（輪守の場所）

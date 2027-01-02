@@ -78,6 +78,13 @@ export function choose(text, opts) {
   });
 }
 
+// 船の行き先。島がふえても ひと目で見えるよう、2列の札で ならべる
+export function ports(text, opts) {
+  const r = choose(text, opts), c = $('sheet').querySelector('.choices'); c.classList.add('ports');
+  for (const b of c.querySelectorAll('button')) { const [, n, sub] = b.textContent.match(/^([^（]*)(?:（(.*)）)?$/) || [], star = n?.startsWith('★'); if (!sub) { b.classList.add('wide'); continue; } b.replaceChildren(el('b', '', n.replace('★ ', '')), el('small', '', sub)); if (star) { b.classList.add('goal'); b.append(el('em', '', '★ もくてき')); } }
+  return r;
+}
+
 // 再戦の強さをえらぶ。3つの札に、強さ・相手のくせ・ごほうびを書く
 export function grade(title, id, lv, wins) {
   return new Promise((r) => {

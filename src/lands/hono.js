@@ -1,9 +1,8 @@
-// ほむら谷。第五章の場所。「むすび扉」をくぐって着く、火の山のふもとの谷。溶岩の湖にかこまれ、風鈴を 焼いている
+// ほむら谷。第五章の場所。南の船着き場から 船でわたる、火の山の島の谷。あつい海に うかび、風鈴を 焼いている
 const W = [[-1.5, 0, 2.3], [1.5, 0, 2.3]];
 export const hono = {
   id: 'hono', x: -4000, name: 'ほむら谷', sub: '風鈴と湯けむりの谷', part: 'hn_', file: 'hono', song: 'hono', theme: 'summer', size: [46, 49], wave: [0.06, 2.2, 0.04, 0.7], steep: 5,
   // 本島の、どこに扉が立つか
-  gate: { x: -40, z: -40, rot: 0.68, open: 'n-c' },
   steps: [{ z: (x) => 14.5 + 1.6 * Math.sin(x * 0.12 + 1), h: 2.6, gate: 1, w: 3.0 }, { z: (x) => -16.5 + 1.5 * Math.sin(x * 0.1 + 3), h: 4.6, gate: -1, w: 3.0 }],
   hills: [[32, 26, 1.6, 90], [-33, 20, 2.0, 80], [33, -6, 1.6, 70]], flat: [[0, 28, 7], [0, -29, 9], [9, -32, 5], [-20, -7, 7], [17, 29, 5]],
   // 溶岩の川。さわれない。橋でわたる
@@ -17,7 +16,7 @@ export const hono = {
   trees: [[-24, 29, 1.1], [26, 31, 1.0], [-9, 17.6, 0.95], [11, 17.8, 1.05], [-30, 15, 1.15], [30, 19, 1.0], [-7, 9.4, 0.9], [20, 9, 1.1], [-30, 10.5, 0.95], [-12.5, -14, 1.05], [23, -4.5, 0.95], [6, -14.5, 0.9], [-31, -3, 1.1], [-20, -28, 1.1], [20, -28, 1.05], [-6.5, 40, 0.85], [8, 41, 0.9]],
   rocks: [[-38, 1, 1.2], [37, -12, 1.2], [-37, -22, 1.3], [37, -24, 1.3], [-25, -38, 1.2], [34, 8, 1.0], [-20, 13, 0.9]],
   people: [
-    { id: 'hn_hota', from: 'hb-3', model: 'child', name: '風鈴職人のたまご ホタ', lx: -4.4, z: 26.2, rot: 0.7, dye: { e4665a: 'f08a2c', f6c03c: 'fff0d0', '4e84c6': '8a3a34', '5a669c': '4a3038' }, lines: ['むすび扉から 人が来るなんて、ひさしぶり！ ここは ほむら谷。風鈴の里だよ。', '山の主さまが、ずっと ねむらないんだ。おかげで 谷は、夜も まっ昼ま。……みんな、ふらふらだよ。'], after: ['ともしび村の ガラスの音、冬の国まで とどいたかなあ。', 'とうさんと カンヌキさんがね、ヒバチの ねむる丘に 毎日 お水を あげてるんだ。……ときどき、ぽっと あったかいんだよ。'] },
+    { id: 'hn_hota', from: 'hb-3', model: 'child', name: '風鈴職人のたまご ホタ', lx: -4.4, z: 26.2, rot: 0.7, dye: { e4665a: 'f08a2c', f6c03c: 'fff0d0', '4e84c6': '8a3a34', '5a669c': '4a3038' }, lines: ['船で 人が来るなんて、ひさしぶり！ ここは ほむら谷。風鈴の里だよ。', '山の主さまが、ずっと ねむらないんだ。おかげで 谷は、夜も まっ昼ま。……みんな、ふらふらだよ。'], after: ['ともしび村の ガラスの音、冬の国まで とどいたかなあ。', 'とうさんと カンヌキさんがね、ヒバチの ねむる丘に 毎日 お水を あげてるんだ。……ときどき、ぽっと あったかいんだよ。'] },
     { id: 'hn_yuno', model: 'inn', name: '湯もりのユノ', lx: 15.0, z: 25.2, rot: -0.5, dye: { '429c8a': 'd2583c', d87e3c: 'fbe8cc', fca854: 'f2c14a' }, lines: ['あつい時こそ、あつい お湯。だまされたと 思って、はいっていって。', 'いまは 百度をこえてるから、足だけね。……うそよ。ちゃんと 水で うめてあるわ。'], after: ['お湯が ちょうどよくなったの。主さまが、山を さましてくれたのね。', 'さっき、湯ぶねの ふちに、大きな角の あとが ついてたわ。……ふふ、ないしょよ。'] },
     { id: 'hn_ganji', from: 'hb-3', model: 'farmer', name: '窯の親方ガンジ', lx: -6.4, z: -28.6, rot: 0.9, dye: { cc544e: '7a3a2c', '78483c': '3a2c34', fce4a2: 'fff0d8', '8a5430': '5a3430' }, lines: ['この大窯はな、むかし、冬の国の だれかに たのまれて、風鈴を ひとつ 焼いた。', '「暑くて ねむれぬ者に、すずしい音を」とな。……たのんだ者の名は、もう だれも おぼえとらん。'], after: ['二十年 言えなかった「ありがとう」が、やっと 言えた。……肩が かるくなったよ。', 'あの風鈴を 焼かせたのは、冬の主だったんだな。つぎは、ともしび村の ガラスで 焼いてやろう。'] },
   ],
@@ -29,7 +28,7 @@ export const hono = {
   ],
   rest: { x: 17.2, z: 26.0, r: 1.8, act: '足湯に つかる', lines: '足湯で、ほっと ひといき。みんなの傷が なおった！' },
   came: 'n-d', stops: [['sato', '湯けむりの里', 0, 32.5, Math.PI, 'n-d'], ['hashi', '溶岩の橋', 0, 8.6, Math.PI, 'n-d'], ['hidoko', '輪守の火床', -15.2, -6.2, -Math.PI / 2], ['kama', '風鈴の大窯', 0.2, -24.6, Math.PI, 'n-e']],
-  area: (x, z) => (z > 39 ? 'むすび扉の道' : z < -17 ? '風鈴の大窯' : z < 12 ? (x < -12 && z < 2 ? '輪守の火床' : '溶岩の川') : '湯けむりの里'),
+  area: (x, z) => (z > 39 ? '船着き場の道' : z < -17 ? '風鈴の大窯' : z < 12 ? (x < -12 && z < 2 ? '輪守の火床' : '溶岩の川') : '湯けむりの里'),
   wilds: [
     ['yuokegame', -24, 25.5 - 8, 27, 'roam', ['yuokegame', 'yuokegame']], ['chochiko2', 24, 17, 27, 'chase', ['chochiko2', 'dongurin']], ['kamaimori', -19, 8.5, 28, 'chase', ['kamaimori', 'yuokegame']], ['yuokegame', 25, 9.5, 28, 'flee', ['yuokegame', 'kagitcho']],
     ['chochiko2', -28, -10, 29, 'roam', ['chochiko2', 'kagitcho']], ['kamaimori', 12, -15, 30, 'roam', ['kamaimori', 'kamaimori']], ['chochiko3', -14, -25, 31, 'roam', ['chochiko3']], ['denchi', 18, -22.5, 30, 'chase', ['denchi', 'yuokegame', 'denchi']], ['kamaimori', -27, -19.5 - 6, 31, 'chase', ['kamaimori', 'yuokegame', 'kamaimori']],
@@ -41,9 +40,9 @@ export const hono = {
     win: ['あっはっは！ まいった、まいった！ こんなに 気もちよく 燃えたのは、ひさしぶりだ！', 'ほら、「火のしるし」だ。あついから、気をつけて持ちな。……つぎに会う時は、あたしも もっと燃えてるよ！'], lose: ['火はね、いちど消えても、また おこせるんだ。まってるよ！'], again: ['来たね！ 窯も あたしも、あったまってるよ！'],
   },
   look: {
-    icons: { kiln: ['hono:kama', 1.5], house: ['hono:ie', 0.78], bath: ['hono:yu', 0.8], mouth: ['hono:ana', 0.8] }, mapTree: 'fire', water: 'lava', stone2: 0xb08a90,
+    icons: { kiln: ['hono:kama', 1.5], house: ['hono:ie', 0.78], bath: ['hono:yu', 0.8], mouth: ['hono:ana', 0.8] }, mapTree: 'fire', stone2: 0xb08a90,
     grass: ['#c9a05a', '#bb8f4c', '#d8b36c', '#b88a52'], sand: [118, 92, 98], wet: [84, 50, 52], rock: [[104, 84, 96], [84, 66, 80], [126, 102, 110]], way: ['#6a4a48', '#dcb08a', '#eec8a2'], stone: ['#8d7c8a', '#7c6c7c', '#9e8c98', '#6e6070'], ring: ['#e2552e', '#ffd27a'], bank: ['#4a3038', '#2e1c26'], flow: '#ff7a24', pit: '#ff7a24',
-    sky: [0x7a3a5a, 0xffb070, 0xffc08a, 0x8a4a5c], sun: 0xffd890, cloud: 0.85, drift: 0.03, sea: [0x54141a, 0xe8501c, 0xffc848], mood: { sky: 0xf0a070, fog: 0xd88a66, near: 62, far: 250, key: 0xffdcb0, k: 2.2, hemi: 0xffd8c4, low: 0xe0704a, h: 1.65 }, lamp: 0xffffff,
+    sky: [0x7a3a5a, 0xffb070, 0xffc08a, 0x8a4a5c], sun: 0xffd890, cloud: 0.85, drift: 0.03, sea: [0x24365e, 0x4f7f9c, 0xffb884], mood: { sky: 0xf0a070, fog: 0xd88a66, near: 62, far: 250, key: 0xffdcb0, k: 2.2, hemi: 0xffd8c4, low: 0xe0704a, h: 1.65 }, lamp: 0xffffff,
     far: { lo: 0x4a2c3c, hi: 0x9a5c58, top: 0xc88668, tall: 34, peak: { a: Math.PI, h: 74, w: 0.42, fire: true } },
     plants: { grass: 420, rock: 50, bush: 0, flower_r: 70, flower_w: 0 }, tint: (c, y) => { const l = c.g; if (c.g > c.r * 1.12 && c.g > c.b * 1.12) c.setRGB(0.95 * l + 0.16, 0.56 * l + 0.05, 0.10 * l); else if (Math.abs(c.r - c.g) < 0.12 && Math.abs(c.g - c.b) < 0.16) c.setRGB(l * 0.5, l * 0.36, l * 0.43); }, boulder: (c) => { const l = (c.r + c.g + c.b) / 3; c.setRGB(l * 0.52, l * 0.38, l * 0.45); },
   },

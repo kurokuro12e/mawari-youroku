@@ -1,8 +1,7 @@
-// ほしふり台。第六章の場所。「むすび扉」をくぐって着く、雲の上の 天文台と 星の庭。いつも夜で、星が ふってくる
+// ほしふり台。第六章の場所。船が 星の風にのって のぼっていく、雲の上の 天文台と 星の庭。いつも夜で、星が ふってくる
 const W = [[0, 0, 2.75]], star = (g, x, y, r, k = 0.46, a = 0) => { g.beginPath(); for (let i = 0; i < 10; i++) { const q = a + i * Math.PI / 5, m = i % 2 ? r * k : r; g.lineTo(x + Math.sin(q) * m, y - Math.cos(q) * m); } g.closePath(); };
 export const hoshi = {
   id: 'hoshi', x: -5000, name: 'ほしふり台', sub: '雲の上の天文台と、星の庭', part: 'hs_', file: 'hoshi', theme: 'stars', size: [47, 48], wave: [0.05, 1.4, 0.05, 0.6], steep: 5,
-  gate: { x: 26, z: -70, rot: -0.5, open: 'c5-a' },
   steps: [{ z: (x) => 12 + 1.8 * Math.sin(x * 0.10 + 4), h: 3.2, gate: 9, w: 3.0 }, { z: (x) => -13 + 1.8 * Math.sin(x * 0.11 + 2), h: 4.6, gate: -8, w: 3.0 }],
   hills: [[-33, 24, 2.0, 90], [33, 20, 1.6, 90], [34, -6, 2.0, 80], [-30, -28, 1.6, 90]], flat: [[0, 28, 7], [8, -28, 11], [-21, -1, 8], [20, 1, 6]],
   ways: [[[[0, 45], [-0.5, 36], [0, 28], [5, 21], [9, 12], [6, 4], [0, 0], [-5, -6], [-8, -13], [-3, -20], [4, -25], [8, -28]], 3.2], [[[0, 28], [-8, 27], [-16, 25.5]], 2.2], [[[0, 28], [8, 29], [17, 27.5]], 2.2], [[[0, 0], [-10, -1], [-21, -1]], 2.4], [[[3, 2], [11, 2], [20, 1]], 2.2], [[[0, -22], [-10, -25], [-19, -27]], 2.0]],
@@ -27,7 +26,7 @@ export const hoshi = {
   ],
   rest: { x: 15.4, z: 31.2, r: 1.8, act: '星のお茶をのむ', lines: '星の実を うかべた お茶で、ほっと ひといき。みんなの傷が なおった！' },
   came: 'c5-p', stops: [['sato', '星ひろいの里', 0, 32.5, Math.PI, 'c5-p'], ['koyomi', '星の暦', 16.6, 2.2, Math.PI / 2, 'c5-p'], ['za', '輪守の星座', -15.8, -1, -Math.PI / 2], ['dai', '天文台', 6.4, -24.2, Math.PI, 'c5-p']],
-  area: (x, z) => (z > 39 ? 'むすび扉の道' : z < -14 ? '天文台の丘' : z < 11 ? (x < -12 ? '輪守の星座' : x > 13 ? '星の暦' : '星の庭') : '星ひろいの里'),
+  area: (x, z) => (z > 39 ? '船着き場の道' : z < -14 ? '天文台の丘' : z < 11 ? (x < -12 ? '輪守の星座' : x > 13 ? '星の暦' : '星の庭') : '星ひろいの里'),
   wilds: [
     ['hoshimoguri', 24, 16.5 + 8, 37, 'roam', ['hoshimoguri', 'yozorayagi']], ['yozorayagi', -23, 17.5, 37, 'flee', ['yozorayagi']], ['hoshimoguri', -2, 7.5, 38, 'chase', ['hoshimoguri', 'hoshimoguri']], ['haniusa3', 25, -2.5, 38, 'roam', ['haniusa3', 'hoshimoguri']],
     ['yozorayagi', -26, -9, 39, 'roam', ['yozorayagi', 'hoshimoguri']], ['chochiko3', 15, -16.5 + 5, 39, 'chase', ['chochiko3', 'hoshimoguri']], ['hoshimoguri', -19, -22, 40, 'chase', ['hoshimoguri', 'yozorayagi', 'hoshimoguri']], ['kasakura3', 26, -27, 40, 'roam', ['kasakura3', 'yozorayagi']], ['yozorayagi', -11, -30, 41, 'chase', ['yozorayagi', 'hoshimoguri', 'yozorayagi']],

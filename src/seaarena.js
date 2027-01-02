@@ -52,6 +52,7 @@ const cavern = (o) => (b, r, g) => {
 };
 PAINT.cave = cavern({ sky: ['#2a1a26', '#5a3430', '#a8683c'], far: '#ffb45a99', lamp: '#ffc06a88', hole: '#2c1822', w1: ['#6c4238', '#8f5c42'], w2: ['#7c4c3a', '#a06a48'], line: '#4a2a2a', c1: ['#3c2430', '#6a4238'], c2: ['#2a1826', '#553430'], spark: '#ffc45acc' });
 PAINT.icecave = cavern({ sky: ['#16264e', '#2f5c98', '#86c4ea'], far: '#c8f0ffaa', lamp: '#a8e4ff88', hole: '#1a3468', w1: ['#4a7cb8', '#8cc4e8'], w2: ['#6aa0d4', '#b4def4'], line: '#30588c', c1: ['#3a6aa8', '#9ad4f4'], c2: ['#28508c', '#78b8e4'], spark: '#d8f6ffcc' });
+PAINT.frost = PAINT.icecave;
 PAINT.firecave = (b, r, g) => {
   cavern({ sky: ['#12060c', '#34101a', '#8a2a1c'], far: '#ff5a1a88', lamp: '#ff6a2a66', hole: '#1c080e', w1: ['#341a26', '#642f36'], w2: ['#44222c', '#7c4040'], line: '#1e0c14', c1: ['#220e18', '#4c2630'], c2: ['#160810', '#381a26'], spark: '#ffb44acc' })(b, r, g);
   // 岩かべを つたう 溶岩の滝と、柱のような岩
@@ -69,13 +70,13 @@ PAINT.windcave = (b, r, g) => {
   cavern({ sky: ['#1f5a70', '#4fa4ac', '#f4e0b0'], far: '#fff4c8cc', lamp: '#ffe0a077', hole: '#3d8f9c', w1: ['#a8553c', '#dc8c5c'], w2: ['#bc6a48', '#eca674'], line: '#6e3440', c1: ['#8a4038', '#d07c54'], c2: ['#6e3440', '#b0623f'], spark: '#ffffffcc' })(b, r, g);
   b.ridge((x) => 0.95 + 0.14 * Math.sin(x * 0.9 + 1), ['#a4e4dc', '#62b8bc'], 0.1, '#3d8f9c'); g.lineCap = 'round'; for (let i = 0; i < 34; i++) { const x = -13 + r() * 24, y = 0.8 + r() * 4.2, w = 1 + r() * 2.6; g.strokeStyle = i % 3 ? '#ffffff66' : '#ffffffb0'; g.lineWidth = 2 + r() * 4; g.beginPath(); g.moveTo(b.X(x), b.Y(y)); g.bezierCurveTo(b.X(x + w * 0.4), b.Y(y + 0.14), b.X(x + w * 0.7), b.Y(y - 0.12), b.X(x + w), b.Y(y + 0.05)); g.stroke(); }
 };
-Object.assign(GROUNDS, { windcave: { base: '#dca672', spots: ['#cc9462', '#ecbc8c', '#d29c6a'], ring: '#a8f4ea', rim: '#7a3c38' }, watercave: { base: '#8fb0bc', spots: ['#7e9fae', '#a2c0ca', '#88a8b6'], ring: '#f4d47a', rim: '#2c5068' }, firecave: { base: '#6e4a4a', spots: ['#5e3c40', '#805a56', '#94442c'], ring: '#ffb04a', rim: '#3a1418' }, cave: { base: '#8a5c46', spots: ['#7a4e3c', '#9a6a50', '#6e4638'], ring: '#f0b050', rim: '#4a2a22' }, icecave: { base: '#a8d4ee', spots: ['#98c6e6', '#bce2f6', '#8cbce0'], ring: '#ffffff', rim: '#4a80b8' } });
-Object.assign(LIGHTS, { windcave: [0xfff4dc, 2.15, 0xd8f0ec, 1.7], watercave: [0xf0fbff, 2.1, 0xb8e4f0, 1.75], firecave: [0xffd8b0, 2.15, 0xe8b0a8, 1.6], cave: [0xffdcb0, 2.1, 0xd8b8b0, 1.55], icecave: [0xf0f8ff, 2.1, 0xc0dcff, 1.75] });
-Object.assign(FLOORS, { windcave: 'stone', watercave: 'stone', firecave: 'stone', cave: 'stone', icecave: 'stone' });
+Object.assign(GROUNDS, { frost: { base: '#a4d2f0', spots: ['#8cc0e8', '#bce2f8', '#98c8ea'], ring: '#e8fbff', rim: '#2f64a8' }, windcave: { base: '#dca672', spots: ['#cc9462', '#ecbc8c', '#d29c6a'], ring: '#a8f4ea', rim: '#7a3c38' }, watercave: { base: '#8fb0bc', spots: ['#7e9fae', '#a2c0ca', '#88a8b6'], ring: '#f4d47a', rim: '#2c5068' }, firecave: { base: '#6e4a4a', spots: ['#5e3c40', '#805a56', '#94442c'], ring: '#ffb04a', rim: '#3a1418' }, cave: { base: '#8a5c46', spots: ['#7a4e3c', '#9a6a50', '#6e4638'], ring: '#f0b050', rim: '#4a2a22' }, icecave: { base: '#a8d4ee', spots: ['#98c6e6', '#bce2f6', '#8cbce0'], ring: '#ffffff', rim: '#4a80b8' } });
+Object.assign(LIGHTS, { frost: [0xf0f8ff, 2.15, 0xc8e4ff, 1.75], windcave: [0xfff4dc, 2.15, 0xd8f0ec, 1.7], watercave: [0xf0fbff, 2.1, 0xb8e4f0, 1.75], firecave: [0xffd8b0, 2.15, 0xe8b0a8, 1.6], cave: [0xffdcb0, 2.1, 0xd8b8b0, 1.55], icecave: [0xf0f8ff, 2.1, 0xc0dcff, 1.75] });
+Object.assign(FLOORS, { frost: 'stone', windcave: 'stone', watercave: 'stone', firecave: 'stone', cave: 'stone', icecave: 'stone' });
 Object.assign(PROP, {
   windcave: { dk_lamp: [[-4.3, -3.2, 1.0], [4.5, -3.8, 1.0]], dk_pipes: [[-6.6, -6.0, 1.2], [7.4, -8.2, 1.5]], dk_pot: [[4.2, -1.9, 0.9], [-4.1, -1.8, 0.8]], dk_arch: [[0, -11.4, 1.5]] },
   watercave: { dw_lamp: [[-4.3, -3.2, 1.0], [4.5, -3.8, 1.0]], dw_urn: [[-6.6, -6.0, 1.15]], dw_shell: [[4.2, -1.8, 0.9]], dw_barrel: [[6.4, -6.4, 1.1]], dw_reed: [[-7.8, -8.8, 1.5], [8.2, -9.0, 1.6]] },
-  firecave: { dm_yougan: [[-5.1, -4.6, 1.15], [5.6, -6.0, 1.4], [-8.2, -8.6, 1.6]], dm_hashira: [[5.0, -3.2, 0.9], [-6.9, -6.6, 1.3], [8.2, -9.4, 1.6]], dm_rubble: [[-4.0, -2.0, 0.9]] },
+  firecave: { dm_kabuto: [[0, -11.4, 1.0]], dm_yougan: [[-5.1, -4.6, 1.15], [5.6, -6.0, 1.4], [-8.2, -8.6, 1.6]], dm_hashira: [[5.0, -3.2, 0.9], [-6.9, -6.6, 1.3], [8.2, -9.4, 1.6]], dm_rubble: [[-4.0, -2.0, 0.9]] },
   cave: { dm_cart: [[-5.2, -4.8, 1.0]], dm_ore: [[4.6, -3.4, 1.1], [-7.4, -8.4, 1.5]], dm_barrel: [[6.3, -6.2, 1.1]], dm_crates: [[7.6, -9.0, 1.15]], dm_rubble: [[-4.2, -2.2, 1.0], [5.2, -7.8, 1.3]], dm_stalag: [[-6.6, -6.4, 1.1]], dm_frame: [[0, -11.6, 1.5]] },
   icecave: { dm_ice: [[-5.3, -4.8, 1.25], [5.6, -5.4, 1.4], [-7.6, -9.2, 1.9], [8.0, -9.6, 1.9]], dm_icicle: [[4.4, -2.6, 0.9], [-4.3, -2.2, 0.8]], dm_rubble: [[6.8, -7.4, 1.2]] },
 });

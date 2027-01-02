@@ -3,7 +3,7 @@ import * as GS from './goshiki.js';
 // ダンジョンの図面。読み方は dun.js。main: 先へ進むために ひらく物（地図の星が さす）
 // sky: 島の土地の色。out: 島にもどる所（世界の座標）。gate: 島にある入り口
 // cam: その階のカメラ [見おろす角度, 距離]。air: まわりが 岩でなく 空（落ちない）。legend: その大将の すみか（めざめている時だけ 入れる）
-const K = -2500, H = -4000;
+const K = -2500, H = -4000, Y = -4500;
 // 大将の すみか。遺跡の石のしるしが 入り口。ふつうは だれも 入れない
 const den = (legend, o) => { const r = ruinOf(legend); return { legend, land: r.x > 500 ? 'isle' : 'main', out: { x: r.x, z: r.z + 0.6, rot: 0 }, door: { x: r.x, z: r.z - 3.5 }, air: true, theme: r.part, look: r.part, stage: r.part, song: 'field', keyname: '', ...o }; };
 export const DUNS = {
@@ -142,10 +142,10 @@ export const DUNS = {
         n: { t: 'sign', lines: ['窯の者が 立てた札。', '「湯の あなは、ゴボゴボと 鳴ってから ふき出す。しずまった すきに、わたること」'] },
         m: { t: 'sign', lines: ['かべに、大きな つのの あと。', '「夏の主の ねどこ、この下。……さわがしくて、ねむれないらしい」', 'となりに、新しい かき置き。さび色の しるしが おしてある。', '「ここから先、サビ団のもの。　首領」'] },
       } },
-      { name: '夏の主の間', falls: [-7.4, 7.4], cam: [0.5, 13.2], map: [
+      { name: '夏の主の間', falls: [-7.4, 7.4], cam: [0.36, 12.4], map: [
         '###################',
         '#######.....#######',
-        '####~~~.....~~~####',
+        '####~~~..P..~~~####',
         '###~~~~.....~~~~###',
         '##~~~~~..B..~~~~~##',
         '##~~~~~.....~~~~~##',
@@ -159,7 +159,7 @@ export const DUNS = {
         '####...........####',
         '########.S.########',
         '###################',
-      ], at: { S: { t: 'up' }, B: { t: 'mark' }, T: { t: 'mark' }, h: { t: 'spring' }, l: { t: 'lift' }, c: { t: 'chest', item: 'tokukizu', n: 2 } } },
+      ], at: { S: { t: 'up' }, B: { t: 'mark' }, P: { t: 'prop', part: 'dm_kabuto', wide: 2.9 }, T: { t: 'mark' }, h: { t: 'spring' }, l: { t: 'lift' }, c: { t: 'chest', item: 'tokukizu', n: 2 } } },
     ],
   },
   // ---- 雲の上。雲居の遺跡の 金の光に のって 上がる
@@ -432,6 +432,29 @@ export const DUNS = {
         '###################',
       ], at: { S: { t: 'up' }, B: { t: 'mark' }, D: { t: 'wdoor', on: '~' }, a: { t: 'vane' }, p: { t: 'pad' }, h: { t: 'spring' }, l: { t: 'lift' }, c: { t: 'chest', item: 'tokukizu', n: 2 } } },
     ],
+  },
+  // ---- 氷の湖の底（しろあかり峰）。冬の主の すみか。湖の おくの ほら穴から おりる
+  den_touten: {
+    name: '氷の湖の底', season: 'touten', land: 'yuki', go: 'おりる', out: { x: Y + 2, z: -113.2, rot: 0 }, door: { x: Y + 2, z: -116.4 }, air: true, theme: 'frost', look: 'frost', stage: 'frost', song: 'yuki', keyname: '',
+    ride: ['氷の かいだんが、青く ひかりながら 下へ つづいている。', '頭の上で、湖の氷が「ほーん……」と 鳴った。……ここは、湖の 底だ！'], shut: ['青い ほら穴。つめたい風が、しずかに ふきあげてくる。', 'おくから、大きな だれかの ねいきが 聞こえる……。いまは、そっと しておこう。'],
+    looks: { light: '#bfe8ff', list: ['dm_ice', 'dm_icicle', 'dm_ice'], much: 0.6, glow: { dm_ice: '#9fe0ff' } }, floors: [
+      { name: '氷の玉座', cam: [0.34, 10.8], map: [
+        '###############',
+        '######...######',
+        '######...######',
+        '#####.....#####',
+        '#####..B..#####',
+        '#####.....#####',
+        '######...######',
+        '#######.#######',
+        '#######.#######',
+        '######..#######',
+        '######.########',
+        '#####...#######',
+        '####c....h#####',
+        '######.S.######',
+        '###############',
+      ], at: { S: { t: 'up' }, B: { t: 'mark' }, c: { t: 'chest', item: 'tokukizu', n: 2 }, h: { t: 'spring' } } }],
   },
 };
 export const denOf = (legend) => Object.values(DUNS).find((d) => d.legend === legend);

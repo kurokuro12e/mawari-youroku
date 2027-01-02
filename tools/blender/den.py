@@ -22,7 +22,7 @@ def setup(ns):
     BAS, BASD, BASL, LAVA, LAVAL = C("5a4656"), C("3e303e"), C("7a6272"), C("ff6a1e"), C("ffc24a")
     WOOD, WOODD = C("8a4e36"), C("5e3230")
     for f in (den_sky, glowden_sky, den_sun, glowden_sun, den_gear, glowden_gear, dm_kumo, dng_kumo, dm_tama, dng_tama, dm_hane, dng_hane, dm_su, dng_su, dm_wa, dng_wa, dm_tetsu, dng_tetsu,
-              dm_yougan, dng_yougan, dm_hashira, dng_hashira, dn_geyser, dng_geyser):
+              den_frost, glowden_frost, dm_kabuto, dng_kabuto, dm_yougan, dng_yougan, dm_hashira, dng_hashira, dn_geyser, dng_geyser):
         ns["asset"](f)
 
 
@@ -194,6 +194,109 @@ def glowden_gear(a):
         t = 2 * np.pi * i / 12
         band(a, [(q * np.cos(t), q * np.sin(t), .03) for q in np.linspace(1.35, 2.15, 6)], .07, c, 6, 0, .4, (0, 0, 1), .8)
     a.tube(1.2, .06, c, (0, 0, .02), n=48, m=6, line=0)
+
+
+# ---- 氷の湖の底: 冬の主の 間。青い氷の舞台に、雪の結晶の玉座と、大きな牛の角の 氷。柱には 行灯
+def shard(a, p, d, h, r, col, tip, n=6, line=.9):
+    """とがった氷の柱。p=根もと d=かたむき(x,y) """
+    p, e = np.array(p, float), np.array([d[0], d[1], 1.])
+    e /= np.linalg.norm(e)
+    k = lambda P: col + (tip - col) * np.clip(((P - p) @ e)[:, None] / h, 0, 1) ** 1.2
+    limb(a, [p, p + e * h * .62, p + e * h * .72, p + e * h], r, r * .04, k, 10, n, line=line)
+
+
+def flake(a, r, y, z, w, col, thick=.34, line=.8):
+    """六つの枝の 雪の結晶（xz面）"""
+    for i in range(6):
+        t = np.pi / 2 + i * np.pi / 3
+        D = np.array([np.cos(t), 0, np.sin(t)])
+        o = np.array([0, y, z])
+        limb(a, [o + D * r * .16, o + D * r * .6, o + D * r], w, w * .55, col, 10, 8, line=line)
+        for q, l in ((.44, .34), (.68, .26)):
+            for s in (-1, 1):
+                E = np.array([np.cos(t + s * 1.0), 0, np.sin(t + s * 1.0)])
+                limb(a, [o + D * r * q, o + D * r * q + E * r * l * .6, o + D * r * q + E * r * l], w * .72, w * .30, col, 8, 8, line=line)
+
+
+def den_frost(a):
+    ICE, ICED, ICEL, SNOW, WOODC = C("8fc4ec"), C("4a86c8"), C("dff4ff"), C("f6fbff"), C("7a5240")
+    disc(a, R, C("5a94cc"), -.10, .5)
+    a.tube(R - .05, .22, ICEL, (0, 0, -.16), n=96, m=12)
+    ringtiles(a, ((2.5, 4.0, 12, 0), (4.05, 5.5, 18, .5), (5.55, R - .25, 24, 0)), (C("a4d2f0"), C("8cc0e8"), C("bce2f8")))
+    disc(a, 2.42, C("cdebfb"), 0, .16)
+    g = np.random.default_rng(12)
+    for i in range(30):                                                       # ふちに つもった雪と、氷のとげ。南は あける
+        t = -np.pi / 2 + .42 + (2 * np.pi - .84) * i / 29
+        u = max(0, np.sin(t))
+        a.blob(.62 + .25 * g.random() + .3 * u, lambda P: C("b8d4ee") + (SNOW - C("b8d4ee")) * np.clip(P[:, 2:3] / .5 + .4, 0, 1), ((R + .35) * np.cos(t), (R + .35) * np.sin(t), -.12), (1.2, 1.2, .6), .08, 3, i, line=.8)
+        if i % 2:
+            shard(a, ((R + .5) * np.cos(t), (R + .5) * np.sin(t), .1), (.35 * np.cos(t) + .2 * g.uniform(-1, 1), .35 * np.sin(t)), 1.1 + .8 * g.random() + 1.3 * u, .30 + .08 * u, ICED, ICEL)
+    y = 6.7
+    for s in (-1, 1):                                                         # 玉座の うしろの 氷の山
+        for x, h, r, dx in ((1.2, 4.4, .78, .05), (2.5, 5.4, .86, .14), (3.8, 3.9, .74, .26), (4.9, 2.7, .58, .40), (.2, 2.6, .6, 0)):
+            shard(a, (s * x, y + .8 - .10 * x, -.2), (s * dx, .05), h, r, ICED, ICE)
+        P = [(s * 1.5, y - .3, 1.3), (s * 3.3, y - .5, 1.5), (s * 4.9, y - .8, 2.7), (s * 5.2, y - 1.0, 4.4), (s * 4.3, y - 1.1, 6.1)]      # 大きな牛の角
+        limb(a, P, .78, .05, lambda Q: ICE + (SNOW - ICE) * np.clip((Q[:, 2:3] - 1.5) / 4.0, 0, 1), 34, 18)
+        for k, rr in ((.16, .80), (.30, .70), (.44, .62)):                     # 角の 金の輪
+            u = np.array(P)
+            i0 = int(k * 4)
+            c = u[i0] + (u[i0 + 1] - u[i0]) * (k * 4 - i0)
+            e = u[i0 + 1] - u[i0]
+            a.tube(rr, .09, GOLD, c, (0, 90 - np.degrees(np.arctan2(e[2], e[0])), 0), n=36, m=8, line=.6)
+    a.tube(2.15, .20, SNOW, (0, y - .25, 4.1), (90, 0, 0), n=88, m=12)          # 雪の結晶の輪
+    a.tube(2.50, .09, GOLD, (0, y - .25, 4.1), (90, 0, 0), n=88, m=8, line=.6)
+    flake(a, 1.95, y - .35, 4.1, .17, SNOW)
+    for x, yy in ((-5.3, 1.5), (5.3, 1.5), (-4.6, -3.65), (4.6, -3.65)):        # 氷の柱と 行灯
+        for i, (q, w, h) in enumerate(((0, .46, 2.5), (.34, .28, 1.5), (-.32, .26, 1.1))):
+            shard(a, (x + q, yy + .12 * i, -.05), (.10 * np.sign(q), .04), h, w, ICED, ICEL) if i else a.cyl(.46, .34, 2.3, lambda P: ICED + (ICEL - ICED) * np.clip(P[:, 2:3] / 2.3, 0, 1), (x, yy, 0), n=8, bevel=.07)
+        a.box((.92, .92, .12), WOODC, (x, yy, 2.36), bevel=.03)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                a.box((.09, .09, .9), WOODC, (x + sx * .36, yy + sy * .36, 2.85), bevel=.02, line=.6)
+        a.box((1.06, 1.06, .14), WOODC, (x, yy, 3.34), bevel=.05)
+        a.blob(.56, SNOW, (x, yy, 3.42), (1, 1, .46), .05, 3, 3, line=.7)
+
+
+def glowden_frost(a):
+    for x, y in ((-5.3, 1.5), (5.3, 1.5), (-4.6, -3.65), (4.6, -3.65)):
+        a.box((.64, .64, .78), C("ffe2a0"), (x, y, 2.85), bevel=.04, line=0)
+    a.cyl(.36, .36, .30, C("e8fbff"), (0, 6.3, 4.1), (90, 0, 0), n=6, line=0)
+    for i in range(6):                                                        # 床の 雪の結晶
+        t = np.pi / 2 + i * np.pi / 3
+        for r0, r1, w in ((.35, 2.1, .09),):
+            band(a, [(q * np.cos(t), q * np.sin(t), .03) for q in np.linspace(r0, r1, 8)], w, C("dff6ff"), 6, 0, .4, (0, 0, 1))
+        for s in (-1, 1):
+            band(a, [(1.25 * np.cos(t) + q * np.cos(t + s), 1.25 * np.sin(t) + q * np.sin(t + s), .03) for q in np.linspace(0, .55, 5)], .07, C("dff6ff"), 6, 0, .4, (0, 0, 1))
+    a.tube(2.30, .05, C("dff6ff"), (0, 0, .02), n=72, m=6, line=0)
+
+
+# ---- 夏の主の玉座: 大かぶとの角の形の 黒い岩に、溶岩の すじと、燃える輪。角の先に 風鈴
+def dm_kabuto(a):
+    for x, y, r, h, k in ((0, .9, 2.3, 1.3, 1), (-2.4, .7, 1.7, 1.1, 2), (2.4, .7, 1.7, 1.1, 3), (-4.1, .5, 1.25, .9, 4), (4.1, .5, 1.25, .9, 5), (-1.1, -.4, 1.1, .6, 6), (1.2, -.4, 1.1, .6, 7)):
+        boulder(a, (BAS, BASD, BASL)[k % 3], (x, y, h * .42), (r, r * .8, h), 20 + k)
+    G = lambda Q: BASD + (GOLD - BASD) * np.clip((Q[:, 2:3] - 4.6) / 2.2, 0, 1)
+    limb(a, [(0, .9, .6), (0, .7, 2.6), (0, .5, 4.6), (0, .1, 6.0)], .82, .42, G, 30, 18)           # まん中の 大角。先で 二つに わかれる
+    for s in (-1, 1):
+        limb(a, [(0, .2, 5.6), (s * .9, .0, 6.3), (s * 1.75, -.1, 6.9), (s * 1.9, -.1, 7.7)], .44, .05, G, 22, 14)
+        limb(a, [(0, .55, 3.9), (s * .8, .35, 4.5), (s * 1.3, .3, 5.2)], .34, .04, G, 16, 12)
+        limb(a, [(s * 1.9, .7, .9), (s * 3.3, .5, 1.9), (s * 4.3, .2, 3.3), (s * 4.0, -.2, 4.9)], .60, .05, G, 28, 16)      # 両わきの 角
+        a.tube(.56, .09, GOLD, (s * 3.0, .55, 1.72), (0, 52 * s, 0), n=32, m=8, line=.6)
+        a.tube(.05, .025, RED, (s * 1.9, -.1, 7.55), (90, 0, 0), n=16, m=6, line=0)
+        limb(a, [(s * 4.0, -.2, 4.85), (s * 4.0, -.25, 4.3)], .03, .03, RED, 4, 6, line=0)                # 風鈴
+        lathe(a, [(.05, .46), (.24, .40), (.34, .22), (.36, .0), (.30, .0), (.28, .2), (.0, .36)], C("bfeaf4"), (s * 4.0, -.25, 3.86), n=28)
+        limb(a, [(s * 4.0, -.25, 3.9), (s * 4.0, -.25, 3.55)], .025, .025, RED, 4, 6, line=0)
+        a.box((.20, .03, .44), C("fff4dc"), (s * 4.0, -.25, 3.34), bevel=.01, line=.5)
+    a.tube(1.75, .24, GOLD, (0, .05, 2.9), (90, 0, 0), n=80, m=12)                                  # 日の輪
+    for i in range(16):
+        t = 2 * np.pi * i / 16
+        l = .62 if i % 2 == 0 else .36
+        limb(a, [((1.9 + q) * np.cos(t + .10 * q), .05, 2.9 + (1.9 + q) * np.sin(t + .10 * q)) for q in (0, l * .5, l)], .20, .02, GOLDL, 8, 8, line=.6)
+
+
+def dng_kabuto(a):
+    a.tube(1.38, .10, EMBL, (0, -.02, 2.9), (90, 0, 0), n=72, m=8, line=0)
+    for P, r in (([(-.30, -.10, 1.0), (-.10, -.18, 1.6), (-.24, -.12, 2.2), (.02, -.14, 2.9), (-.06, -.16, 3.6), (.06, -.10, 4.3)], .11), ([(.28, -.10, 1.1), (.12, -.16, 1.7), (.02, -.14, 2.3)], .08), ([(-2.6, -.72, .5), (-2.1, -.70, .9), (-1.7, -.48, 1.25)], .08), ([(2.5, -.72, .4), (2.2, -.70, .9), (1.8, -.48, 1.2)], .08), ([(-4.3, -.52, .3), (-4.0, -.48, .8)], .07), ([(4.3, -.52, .3), (4.0, -.48, .8)], .07)):
+        limb(a, P, r, r * .5, lambda Q: LAVA + (LAVAL - LAVA) * np.clip(Q[:, 2:3] / 3.5, 0, 1), 16, 7, line=0)
 
 
 # ---- かざり

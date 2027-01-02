@@ -259,7 +259,7 @@ export const LEGENDS = [{ group: '大地の三獣', yet: { gouga: 'グハハ、�
 { group: 'からくり四機', yet: { hizan: 'キィン……。いい太刀すじだ。もうひと勝負、あずけておく。', koga: 'グルル……。強いな。だが、まだ しっぽはふらん。', itoguri: 'カタ……。糸が、一本だけ ほどけたわ。続きは、またね。', hizuchi: 'ジジッ……。火が、よわまっちまった。たきつけて、また来な！', quadra: 'ギ、ギギ……。損傷、確認。……マダ……止マラ、ナイ……！' }, calm: '赤い光が、すうっと しずまっていく……。', bells: '四本', sky: '歯車のまわる音がひびき、赤い一つ目が、やみの中で光る！', id: 'quadra', need: ['hizan', 'koga', 'itoguri', 'hizuchi'], rage: '歯車の遺跡', where: { hizan: '見晴らしの丘', koga: 'みさきの灯台', itoguri: '千年樹', hizuchi: '花の丘' },
   meet: { hizan: 'キィィン！ この丘の風は、おれの刃で切りきざむ！', koga: 'グルルル……。だれだ。ここから先は、とおさん！', itoguri: 'カタ、カタ……。わたしの糸に、かかったわね。', hizuchi: 'ジジジ……。おう、近よると、やけどするぜ！', quadra: 'ギ、ギギ……。敵影、確認。斬ル……斬ル……！' } }];
 // 季節の主。レジェンドとは別の、対の2体。本編の「ふたつの空」のあと、それぞれの野で待っている
-export const SEASON = { c: '#ffb06a', group: '季節の主', id: 'season', need: ['enten', 'touten', 'kouten'], where: { enten: '夏の野（島の西）', touten: '冬の野（島の東）', kouten: 'あわいの大空洞（立ち岩の下）' },
+export const SEASON = { c: '#ffb06a', group: '季節の主', id: 'season', need: ['enten', 'touten', 'kouten'], where: { enten: '夏の主の間（ほむら谷・大窯の地下洞の おく）', touten: '氷の玉座（しろあかり峰・氷の湖の底）', kouten: 'あわいの大空洞（立ち岩の下）' },
   meet: { enten: 'ゴゴゴ……。おお、めぐり手か。角がうずいておった。ひと汗、かいていけ！', touten: '……足音で、わかった。よく来た。すこし、体を あたためてゆくか。', kouten: 'ズズズ……。……四つの灯りが、よく見える。さあ、その足で しっかり立て。おまえの重さを、大地に見せよ。' },
   yet: { enten: 'ガハハ！ いい汗だ！ だが、夏の盛りは まだこれからよ。また来い！', touten: '……見事だ。だが、雪は いそぐと とける。また、おいで。', kouten: '……よい 踏みごたえだ。大地は、にげぬ。いつでも、また おりてこい。' } };
 export const LEGEND = LEGENDS[0], legendOf = (id) => [...LEGENDS, SEASON].find((l) => l.id === id || l.need.includes(id));
@@ -424,8 +424,8 @@ export const SPAWNS = [
   { id: 'x8', kind: 'haniusa3', x: 996, z: -40, lv: 32, late: true, move: 'roam', foes: ['haniusa3'] },
   { id: 'x9', kind: 'kasakura3', x: 972, z: 24, lv: 31, late: true, move: 'roam', foes: ['kasakura3'] },
   // 季節の主。本編で しずめたあとに
-  { id: 'se1', kind: 'enten', x: -68, z: -28, guard: true, season: true, move: 'roam', foes: ['enten'] },
-  { id: 'se2', kind: 'touten', x: 42, z: -16, guard: true, season: true, move: 'roam', foes: ['touten'] },
+  { id: 'se1', kind: 'enten', ...markOf('hono'), guard: true, season: true, move: 'stay', foes: ['enten'] },
+  { id: 'se2', kind: 'touten', ...markOf('den_touten'), guard: true, season: true, move: 'stay', foes: ['touten'] },
   { id: 'se3', kind: 'kouten', x: -1500, z: -53, guard: true, season: true, move: 'roam', foes: ['kouten'] },
   // 7系統。それぞれ、ふんいきの合う場所に
   { id: 'b1', kind: 'kazekomori', x: -22, z: -52, move: 'flee', foes: ['kazekomori'] },

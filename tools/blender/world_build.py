@@ -712,6 +712,9 @@ def boat(a):
                 for j in range(5):
                     f = (r[j], r[j + 1], q[j + 1], q[j])
                     bm.faces.new(f[::-1] if flip else f)
+        for x, y in zip([g[v][0] for v in range(16)] + g[15][1:] + [g[v][5] for v in range(14, -1, -1)] + g[0][4:0:-1], [g[v][0] for v in range(1, 16)] + g[15][1:] + [g[v][5] for v in range(14, -1, -1)] + g[0][4::-1]):      # ふちを とじて、どちらから見ても 色が見えるように
+            m = {q: w for r, s in zip(g, k) for q, w in zip(r, s)}
+            bm.faces.new((x, y, m[y], m[x]))
         a.add(bm, c, angle=80, line=.8)
     a.cyl(.14, .14, .30, GLASS, (0, 2.02, 1.36), n=14, bevel=.05)                   # へさきの灯り
     a.cyl(.17, .08, .09, RED, (0, 2.02, 1.66), n=14)
@@ -761,7 +764,7 @@ wind.setup(globals())
 import bellhall  # noqa: E402
 
 bellhall.setup(globals())
-SEAS = ("sea_kaze", "sea_hono", "sea_yuki", "sea_hoshi", "sea_door")
+SEAS = ("sea_kaze", "sea_hono", "sea_yuki", "sea_hoshi")
 for m in SEAS:
     __import__(m).setup(globals())
 
