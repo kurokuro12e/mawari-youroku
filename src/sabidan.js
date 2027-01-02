@@ -15,7 +15,7 @@ export const GANG = {
   tozashi: { name: '首領トザシ', model: 'tozashi', color: 0x6f8ec8 },
 };
 export const shortOf = (id) => GANG[id].short || GANG[id].name;
-const deep = (() => { const f = DUNS.kuro.floors[3]; return posOf(f, 9, 9); })(), fire = markOf('hono', 'T');
+const deep = (() => { const f = DUNS.kuro.floors[3]; return posOf(f, 9, 9); })(), fire = markOf('hono', 'T'), sluice = markOf('goshiki');
 
 /* 場面（kind: 'gang'）。story.js の STEPS の間に入る。id は消さない・変えない
    lead 話す人と勝負の名前 / gang [[だれ, よこ, たて], …] 立つ所（x,z からの ずれ）/ props [[部品, よこ, たて, 向き], …]
@@ -33,8 +33,8 @@ export const G = {
     lines: ['キシミ|あら、くろがね村の 子じゃない。この鐘の綱は、サビ団が いただくわ。', 'ギイ|……ギイ。', 'キシミ|ギイは「朝なんか 来なけりゃ、だれも 出かけない」って 言ってるの。', 'キシミ|出かけなければ、だれも いなくならない。……ね、いい 考えでしょ？'],
     again: ['ギイ|……ギイ！'],
     win: ['ギイ|ギイイイ……。', 'キシミ|ギイが「ほんとは、朝ごはんが すき」ですって！？ う、うらぎりものーっ！', '|ふたりは 綱を ほうりだして、島の奥へ 走っていった。'] },
-  g3b: { id: 'g3-b', ch: 3, kind: 'gang', lead: 'nejima', x: 995, z: 7.5, gang: [['nejima', 0, 0]], props: [['sd_mute', -2.6, -0.8, 20], ['sd_flag', 2.9, -0.8, -20]], goal: '鐘つき堂の前の からくりを しらべる', foes: ['denchi', 'momoguruma', 'kozenigani', 'kagitcho', 'karebaku', 'kazekomori2'], style: 'keen', lv: 17, room: 2, tough: [0.72, 0.78], gold: 500, gift: ['dango', 5],
-    lines: ['ネジマ|見て見て、できたー！ 鐘の音を すいこむ「だんまり錠」！ わたしの 最高けっさく！', 'ネジマ|わたしは ネジマ。サビ団で いちばん 頭のいい 幹部だよ！', 'ネジマ|鐘が だまれば、だれも 出かけない。扉は とじたまま！ しずかで いいでしょ？', 'ネジマ|だって、出かけた人は……帰ってこないかも しれないんだよ。うちの とうちゃん みたいに。', 'ネジマ|……いまの なし！ じゃまするなら、わたしの からくり隊が あいてだ！'],
+  g3b: { id: 'g3-b', ch: 3, kind: 'gang', lead: 'nejima', ...sluice, gang: [['nejima', 0, 0]], props: [['sd_mute', -2.6, -0.8, 20], ['sd_flag', 2.9, -0.8, -20]], goal: '大水門の おくへ 進む', foes: ['denchi', 'momoguruma', 'kozenigani', 'kagitcho', 'karebaku', 'kazekomori2'], style: 'keen', lv: 17, room: 2, tough: [0.72, 0.78], gold: 500, gift: ['dango', 5],
+    lines: ['|鼻歌が 止まった。大きな戸の前に、歯車だらけの からくりが すえつけてある。', 'ネジマ|見て見て、できたー！ 水門ごと だまらせる「だんまり錠」！ わたしの 最高けっさく！', 'ネジマ|わたしは ネジマ。サビ団で いちばん 頭のいい 幹部だよ！', 'ネジマ|水が止まれば、鐘も だまる。だれも 出かけない。扉は とじたまま！ しずかで いいでしょ？', 'ネジマ|だって、出かけた人は……帰ってこないかも しれないんだよ。うちの とうちゃん みたいに。', 'ネジマ|……いまの なし！ じゃまするなら、わたしの からくり隊が あいてだ！'],
     again: ['ネジマ|計算を やりなおしたの！ こんどは 勝つもん！'],
     win: ['ネジマ|えーっ！ 計算では、勝ってたのに！', 'ネジマ|……ねえ。鐘の音って、起こすためだけじゃ ないの？ 「ここだよ」って、よぶため？', 'ネジマ|へんなの。……ちょっとだけ、聞いてみたくなっちゃった。ちょっとだけ だよ！', '|ネジマは だんまり錠を はずすと、ふりかえり ふりかえり、かけていった。'] },
   g4a: { id: 'g4-a', ch: 4, kind: 'gang', lead: 'gata', ...sea('kaze', -1.1, 16.2), gang: [['gata', -0.9, 0], ['gii', 0.9, 0.1]], props: [['sd_lock', 0, -2.6, 0], ['sd_crate', 2.2, 0.5, -30]], goal: '風の町の サビ団を 止める', foes: ['sabig', 'kagitcho', 'sabiw', 'kozenigani'], style: 'rush', lv: 20, room: 2, tough: [0.72, 0.78], gold: 450, gift: ['joukizu', 3],

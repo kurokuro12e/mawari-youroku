@@ -12,6 +12,7 @@ export function dunPlay(g) {
     const w = g.world(), f = D.floorOf(p.x, p.z); slide = null; pushT = 0;
     if (!w.dun) { g.loading.open(); g.loading.paint(0.2); const a = {}; for (const n of ['dungeon', 'tower']) try { const m = await g.glb(n); m.scene.traverse((q) => { if (q.isMesh && (n !== 'tower' || q.name === 'tw_spring')) a[q.name] = q.geometry; }); } catch { g.ui.toast('ダンジョンの絵を読み込めませんでした。かんたんな形で表示しています', true); } g.loading.paint(0.7); await g.wait(40); w.dun = new Dungeon(w, a); g.parts(a); g.loading.paint(1); await g.wait(80); g.loading.close(); }
     if (!den && (f.d.air || f.d.look === 'magma')) { den = {}; g.loading.open(); g.loading.paint(0.4); try { const m = await g.glb('den'); m.scene.traverse((q) => { if (q.isMesh) den[q.name] = q.geometry; }); } catch { den = null; g.ui.toast('ここの絵を読み込めませんでした。かんたんな形で表示しています', true); } Object.assign(w.dun.a, den); g.parts(den || {}); g.loading.paint(1); await g.wait(60); g.loading.close(); }
+    if (D.wet(f)) for (const k in w.a) if (/^dwl?_/.test(k)) w.dun.a[k] = w.a[k];
     w.dun.show(f, S()); w.dun.near(p); const st = stOf(f); if (g.won(f.d)) st.boss = true; if (f.i > st.deep) st.deep = f.i;
   }
   // 島の入り口にいるか。まだ入れない時は、しらべるだけ
@@ -30,11 +31,18 @@ export function dunPlay(g) {
     if (o.t === 'cart') return trolley(f, o);
     face(); const r = D.use(s, f, o, g.add); if (!r) return; view().sync();
     if (r.kind === 'chest') { g.sfx('buy'); if (o.key) { g.sfx('clear'); await say('宝箱から「坑道の鍵」を 見つけた！　鍵のかかった とびらを、1つ あけられる。'.replace('坑道', f.d.keyname || 'とびら')); } else g.ui.toast(o.gold ? `宝箱から ${o.gold}ゴールド！` : `宝箱から「${ITEMS[o.item].name}」×${o.n || 1}！`); }
+    if (r.kind === 'plug') { g.sfx('splash'); g.sfx('lever'); g.ui.toast('スポンッ！ 大がめの 水が あふれて、北へ ながれていく……！'); opened(f, o.flag); }
     if (r.kind === 'lever') { g.sfx('lever'); g.ui.toast(o.say?.[+r.on] || (r.on ? 'ガコン！ 赤の線路に つながった' : 'ガコン！ 白の線路に つながった')); }
+    if (r.kind === 'tide') return tide(r);
     if (r.kind === 'lamp') { g.sfx('orb'); g.ui.toast(`火が ともった！　${r.n}／${r.all}`); if (r.n === r.all) opened(f, o.flag); }
     if (r.kind === 'locked') { g.sfx('no'); await say('大きな錠前が かかっている。……この階の どこかに、鍵が あるはずだ。'); }
     if (r.kind === 'unlock') { g.sfx('door'); g.ui.toast('ガチャリ……！ とびらの鍵が ひらいた！'); }
     g.refresh(); g.save(true);
+  }
+  // 水かさが かわる。輪をまわす → 水が うごくのを 引いて見せる → 道が かわる
+  async function tide(r) {
+    const v = view(), up = r.to > r.was; g.hush(true); g.sfx('lever'); v.turn(r.o); await g.wait(420); const f = here(), h = hero().p, mark = { 0: ',', 1: '-', 2: '^' }[r.to], c = f.cells.map((q, i) => (q === mark ? D.posOf(f, i % f.w, Math.floor(i / f.w)) : null)).filter(Boolean).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[1]; if (c) g.shot({ x: c.x * 0.7 + h.x * 0.3, z: c.z * 0.7 + h.z * 0.3 }); g.sfx('quake'); g.sfx('splash'); v.flow(); const n = setInterval(() => g.sfx('splash', 0.5), 800); await g.wait(2900); clearInterval(n); if (r.to === 1) g.sfx('door');
+    g.ui.toast(r.to === 2 ? '水が 高くなった！ 赤い橋が うかんだ' : r.to === 0 ? '水が 低くなった！ 川底の道が あらわれた' : up ? '水が ふえた！ 黄色い橋が うかんだ' : '水が へった！ 黄色い橋が あらわれた'); await g.wait(350); g.shot(null); g.hush(false); g.refresh(); g.save(true);
   }
   const opened = (f, flag) => { view().sync(); setTimeout(() => { g.sfx('clear'); g.ui.toast(f.things.find((o) => o.flag === flag && o.ice) ? '氷のかべが、しゅうっと とけた！' : 'ゴゴゴ……！ とじた戸が ひらいた！'); }, 900); };
   async function trolley(f, o) {
@@ -43,7 +51,7 @@ export function dunPlay(g) {
   }
   // 歩いている間の しごと。氷の上では true を返し、ふつうの歩きを止める。dx,dz=進みたい向き
   function walk(dt, dx, dz, m) {
-    const f = here(), h = hero(); if (!f || !view()) return false; const v = view(), st = stOf(f), rocks = v.now.rocks; if (!st.boss && g.won(f.d)) st.boss = true;
+    const f = here(), h = hero(); if (!f || !view()) return false; const v = view(), st = stOf(f), rocks = v.now.rocks; if (!st.boss && g.won(f.d)) st.boss = true; if (st.boss && f.flood !== undefined && D.tideOf(st, f) !== f.flood) { st.flag[`${f.i}tide`] = f.flood; g.sfx('quake'); g.sfx('splash'); v.flow(); g.ui.toast('ゴゴゴゴ……！ 大水門が ひらいて、水が かけぬけていく！'); g.save(true); }
     if (slide && Math.hypot(slide.x - h.p.x, slide.z - h.p.z) > slide.l + 2) slide = null;                                   // べつの所へ うつされた時は、すべるのを やめる
     if (slide) { const ex = slide.x - h.p.x, ez = slide.z - h.p.z, l = Math.hypot(ex, ez), q = Math.min(l, 9.5 * dt); moved += q; if (l < 0.05) { h.p.x = slide.x; h.p.z = slide.z; slide = null; return true; } const side = slide.dq ? 'z' : 'x', fw = slide.dq ? 'x' : 'z', a = slide[side] - h.p[side]; h.p[side] += Math.sign(a) * Math.min(Math.abs(a), 7 * dt); h.p[fw] += Math.sign(slide[fw] - h.p[fw]) * Math.min(Math.abs(slide[fw] - h.p[fw]), q); h.rot = Math.atan2(slide.dq, slide.dr); return true; }
     const [q, r] = D.cellOf(f, h.p.x, h.p.z); if (m < 0.05) { pushT = 0; return D.cellAt(f, q, r) === '_' && false; }
@@ -59,6 +67,6 @@ export function dunPlay(g) {
     if (d[0] < 1.25 && D.geyserAt(d[1], v.t).k === 'blow') { const a = { ...h.p }, b = safe; g.hush(true); g.sfx('splash'); let n = 0; const fly = () => { n = Math.min(1, n + 1 / 15); h.p.x = a.x + (b.x - a.x) * n; h.p.z = a.z + (b.z - a.z) * n; h.rot += 0.4; g.lift(1.9 * Math.sin(n * Math.PI)); if (n < 1) { setTimeout(fly, 33); return; } g.lift(0); h.rot = b.rot; g.sfx('hit'); g.hush(false); g.ui.toast('あちちっ！ 湯が しずまった すきに、わたろう'); }; fly(); }
   }
   // 地図にのせる しるし
-  function things() { const f = here(), st = stOf(f), K = { up: 'up', down: 'down', chest: 'chest', lamp: 'lamp', lever: 'lever', spring: 'spring', lift: 'lift', cart: 'lift' }; return f.things.filter((o) => K[o.t] && !(o.t === 'chest' && st.got.includes(o.id))).map((o) => ({ kind: K[o.t], x: o.x, z: o.z, off: o.t === 'lamp' ? !st.got.includes(o.id) : o.t === 'lift' && !st.boss })); }
+  function things() { const f = here(), st = stOf(f), K = { up: 'up', down: 'down', chest: 'chest', lamp: 'lamp', lever: 'lever', valve: 'lever', plug: 'lever', spring: 'spring', lift: 'lift', cart: 'lift' }; return f.things.filter((o) => K[o.t] && !(o.t === 'chest' && st.got.includes(o.id))).map((o) => ({ kind: K[o.t], x: o.x, z: o.z, off: o.t === 'valve' ? D.tideOf(st, f) === o.to : o.t === 'lamp' ? !st.got.includes(o.id) : o.t === 'lift' && !st.boss })); }
   return { open, gate, touch, walk, things, jets, stop() { slide = null; }, get sliding() { return !!slide; } };
 }
