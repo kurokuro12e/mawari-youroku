@@ -307,7 +307,7 @@ export const DUNS = {
         '###################',
       ], at: {
         S: { t: 'up' }, V: { t: 'down' }, N: { t: 'gate', flag: 'jar', main: true }, H: { t: 'gate', flag: 'ward', ward: true, main: true }, K: { t: 'plug', flag: 'jar' }, 0: { t: 'valve', to: 0 }, 1: { t: 'valve', to: 1 }, 2: { t: 'valve', to: 2 }, g: { t: 'prop', on: '~', part: 'dw_gauge' }, h: { t: 'spring' }, x: { t: 'foe', foes: ['kozenigani', 'kozenigani'], lv: 15 },
-        w: { t: 'foe', foes: ['sabiw', 'kozenigani', 'sabig'], lv: 17, ward: 'ward', tough: [1.9, 1.1], say: ['ザバァ……。カチ、カチ……。', 'ダレモ……トオサナイ。ミズモ……アサモ……トオサナイ……！'], done: 'ゴゴゴ……！ 番人が しりぞいて、北の戸が ひらいた！' },
+        w: { t: 'foe', foes: ['sabiw', 'sabig', 'sabiw'], lv: 17, ward: 'ward', tough: [1.9, 1.1], say: ['ザバァ……。カチ、カチ……。', 'ダレモ……トオサナイ。ミズモ……アサモ……トオサナイ……！'], done: 'ゴゴゴ……！ 番人が しりぞいて、北の戸が ひらいた！' },
         c: { t: 'chest', gold: 600 }, e: { t: 'chest', item: 'tokukizu', n: 1 },
         n: { t: 'sign', lines: ['水にぬれた 帳面。番人ナギの 字だ。', '「まん中の 大がめの 栓をぬけば、北の戸が あがる」', '「西へは 低い水、東へは まん中の水。まん中の島へは、東から 高い水で」', '「……こまったら、いちど 南へ もどって、水かさを かえてみること」'] },
       } },
