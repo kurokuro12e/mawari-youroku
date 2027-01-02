@@ -154,8 +154,12 @@ class Person {
     this.blink = 1 + Math.random() * 3; this.mood = 0; this.clips = clips; scene.add(this.obj);
   }
   play(n, fade = 0.18) { if (this.now === n || !this.acts?.[n]) return; const a = this.acts[n].reset().play(); if (this.now) a.crossFadeFrom(this.acts[this.now], fade); else a.time = Math.random() * 2; this.now = n; }
+  // のり帆の にぎりを、両手で つかむ（とんでいる間だけ。歩きの動きの上から、うでだけ 上へ のばす）
+  grip() {
+    for (const [k, x] of [['Left', 0.34], ['Right', -0.34]]) for (const n of ['Arm', 'ForeArm']) { const b = this.obj.getObjectByName(`mixamorig${k}${n}`); if (!b) continue; b.parent.updateWorldMatrix(true, false); const q = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert(), d = new THREE.Vector3(n === 'Arm' ? x : x * 0.2, 1, 0.12).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.rot || 0).applyQuaternion(q); b.quaternion.setFromUnitVectors(new THREE.Vector3(Math.sign(x), 0, 0), d); }
+  }
   update(dt) {
-    this.mixer?.update(dt); this.blink -= dt;
+    this.mixer?.update(dt); if (this.hang) this.grip(); this.blink -= dt;
     this.face?.(this.mood || (this.blink < 0 ? 1 : 0));
     if (this.blink < -0.12) this.blink = 2 + Math.random() * 3;
   }

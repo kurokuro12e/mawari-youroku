@@ -134,7 +134,7 @@ function near(f, x, z) { let b = null, m = 1e9; for (let r = 0; r < f.h; r++) fo
 // 中にいる妖（data.js の SPAWNS に足す）。ward: 番人。たおすと、その名の戸がひらく
 export const WILDS = LIST.flatMap((d) => d.floors.flatMap((f) => f.things.filter((o) => o.t === 'foe').map((o) => ({ id: o.id, kind: o.foes[0], x: o.x, z: o.z, move: o.move || 'roam', lv: o.lv, foes: o.foes, dun: d.id, floor: f.i, ...(o.ward ? { warden: o.ward, move: 'stay', tough: o.tough, say: o.say, done: o.done } : {}) }))));
 export const markOf = (id, name = 'B') => { const o = DUNS[id].floors.flatMap((f) => f.things).find((q) => q.c === name && q.t === 'mark'); return { x: o.x, z: o.z }; };
-const TEXT = { chest: 'あける', lever: 'うごかす', lamp: 'ともす', lock: 'あける', sign: 'しらべる', reset: '鳴らす', spring: 'のむ', cart: 'のる', down: 'すすむ', up: 'もどる', lift: 'のる', find: 'しらべる', valve: 'まわす', plug: '栓を ぬく', vane: '風見を まわす', pad: 'とぶ' };
+const TEXT = { chest: 'あける', lever: 'うごかす', lamp: 'ともす', lock: 'あける', sign: 'しらべる', reset: '鳴らす', spring: 'のむ', cart: 'のる', down: 'すすむ', up: 'もどる', lift: 'のる', find: 'しらべる', valve: 'まわす', plug: '栓を ぬく', vane: '風を かえる', pad: 'とぶ' };
 // ふき出す湯の穴。t=秒。しずか → ゴボゴボ → ふき出す
 export const GEYSER = 4.4;
 export const geyserAt = (o, t) => { const u = ((t / GEYSER + o.at) % 1 + 1) % 1; return u < 0.5 ? { k: 'rest', v: 0 } : u < 0.66 ? { k: 'warn', v: 0.14 } : { k: 'blow', v: Math.min(1, (u - 0.66) * 14, (1 - u) * 9) }; };

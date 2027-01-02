@@ -333,7 +333,7 @@ export const DUNS = {
   },
   // ---- 風穴（かざおり島）。風見をまわして 風むきを かえ、舞い台から のり帆で 谷を とぶ
   kazaana: {
-    name: '風穴', land: 'kaze', look: 'wind', out: { x: -3584.7, z: -20.6, rot: 0.25 }, door: { x: -3585.4, z: -23.4 }, song: 'field', theme: 'windcave', open: 'c4-m2', last: 'g4-c', keyname: '', shut: ['谷の はての、大きな ほら穴。ごう、ごう、と 息を するように 風が 鳴っている。', '風が つよくて、いまは 近づけない。'],
+    name: '風穴', land: 'kaze', look: 'wind', out: { x: -3584.2, z: -18.2, rot: 0.25 }, door: { x: -3584.9, z: -21.0 }, song: 'field', theme: 'windcave', open: 'c4-m2', last: 'g4-c', keyname: '', shut: ['谷の はての、大きな ほら穴。ごう、ごう、と 息を するように 風が 鳴っている。', '風が つよくて、いまは 近づけない。'],
     looks: { lamp: 'dk_lamp', light: '#ffc86a', list: ['dk_pipes', 'dk_pot', 'dm_rubble', 'dk_pot', 'dk_pipes'], much: 0.4 }, floors: [
       { name: '風の玄関', wind: 3, map: [
         '###################',
@@ -364,7 +364,7 @@ export const DUNS = {
         '###################',
         '#######..V..#######',
         '#########G#########',
-        '#a..~~~..h..~~~..a#',
+        '#a..~~~....h~~~..a#',
         '#..p~~~p...p~~~p..#',
         '#.p.~~~#####~~~.pc#',
         '#~~~###########~~~#',

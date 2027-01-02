@@ -35,7 +35,7 @@ export function dunPlay(g) {
     if (r.kind === 'plug') { g.sfx('splash'); g.sfx('lever'); g.ui.toast('スポンッ！ 大がめの 水が あふれて、北へ ながれていく……！'); opened(f, o.flag); }
     if (r.kind === 'lever') { g.sfx('lever'); g.ui.toast(o.say?.[+r.on] || (r.on ? 'ガコン！ 赤の線路に つながった' : 'ガコン！ 白の線路に つながった')); }
     if (r.kind === 'tide') return tide(r);
-    if (r.kind === 'wind') { g.sfx('lever'); g.sfx('wind', 0.9); view().gust(); g.ui.toast(`びゅうっ！ 風が ${D.WINDNAME[r.to]}へ ふきはじめた`); g.refresh(); g.save(); return; }
+    if (r.kind === 'wind') { g.sfx('lever'); g.sfx('wind', 0.8); view().gust(); g.ui.toast(`びゅうっ！ 風が ${D.WINDNAME[r.to]}へ ふきはじめた`); g.refresh(); g.save(); return; }
     if (r.kind === 'lamp') { g.sfx('orb'); g.ui.toast(`火が ともった！　${r.n}／${r.all}`); if (r.n === r.all) opened(f, o.flag); }
     if (r.kind === 'locked') { g.sfx('no'); await say('大きな錠前が かかっている。……この階の どこかに、鍵が あるはずだ。'); }
     if (r.kind === 'unlock') { g.sfx('door'); g.ui.toast('ガチャリ……！ とびらの鍵が ひらいた！'); }
@@ -54,7 +54,7 @@ export function dunPlay(g) {
   // 舞い台から、のり帆で とぶ
   async function glide(f, o) {
     const h = hero(), v = view(), st = stOf(f), e = D.fly(st, f, o); if (!e) { g.sfx('no'); g.ui.toast(`いまは ${D.WINDNAME[D.windOf(st, f)]}むきの風。ここからは とべない`); return; }
-    g.hush(true); h.p.x = o.x; h.p.z = o.z; h.rot = Math.atan2(e.q - o.q, e.r - o.r); g.sfx('door'); g.sfx('wind', 1); await g.wait(180); await v.glide(o, e, g.lift); g.lift(0); g.sfx('step'); g.hush(false); g.refresh(); g.save();
+    g.hush(true); h.p.x = o.x; h.p.z = o.z; h.rot = Math.atan2(e.q - o.q, e.r - o.r); g.sfx('door'); g.sfx('wind', 1); await g.wait(180); h.hang = true; await v.glide(o, e, g.lift); h.hang = false; g.lift(0); g.sfx('step'); g.hush(false); g.refresh(); g.save();
   }
   // 歩いている間の しごと。氷の上では true を返し、ふつうの歩きを止める。dx,dz=進みたい向き
   function walk(dt, dx, dz, m) {

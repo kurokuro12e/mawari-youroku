@@ -138,7 +138,7 @@ export class Dungeon {
   // のり帆で とぶ。毎フレーム 位置を返し、着いたら done
   glide(o, e, lift) { const [a, , b] = this.at(o), [c, , d] = this.at(e), l = Math.hypot(c - a, d - b); this.g.add(this.sail); return new Promise((done) => { this.air = { a, b, c, d, l, u: 0, rot: Math.atan2(c - a, d - b), lift, T: 0.75 + l / 9.5, done }; }); }
   flying(dt) {
-    const r = this.air; if (!r) return null; r.u = Math.min(1, r.u + dt / r.T); const u = r.u, k = u * u * (3 - 2 * u), x = r.a + (r.c - r.a) * k, z = r.b + (r.d - r.b) * k, y = Math.sin(Math.PI * Math.min(1, u * 1.02)) ** 0.7 * (1.25 + 0.03 * r.l); r.lift(Math.max(0, y)); this.sail.position.set(x, Math.max(0, y) + 1.62, z); this.sail.rotation.set(0.10 * Math.sin(u * 9), r.rot, 0.07 * Math.sin(u * 13)); this.sail.scale.setScalar(Math.min(1, u * 9, (1 - u) * 12) || 0.001);
+    const r = this.air; if (!r) return null; r.u = Math.min(1, r.u + dt / r.T); const u = r.u, k = u * u * (3 - 2 * u), x = r.a + (r.c - r.a) * k, z = r.b + (r.d - r.b) * k, y = Math.sin(Math.PI * Math.min(1, u * 1.02)) ** 0.7 * (1.25 + 0.03 * r.l); r.lift(Math.max(0, y) - groundY(this.f, x + this.f.d.x, z - this.f.i * FAR)); this.sail.position.set(x, Math.max(0, y) + 1.62, z); this.sail.rotation.set(0.10 * Math.sin(u * 9), r.rot, 0.07 * Math.sin(u * 13)); this.sail.scale.setScalar(Math.min(1, u * 9, (1 - u) * 12) || 0.001);
     const out = { x: x + this.f.d.x, z: z - this.f.i * FAR, rot: r.rot }; if (u >= 1) { this.air = null; this.sail.removeFromParent(); r.done(); } return out;
   }
   // 輪を まわす / 水を うごかしはじめる
@@ -192,7 +192,7 @@ export class Dungeon {
       for (let j = 0; j < H * q0; j++) for (let i = 0; i < W * q0; i++, o += 4) {
         const x = f.x0 + (i + 0.5) / q0, z = f.z0 + (j + 0.5) / q0, k = openAt(f, x, z), h = holeAt(f, x, z), n = Math.sin(x * 0.7 + Math.sin(z * 0.5) * 2) * Math.cos(z * 0.6) * 0.5 + 0.5; let c;
         if (k > 0.5) { c = mix(C.edge, C.floor, sm(0.5, 0.86, k + n * 0.06)); c = mix(c, c.map((v) => v * 1.1), n * 0.5); { const e = icy ? iceAt(f, x, z) : 0; if (e > 0.3) c = mix(c, e > 0.56 ? mix(ic[1], ic[0], sm(0.6, 0.95, e) * (0.35 + 0.65 * n)) : ic[2], sm(0.34, 0.44, e)); } if (C.shelf) { const y = groundY(f, x, z, false); c = mix(c, C.shelf, 0.85 * sm(-0.14, -0.5, y)); c = mix(c, C.bed, sm(-1.1, -1.8, y)); c = mix(c, C.deep, sm(-2.3, -3.6, y)); } else if (h > 0.3) c = mix(c, C.deep, sm(0.36, 0.60, h)); if (L.pool && h > 0.04) c = mix(c, [255, 138, 48], 0.62 * sm(0.04, 0.42, h)); if (L.mist && h > 0.1) c = mix(c, C.edge, 0.75 * sm(0.14, 0.36, h) * sm(0.62, 0.44, h)); }
-        else { c = k > 0.3 ? mix(C.wall, C.edge, sm(0.34, 0.5, k) * 0.6) : k > 0.12 ? mix(C.rim, C.wall, sm(0.14, 0.27, k)) : mix(C.top, C.rim, sm(0.03, 0.13, k)); c = mix(c, C.deep, sm(0.05, 0.0, k)); }
+        else { c = k > 0.3 ? mix(C.wall, C.edge, sm(0.34, 0.5, k) * 0.6) : k > 0.12 ? mix(C.rim, C.wall, sm(0.14, 0.27, k)) : mix(C.top, C.rim, sm(0.03, 0.13, k)); if (L.mist) c = mix(c, k * 9 % 1 < 0.5 ? C.rim : C.edge, 0.5 * sm(0.05, 0.12, k) * sm(0.5, 0.42, k)); c = mix(c, C.deep, sm(0.05, 0.0, k)); }
         a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255;
       } g.putImageData(im, 0, 0);
     });
@@ -213,7 +213,7 @@ export class Dungeon {
     }));
     const nx = Math.round(W / 0.5), nz = Math.round(H / 0.5), geo = new THREE.PlaneGeometry(W, H, nx, nz).rotateX(-Math.PI / 2), p = geo.attributes.position, zo = -f.i * FAR;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), o = openAt(f, x + f.d.x, z + zo), b = sm(0.5, 0.3, o) * sm(0.0, 0.1, o) * 0.34; p.setY(i, groundY(f, x + f.d.x, z + zo, false)); p.setX(i, x + b * Math.sin(z * 2.7 + x * 0.9)); p.setZ(i, z + b * Math.sin(x * 2.9 + z * 1.1)); } geo.computeVertexNormals();
-    const o = new THREE.Mesh(geo, sinking(f.tint === 'ice' || f.d.air || L.pool || wet(f) ? floorDetail(toonMaterial({ map: t }), 'stone') : groundDetail(toonMaterial({ map: t })))); o.receiveShadow = true; this.g.add(o); this.now.land = o;
+    const o = new THREE.Mesh(geo, sinking(f.tint === 'ice' || f.d.air || L.pool || L.mist || wet(f) ? floorDetail(toonMaterial({ map: t }), 'stone') : groundDetail(toonMaterial({ map: t })))); o.receiveShadow = true; this.g.add(o); this.now.land = o;
   }
   still(k) {                                                          // 戸・ふた・灯りを、いまの姿へ近づける
     const n = this.now; n.parts.forEach((o) => { o.v += (o.k - o.v) * k; if (Math.abs(o.k - o.v) < 0.002) o.v = o.k; const v = o.v;

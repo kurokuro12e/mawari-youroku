@@ -24,6 +24,7 @@ function make() {
   v.bell = new T.PolySynth(T.FMSynth, { harmonicity: 3.01, modulationIndex: 6, envelope: { attack: 0.002, decay: 0.5, sustain: 0, release: 0.4 }, volume: -15 }).connect(rev);
   v.kane = new T.PolySynth(T.FMSynth, { harmonicity: 1.47, modulationIndex: 3.2, envelope: { attack: 0.003, decay: 4.6, sustain: 0, release: 2.4 }, modulationEnvelope: { attack: 0.002, decay: 1.6, sustain: 0.1, release: 1 }, volume: -9 }).connect(rev);
   v.pad = new T.PolySynth(T.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.02, decay: 0.3, sustain: 0.3, release: 0.6 }, volume: -14 }).connect(rev);
+  v.galeF = new T.Filter({ frequency: 420, type: 'bandpass', Q: 1.1 }).connect(bus); v.gale = new T.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.22, decay: 1.0, sustain: 0 }, volume: -9 }).connect(v.galeF);      // 風
   v.step = new T.NoiseSynth({ noise: { type: 'brown' }, envelope: { attack: 0.002, decay: 0.05, sustain: 0 }, volume: -24 }).connect(bus);
   v.thud = new T.MembraneSynth({ pitchDecay: 0.03, octaves: 3, envelope: { attack: 0.001, decay: 0.16, sustain: 0, release: 0.05 }, volume: -12 }).connect(bus);
 }
@@ -112,6 +113,7 @@ export function sfx(name, x = 0) {
     else if (name === 'coin') seq(v.bell, ['B5', 'E6', 'G#6', 'B6'], 0.055, 0.08);
     else if (name === 'jackpot') { [0, 0.16, 0.32].forEach((d) => v.thud.triggerAttackRelease('D2', 0.12, t + d)); v.pad.triggerAttackRelease(['D4', 'F#4', 'A4', 'E5'], 1.6, t + 0.45); seq(v.bell, ['D5', 'F#5', 'A5', 'D6', 'F#6', 'A6', 'E6', 'F#6', 'A6', 'B6', 'A6', 'D7'], 0.10, 0.3); }
     else if (name === 'stamp') { v.thud.triggerAttackRelease('G2', 0.12, t); seq(v.bell, ['A5', 'D6'], 0.12, 0.35); }
+    else if (name === 'wind') { v.galeF.frequency.cancelScheduledValues(t); v.galeF.frequency.setValueAtTime(320, t); v.galeF.frequency.linearRampToValueAtTime(1100, t + 0.4); v.galeF.frequency.linearRampToValueAtTime(380, t + 1.2); v.gale.triggerAttackRelease(1.2, t, x || 1); }
     else if (name === 'splash') v.step.triggerAttackRelease(0.09, t);
     else if (name === 'scoop') { v.step.triggerAttackRelease(0.07, t); seq(v.bell, ['A5', 'C6', 'E6', 'G6'].slice(0, Math.min(4, x + 1)), 0.05, 0.08); }
     else if (name === 'boom') { v.thud.triggerAttackRelease(x ? 'C2' : 'G1', 0.28, t); v.step.triggerAttackRelease(0.5, t + 0.04); }
