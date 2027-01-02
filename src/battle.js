@@ -327,7 +327,7 @@ export class Battle {
     a.gauge = 0; this.push('waza', { a: i, name: w.name, good: score > 0.75, duo }); if (duo) this.combo = 0;
     if (w.kind === 'all') for (const f of this.foes) this.hit(f, this.dmg(a.mag, f.f.def, w.power * k), a, true);
     else if (w.kind === 'one') this.hit(this.foe, this.dmg(a.mag, this.foe.f.def, w.power * k), a, true);
-    else if (w.kind === 'heal') { if (w.raise) for (const x of this.front) this.raise(x, w.raise * (0.6 + 0.4 * k)); for (const x of this.allies) a.cured = (a.cured || 0) + this.heal(x, x.max * w.power * k * (0.85 + a.mag * 0.015)); }
+    else if (w.kind === 'heal') { const up = w.raise ? this.front.filter((x) => this.raise(x, w.raise * (0.6 + 0.4 * k))) : []; for (const x of this.allies) if (!up.includes(x)) a.cured = (a.cured || 0) + this.heal(x, x.max * w.power * k * (0.85 + a.mag * 0.015)); }
     else if (w.kind === 'shield') for (const x of this.allies) x.shield = 5.4 + 8 * k * w.power + a.mag * 0.15;
     else for (const x of this.allies) { x.cheer = 4.8 + 10 * k + a.mag * 0.13; if (x !== a && !x.down) x.gauge = clamp(x.gauge + 25 * k, 0, 100); }
     return true;

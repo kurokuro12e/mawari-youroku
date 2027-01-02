@@ -10,7 +10,7 @@ test('わざの火力: おなじランクなら、1体にうつ技は 全体技�
 const order = ['houou', 'kakiguma', 'karebaku', 'dongurin', 'denchi', 'kazekomori'];
 test('カグラホウオウ: 前で たおれた子だけを おき上がらせる。うしろの子・ほかの回復技では おき上がらない', () => {
   const s = team(order, 30), b = new Battle({ allies: R.battleParty(s), foes: ['kakiguma'], lv: 30, rnd: () => 0.5 }), by = (id) => b.allies.find((a) => a.id === id), front = b.front.map((a) => a.id); assert.ok(front.includes('houou'));
-  for (const a of b.allies) if (a.id !== 'houou') { a.hp = 0; a.down = true; } by('houou').gauge = 100; b.waza(by('houou').i, 1); for (const a of b.allies) assert.equal(a.down, !front.includes(a.id), a.id); assert.equal(b.ev.filter((e) => e.type === 'raise').length, 2); for (const a of b.front) assert.ok(a.hp > a.max * 0.4); b.tick(0.1); assert.equal(b.result, null);
+  for (const a of b.allies) if (a.id !== 'houou') { a.hp = 0; a.down = true; } by('houou').gauge = 100; b.waza(by('houou').i, 1); for (const a of b.allies) assert.equal(a.down, !front.includes(a.id), a.id); assert.equal(b.ev.filter((e) => e.type === 'raise').length, 2); for (const a of b.front) assert.ok(a.hp > a.max * 0.4); for (const a of b.front) if (a.id !== 'houou') assert.ok(a.hp < a.max * 0.7); b.tick(0.1); assert.equal(b.result, null);
   const c = new Battle({ allies: R.battleParty(s), foes: ['kakiguma'], lv: 30, rnd: () => 0.5 }), h = c.allies.find((a) => a.id === 'karebaku'), d = c.allies.find((a) => a.id === 'kakiguma'); d.hp = 0; d.down = true; h.gauge = 100; if (c.can(h.i)) c.waza(h.i, 1); assert.ok(d.down);
 });
 test('カグラホウオウ: 対戦でも、おき上がったことが 相手に伝わる', () => {

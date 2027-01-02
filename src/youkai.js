@@ -122,7 +122,7 @@ export class Youkai {
   // 攻撃と必殺技。goal=相手の場所（自分から見て）、from=と中から始める時刻
   play(kind, from = 0, own) { if (this.down) return; this.mo = { kind, m: GIANT[own] || motionOf(kind, this.name, this.form), t: from }; }
   attack() { if (this.mo?.kind !== 'waza') this.play('attack'); }
-  show(kind) { if (this.down) return; this.mo = { kind: 'waza', m: cineOf(this.name, this.form, kind), t: 0, bang: CUE.bang }; }      // わざの見せ場（cine.js）
+  show(kind, near = 1) { if (this.down) return; this.mo = { kind: 'waza', near, m: cineOf(this.name, this.form, kind), t: 0, bang: CUE.bang }; }      // わざの見せ場（cine.js）
   waza(from, own) { this.play('waza', from, own); }
   length() { return this.mo ? spanOf(this.mo.m, this.mo.kind) : 0; }
   get struck() { return !this.mo || this.mo.t >= (this.mo.bang || (this.mo.kind === 'waza' ? BANG : HIT)); }
@@ -168,7 +168,7 @@ export class Youkai {
     z.ja += 1.6 * q.open * c; z.hd += -0.25 * q.open * c + 0.10 * low + 0.35 * q.fold; z.rx += 0.06 * low; z.s += -0.06 * low + 0.05 * q.open * c; z.y -= 0.16 * low;
   }
   leap(z) {
-    const b = this.body; b.position.x += this.goal.x * z.go + z.x; b.position.z += this.goal.z * z.go; b.rotation.x += z.rx; if (this.rig?.giant && z.rx) b.position.y += Math.abs(Math.sin(z.rx)) * (z.rx < 0 ? 0.52 : 0.30); b.rotation.y += z.ry; b.rotation.z += z.rz;
+    const b = this.body; b.position.x += this.goal.x * z.go * (this.mo?.near || 1) + z.x; b.position.z += this.goal.z * z.go * (this.mo?.near || 1); b.rotation.x += z.rx; if (this.rig?.giant && z.rx) b.position.y += Math.abs(Math.sin(z.rx)) * (z.rx < 0 ? 0.52 : 0.30); b.rotation.y += z.ry; b.rotation.z += z.rz;
     if (z.fx || z.fz) { const c = this.tall * 0.45; turnQ.setFromEuler(turnE.set(z.fx, 0, z.fz)); b.quaternion.multiply(turnQ); tmp.set(0, c, 0).applyQuaternion(b.quaternion); b.position.y += c - tmp.y; b.position.x -= tmp.x; b.position.z -= tmp.z; }
   }
 }

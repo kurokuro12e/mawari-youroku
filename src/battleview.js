@@ -413,7 +413,7 @@ export class BattleView {
   }
 
   // 見せ場。戦いを止め、カメラが よって、わざの動きを しっかり見せる（ふたりで遊ぶ時は、相手を待たせないので 止めない）
-  stage(a) { const y = this.body(a.i); y.show(a.u.waza.kind); this.cine = { i: a.i, y, help: !['one', 'all'].includes(a.u.waza.kind), side: y.obj.position.x > 0.3 ? 1 : -1, hurry: false, t: 0 }; document.body.classList.add('wazaon'); $('btext').className = ''; this.letGo(); this.let(0); }
+  stage(a) { const y = this.body(a.i); const big = !!this.b.foe?.f.titan; y.show(a.u.waza.kind, big ? 0.3 : 1); this.cine = { i: a.i, y, big, help: !['one', 'all'].includes(a.u.waza.kind), side: y.obj.position.x > 0.3 ? 1 : -1, hurry: false, t: 0 }; document.body.classList.add('wazaon'); $('btext').className = ''; this.letGo(); this.let(0); }
   unstage() { if (!this.cine) return; this.cine = null; document.body.classList.remove('wazaon'); }
   // カメラ。構えは 正面から近く → 動きは ななめ → 当たる時は 相手も入る引き
   film(dt) {
@@ -422,7 +422,7 @@ export class BattleView {
       const o = q.y.obj.position, sz = q.y.size || 1, h = (q.y.tall || 1) * sz, B = q.y.body.position, c = q.y.obj.rotation.y, bx = o.x + (Math.cos(c) * B.x + Math.sin(c) * B.z) * sz, bz = o.z + (Math.cos(c) * B.z - Math.sin(c) * B.x) * sz, by = B.y * sz, t = q.y.mo ? q.y.mo.t : 9, f = this.b.foes.indexOf(this.b.foe), g = this.st.foes[Math.max(0, f)], eye = new THREE.Vector3(), at = new THREE.Vector3();
       if (t < CUE.move) { eye.set(bx + q.side * 0.5, h * 0.55 + 0.35, bz + 2.2 + h * 1.5); at.set(bx, h * 0.5 + by * 0.6, bz); }
       else if (q.help) { const far = t > CUE.bang - 0.1; eye.set(bx * (far ? 0.35 : 0.9) + q.side * 0.4, far ? 2.1 : h * 0.6 + 0.6, bz + (far ? 5.6 : 2.9 + h * 1.5)); at.set(bx * (far ? 0.35 : 1), h * 0.5 + by * (far ? 0.3 : 0.7), bz); }
-      else { const k = t < CUE.last ? 0.12 : 0.3, z = t < CUE.last ? 3.1 : 3.9; eye.set(bx * 0.75 + q.side * (1.5 + h * 0.4), 1.1 + h * 0.5, bz + z); at.set(bx, h * 0.5 + by * 0.55, bz).lerp(new THREE.Vector3(g?.home.x || 0, 0.75, g?.home.z ?? -2.6), k); }
+      else { const k = t < CUE.last ? 0.12 : 0.3, z = t < CUE.last ? 3.1 : 3.9; eye.set(bx * 0.75 + q.side * (1.5 + h * 0.4), 1.1 + h * 0.5, bz + z); at.set(bx, h * 0.5 + by * 0.55, bz).lerp(new THREE.Vector3(g?.home.x || 0, 0.75, g?.home.z ?? -2.6), k); if (q.big && t >= CUE.last) { eye.z += 1.9; eye.y += 0.9; at.y += 0.35; } }
       { const half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect), deep = eye.z + 15, dz = eye.z - at.z, L = Math.tan(Math.max(0, Math.atan((12.2 + eye.x) / deep) - half)), R = Math.tan(Math.max(0, Math.atan((12.2 - eye.x) / deep) - half)), dx = at.x - eye.x; if (dx < -L * dz) eye.x = at.x + L * dz; else if (dx > R * dz) eye.x = at.x - R * dz; }      // 舞台の絵の はしが うつらない向きまで
       if (!this.eyeAt) { this.eyeAt = eye; this.lookTo = at; } else { const e = Math.min(1, dt * (t < CUE.last ? 7 : 9)); this.eyeAt.lerp(eye, e); this.lookTo.lerp(at, e); }
     }

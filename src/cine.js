@@ -36,8 +36,8 @@ export const MOVE = {
 };
 // 姿ごとの 組み合わせ。おなじ組は ふたつとない
 export const ACTS = {
-  chochiko: 'hop wheel', chochiko2: 'twirl slash', chochiko3: 'roar leap', haniusa: 'sumo drum', haniusa2: 'twirl pound', haniusa3: 'pose pound', kasakura: 'shake gyre', kasakura2: 'twirl wave', kasakura3: 'pray wave',
-  kazekomori: 'wing swoop', kazekomori2: 'wing back', denchi: 'shake wave', denchi2: 'roar flip', karebaku: 'paw dance', karebaku2: 'pray dance', kakiguma: 'sumo dance', kakiguma2: 'roar pound', dongurin: 'hop dance', dongurin2: 'hop drum',
+  chochiko: 'hop wheel', chochiko2: 'twirl slash', chochiko3: 'roar leap', haniusa: 'sumo drum', haniusa2: 'twirl drum', haniusa3: 'pose leap', kasakura: 'shake gyre', kasakura2: 'twirl wave', kasakura3: 'twirl gyre',
+  kazekomori: 'wing swoop', kazekomori2: 'wing back', denchi: 'shake wave', denchi2: 'roar flip', karebaku: 'roar dance', karebaku2: 'pray dance', kakiguma: 'sumo dance', kakiguma2: 'roar pound', dongurin: 'hop dance', dongurin2: 'hop drum',
   kozenigani: 'low zig', kozenigani2: 'sumo zig', kakashimaru: 'hop gyre', kakashimaru2: 'twirl leap', momoguruma: 'float gyre', momoguruma2: 'wing gyre', yuokegame: 'tip wave', yuokegame2: 'sumo pound', kamaimori: 'shake rush', kamaimori2: 'roar rush',
   kamakurashi: 'shake dance', kamakurashi2: 'roar drum', andokojo: 'pose dance', andokojo2: 'pose rise', yozorayagi: 'pray rise', yozorayagi2: 'float dance', hoshimoguri: 'low roll', hoshimoguri2: 'low leap', kagitcho: 'pose flip', kagitcho2: 'low back',
   gouga: 'paw rush', suiryu: 'tip gyre', rengesou: 'float rise', tenshou: 'twirl flip', shamo: 'low flip', sagi: 'wing wave', raizuku: 'shake rise', fubuki: 'wing rise', yata: 'float wave', houou: 'wing dance', hizan: 'low swoop',
@@ -47,13 +47,15 @@ MOVE.drum2 = [...MOVE.drum.slice(0, 4), k(0.60, { y: 0.75, ry: T, aR: 1.9, aL: 1
 MOVE.pound2 = [...MOVE.pound.slice(0, 2), k(0.56, { y: 0.95, rx: -0.3, s: 0.10, hd: -0.5, kR: 0.8, kL: 0.8 }), k(0.70, { rx: 0.18, s: -0.30, hd: 0.5 }), k(0.80, { s: -0.10 })];                // さいごは 体ごと とびおりる
 const A = 0.62, B = 0.80;
 export const CUE = { move: A, last: A + B, bang: A + B + BANG };      // 動きだす・決めわざに入る・当たる（秒）
+const BEND = { karebaku: 0.25 };                                      // 背を曲げると 前足が地面にうまる姿は、曲げを小さく
 const cache = {};
 // 1つの表につなぐ。face=こちらを むく度合い（1=正面）。たすける技（heal/shield/cheer）は、ずっと こちらむき
 export function cineOf(id, form = 0, kind = 'one') {
   const key = `${id}|${form}|${kind}`; if (cache[key]) return cache[key];
   const name = form ? id + (form + 1) : id, [s, m] = (ACTS[name] || ACTS[id] || 'low leap').split(' '), help = !['one', 'all'].includes(kind), base = { ry: 0, fx: 0, fz: 0 }, out = []; let go = 0;
-  const add = (list, t0, face, soft) => { const l = { ...base }; for (const [t, o] of list) { const q = { ...o, face: face(t) }; for (const n of SPIN) { if (o[n] !== undefined) l[n] = base[n] + o[n]; q[n] = l[n]; } if (help) delete q.go; else if (soft && t <= BANG) q.go = Math.max(q.go || 0, go); else if (!soft) go = q.go || 0; if (!q.face) delete q.face; out.push([+(t0 + t).toFixed(3), q]); } for (const n of SPIN) base[n] = Math.round(l[n] / T) * T; };
+  let add = (list, t0, face, soft) => { const l = { ...base }; for (const [t, o] of list) { const q = { ...o, face: face(t) }; for (const n of SPIN) { if (o[n] !== undefined) l[n] = base[n] + o[n]; q[n] = l[n]; } if (help) delete q.go; else if (soft && t <= BANG) q.go = Math.max(q.go || 0, go); else if (!soft) go = q.go || 0; if (!q.face) delete q.face; out.push([+(t0 + t).toFixed(3), q]); } for (const n of SPIN) base[n] = Math.round(l[n] / T) * T; };
   const big = (o) => Object.fromEntries(Object.entries(o).map(([n, v]) => [n, v * ({ y: 1.3, tw: 1.15, be: 1.15, x: 1.2, s: 1.1, rz: 1.1, aR: 1.08, aL: 1.08, oR: 1.1, oL: 1.1, kR: 1.2, kL: 1.2 }[n] || 1)]));
+  const sink = BEND[name]; if (sink) { const was = add; add = (list, ...r) => was(list.map(([t, o]) => [t, { ...o, ...(o.be && { be: o.be * sink }), ...(o.hd && { hd: o.hd * sink }) }]), ...r); }
   add(STANCE[s], 0, () => 1); add(MOVE[m], A, (t) => (help ? 0.9 : t < 0.15 ? 0.66 : 0.46)); const w = motionOf('waza', id, form), end = w.at(-1)[0]; add(w.map(([t, o]) => [t, big(o)]), A + B, (t) => (t >= end ? 0 : help ? 0.9 : t <= BANG ? 0.34 : 0.2), true);
   return (cache[key] = out);
 }
