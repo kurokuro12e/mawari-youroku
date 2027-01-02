@@ -47,7 +47,7 @@ MOVE.drum2 = [...MOVE.drum.slice(0, 4), k(0.60, { y: 0.75, ry: T, aR: 1.9, aL: 1
 MOVE.pound2 = [...MOVE.pound.slice(0, 2), k(0.56, { y: 0.95, rx: -0.3, s: 0.10, hd: -0.5, kR: 0.8, kL: 0.8 }), k(0.70, { rx: 0.18, s: -0.30, hd: 0.5 }), k(0.80, { s: -0.10 })];                // さいごは 体ごと とびおりる
 MOVE.slash4 = [0, 1, 2, 3].flatMap((i) => { const d = i % 2 ? -1 : 1, [a, w, o] = i % 2 ? ['aL', 'wL', 'kL'] : ['aR', 'wR', 'kR'], t = i * 0.19; return [k(0.08 + t, { tw: -1.25 * d, [a]: 1.7, x: -0.34 * d, y: 0.16, go: 0.05 + i * 0.08 }), k(0.18 + t, { tw: 1.25 * d, [a]: 0.1, [w]: 0.9, x: 0.34 * d, go: 0.12 + i * 0.08, be: 0.4, [o]: 0.7 })]; }).concat([k(0.80, { s: -0.14, go: 0.36, tw: -0.6 })]);      // 四連。右・左・右・左と ふみこんで斬る
 const A = 0.62, B = 0.80;
-export const CUE = { move: A, last: A + B, bang: A + B + BANG };      // 動きだす・決めわざに入る・当たる（秒）
+export const CUE = { move: A, last: A + B, back: A + B + 0.3, bang: A + B + BANG };      // 動きだす・決めわざに入る・戦闘画面へもどる・当たる（秒）
 const BEND = { karebaku: 0.25 };                                      // 背を曲げると 前足が地面にうまる姿は、曲げを小さく
 const cache = {};
 // 1つの表につなぐ。face=こちらを むく度合い（1=正面）。たすける技（heal/shield/cheer）は、ずっと こちらむき

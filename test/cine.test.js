@@ -8,3 +8,4 @@ test('見せ場: 時刻は前へ進み、大きく動き、とちゅうで と�
     const z = poseAt(m, 'waza', end); for (const n of KEYS) assert.ok(Math.abs(['ry', 'fx', 'fz'].includes(n) ? Math.sin(z[n]) : z[n]) < 0.02, `${id}${f} ${n} ${z[n]}`); }
 });
 test('見せ場: 速さ', () => { assert.deepEqual([1, 2, 3].map((n) => showRate(n)), [1, 1.4, 2]); assert.ok(showRate(1, true) > 3); });
+test('見せ場: 当たる前に 戦闘画面へもどり、だれに当たるか見る間がある', () => { assert.ok(CUE.last < CUE.back && CUE.bang - CUE.back > 0.35 && CUE.bang - CUE.back < 0.8); });

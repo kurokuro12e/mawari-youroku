@@ -415,24 +415,29 @@ export class BattleView {
 
   // 見せ場。戦いを止め、カメラが よって、わざの動きを しっかり見せる（ふたりで遊ぶ時は、相手を待たせないので 止めない）
   stage(a) { const y = this.body(a.i); const big = !!this.b.foe?.f.titan; y.show(a.u.waza.kind, big ? 0.3 : 1); this.cine = { i: a.i, y, big, help: !['one', 'all'].includes(a.u.waza.kind), side: y.obj.position.x > 0.3 ? 1 : -1, hurry: false, t: 0 }; document.body.classList.add('wazaon'); $('btext').className = ''; this.letGo(); this.let(0); for (const e of this.hud.querySelectorAll('.num')) e.remove(); this.st.waza.show(y.name, y.form, a.u.waza.kind); this.lens = 1; this.eyeAt = null; const s = el('small', '', effectOf(a.u.waza)); $('cutin').querySelector('small')?.remove(); $('cutin').append(s); }
-  unstage() { if (!this.cine) return; this.cine = null; this.lens = 0; this.eyeAt = null; this.st.waza.hide(); for (const y of this.st.foes) if (y.body) y.body.visible = true; document.body.classList.remove('wazaon'); }
-  // カメラ。構えは 正面から近く → 動きは ななめ → 当たる時は 相手も入る引き
+  // 当たる少し前に、戦闘画面へ もどる。ここから終わりまでも戦いは止まったまま（だれに・どれだけ入ったかを、体力と いっしょに見せる）
+  comeBack(q) {
+    if (q.back) return; q.back = true; this.lens = 0; this.eyeAt = null; this.zoom = 0; this.st.waza.hide(); for (const y of this.st.foes) if (y.body) y.body.visible = true; document.body.classList.remove('wazaon'); $('cutin').className = '';
+    const f = el('i', 'wflash'); f.onanimationend = () => f.remove(); this.hud.append(f); setTimeout(() => f.remove(), 600);
+  }
+  unstage() { if (!this.cine) return; this.comeBack(this.cine); this.cine = null; this.lens = 0; this.eyeAt = null; this.st.waza.hide(); for (const y of this.st.foes) if (y.body) y.body.visible = true; document.body.classList.remove('wazaon'); }
+  // カメラ。構えは 正面から近く → 動きは ななめ → 決めわざに入ったら、ふだんの戦闘画面へ（comeBack）
   film(dt) {
-    const q = this.cine, cam = this.st.cam; this.lens = (this.lens || 0) + ((q ? 1 : 0) - (this.lens || 0)) * Math.min(1, dt * (q ? 9 : 6)); if (!q && this.lens < 0.004) { this.lens = 0; this.eyeAt = null; return; }
+    const q = this.cine?.back ? null : this.cine, cam = this.st.cam; this.lens = (this.lens || 0) + ((q ? 1 : 0) - (this.lens || 0)) * Math.min(1, dt * (q ? 9 : 6)); if (!q && this.lens < 0.004) { this.lens = 0; this.eyeAt = null; return; }
     if (q) {
       const o = q.y.obj.position, sz = q.y.size || 1, h = (q.y.tall || 1) * sz, B = q.y.body.position, c = q.y.obj.rotation.y, bx = o.x + (Math.cos(c) * B.x + Math.sin(c) * B.z) * sz, bz = o.z + (Math.cos(c) * B.z - Math.sin(c) * B.x) * sz, by = B.y * sz, t = q.y.mo ? q.y.mo.t : 9, f = this.b.foes.indexOf(this.b.foe), g = this.st.foes[Math.max(0, f)], eye = new THREE.Vector3(), at = new THREE.Vector3();
       if (t < CUE.move) { eye.set(bx + q.side * 0.5, 0.30 + h * 0.10, bz + 2.3 + h * 1.5); at.set(bx, h * 0.66 + by * 0.6, bz); }
-      else if (q.help) { const far = t > CUE.bang - 0.1; eye.set(bx * (far ? 0.35 : 0.9) + q.side * 0.4, far ? 0.95 : 0.34 + h * 0.12, bz + (far ? 5.6 : 2.9 + h * 1.5)); at.set(bx * (far ? 0.35 : 1), h * 0.66 + by * (far ? 0.3 : 0.7), bz); }
-      else { const k = t < CUE.last ? 0.12 : 0.3, z = t < CUE.last ? 3.1 : 3.9; eye.set(bx * 0.75 + q.side * (1.5 + h * 0.4), (t < CUE.last ? 0.34 : 0.62) + h * 0.16, bz + z); at.set(bx, h * 0.62 + by * 0.62, bz).lerp(new THREE.Vector3(g?.home.x || 0, 0.95, g?.home.z ?? -2.6), k); if (q.big && t >= CUE.last) { eye.z += 1.9; eye.y += 0.9; at.y += 0.35; } }
+      else if (q.help) { eye.set(bx * 0.9 + q.side * 0.4, 0.34 + h * 0.12, bz + 2.9 + h * 1.5); at.set(bx, h * 0.66 + by * 0.7, bz); }
+      else { const k = 0.12, z = t < CUE.last ? 3.1 : 2.7; eye.set(bx * 0.75 + q.side * (1.5 + h * 0.4), 0.34 + h * 0.16, bz + z); at.set(bx, h * 0.62 + by * 0.62, bz).lerp(new THREE.Vector3(g?.home.x || 0, 0.95, g?.home.z ?? -2.6), k); }
       if (!this.eyeAt) { this.eyeAt = eye; this.lookTo = at; } else { const e = Math.min(1, dt * (t < CUE.last ? 7 : 9)); this.eyeAt.lerp(eye, e); this.lookTo.lerp(at, e); }
     }
     const e = this.lens * this.lens * (3 - 2 * this.lens), dir = new THREE.Vector3(); cam.getWorldDirection(dir); const far = cam.position.length(), from = dir.multiplyScalar(far).add(cam.position); cam.position.lerp(this.eyeAt, e); const k = this.st.kick * 0.05; cam.position.x += (Math.random() - 0.5) * k; cam.position.y += (Math.random() - 0.5) * k; cam.lookAt(from.lerp(this.lookTo, e)); if (q) { const o = q.y.obj.position; cam.updateMatrixWorld(); this.st.waza.update(q.y.mo ? q.y.mo.t : CUE.bang + 1, CUE, o.x, o.z); }
   }
-  // 見せ場では、当たる時まで 相手を かくす。1体にうつ技は、ねらった相手だけを うつす
-  hideFoes(q, t) { const aim = this.b.foe, all = this.b.allies[q.i].u.waza.kind === 'all'; this.st.foes.forEach((y, i) => { const f = this.b.foes[i]; if (y.body && f) y.body.visible = !q.help && t > CUE.last - 0.04 && (all || f === (q.aim ??= aim) || f.lord === q.aim?.lord && f.lord !== undefined); }); }
+  // 専用の景色には、わざを出す子だけを うつす。相手は、戦闘画面へ もどってから
+  hideFoes() { for (const y of this.st.foes) if (y.body) y.body.visible = false; }
   // 見せ場の間の できごと。ふみきりの土けむり・風を切る音
   cineTick(dt) {
-    const q = this.cine; if (!q) return dt; if (!q.y.mo || q.y.mo.kind !== 'waza' || this.over) { this.unstage(); return dt; } const r = dt * showRate(speedOf(this.s), q.hurry) * (q.y.mo.t > CUE.bang && q.y.mo.t < CUE.bang + 0.07 ? 0.3 : 1), was = q.t, on = (t) => was < t && q.t >= t; q.t = q.y.mo.t + r; this.hideFoes(q, q.t);
+    const q = this.cine; if (!q) return dt; if (!q.y.mo || q.y.mo.kind !== 'waza' || this.over) { this.unstage(); return dt; } const r = dt * showRate(speedOf(this.s), q.hurry && !q.back) * (q.y.mo.t > CUE.bang && q.y.mo.t < CUE.bang + 0.07 ? 0.3 : 1), was = q.t, on = (t) => was < t && q.t >= t; q.t = q.y.mo.t + r; if (q.t >= CUE.back) this.comeBack(q); else this.hideFoes();
     const ring = (w, c) => { const o = q.y.obj.position; this.st.fx.ring(new THREE.Vector3(o.x, 0.06, o.z), c, w, true, 0.45); }; if (on(0.36)) { ring(1.1, 0xffffff); this.st.kick = Math.max(this.st.kick, 0.35); } if (on(CUE.move + 0.15)) { sfx('dodge'); ring(1.5, 0xffe2b0); } if (on(CUE.last)) { sfx('ready'); ring(1.3, 0xffffff); } return r;
   }
 
@@ -476,9 +481,14 @@ export class BattleView {
   // 当たる瞬間に合わせて、少しあとに出す
   soon(f, sec = HIT) { this.later.push({ t: this.time + sec, f }); }
   float(p, text, c) {
-    const v = p.clone().project(this.st.cam), r = this.hud.getBoundingClientRect(), e = el('span', 'num ' + c, text);
-    e.style.left = Math.min(r.width - 30, Math.max(30, (v.x + 1) / 2 * r.width + (Math.random() - 0.5) * 34)) + 'px'; e.style.top = Math.max(60, (1 - v.y) / 2 * r.height) + 'px';
-    this.hud.append(e); setTimeout(() => e.remove(), 900);
+    const v = p.clone().project(this.st.cam), r = this.hud.getBoundingClientRect(), e = el('span', 'num ' + c, text), big = c.includes('waza'), side = big ? 14 + String(text).length * 19 : 30;      // 大きな数字は、端で切れないように 内がわへ
+    e.style.left = Math.min(r.width - side, Math.max(side, (v.x + 1) / 2 * r.width + (big ? 0 : Math.random() - 0.5) * 34)) + 'px'; e.style.top = Math.min(r.height - (big ? 150 : r.height * 0.28), Math.max(60, (1 - v.y) / 2 * r.height)) + 'px';
+    this.hud.append(e); setTimeout(() => e.remove(), big ? 1700 : 900); if (big) this.spread();
+  }
+  // 技の数字が いくつも出る時: 3つからは小さくし、重なるものは 上へずらす
+  spread() {
+    const L = [...this.hud.querySelectorAll('.num.waza')], many = L.length > 2; for (const e of L) e.classList.toggle('many', many); const done = [];
+    for (const e of L) { const x = parseFloat(e.style.left), w = e.textContent.length * (many ? 13 : 18); let y = parseFloat(e.style.top), n = 0; while (n++ < 5 && done.some((q) => Math.abs(q.x - x) < q.w + w - 4 && Math.abs(q.y - y) < (many ? 40 : 54))) y = Math.max(30, y - (many ? 42 : 56)); e.style.top = y + 'px'; done.push({ x, y, w }); }
   }
   body(i) { return this.st.allies[this.b.allies[i].id]; }
   spot(i, h = 1.1) { const o = this.body(i).obj.position; return new THREE.Vector3(o.x, h, o.z); }
@@ -497,7 +507,7 @@ export class BattleView {
       if (e.type === 'rotate') { sfx('turn', e.n); }
       else if (e.type === 'attack') { this.aimAt(e.a, b.foes[e.f]); this.act(e.a, 'attack'); }
       else if (e.type === 'cast') this.act(e.a, 'cheer');
-      else if (e.type === 'hit') { const show = () => { const y = st.foes[e.f]; if (!y) return; y.hurt(); this.float(this.hitAt(e, 0.8), e.dmg, e.waza ? 'big' : ''); sfx(e.waza ? 'smash' : 'hit'); st.fx.impact(b.allies[e.a]?.id, this.hitAt(e, 0.5), e.waza); if (b.foes[e.f].f.titan) { sfx('clink', e.waza ? 1 : 0); st.fx.clink(this.hitAt(e, 0.5), e.waza); } if (e.waza) st.kick = 1.1; }; e.waza ? show() : this.soon(show); }
+      else if (e.type === 'hit') { const show = () => { const y = st.foes[e.f]; if (!y) return; y.hurt(); this.float(this.hitAt(e, e.waza && !b.foes[e.f].parts ? 0.58 : 0.8), e.dmg, e.waza ? 'big waza' : ''); sfx(e.waza ? 'smash' : 'hit'); st.fx.impact(b.allies[e.a]?.id, this.hitAt(e, 0.5), e.waza); if (b.foes[e.f].f.titan) { sfx('clink', e.waza ? 1 : 0); st.fx.clink(this.hitAt(e, 0.5), e.waza); } if (e.waza) st.kick = 1.1; }; e.waza ? show() : this.soon(show); }
       else if (e.type === 'miss') this.soon(() => { if (!st.foes[e.f]) return; this.float(this.hitAt(e, 0.8), 'はずれ', 'miss'); sfx('dodge'); });
       else if (e.type === 'part') { const y = st.foes[e.f], at = y.part(e.k); if (e.state === 'stuck') { st.kick = 2.2; sfx('beat'); st.fx.ring(at.setY(0.08), 0xffd24a, 2.6, true, 0.6); } else if (e.state === 'break') { sfx('smash'); st.kick = 1.4; st.fx.ring(at, 0xc79bea, 1.6, false, 0.5); y.hurt(); } else if (e.state === 'fall') { st.kick = 2; sfx('beat'); this.soon(() => st.fx.ring(new THREE.Vector3(0, 0.06, y.home.z), 0xffffff, 4.4, true, 0.6), 0.25); } else if (e.state === 'hide') sfx('warn'); else if (e.state === 'heal') sfx('heal'); }
       else if (e.type === 'bite') { this.foeAim(e.f, e.a); st.foes[e.f].attack(); }
@@ -591,7 +601,7 @@ export class BattleView {
     if (this.giving && ($('bag').hidden || b.result)) this.giving = null; if (this.sel && b.result) this.unask(); this.aimTick();
     if (this.stop && !b.casting(this.caster)) this.stop();       // 打つ前にたおれた・戦いが終わった
     this.events(); if (!this.b) return; this.reformTick(dt); this.peakTick(dt); this.gateTick(dt);
-    if (this.later.length) { const now = this.later.filter((q) => q.t <= this.time); if (now.length) { this.later = this.later.filter((q) => q.t > this.time); for (const q of now) q.f(); } }
+    if (this.later.length && !(this.cine && !this.cine.back)) { const now = this.later.filter((q) => q.t <= this.time); if (now.length) { this.later = this.later.filter((q) => q.t > this.time); for (const q of now) q.f(); } }
     const cy = this.awe ? this.body(this.awe.i) : this.caster !== undefined && b.casting(this.caster) ? this.body(this.caster) : null, up = !this.awe && cy?.mo?.kind === 'waza' && !cy.struck; if (cy?.mo && cy.struck && this.bang) this.bang();
     if (up) st.fx.charge(cy.name, this.spot(this.caster, 0.55 + cy.body.position.y * cy.size), dt); st.fx.tick(dt); this.zoom += ((this.awe && this.awe.t < 2.4 ? 3.1 : up ? 1 : 0) - this.zoom) * Math.min(1, dt * 7);
     // 輪: 目標の位置へなめらかに寄せ、離すとぴたりと止まる
@@ -621,7 +631,7 @@ export class BattleView {
         o.visible = k > 0.02; o.position.set(dx, Math.sin(Math.min(1, k) * Math.PI) * 0.55, dz - 0.5 * (1 - k)); o.scale.setScalar(this.body(i).size * (0.25 + 0.75 * k)); o.rotation.y = Math.PI * k + dx * 0.14;
       }
       if (this.awe?.i === i) { const t = this.awe.t, k = Math.min(1, t / 0.55) * (1 - Math.max(0, Math.min(1, (t - 2.35) / 0.5))), e = k * k * (3 - 2 * k); o.rotation.y = Math.PI * (1 - e) + x * 0.22 * (1 - e) - 0.42 * e; o.position.y = 0.5 * Math.sin(Math.min(1, Math.max(0, (t - 0.6) / 0.6)) * Math.PI); }
-      const cq = this.cine, lead = cq?.i === i; if (lead) { const k = this.body(i).ps.face || 0; o.rotation.y = -cq.side * (Math.PI - Math.abs(x) * 0.22) * (1 - k) + cq.side * 0.2 * k; this.aimAt(i); } else if (cq && this.lens > 0.3 && !(cq.help && cq.y.mo?.t > CUE.bang - 0.1)) o.visible = false;
+      const cq = this.cine, lead = cq?.i === i; if (lead) { if (!cq.back) { const k = this.body(i).ps.face || 0; o.rotation.y = -cq.side * (Math.PI - Math.abs(x) * 0.22) * (1 - k) + cq.side * 0.2 * k; } this.aimAt(i); } else if (cq && !cq.back && this.lens > 0.3) o.visible = false;
       this.body(i).down = a.down; this.body(i).update(lead ? show : dt);
     });
     this.ringView?.tick(dt);

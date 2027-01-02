@@ -644,3 +644,8 @@ body.memory #view{filter:sepia(.32) saturate(1.12) brightness(1.04)}
 .wazaon #battle #ring,.wazaon #battle .corner{filter:brightness(.55)}
 
 .wazaon #cutin{flex-wrap:wrap;align-content:center;height:74px;column-gap:12px;row-gap:0;padding-left:16%}.wazaon #cutin img{grid-row:1/3}.wazaon #cutin{display:none}.wazaon #cutin.on{display:grid;grid-template-columns:auto 1fr;justify-items:start;align-items:center}.wazaon #cutin b{align-self:end;line-height:1.15}.wazaon #cutin small{align-self:start;font-size:14px;font-weight:900;color:#fff6c8;-webkit-text-stroke:4px #2a1626;paint-order:stroke fill;white-space:nowrap}
+/* わざが当たる時は戦闘画面へもどし、数字を大きく・長く見せる */
+.wflash{position:absolute;inset:0;background:#fffdf2;pointer-events:none;z-index:5;animation:wflash .3s ease-out both}@keyframes wflash{0%{opacity:1}100%{opacity:0}}
+.num.big.waza{font-size:60px;z-index:6;-webkit-text-stroke:10px var(--ink);filter:drop-shadow(0 4px 0 #0006);animation:wnum 1.7s both}
+@keyframes wnum{0%{opacity:0;scale:2}8%{opacity:1;scale:1.25}16%{scale:.94}24%{scale:1}80%{opacity:1;margin-top:0}100%{opacity:0;margin-top:-26px}}
+.num{z-index:6}.num.big.waza.many{font-size:42px;-webkit-text-stroke-width:8px}
