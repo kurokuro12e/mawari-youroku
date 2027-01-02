@@ -3,7 +3,6 @@ import bmesh
 import numpy as np
 from den import disc, ringtiles
 from dungeon import boulder
-from ruins import cog
 from town import lathe
 
 
@@ -84,8 +83,8 @@ def lr_koga(a):
         t, n = np.linspace(0, 1, 4), 15
         q = np.stack([np.polyval(np.polyfit(t, P[:, i], 3), np.linspace(0, 1, n)) for i in range(3)], 1)
         for i in range(n):
-            a.tube(.17, .05, IRONL, q[i], (90 * (i % 2), 0, 20 * i), n=18, m=8, line=.6)
-        cog(a, .62, .46, .16, 10, GOLD, (s * 3.0, 1.68, .25), (90, 0, 0)) if False else a.cyl(.34, .34, .12, GOLD, (s * 3.0, 1.70, .28), (90, 0, 0), n=24, bevel=.04)
+            a.tube(.17, .05, IRONL, q[i], (90 * (i % 2), 0, 20 * i), n=12, m=6, line=0)
+        a.cyl(.34, .34, .12, GOLD, (s * 3.0, 1.70, .28), (90, 0, 0), n=24, bevel=.04)
     for i in range(9):
         t = np.radians(25 + 130 * i / 8)
         a.cyl(.09, .09, .08, GOLD, (3.05 * np.cos(t), 3.05 * np.sin(t), .10), n=12, bevel=.02, line=.5)
@@ -99,26 +98,26 @@ def lr_itoguri(a):
     for i, x, y, t in arc(6, 3.75, 4, 176):
         h = 2.5 + 2.2 * np.sin(t)
         a.cyl(.15, .12, h + .6, WOODD, (x, y, -.5), n=16, bevel=.02)
-        lathe(a, [(.10, 0), (.50, 0), (.52, .10), (.34, .18), (.30, .30)], WOOD, (x, y, h * .34), n=28)
-        lathe(a, [(.32, 0), (.42, .22), (.44, .5), (.42, .78), (.32, 1.0)], TH[i % 5], (x, y, h * .34 + .2), n=32)                                # 糸巻き
+        lathe(a, [(.10, 0), (.50, 0), (.52, .10), (.34, .18), (.30, .30)], WOOD, (x, y, h * .34), n=20)
+        lathe(a, [(.32, 0), (.42, .22), (.44, .5), (.42, .78), (.32, 1.0)], TH[i % 5], (x, y, h * .34 + .2), n=20)                                # 糸巻き
         for k in range(5):
-            a.tube(.43, .035, TH[i % 5] * .84, (x, y, h * .34 + .36 + .17 * k), n=32, m=6, line=0)
-        lathe(a, [(.30, 0), (.34, .1), (.52, .18), (.50, .28), (.10, .28)], WOOD, (x, y, h * .34 + 1.14), n=28)
+            a.tube(.43, .035, TH[i % 5] * .84, (x, y, h * .34 + .36 + .17 * k), n=20, m=4, line=0)
+        lathe(a, [(.30, 0), (.34, .1), (.52, .18), (.50, .28), (.10, .28)], WOOD, (x, y, h * .34 + 1.14), n=20)
         a.blob(.20, GOLD, (x, y, h + .12), (1, 1, 1), 0, 3, i, line=.8)
         top.append(np.array([x, y, h]))
     S_, c = C("f4f0ff"), np.array([0, 3.55, 2.35])                            # 網
     ray = top + [np.array([x * .98, y, .2]) for x, y in ((3.2, 2.0), (1.2, 3.5), (-1.2, 3.5), (-3.2, 2.0))]
     ray.sort(key=lambda p: np.arctan2(p[2] - c[2], p[0]))
     for p in ray:
-        limb(a, [c, (c + p) / 2 + (0, 0, -.06), p], .032, .032, S_, 8, 6, 0)
+        limb(a, [c, (c + p) / 2 + (0, 0, -.06), p], .032, .032, S_, 4, 4, 0)
     for k, r in enumerate((.18, .34, .50, .66, .82)):
         for p, q in zip(ray, ray[1:] + ray[:1]):
             u, v = c + (p - c) * r, c + (q - c) * r
-            limb(a, [u, (u + v) / 2 * .97 + c * .03, v], .026, .026, TH[k % 5] if k % 2 else S_, 7, 5, 0)
+            limb(a, [u, (u + v) / 2 * .97 + c * .03, v], .026, .026, TH[k % 5] if k % 2 else S_, 4, 4, 0)
     for s, k in ((-1, 0), (1, 2)):                                            # ころがる 糸玉
         a.blob(.44, TH[k], (s * 3.1, -1.2, .40), (1, 1, 1), 0, 3, 2)
         for r in range(4):
-            a.tube(.445, .03, TH[k] * .84, (s * 3.1, -1.2, .40), (40 * r, 55 * r, 0), n=32, m=6, line=0)
+            a.tube(.445, .03, TH[k] * .84, (s * 3.1, -1.2, .40), (40 * r, 55 * r, 0), n=20, m=4, line=0)
 
 
 def lr_hizuchi(a):

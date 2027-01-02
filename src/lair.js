@@ -17,13 +17,13 @@ export const inFront = (x, z) => LAIRS.some((l) => Math.abs(l.x - x) < 4.2 && z 
 // 土台を、地面の うねりに そわせる
 const bend = (geo, l) => { const g = geo.clone(), p = g.attributes.position, y = ground(l.x, l.z); for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + ground(l.x + p.getX(i), l.z + p.getZ(i)) - y); return g; };
 
-const NEAR = 75;
+const NEAR = 75, FINE = 26;      // FINE=ふちどりと影も 描く近さ
 export class Lairs {
   constructor(world, load) { this.w = world; this.load = load; this.g = {}; }
   update(p, t) {
     const near = LAIRS.filter((l) => Math.hypot(l.x - p.x, l.z - p.z) < NEAR);
     if (near.length && !this.job) this.job = this.load().then((g) => { this.parts = {}; g.scene.traverse((q) => { if (q.isMesh) this.parts[q.name] = q.geometry; }); }).catch(() => { this.job = null; });
-    for (const l of LAIRS) { const on = near.includes(l); if (on && this.parts && !this.g[l.id]) this.build(l); const g = this.g[l.id]; if (g) g.visible = on; }
+    for (const l of LAIRS) { const on = near.includes(l); if (on && this.parts && !this.g[l.id]) this.build(l); const g = this.g[l.id]; if (g) { g.visible = on; const o = g.children[0], d = Math.hypot(l.x - p.x, l.z - p.z) < FINE; if (o) { o.castShadow = d; for (const c of o.children) c.visible = d; } } }
     if (this.fire && this.g.hizuchi.visible) this.fire.color.setScalar(0.88 + 0.12 * Math.sin(t * 7) * Math.sin(t * 3.1));
   }
   build(l) {
