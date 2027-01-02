@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [out = 'docs/screenshots', scale = '1', wh = '390x844'] = process.argv.slice(2), [width, height] = wh.split('x').map(Number), port = 5620 + (width % 7);
-const srv = await preview({ preview: { port }, logLevel: 'error' });
+const srv = await preview({ build: { outDir: process.env.DIST || 'dist' }, preview: { port }, logLevel: 'error' });
 const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await br.newContext({ viewport: { width, height }, deviceScaleFactor: +scale, hasTouch: true, isMobile: true })).newPage(), errs = [];
 p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300)));

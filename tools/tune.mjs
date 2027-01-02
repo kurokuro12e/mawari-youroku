@@ -1,7 +1,7 @@
 // 作者の要望12件の確認: 野の強さ・仲間入り・輪のなぞり・かいふう・前衛・復活・遺跡の戦い。node tools/tune.mjs 出力 倍率 1|2|tenshou|houou|quadra [幅 高さ]
 import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out, sc = 1, part = '1', w = 390, h = 844] = process.argv.slice(2), port = 8600 + (process.pid % 500);
-const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ build: { outDir: process.env.DIST || 'dist' }, preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await br.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => /THREE.*(error|Shader)/i.test(m.text()) && errs.push(m.text().slice(0, 300))); p.setDefaultTimeout(30000);
 const G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/tune-${n}.png` }), idle = (ms) => p.waitForTimeout(ms), said = () => p.locator('#btext').textContent();
 const tap = () => G(() => { document.getElementById('result')?.dispatchEvent(new Event('pointerdown', { bubbles: true })); if (!document.getElementById('talk').hidden) document.getElementById('talk').dispatchEvent(new Event('pointerdown', { bubbles: true })); });

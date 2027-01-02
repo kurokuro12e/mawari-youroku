@@ -1,7 +1,7 @@
 // 野のきらきらと、名所へ「とぶ」を確かめて撮る。node tools/roam.mjs 出力先 [倍率] [幅 高さ]
 import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out = 'docs/screenshots', sc = '1', w = '390', h = '844'] = process.argv.slice(2); mkdirSync(out, { recursive: true });
-const port = 6100 + Number(w), srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const port = 6100 + Number(w), srv = await preview({ build: { outDir: process.env.DIST || 'dist' }, preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await br.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc, hasTouch: true, isMobile: true })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(20000);
 const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/${n}.png` }), toast = () => p.locator('#toast').textContent();
 await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices'))); await begin(p); await G(() => game.foes.calm(1e9)); await p.waitForTimeout(1300);

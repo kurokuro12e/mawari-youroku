@@ -1,7 +1,7 @@
 // 実機iPhoneに近い条件（短い表示域＋ホームバーの余白34px）で、下画面の重なり・はみ出しを調べて撮る。node tools/phone.mjs 出力先 [倍率] [幅x高さ ...]
 import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite'; import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out = 'docs/screenshots', sc = '1', ...sizes] = process.argv.slice(2); mkdirSync(out, { recursive: true });
-const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port: 5671 }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ build: { outDir: process.env.DIST || 'dist' }, preview: { port: 5671 }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await br.newPage({ viewport: { width: 390, height: 743 }, deviceScaleFactor: +sc, hasTouch: true, isMobile: true }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(25000);
 const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34 } });
 await p.goto('http://localhost:5671/'); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')), null, { timeout: 60000 }); await begin(p); await p.evaluate(() => game.foes.calm(1e9));

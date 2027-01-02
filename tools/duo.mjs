@@ -1,7 +1,7 @@
 // ふたりプレイの確認。手元に中継所を立て、2つのブラウザを本当につないで、歩く・戦う・切れる・つなぎ直すを確かめて撮る。node tools/duo.mjs 出力 1|2|3 [倍率]  1=つなぐ〜野 2=戦い 4=切れた時・つなぎ直し・セーブ 3=塔の橋・部屋を出る 5=ヌシ戦の てつだい
 import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite'; import { PeerServer } from 'peer';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out, part = '1', sc = 1, w = 390, h = 844] = process.argv.slice(2), port = 9300 + (process.pid % 300), hub = port + 400;
-const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), relay = PeerServer({ port: hub, host: '127.0.0.1', path: '/' });
+const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ build: { outDir: process.env.DIST || 'dist' }, preview: { port }, logLevel: 'error' }), relay = PeerServer({ port: hub, host: '127.0.0.1', path: '/' });
 const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-features=WebRtcHideLocalIpsWithMdns'] }), errs = [];
 const phone = async (name) => {
   const c = await br.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc }), p = await c.newPage(); p.setDefaultTimeout(30000); p.on('pageerror', (e) => errs.push(name + e.stack.slice(0, 400))); p.on('console', (m) => m.type() === 'error' && !/Failed to load|favicon/.test(m.text()) && errs.push(name + m.text().slice(0, 300)));

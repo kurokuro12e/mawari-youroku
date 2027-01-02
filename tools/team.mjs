@@ -3,7 +3,7 @@ import { begin as start } from './begin.mjs';
 import { createRequire } from 'node:module'; import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright'); const [S = 'docs/screenshots', sc = 1, w = 390, h = 844] = process.argv.slice(2), port = 5651 + w % 7;
 const errs = [], ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; };
-const srv = await preview({ preview: { port: +port }, logLevel: 'error' }); const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const srv = await preview({ build: { outDir: process.env.DIST || 'dist' }, preview: { port: +port }, logLevel: 'error' }); const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc }); p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(15000);
 await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.game?.ready && (document.getElementById('tapstart')?.click(), !document.getElementById('tapstart') && !!document.querySelector('#sheet .choices')), null, { timeout: 60000 }); await start(p);
 await p.evaluate(() => { game.foes.calm(1e9);  game.setLv(3); }); await p.locator('#menu').click(); const shot = async (n) => { await p.waitForTimeout(900); await p.screenshot({ path: `${S}/${n}.png` }); };

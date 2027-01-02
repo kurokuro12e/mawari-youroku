@@ -3,7 +3,7 @@ import { begin } from './begin.mjs';
 import { createRequire } from 'node:module';
 import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out = 'docs/screenshots/titan', w = 390, h = 844, scale = 1, only = ''] = process.argv.slice(2), pick = only ? only.split(',') : null;
-const srv = await preview({ preview: { port: 7300 + (process.pid % 300) }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const srv = await preview({ build: { outDir: process.env.DIST || 'dist' }, preview: { port: 7300 + (process.pid % 300) }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const p = await (await br.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +scale, hasTouch: true, isMobile: true })).newPage(), errs = []; p.setDefaultTimeout(60000);
 p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300)));
 const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, G = (f, a) => p.evaluate(f, a), till = (f, a) => p.waitForFunction(f, a);

@@ -5,7 +5,7 @@ import { mkdirSync } from 'node:fs';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const [out = 'docs/screenshots', scale = '1', wh = '390x844'] = process.argv.slice(2), [width, height] = wh.split('x').map(Number), port = 5644 + width % 7;
 mkdirSync(out, { recursive: true });
-const srv = await preview({ preview: { port }, logLevel: 'error' });
+const srv = await preview({ build: { outDir: process.env.DIST || 'dist' }, preview: { port }, logLevel: 'error' });
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: Number(scale), hasTouch: true, isMobile: true });
 const p = await ctx.newPage(), errs = [];

@@ -1,7 +1,7 @@
 // 家の中の確認。node tools/homes.mjs 出力 [倍率 幅 高さ]
 import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out, sc = 1, w = 390, h = 844] = process.argv.slice(2), port = 9900 + (process.pid % 35);
-const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, srv = await preview({ build: { outDir: process.env.DIST || 'dist' }, preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await br.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => /THREE.*(error|Shader)/i.test(m.text()) && errs.push(m.text().slice(0, 300)));
 const G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/home-${n}.png` }), idle = (ms) => p.waitForTimeout(ms), walk = () => p.waitForFunction(() => game.mode === 'walk' && game.s.partner !== undefined, null, { timeout: 30000 });
 const read = async () => { for (let i = 0; i < 40 && await G(() => game.mode !== 'walk'); i++) { await G(() => { const t = document.getElementById('talk'); if (!t.hidden) t.dispatchEvent(new Event('pointerdown', { bubbles: true })); [...document.querySelectorAll('#sheet button')].find((b) => b.textContent === 'あとで')?.click(); }); await idle(120); } };

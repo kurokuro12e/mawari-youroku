@@ -1,7 +1,7 @@
 // めぐり灯と頼みごとを通しで確かめて撮る。node tools/seek.mjs 出力先 [倍率] [幅 高さ]
 import { begin } from './begin.mjs'; import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; import { preview } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright'), [out = 'docs/screenshots', sc = '1', w = '390', h = '844'] = process.argv.slice(2); mkdirSync(out, { recursive: true });
-const port = 7100 + Number(w), srv = await preview({ preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const port = 7100 + Number(w), srv = await preview({ build: { outDir: process.env.DIST || 'dist' }, preview: { port }, logLevel: 'error' }), br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await br.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +sc, hasTouch: true, isMobile: true })).newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.setDefaultTimeout(20000);
 const ok = (c, m) => { console.log(c ? 'OK' : 'NG', m); if (!c) process.exitCode = 1; }, G = (f, a) => p.evaluate(f, a), shot = (n) => p.screenshot({ path: `${out}/${n}.png` }), act = () => p.locator('#act').textContent(), tap = (n) => p.getByRole('button', { name: n, exact: true }).click(), toast = () => p.locator('#toast').textContent();
 const adv = async (stop = '.choices') => { for (let i = 0; i < 80; i++) { if (await G((q) => game.mode === 'walk' || !!document.querySelector(q), stop)) return; await p.locator('#talk').dispatchEvent('pointerdown').catch(() => {}); await p.waitForTimeout(60); } };
