@@ -11,7 +11,7 @@ const el = (t, c, x) => { const e = document.createElement(t); if (c) e.classNam
    read: 読んで「つぎへ」で進む  run: 時間を動かして見せる秒数 */
 export const STEPS = [
   { id: 'look', read: true, title: 'たたかいの はじまり！', say: () => '前の 3つの わくにいる仲間は、じぶんから こうげきするよ。' },
-  { id: 'watch', run: 3.6, title: 'まずは 見てみよう', say: () => '仲間が かってに たたかってくれる！' },
+  { id: 'watch', run: 4.6, title: 'まずは 見てみよう', say: () => '仲間が かってに たたかってくれる！' },
   { id: 'turn', title: '輪を まわそう', on: ['turnL', 'turnR'], ok: ['turn'], say: (L) => `輪を 指でなぞるか、まん中の 矢じるしを押して、${L.mate.u.name}を うしろへ。`, done: (L) => !L.b.isFront(L.mate) },
   { id: 'rear', read: true, title: 'うしろは 休む所', say: () => 'うしろの子は きずが なおって、わざの光が はやく たまる。つかれたら 交代だ！' },
   { id: 'aim', title: 'ねらう相手を えらぼう', on: ['bAim'], ok: ['aim'], set: (L) => { L.t0 = L.b.foe.i; }, say: (L) => (L.v.aiming ? '上の画面で、もうひとりの相手に ふれよう。' : '「ねらう」を押してみよう。'), done: (L) => L.b.foe.i !== L.t0 },
@@ -21,8 +21,8 @@ export const STEPS = [
   { id: 'seal', title: 'ふういんを とこう', ok: ['turn', 'seal'], on: (L) => (L.b.isFront(L.pal) ? ['turnL', 'turnR'] : ['bSeal']), set: (L) => { if (!L.b.isFront(L.pal)) L.b.rotate(L.b.slotOf(L.pal.i) === 3 ? -1 : 1); L.b.seal(L.b.foe, L.pal); L.pal.soft = false; L.v.force = { seal: 'trace' }; }, say: (L) => (L.b.isFront(L.pal) ? `ふういんされると、わざが 出せない！ ${L.pal.u.name}を うしろへ まわそう。` : '「かいふう」を押そう。'), quiz: '印の道を、ゆびで なぞろう', done: (L) => !L.pal.curse },
   { id: 'big', read: true, title: '大技に 気をつけろ！', say: () => '相手が 大技を かまえると、赤い お知らせが 出る。印のついた子を、うしろへ まわすと よけられる！' },
   { id: 'dodge', title: '印の子を うしろへ！', ok: ['turn'], on: ['turnL', 'turnR'], set: (L) => { const b = L.b, f = b.foe; if (!b.isFront(L.pal)) b.rotate(b.slotOf(L.pal.i) === 3 ? -1 : 1); f.stun = 0; f.f.big = ['lock']; b.windUp(f); if (f.wind) f.wind.unit = L.pal.i; }, say: (L) => `${L.pal.u.name}が ねらわれている！ 輪を まわして、うしろへ！`, done: (L) => !L.b.isFront(L.pal) },
-  { id: 'miss', run: 5.2, until: (L) => !L.b.foes.some((f) => f.wind), title: 'いいぞ！', say: () => 'これで 大技は あたらない！' },
-  { id: 'free', read: true, title: 'さあ、しあげだ！', say: () => '輪をまわして、わざを出して、やっつけよう。はやさは「速さ」で かえられるよ。' },
+  { id: 'miss', run: 9, until: (L) => !L.b.foes.some((f) => f.wind), title: 'いいぞ！', say: () => 'これで 大技は あたらない！' },
+  { id: 'free', read: true, title: 'さあ、しあげだ！', say: () => '輪をまわして、わざを出して、やっつけよう。「速さ」を押すと、2倍・3倍に なるよ。' },
 ];
 
 export class Lesson {

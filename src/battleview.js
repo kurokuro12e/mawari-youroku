@@ -16,6 +16,7 @@ import { lvOf } from './rules.js';
 import { twin } from './team.js';
 import { sfx, music } from './audio.js';
 import { Lesson } from './lesson.js';
+import { speedOf, nextSpeed, paceOf } from './pace.js';
 import { run as act, pick, HINTS, limitOf, WAZA_ACTS, SEAL_ACTS } from './acts.js';
 import { $ } from './ui.js';
 import { whom } from './whom.js';
@@ -142,7 +143,7 @@ export class BattleView {
   }
   start(b, s, api) {
     this.st.setArena(api.theme || 'field'); this.letGo();
-    this.b = b; this.s = s; this.api = api; this.vis = b.rot; this.off = this.spin = 0; this.held = false; this.lock = null; this.pause = 0; this.over = false; this.time = 0; this.sure = 0; this.hop = -9; this.stop = null; this.bang = null; this.later = []; this.zoom = 0; this.st.fx.clear(); $('cutin').className = ''; this.unask(); $('bag').hidden = $('quiz').hidden = true;
+    this.b = b; this.s = s; this.api = api; this.vis = b.rot; this.off = this.spin = 0; this.held = false; this.lock = null; this.pause = 0; this.over = false; this.time = 0; this.sure = 0; this.play = 0; this.rate = 1; this.hop = -9; this.stop = null; this.bang = null; this.later = []; this.zoom = 0; this.st.fx.clear(); $('cutin').className = ''; this.unask(); $('bag').hidden = $('quiz').hidden = true;
     $('play').hidden = true; this.root.hidden = this.hud.hidden = false; document.body.classList.add('fight'); document.body.classList.toggle('pvp', !!b.vs); $('flee').firstElementChild.textContent = b.vs ? 'こうさん' : 'にげる'; this.speed();
     this.slots.replaceChildren(); this.cards = b.allies.map((a) => {
       if (a.empty) { const e = el('div', 'slot none'); this.slots.append(e); return { e }; }
@@ -221,7 +222,7 @@ export class BattleView {
     $('bAim').onclick = () => { if (this.busy() || this.sel || this.ban('aim')) return; if (this.aiming) { sfx('back'); return this.aimOff(); } this.aimOn(); };
     $('bSeal').onclick = () => { if (this.busy() || this.sel || this.ban('seal')) return; const b = this.b, a = b.allies.find((x) => b.sealed(x.i)); if (a) return this.unseal(a); const f = b.allies.find((x) => x.curse); this.no(f ? (b.alone ? 'ひとりの時は、しばらくすると とける' : `${f.u.name}を、うしろへ回してから！`) : 'ふういんされた仲間はいない'); };
     $('bItem').onclick = () => { if (this.busy() || this.sel || this.ban('item')) return; if (this.b.vs) return this.no('対戦では、道具は使えない'); this.bag(); };
-    $('bFast').onclick = () => { if (!this.b) return; this.s.fast = !this.s.fast; sfx('ok'); this.speed(); this.say(`はやさ×${this.s.fast ? 2 : 1}`); };
+    $('bFast').onclick = () => { if (!this.b) return; this.s.fast = nextSpeed(this.s); sfx('ok'); this.speed(); this.say(`はやさ×${speedOf(this.s)}`); };
     // 上の画面の敵に、じかにふれてもねらえる
     $('top').addEventListener('click', (e) => {
       if (this.giving && !$('bag').hidden) { const d = e.target.closest('.foe'), r = this.hud.getBoundingClientRect(); let k = d ? [...$('foecards').children].indexOf(d) : -1, best = 100; if (k < 0) for (const { i } of this.mouths()) { const v = this.fspot(i, 0.5).project(this.st.cam), n = Math.hypot(e.clientX - r.left - (v.x + 1) / 2 * r.width, e.clientY - r.top - (1 - v.y) / 2 * r.height); if (n < best) { best = n; k = i; } } if (k >= 0) this.feed(this.giving, k); return; }
@@ -229,7 +230,7 @@ export class BattleView {
     });
     $('flee').onclick = () => { if (this.busy() || this.sel) return; if (this.lesson) return this.no('れんしゅうだから、にげなくて だいじょうぶ！'); if (this.b.vs) { if (this.time < this.sure) { sfx('back'); this.b.end('flee'); } else { this.sure = this.time + 3; this.no('もう一度おすと、こうさんする'); } return; } if (this.b.time < (this.fleeAt || 0)) return this.no('まだ逃げられない'); if (Math.random() < 0.7) this.b.end('flee'); else { this.fleeAt = this.b.time + 5; this.no('まわりこまれた！'); } };
   }
-  speed() { const e = $('bFast'); e.lastChild.textContent = this.s.fast ? '×2' : '×1'; cls(e, 'on', !!this.s.fast); e.setAttribute('aria-label', `はやさ ${this.s.fast ? 2 : 1}倍`); }
+  speed() { const e = $('bFast'); const n = speedOf(this.s); e.lastChild.textContent = `×${n}`; cls(e, 'on', n > 1); cls(e, 'max', n > 2); e.setAttribute('aria-label', `はやさ ${n}倍`); }
   tapUnit(i) {
     if (this.busy()) return; const a = this.b.allies[i];
     if (this.sel) return this.choice(i);
@@ -398,8 +399,8 @@ export class BattleView {
     const b = this.b; if (!b.begin(a.i)) return; this.caster = a.i; const cut = new Promise((r) => { this.stop = r; });   // cut=打つ前に中断
     const q = $('quiz'), w = a.u.waza, kind = this.lastW = this.force?.waza || pick(WAZA_ACTS, this.lastW), box = el('button', 'pad ' + kind); q.hidden = false; sfx('ready');
     const im = el('img'); im.src = this.faces[faceKey(a.id, a.form)]; im.alt = ''; const top = el('div', 'qhead'); top.append(im, el('b', '', w.name), el('span', '', HINTS.waza[kind]));
-    const left = el('i', 'left'); left.append(el('u')); q.replaceChildren(top, box); if (!['time'].includes(kind)) q.append(left); let score = 0, halt; const t0 = b.time;
-    await Promise.race([cut, new Promise((r) => { halt = act(kind, box, { clock: () => { const t = this.b === b ? b.time : 1e9; left.firstChild.style.width = Math.max(0, 1 - (t - t0) / limitOf(kind)) * 100 + '%'; return t; }, art: `<img src="${im.src}" alt="">`, sfx, done: (s) => { score = s; r(); } }); })]); halt(); left.remove();
+    const left = el('i', 'left'); left.append(el('u')); q.replaceChildren(top, box); if (!['time'].includes(kind)) q.append(left); let score = 0, halt; const t0 = this.play;
+    await Promise.race([cut, new Promise((r) => { halt = act(kind, box, { clock: () => { const t = this.b === b ? this.play : 1e9; left.firstChild.style.width = Math.max(0, 1 - (t - t0) / limitOf(kind)) * 100 + '%'; return t; }, art: `<img src="${im.src}" alt="">`, sfx, done: (s) => { score = s; r(); } }); })]); halt(); left.remove();
     const fail = () => this.b !== b || !b.casting(a.i);
     if (!fail()) {
       this.cutin(a, w.name); this.aimAt(a.i); this.body(a.i).waza(); const hit = new Promise((r) => { this.bang = r; });   // 動きは、出来を見せている間に始まり、決まる瞬間に効き目が出る
@@ -433,7 +434,7 @@ export class BattleView {
   unsealBy(a, kind) {
     const b = this.b, q = $('quiz'), top = el('div', 'qhead seal'), im = el('img'), box = el('div', 'pad seal free ' + kind), pins = el('div', 'pins'), pad = el('div', 'field'), x = el('button', '', 'やめる'), L = this.lock = { b, a, n: 0, p: 0 };
     im.src = this.faces[faceKey(a.id, a.form)]; im.alt = ''; top.append(im, el('b', '', `かいふう（${a.u.name}）`), el('span', '', HINTS.seal[kind]), x); pins.append(el('i'), el('i'), el('i')); box.append(pins, pad); q.replaceChildren(top, box); q.hidden = false; sfx('ready'); x.onclick = () => { sfx('back'); this.shut(); };
-    L.halt = act(kind, pad, { seal: true, art: keySvg(a.id), clock: () => b.time, sfx, step: (p) => { L.p = p; const n = Math.min(3, Math.floor(p * 3 + 0.001)); if (n > L.n) { L.n = n; navigator.vibrate?.(16); } [...pins.children].forEach((e, i) => cls(e, 'on', i < L.n)); }, done: () => {
+    L.halt = act(kind, pad, { seal: true, art: keySvg(a.id), clock: () => this.play, sfx, step: (p) => { L.p = p; const n = Math.min(3, Math.floor(p * 3 + 0.001)); if (n > L.n) { L.n = n; navigator.vibrate?.(16); } [...pins.children].forEach((e, i) => cls(e, 'on', i < L.n)); }, done: () => {
       if (this.lock !== L || !b.sealed(a.i)) return; [...pins.children].forEach((e) => cls(e, 'on', true)); box.classList.add('end'); box.append(el('strong', '', 'かいふう！')); sfx('door'); b.unseal(a.i); L.done = true; wait(420).then(() => { if (this.lock === L) this.shut(); });
     } });
   }
@@ -558,7 +559,7 @@ export class BattleView {
 
   tick(dt) {
     const b = this.b, st = this.st; if (!b) return; this.time += dt; this.pals(); this.lesson?.tick(dt);
-    if (!this.halted() && this.time > 1.7) { b.tick(dt); if (this.s.fast && !b.vs && !b.result && !b.foes.some((f) => f.wind)) b.tick(dt); }   // はやさ×2。大技の予告中は、よける間がいるので元の速さ
+    if (!this.halted() && this.time > 1.7) { this.play += dt; this.rate = paceOf(this.s, b, !$('quiz').hidden); const n = Math.ceil(this.rate); for (let q = 0; q < n && !b.result; q++) b.tick(dt * this.rate / n); }   // 戦いの速さ（pace.js）。play=操作の遊びの時計で、速さをかえても かわらない
     if (this.giving && ($('bag').hidden || b.result)) this.giving = null; if (this.sel && b.result) this.unask(); this.aimTick();
     if (this.stop && !b.casting(this.caster)) this.stop();       // 打つ前にたおれた・戦いが終わった
     this.events(); if (!this.b) return; this.reformTick(dt); this.peakTick(dt); this.gateTick(dt);
@@ -595,7 +596,7 @@ export class BattleView {
       this.body(i).down = a.down; this.body(i).update(dt);
     });
     this.ringView?.tick(dt);
-    st.foes.forEach((y, i) => { const f = b.foes[i]; if (f.away || !y.obj.visible) return; if (f.cast && f.hp > 0) st.fx.charge(f.id, this.fspot(i, 0.5), dt, 1.6); if (y.up < 1 && !this.gates.some((g) => g.i === i)) y.up = Math.min(1, y.up + dt * 2.2); if (f.wind && f.wind.t < BANG && !y.mo && !this.halted()) { this.foeAim(i, b.at(1).empty ? b.front.find((q) => !q.empty)?.i ?? b.allies.findIndex((q) => !q.empty) : b.at(1).i); y.waza(BANG - f.wind.t, this.own(f, f.wind.kind)); } if (f.wind && f.wind.t < 1.6 && f.hp > 0) st.fx.charge(f.id, this.fspot(i, 0.5), dt * 0.7, 1.6); if (y.air) this.partTick(f, y, dt); y.update(dt); if (f.wind) y.body.position.x += Math.sin(this.time * 40) * 0.025; y.puff = (y.puff || 0) + ((f.wind?.kind === 'gale' ? 1 - f.wind.spun / f.wind.need * 0.7 : f.stun > 0 && f.f.boss ? -0.7 : 0) - (y.puff || 0)) * Math.min(1, dt * 5); y.obj.scale.setScalar(y.size * (1 - (1 - y.up) ** 3) * (f.hp > 0 || !y.down ? 1 : Math.max(0.001, 1 - (y.gone = this.show?.a === y ? 0 : (y.gone || 0) + dt * 1.3)))); });
+    st.foes.forEach((y, i) => { const f = b.foes[i]; if (f.away || !y.obj.visible) return; if (f.cast && f.hp > 0) st.fx.charge(f.id, this.fspot(i, 0.5), dt, 1.6); if (y.up < 1 && !this.gates.some((g) => g.i === i)) y.up = Math.min(1, y.up + dt * 2.2); if (f.wind && f.wind.t < BANG * this.rate && !y.mo && !this.halted()) { this.foeAim(i, b.at(1).empty ? b.front.find((q) => !q.empty)?.i ?? b.allies.findIndex((q) => !q.empty) : b.at(1).i); y.waza(BANG - f.wind.t / this.rate, this.own(f, f.wind.kind)); } if (f.wind && f.wind.t < 1.6 && f.hp > 0) st.fx.charge(f.id, this.fspot(i, 0.5), dt * 0.7, 1.6); if (y.air) this.partTick(f, y, dt); y.update(dt); if (f.wind) y.body.position.x += Math.sin(this.time * 40) * 0.025; y.puff = (y.puff || 0) + ((f.wind?.kind === 'gale' ? 1 - f.wind.spun / f.wind.need * 0.7 : f.stun > 0 && f.f.boss ? -0.7 : 0) - (y.puff || 0)) * Math.min(1, dt * 5); y.obj.scale.setScalar(y.size * (1 - (1 - y.up) ** 3) * (f.hp > 0 || !y.down ? 1 : Math.max(0.001, 1 - (y.gone = this.show?.a === y ? 0 : (y.gone || 0) + dt * 1.3)))); });
     st.mark.visible = w?.slot !== undefined; if (st.mark.visible) { const t = ang(w.slot); st.mark.position.set(Math.cos(t) * 1.6, 0.03, lane(Math.sin(t))); st.mark.scale.setScalar(1.1 + 0.15 * Math.sin(this.time * 10)); }
     // 文字
     const wn = $('warn'); if (w) { { const c = `on k-${w.kind}`; if (wn.className !== c) wn.className = c; } const n = `${wind.name}の${BIGS[w.kind].name}`; if (wn.dataset.n !== n) { wn.dataset.n = n; wn.children[0].textContent = n; } wn.children[1].textContent = w.kind === 'fog' ? `輪をまわして、はらえ！ あと${3 - w.spun}回` : w.kind === 'order' ? `輪を ${w.need > 0 ? '右' : '左'}へ、あと${Math.max(0, Math.abs(w.need) - w.spun * Math.sign(w.need))}つ まわせ！` : w.kind === 'doom' ? `わざで、鐘を止めろ！ あと${Math.max(0, w.need - w.spun)}回` : w.kind === 'sweep' ? (w.leapt ? 'とびこえろ！' : w.t <= w.leap ? 'いまだ！ 輪をまわせ！' : w.early ? 'まだ はやい…… 手を よく見ろ！' : BIGS.sweep.hint) : w.kind === 'inhale' ? `${BIGS.inhale.hint}（あと${Math.max(0, w.need - w.spun)}）` : w.kind === 'gale' ? `${BIGS.gale.hint}（あと${Math.max(0, w.need - w.spun)}）` : w.kind === 'charge' ? `${BIGS.charge.hint}（あと${Math.max(0, w.need - w.spun)}）` : w.kind === 'twin' ? (w.left ? BIGS.twin.hint : 'もう1回！ たて役を回せ！') : w.kind === 'lock' && w.slot !== undefined ? '印の場所から、にげろ！' : BIGS[w.kind].hint; wn.children[2].firstChild.style.width = w.t / w.max * 100 + '%'; } else if (b.vs && b.foes.some((f) => f.cast && !f.rear)) this.foeCast(wn, b.foes.find((f) => f.cast && !f.rear)); else wn.className = '';
