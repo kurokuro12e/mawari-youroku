@@ -54,6 +54,7 @@ import * as W from './tower.js';
 import * as D from './day.js';
 import { Tower } from './towerview.js';
 import { Omens } from './omenview.js';
+import { Lairs } from './lair.js';
 import { themeOf } from './arena.js';
 import * as Warp from './warp.js';
 import { mapSheet, warpSheet } from './warpui.js';
@@ -185,7 +186,7 @@ async function boot() {
   }
   world.rounds.push(rivalSpot); pals = new Guests(scene, world);
   let stones = null; world.ruins = new Ruins(world, () => (stones ??= glb('ruins').then((g) => { const o = {}; g.scene.traverse((q) => { if (q.isMesh) o[q.name] = q.geometry; }); return o; }).catch(() => { ui.toast('遺跡の絵を読み込めませんでした。かんたんな形で表示しています', true); return {}; })));
-  omens = new Omens(world, ui.art.faces['shade-tenshou']);
+  world.lairs = new Lairs(world, () => glb('lair')); omens = new Omens(world, ui.art.faces['shade-tenshou']);
   foes = new Foes(scene, world); foes.tip = () => { s.napTip = true; ui.toast('ねている妖は、そっと近づくと 先手をとれる。走ると起きてしまう'); };
   stage = new Stage(parts, world.mat); hero.play('idle'); hero.update(0); view = new BattleView(stage, ui.art.faces); resize();
   input = new Input($('stick'), document.querySelector('.stick-knob'), canvas, $('dash'));
@@ -1138,7 +1139,7 @@ function tick(dt) {
   if (mode === 'pick') { ui.talkTick(dt); pick.tick(dt); return; }
   if (mode === 'battle') { ui.talkTick(dt); view.tick(dt); return; }
   if (seek) seek.tick(dt); if (mode !== 'title' && mode !== 'load') rustTick(dt); seasonTick(dt);
-  world.doorway(W.canEnter(s) && !St.blocks(s) && !St.stormy(s)); world.update(dt, cam.position, mode === 'title' ? null : hero.p, look); ui.talkTick(dt);
+  world.doorway(W.canEnter(s) && !St.blocks(s) && !St.stormy(s)); world.update(dt, cam.position, mode === 'title' ? null : hero.p, look); world.lairs?.update(hero.p, performance.now() / 1000); ui.talkTick(dt);
   sky(); if (world.tower) { const w = world.tower, q = w.update(dt, mode !== 'title' && W.onTower(hero.p.x) ? hero.p : null, mode === 'walk'); if (q === 'blown') { sfx('no'); ui.toast('うわあっ、風にふきとばされた！ 柱のかげで、風をよけよう'); climb({ ...W.at(1, 0, 11), rot: Math.PI }); } else if (w.wind) world.resolve(hero.p); }
   { const l = mode === 'title' || away === 'kuro' ? null : SL.landAt(hero.p.x); for (const v of Object.values(world.seas)) v.update(dt, v.l === l ? hero.p : null, cam); }
   world.kuro?.update(dt, away === 'kuro' ? { x: cam.position.x, z: cam.position.z } : mode !== 'title' && K.onKuro(hero.p.x) ? hero.p : null, cam);

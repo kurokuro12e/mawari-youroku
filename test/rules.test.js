@@ -201,3 +201,8 @@ test('セーブ: 新しい薬が入った記録も、前からの記録も、そ
   const s = full(), old = JSON.stringify(s); assert.equal(JSON.stringify(decode(encode(s))), old); Object.assign(s.items, { joukizu: 2, tokukizu: 1, mantan: 99 }); assert.deepEqual(decode(encode(s)).items, s.items);
   s.gold = 9999; assert.ok(!R.buy(s, 'mantan').ok && s.gold === 9999, '99こまで'); assert.equal(new Set(SHOP).size, SHOP.length);
 });
+
+test('からくり四機の ねぐらは、四機の立つ場所と同じ', async () => {
+  const { LAIRS } = await import('../src/lair.js'), { SPAWNS } = await import('../src/data.js');
+  for (const l of LAIRS) { const d = SPAWNS.find((q) => q.kind === l.id && q.guard); assert.deepEqual([l.x, l.z], [d.x, d.z], l.id); for (const [x, z, r] of l.solid) assert.ok(Math.hypot(x, z) - r > 1.1, `${l.id} の当たりが 主に近すぎる`); }
+});
