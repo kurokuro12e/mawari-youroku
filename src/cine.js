@@ -36,15 +36,16 @@ export const MOVE = {
 };
 // 姿ごとの 組み合わせ。おなじ組は ふたつとない
 export const ACTS = {
-  chochiko: 'hop wheel', chochiko2: 'twirl slash', chochiko3: 'roar leap', haniusa: 'sumo drum', haniusa2: 'twirl drum', haniusa3: 'pose leap', kasakura: 'shake gyre', kasakura2: 'twirl wave', kasakura3: 'twirl gyre',
+  chochiko: 'hop wheel', chochiko2: 'twirl slash', chochiko3: 'roar leap', haniusa: 'sumo drum', haniusa2: 'twirl drum', haniusa3: 'pose leap', kasakura: 'shake gyre', kasakura2: 'twirl wave', kasakura3: 'pray gyre',
   kazekomori: 'wing swoop', kazekomori2: 'wing back', denchi: 'shake wave', denchi2: 'roar flip', karebaku: 'roar dance', karebaku2: 'pray dance', kakiguma: 'sumo dance', kakiguma2: 'roar pound', dongurin: 'hop dance', dongurin2: 'hop drum',
   kozenigani: 'low zig', kozenigani2: 'sumo zig', kakashimaru: 'hop gyre', kakashimaru2: 'twirl leap', momoguruma: 'float gyre', momoguruma2: 'wing gyre', yuokegame: 'tip wave', yuokegame2: 'sumo pound', kamaimori: 'shake rush', kamaimori2: 'roar rush',
   kamakurashi: 'shake dance', kamakurashi2: 'roar drum', andokojo: 'pose dance', andokojo2: 'pose rise', yozorayagi: 'pray rise', yozorayagi2: 'float dance', hoshimoguri: 'low roll', hoshimoguri2: 'low leap', kagitcho: 'pose flip', kagitcho2: 'low back',
-  gouga: 'paw rush', suiryu: 'tip gyre', rengesou: 'float rise', tenshou: 'twirl flip', shamo: 'low flip', sagi: 'wing wave', raizuku: 'shake rise', fubuki: 'wing rise', yata: 'float wave', houou: 'wing dance', hizan: 'low swoop',
-  koga: 'paw zig', itoguri: 'tip dance', hizuchi: 'sumo drum2', quadra: 'pose slash', enten: 'roar swoop', touten: 'paw pound', kouten: 'tip pound', kakegane: 'pose gyre', enten2: 'roar rise', touten2: 'roar pound2', kouten2: 'pray pound',
+  gouga: 'paw rush', suiryu: 'tip gyre', rengesou: 'float rise', tenshou: 'twirl gyre', shamo: 'low flip', sagi: 'wing wave', raizuku: 'shake rise', fubuki: 'wing rise', yata: 'float wave', houou: 'wing dance', hizan: 'low swoop',
+  koga: 'paw zig', itoguri: 'tip dance', hizuchi: 'sumo drum2', quadra: 'pose slash4', enten: 'roar swoop', touten: 'paw pound', kouten: 'tip pound', kakegane: 'pose gyre', enten2: 'roar rise', touten2: 'roar pound2', kouten2: 'pray pound',
 };
 MOVE.drum2 = [...MOVE.drum.slice(0, 4), k(0.60, { y: 0.75, ry: T, aR: 1.9, aL: 1.9, s: 0.12 }), k(0.72, { ry: T, aR: 0.2, aL: 0.2, be: 0.5, s: -0.28 }), k(0.80, { ry: T, s: -0.08 })];      // さいごは 回って うつ
 MOVE.pound2 = [...MOVE.pound.slice(0, 2), k(0.56, { y: 0.95, rx: -0.3, s: 0.10, hd: -0.5, kR: 0.8, kL: 0.8 }), k(0.70, { rx: 0.18, s: -0.30, hd: 0.5 }), k(0.80, { s: -0.10 })];                // さいごは 体ごと とびおりる
+MOVE.slash4 = [0, 1, 2, 3].flatMap((i) => { const d = i % 2 ? -1 : 1, [a, w, o] = i % 2 ? ['aL', 'wL', 'kL'] : ['aR', 'wR', 'kR'], t = i * 0.19; return [k(0.08 + t, { tw: -1.25 * d, [a]: 1.7, x: -0.34 * d, y: 0.16, go: 0.05 + i * 0.08 }), k(0.18 + t, { tw: 1.25 * d, [a]: 0.1, [w]: 0.9, x: 0.34 * d, go: 0.12 + i * 0.08, be: 0.4, [o]: 0.7 })]; }).concat([k(0.80, { s: -0.14, go: 0.36, tw: -0.6 })]);      // 四連。右・左・右・左と ふみこんで斬る
 const A = 0.62, B = 0.80;
 export const CUE = { move: A, last: A + B, bang: A + B + BANG };      // 動きだす・決めわざに入る・当たる（秒）
 const BEND = { karebaku: 0.25 };                                      // 背を曲げると 前足が地面にうまる姿は、曲げを小さく
