@@ -31,12 +31,12 @@ export function join(s, id, lv = teamLv(s)) {                                   
 }
 export function chooseStarter(s, id) {                          // 一度だけ
   if (s.partner || !(id in STARTERS)) return { ok: false, msg: '相棒は、もう決まっています。' };
-  s.partner = id; join(s, id); return { ok: true, msg: `${UNITS[id].name}が相棒になった！` };
+  s.partner = id; s.lesson ??= 0; join(s, id); return { ok: true, msg: `${UNITS[id].name}が相棒になった！` };
 }
 
 export function newState() {
   return {
-    v: 12, name: '', partner: null, gold: 60,
+    v: 12, name: '', partner: null, gold: 60, lesson: 0,
     items: { kizu: 3 }, equip: { weapon: null, armor: null, charm: null },
     quest: { orbs: { step: 0, got: [], claimed: false }, nushi: { step: 0, claimed: false } },
     party: { order: [null, null, null, null, null, null], hp: {}, met: {}, form: {}, xp: {} }, wins: 0,
@@ -134,6 +134,8 @@ export function claimNushi(s) {
 
 // ---- 成長と戦闘のあと
 export const needExp = (lv) => 5 * lv * (lv + 1);              // 次のレベルに必要な合計
+// 戦いでもらえる経験値を、相手のレベルで すこし へらす。必要な量（needExp）は変えないので、前からの日記の レベルは そのまま
+export const pace = (lv) => { const P = [[1, 0.72], [5, 0.5], [9, 0.46], [13, 0.44], [20, 0.38], [60, 0.36]], x = Math.max(1, Math.min(60, lv || 1)), i = Math.max(1, P.findIndex(([l]) => l >= x)), [a, p] = P[i - 1], [b, q] = P[i]; return p + (q - p) * (x - a) / (b - a); };
 // 今のレベルの中で、つぎまでどれだけ進んだか（0〜1）
 export const expRate = (lv, exp) => Math.max(0, Math.min(1, (exp - needExp(lv - 1)) / (needExp(lv) - needExp(lv - 1))));
 // レベルは妖ごと。party.xp[id] に、その子がためた経験値の合計が入る
@@ -170,7 +172,7 @@ export function finishBattle(s, { result, allies, foes, order, token, love = {},
   for (const a of allies) if (!a.empty) s.party.hp[a.id] = Math.max(0.3, a.hp / a.max);   // 戦いが終わると、たおれた子も起き上がる
   if (result !== 'win') return { ok: true };
   let gold = 0, exp = 0; const drops = [];
-  for (const id of foes) { const f = grown(id, FOES[id].guard || FOES[id].boss ? null : lv); gold += f.gold; exp += f.exp; if (rnd() < f.drop[1] * gain) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
+  for (const id of foes) { const f = grown(id, FOES[id].guard || FOES[id].boss ? null : lv); gold += f.gold; exp += f.exp * pace(f.lv); if (rnd() < f.drop[1] * gain) { drops.push(f.drop[0]); add(s, f.drop[0]); } }
   const q = GRADES[grade]; gold = Math.round(gold * q.gain * gain * (1 + perk(s, 'gold'))); exp = Math.round(exp * q.gain * gain * (1 + perk(s, 'exp'))); s.gold += gold; s.wins++;
   if (grade === 'honki' && !help) for (const id of foes) { s.honki ??= {}; s.honki[id] = (s.honki[id] || 0) + 1; }
   const all = Math.max(1e-6, ...allies.map((a) => a.out || 0)), share = Object.fromEntries(allies.filter((a) => !a.empty).map((a) => [a.id, all > 1e-3 ? 0.9 + 0.35 * (a.out || 0) / all : 1]));

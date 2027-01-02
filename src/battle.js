@@ -132,7 +132,7 @@ export class Battle {
   hurt(a, dmg, big) {
     if (a.down) return;
     if (a.shield > 0) dmg *= 0.45;
-    dmg = Math.max(1, Math.round(dmg));
+    dmg = Math.max(1, Math.round(dmg)); if (this.gentle) dmg = Math.min(dmg, Math.max(0, a.hp - Math.ceil(a.max * 0.3)));      // れんしゅうの戦いでは、たおれない
     a.hp = Math.max(0, a.hp - dmg); a.gauge = clamp(a.gauge + 6, 0, 100);
     this.push('hurt', { a: a.i, dmg, big });
     if (!a.hp) { a.down = true; a.cast = false; a.curse = false; this.push('down', { a: a.i }); }   // たおれたら、この戦いの間は起き上がらない
@@ -147,7 +147,7 @@ export class Battle {
     if (this.ring) { if (f.fresh > 0) { dmg = Math.round(dmg * 1.5); if (!f.caught) { f.caught = true; this.push('caught', { f: f.i }); } } if (!waza && this.ring.cover(f)) dmg = Math.max(1, Math.round(dmg * 0.72)); }   // 入れかわりの すき・たて役の かばい
     if (f.f.habit === 'wall') { if (waza) { if (f.open <= 0) this.push('text', { text: '守りがくずれた！ いまだ！' }); f.open = 9; } else if (f.open <= 0) dmg = Math.max(1, Math.round(dmg * 0.45)); }
     if (this.kin(f).length) dmg = Math.max(1, Math.round(dmg * COVER)); const low = this.floor(f); if (low && dmg < f.max) dmg = Math.max(0, Math.min(dmg, f.hp - low));   // 仲間がかばう。つぎの仲間がくるまでは、ふんばる
-    this.mine[f.i] += Math.min(f.hp, dmg); a.dealt = (a.dealt || 0) + Math.min(f.hp, dmg); f.hp = Math.max(0, f.hp - dmg); this.push('hit', { f: f.i, dmg, a: a.i, waza, k }); if (k === BELLY && f.hp > 0) this.wound(f, k, dmg);      // ふくらんだお腹がやぶれると、大風は止まる
+    if (this.gentle === true) dmg = Math.min(dmg, Math.max(0, f.hp - Math.ceil(f.max * 0.35))); this.mine[f.i] += Math.min(f.hp, dmg); a.dealt = (a.dealt || 0) + Math.min(f.hp, dmg); f.hp = Math.max(0, f.hp - dmg); this.push('hit', { f: f.i, dmg, a: a.i, waza, k }); if (k === BELLY && f.hp > 0) this.wound(f, k, dmg);      // ふくらんだお腹がやぶれると、大風は止まる
     this.after(f, dmg); if (!f.hp) this.ring?.retarget();
     if (f.parts) { f.dealt[k] += dmg; if (k !== BELLY) this.wound(f, k, dmg); }
   }

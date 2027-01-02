@@ -50,6 +50,6 @@ const lvOf = (q) => q.lv || FOES[q.boss].lv, of = (id) => St.STEPS.find((q) => q
 test('難しさ: めやすのレベルは下がらず、大暑・大寒の前で 大きく上がる', () => {
   const l = St.STEPS.filter((q) => ['rival', 'boss'].includes(q.kind) && q.ch > 1).map(lvOf); l.reduce((a, v) => { assert.ok(v >= a - 1, l.join()); return Math.max(a, v); }, 0); assert.ok(lvOf(of('n-i')) - lvOf(of('n-e')) >= 9);
   const pw = (id) => FOES[id].atk * FOES[id].hp; assert.ok(pw('taisho') + pw('daikan') > pw('fuyu') * 2.5);
-  for (let lv = 8; lv < 44; lv += 4) { const e = 2 * grown('kakiguma', Math.min(lv, 32)).exp, n = (R.needExp(lv) - R.needExp(lv - 1)) / e; assert.ok(n > 1.2 && n < 7, `レベル${lv}で 1つ上げるのに ${n.toFixed(1)}戦`); }
+  for (let lv = 8; lv < 44; lv += 4) { const e = 2 * grown('kakiguma', Math.min(lv, 32)).exp * R.pace(Math.min(lv, 32)), n = (R.needExp(lv) - R.needExp(lv - 1)) / e; assert.ok(n > 4.5 && n < 10, `レベル${lv}で 1つ上げるのに ${n.toFixed(1)}戦`); }
 });
 for (const id of ['c2-d', 'n-g', 'n-i', 'r3', 'r6']) test(`難しさ: ${id}は、育てないと勝てない`, () => { const q = of(id), lv = lvOf(q), lo = rate(q, lv - 7), hi = rate(q, lv + 1); assert.ok(lo <= 0.4, `低いレベルの勝率 ${lo}`); assert.ok(hi >= 0.6, `めやすの勝率 ${hi}`); });

@@ -19,6 +19,7 @@ import { Battle, kitOf } from './battle.js';
 import * as Rank from './rank.js';
 import { STYLE } from './circle.js';
 import { Stage, BattleView } from './battleview.js';
+import { BUDDY, PRACTICE, pending } from './lesson.js';
 import { kinOf, nth, wildLv, FOES, UNITS, ITEMS, KEYS, STARTERS, SPAWNS, LEGENDS, SEASON, legendOf } from './data.js';
 import { Giants, VIEWS, snowmen } from './giants.js';
 import { Weather, seasonUniforms } from './weather.js';
@@ -447,8 +448,9 @@ async function speak(n) {
   mode = 'talk'; input.enabled = false; input.reset(); hero.play('idle'); $('act').disabled = $('menu').disabled = true;
   const said = !n.d.kuro && !n.d.gs && !n.d.sea && s.quest.nushi.step === 2 && St.chat(s, n.d.id), lost = St.forgot(s); let t = n.d.sea ? { lines: St.read(s, (lost ? LOSTSEA : (n.d.from ? St.done(s, n.d.from) : St.seaDone(s, n.d.sea)) ? n.d.after : n.d.lines).map((l) => '|' + l)).map((l) => l[1]) } : n.d.gs ? { lines: GS.wordsOf(n.d.id, St.someAt(s), lost).map((l) => St.read(s, ['|' + l])[0][1]) } : n.d.kuro ? { lines: K.wordsOf(n.d.id, St.rustOff(s), lost).map((l) => St.read(s, ['|' + l])[0][1]) } : isFolk(n.d.id) ? { lines: linesOf(s, n.d.id, lost, H.onHome(n.d.x)) } : talk(n.d.id, s); if (said) t = { lines: said, open: t.open }; if (n.d.id === 'kikyo' && !lost && K.awake(n.d, St.rustOff(s))) t.open = 'inn'; n.busy = true; badge(); n.play('talk'); focus = n;
   for (const l of t.lines) await ui.say(n.d.name, l);
-  if (t.starter) {                                              // はじめての仲間を、長老からもらう
-    result(R.chooseStarter(s, await starter()), 'quest'); save(true); await ui.say(n.d.name, `ふぉっふぉ、${R.unitOf(s, s.partner).name}もうれしそうじゃ。なかよくのう。`);
+  if (t.starter || pending(s)) {                                // はじめての仲間を、長老からもらう。つづけて、2体での れんしゅう
+    if (t.starter) { result(R.chooseStarter(s, await starter()), 'quest'); save(true); await ui.say(n.d.name, `ふぉっふぉ、${R.unitOf(s, s.partner).name}もうれしそうじゃ。なかよくのう。`); }
+    if (pending(s)) await practice(n);
     t = talk(n.d.id, s); for (const l of t.lines) await ui.say(n.d.name, l);
   }
   if (t.ask) {
@@ -507,6 +509,22 @@ const shown = new Set();                                          // 大将と�
 const songOf = (f) => (f.d.song ? f.d.song : f.d.lord ? f.d.kind : f.d.boss || f.d.titan ? 'boss' : 'battle');
 // 再戦では、強さをえらぶ。やめる時は null
 async function howHard(title, id) { const lv = (g) => (g === 'honki' ? honkiLv(FOES[id].lv, R.teamLv(s)) : FOES[id].lv), g = await ui.grade(title, id, lv, R.honkiWins(s, id)); ui.closeSheet(); ui.talkEnd(); return g; }
+// れんしゅうの戦い。ドングリンが仲間にくわわり、2体で たたかい方を おぼえる。とちゅうで閉じても、長老に話せば ここから はじまる
+async function practice(n) {
+  const pal = R.unitOf(s, s.partner).name, new2 = !(BUDDY in s.party.hp);
+  if (new2) {
+    await ui.say(n.d.name, 'つぎは、たたかい方じゃが……おや？ なにか、ころがってくるぞ。'); sfx('dodge'); await ui.say('？？？', 'ころころ、ころころ……ぽーん！');
+    R.join(s, BUDDY, 1); const g = $('keyget'); await ui.say(UNITS[BUDDY].name, UNITS[BUDDY].friend); g.innerHTML = keySvg(BUDDY); g.hidden = false; sfx('clear'); await ui.say('', `約束の証に「${KEYS[BUDDY].name}」をもらった！`);
+    await ui.say(UNITS[BUDDY].name, KEYS[BUDDY].promise.slice(1, -1)); await ui.say('', `${UNITS[BUDDY].name}が 仲間に くわわった！ ${pal}と、これで 二体だ。`); g.hidden = true;
+  }
+  sfx('meet'); await ui.say(n.d.name, 'むむっ、広場に いたずら妖が 二ひき！ ちょうどよい。わしが おしえるとおりに、たたかってみるのじゃ！'); ui.talkEnd();
+  readySong('battle'); $('fade').className = 'on quick'; await wait(260); await call([...teamKeys(s), ...PRACTICE.foes].map((k) => modelKey(k)));
+  for (const k of s.party.order) if (k) s.party.hp[k] = 1; if (R.count(s, 'kizu') < 1) R.add(s, 'kizu'); const b = new Battle({ allies: R.battleParty(s), foes: PRACTICE.foes, lv: PRACTICE.lv, team: 1, tough: PRACTICE.tough }); music('battle'); mode = 'battle';
+  const end = view.start(b, s, { spend: () => {}, theme: themeOf(areaName(hero.p.x, hero.p.z), false), lesson: true }); $('fade').className = 'quick'; const result = await end;
+  const was = s.party.order.map((id) => id && { id, form: R.formOf(s, id), xp: R.xpOf(s, id) }), r = R.finishBattle(s, { result, allies: b.allies, foes: PRACTICE.foes, token: b.token, lv: PRACTICE.lv, help: true }); if (result === 'win') await victory(r, was, b.allies);
+  s.lesson = 1; R.healParty(s); ui.talkEnd(); $('fade').className = 'on quick'; await wait(260); view.close(); tidy(); music(null); snap = true; mode = 'talk'; input.enabled = false; $('menu').disabled = $('act').disabled = true; refresh(); save(true); $('fade').className = 'quick'; await wait(200);
+  await ui.say(n.d.name, 'みごとじゃ！ その調子、その調子。'); await ui.say(n.d.name, '勝てぬ相手に会うたら、野で 戦って、仲間を 育てるのじゃ。あせらず、一歩ずつな。');
+}
 async function fight(f, first, wild = false, help = null) {                    // wild: 出会いの演出から、そのまま戦いに入る
   if (mode !== 'walk' || !R.teamSize(s)) return;
   if (f.busy && !help) { await assist(); return; }                // ともだちが戦っている相手にふれたら、いっしょに戦う
