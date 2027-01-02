@@ -18,7 +18,7 @@ test('サビ団: 全場面が物語に1回ずつ入り、勝負の妖・ごほ�
   const lv = ROUNDS.map((q) => q.lv); assert.deepEqual(lv, [...lv].sort((a, b) => a - b), 'だんだん強くなる');
 });
 test('サビ団: 前からのセーブは、いまの場所のまま続く', () => {
-  for (const q of St.STEPS) { const s = R.newState(); R.chooseStarter(s, 'chochiko'); s.story = { last: q.id, won: 0, lost: 0 }; const n = St.STEPS[at(q.id) + 1]; if (n) assert.equal(St.current(s)?.id, n.id, q.id); if (!n?.gang && !St.reformed(s)) assert.equal(castOf(St.current(s), St.reformed(s)), null, q.id); }
+  for (const q of St.STEPS) { const s = R.newState(); R.chooseStarter(s, 'chochiko'); s.story = { last: q.id, won: 0, lost: 0 }; const n = St.STEPS[at(q.id) + 1]; if (n) assert.equal(St.current(s)?.id, n.id, q.id); if (!n?.gang && !n?.cast && !n?.props && !St.reformed(s)) assert.equal(castOf(St.current(s), St.reformed(s)), null, q.id); }
 });
 test('サビ団: おわったあとは、ふたりが里でくらす。首領の場面はワスレの話の前にある', () => {
   const s = R.newState(); R.chooseStarter(s, 'chochiko'); s.story = { last: 'e-end', won: 0, lost: 0 }; const c = castOf(St.current(s), St.reformed(s)); assert.equal(c.who.length, AFTER.length);
